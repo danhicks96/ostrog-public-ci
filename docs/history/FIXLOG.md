@@ -542,6 +542,14 @@
 - Tests (`tests/cave_roving.rs`): with two deep caverns of one depth, in list order and reversed, the crawler's and the bear's roves are all in their own cavern and neither beast fails to rove (fail on the old code); a valley with one deep cavern still has its crawler rove and every target is walkable and out of light (pass on both).
 - Not shown: roving over a long run or any hunt outcome, a beast on the upper level of its cavern, or a beast carried outside it.
 
+## 2026-12-22 — Sowing keeps the ground it is sown on (#1611, D286)
+
+- Symptom (#1611, seed 61219): completing a real Sow order turned sand, scree, peat, frozen soil, granite and iron ore to soil under the new crop; the soil control stayed soil.
+- Cause: the Sow completion in `systems/work.rs` set the material under the plot to soil before choosing the crop, though the crop's ground factor reads the actual material.
+- Fix: the rewrite is removed; `plants::takes_root` (bare rock and laid stone take none) is checked where the job is planned (`work/planner.rs`), where it is admitted to work and at completion before the seed is consumed.
+- Tests (`tests/sow_ground.rs`): sand, scree, peat, frozen soil, gravel, clay, soil and grass are sown and keep their material with one seed spent; the crop's ground factor is lowest on sand, then soil, then peat; granite, iron and copper ore, sandstone and stone block get no job and keep the seed; a plot turned to granite or ore after the job was planned is not sown (all four fail on the old code).
+- Not shown: how many field plots stand on sand or scree in play, and how their yields move; no ground-preparation rule.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
