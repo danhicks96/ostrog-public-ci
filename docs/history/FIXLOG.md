@@ -527,6 +527,14 @@
 - Tests (`tests/freezing_clock.rs`): staying frozen still kills after the same hours (pass on both), a person who warmed through is not killed by the old wound at the first cold check, and dies after eight hours frozen this time, and a half-warm person's clock holds (fail on the old code); a healed person's new freeze matches the first, the wound's start is not reset to reset the clock, and a warm shelter keeps the clock at nothing (pass on both).
 - Not shown: how often someone is left with an old wound between freezes in a real run, or whether partial warmth should hold or slow the clock.
 
+## 2026-12-22 — A healer still comes to someone bleeding on inside (#1660, D277)
+
+- Symptom (#1660, seed 29): an organ cut of 0.60 on an upright, untreated patient eased below the care line at hour 53 (severity 0.346, blood 0.576, bleeding 0.40) and no healer's list held them any more; they bled for 35 hours more and died at hour 88. With nursing renewed it dropped out at hour 35, and the death was the same. A stitched control and a muscle-cut control lived.
+- Cause: the healer's patient filter asked `needs_care`, which reads the worst wound's severity (0.35), an illness (0.4) or an infection and never the bleeding. A cut in the organs does not clot of itself, so its severity falls while the bleeding stays at 0.4 or more.
+- Fix: `Body::bleeds_on` is an organ wound, not yet stitched, bleeding at 0.2 or more. `Body::needs_tending` is `needs_care` or `bleeds_on`, and the patient filter in `decide.rs` asks it. `needs_care` is unchanged for every other reader.
+- Tests (`tests/bleeding_tending.rs`): an eased, unstitched organ wound is tended and the poultice stitches it and stops the bleeding within 30 hours (fails on the old filter); a stitched wound, a clotted one and low blood alone are not visited, and the predicate is true for an organ wound under the care line and false for the stitched, clotted and bled-dry ones (pass on both).
+- Not shown: how often organ wounds happen in a run, how a healer chooses between a bleeder and others at once, or bed rest and journey rules for the bleeder.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
