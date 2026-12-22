@@ -11,7 +11,7 @@
 //! is 1,200 ticks). Runs once a game hour, at the same tick of the hour as the waters' own
 //! step (hazards.rs `flood_step`), after it in the pipeline.
 
-use crate::floods::{body_at, top_water, WaterKind};
+use crate::floods::{body_at, WaterKind};
 use crate::ids::TilePos;
 use crate::items::ItemPlace;
 use crate::time::TICKS_PER_HOUR;
@@ -56,18 +56,34 @@ fn sources(w: &World) -> Vec<TilePos> {
     out
 }
 
+/// The water a source at `s` fouls in the column `(x, y)` beside it (or its own), if there is
+/// any it touches (#1724): water standing at the source's own level or one either side of it,
+/// the surface of its stack, and reached through open space. Rock or a wall at the source's own
+/// level between them is a barrier, so a source sealed in stone fouls nothing on the far side; a
+/// pool in a cave (below dry ground, where a column's surface is not water) is found at the level
+/// the source lies at. Nothing seeps through ground: that is not modelled, so there is none.
+fn water_beside(g: &crate::world::WorldGrid, s: TilePos, x: i32, y: i32) -> Option<TilePos> {
+    if !g.in_bounds(TilePos::new(x, y, s.z)) {
+        return None;
+    }
+    if (x, y) != (s.x, s.y) && g.get(TilePos::new(x, y, s.z)).is_solid() {
+        return None;
+    }
+    (s.z - 1..=s.z + 1)
+        .rev()
+        .map(|z| TilePos::new(x, y, z))
+        .find(|p| g.in_bounds(*p) && g.get(*p).is_water() && !g.get(p.offset(0, 0, 1)).is_water())
+}
+
 /// Each source fouls the water of the columns around it, one tile out (Chebyshev), with water
-/// at about its own level.
+/// at about its own level that it is open to.
 fn foul(w: &mut World) {
     for s in sources(w) {
         for dy in -1..=1 {
             for dx in -1..=1 {
-                let Some(wp) = top_water(&w.grid, s.x + dx, s.y + dy) else {
+                let Some(wp) = water_beside(&w.grid, s, s.x + dx, s.y + dy) else {
                     continue;
                 };
-                if (wp.z - s.z).abs() > 1 {
-                    continue;
-                }
                 w.waters
                     .foul
                     .entry(wp)
