@@ -2727,12 +2727,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | setup.rs:368 | flora not drawn: |
 | shrines.rs:106 | gave up on the shrine |
 | shrines.rs:107 | found no place for it on their own ground |
-| shrines.rs:186 | it burned |
-| shrines.rs:188 | it was broken down |
-| shrines.rs:191 | it was left behind at the old camp |
-| shrines.rs:261 | shrine rubble |
-| shrines.rs:269 | from the shrine of {from} |
-| shrines.rs:273 | it fell to ruin, untended |
+| shrines.rs:192 | it burned |
+| shrines.rs:194 | it was broken down |
+| shrines.rs:197 | it was left behind at the old camp |
+| shrines.rs:267 | shrine rubble |
+| shrines.rs:275 | from the shrine of {from} |
+| shrines.rs:279 | it fell to ruin, untended |
 | siege.rs:151 | by the besiegers |
 | siege.rs:154 | fighting the besiegers |
 | siege.rs:248 | battered |
