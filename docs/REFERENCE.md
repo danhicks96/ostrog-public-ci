@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4575 strings (click to open)</summary>
+<details><summary>4576 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4096,9 +4096,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {child}, their child |
 | systems/moods.rs:69 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
-| systems/moods.rs:104 | remembering {name}, who died of {cause} |
-| systems/moods.rs:347 | made in a fey mood, {} |
-| systems/moods.rs:349 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:119 | remembering {name}, who died of {cause} |
+| systems/moods.rs:121 | remembering {name}, who died here |
+| systems/moods.rs:362 | made in a fey mood, {} |
+| systems/moods.rs:364 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:337 | fell |

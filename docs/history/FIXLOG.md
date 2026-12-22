@@ -320,6 +320,22 @@
   `a_stick_the_home_tile_reaches_but_nobody_standing_there_knows_does_not_spare_the_split` fail on the
   old code and pass now; the walker-also-knows, nobody-knows, known-and-reachable and shut-in-rock cases
   pass on both, as do the `lamp_fuel` cases.
+## 2026-12-21 — A memorial mood names only a death the artisan knows of, and only as they learned it (#1835, D261)
+- Symptom (#1835, seed 2984): an artisan was taken by a mood to remember a child who died out of their
+  sight, of a cause nobody had told them, and the mood named that cause. A spouse who died before
+  their eyes gave no mood once the pairing was over, though the child's death in the same
+  settlement would have.
+- Cause: `moods::causes` read the world's culture log for any death of kin and used its cause, and
+  took the partner from the live partner field, which death clears.
+- Fix: a former partner parted by death counts as kin, a death counts only if the artisan holds an
+  account of it (seen or told), and the mood says the record's cause only where what they hold
+  says it; otherwise it says "who died here". The window, the chance and the work made are
+  unchanged. `tests/masterworks.rs` now gives its kin-death case the account the artisan would
+  have had.
+- Tests (`tests/memorial_mood_cause.rs`): `a_child_who_died_out_of_sight_and_unreported_gives_no_remembrance`,
+  `a_spouse_who_died_in_sight_is_remembered_after_the_pairing_ends` and
+  `a_death_reported_to_them_is_named_only_as_they_were_told` fail on the old code and pass now; the
+  in-sight child, the spouse out of sight, and the no-death and old-death controls pass on both.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
