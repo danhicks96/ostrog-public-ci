@@ -598,6 +598,13 @@
 - Fix: the draw leaves out a bear that is denned (the winter test stays), and a drawn beast that has denned since is let go before it is walked or fed.
 - Tests (`tests/denned_bear.rs`): over thirty years of mornings with the stock kept full, a denned bear is never drawn and takes nothing, with autumn and spring mornings among the denned days (fails on the old code); an order standing for a denned bear beside the stock takes nothing, is let go and leaves the bear without a path (fails on the old code); a far denned bear is not set walking for an order (fails on the old code); an awake bear is drawn in spring, summer and autumn and takes six meals each time, a bear drawn before it dens takes the same six, and nothing is drawn in winter (pass on both).
 - Not shown: whether food should wake a bear; how often a settlement's stores are in reach of a bear in the days after it dens.
+## 2026-12-22 — A ditch waters only while there is water to carry (#1622, D291)
+
+- Symptom (#1622, seed 3252): a twenty-tile ditch cut from a shallow stream kept six of twelve field tiles watered thirty days after the stream ran dry (a field with no ditch showed none), and the same growth bonus and drought relief as when it ran.
+- Cause: `channels::waters` read only the cut and its distance from the crop, and for the sea only the salt of the water beside the cut's first tile; a stream whose shallows had been taken out left nothing beside that tile, which read as a cut staged with no source and carried fresh.
+- Fix: `channels::carries_water` (replacing `salt_fed`): a cut whose first tile has no wet neighbour but has a neighbour that belongs to a surveyed body carries nothing until the water is back; with no body beside it, as before; with wet neighbours, fresh unless all are surveyed salt.
+- Tests (`tests/ditch_source_dry.rs`, the real hourly water update): after a dry spell the ditch's end is not watered and nor is the ground beside it, the ditch itself unchanged; after rain it waters again with the cut as it was; grain by a dry ditch grows, with and without a drought spell, as grain with no ditch does and less than grain by a running ditch; a save taken with the stream dry resumes dry and waters again after the rain (the first five fail on the old code); a ditch from a running stream, a cut with a gap and a cut with no body beside its start are as before (pass on both).
+- Not shown: how often a ditch's stream dries in ordinary play, and whether a community should plan a deeper cut or another when its ditch runs dry (a dry ditch still counts toward the two a community may have).
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
