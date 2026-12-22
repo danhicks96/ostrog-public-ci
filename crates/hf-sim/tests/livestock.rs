@@ -377,3 +377,52 @@ fn a_goat_of_a_dissolved_settlement_goes_wild_and_can_starve() {
         "starving when nothing is browsed for weeks"
     );
 }
+
+/// #1750: what a goat of a dissolved settlement lives on is the browse about it, as any wild
+/// goat does. The same two goats, the same settlement dissolved and its people gone, and twenty
+/// days (a wild goat starves after six without eating): with browse in reach they are alive and
+/// let go; with none they starve.
+#[test]
+fn an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any() {
+    use hf_sim::plants::{Plant, PlantKind};
+    let goats_after = |browse: bool| {
+        let (mut w, home, cid) = staged(2851);
+        w.plants.clear();
+        if browse {
+            for y in (14..50).step_by(3) {
+                for x in (14..50).step_by(3) {
+                    w.plants.push(Plant::new(
+                        TilePos::new(x, y, 2),
+                        PlantKind::Shrub,
+                        1.0,
+                        (x * 7 + y) as u32,
+                    ));
+                }
+            }
+        }
+        let goats = herd_of(&mut w, home, cid, 2);
+        w.communities[0].dissolved = true;
+        // The people are gone: nobody is left to feed or to hunt them.
+        for a in w.agents.iter_mut().filter(|a| a.species == Species::Person) {
+            a.alive = false;
+        }
+        for _ in 0..20 * TICKS_PER_DAY {
+            w.step();
+        }
+        let alive = goats
+            .iter()
+            .filter(|g| w.agents.iter().any(|a| a.id == **g && a.alive))
+            .count();
+        let kept = goats
+            .iter()
+            .filter(|g| w.agents.iter().any(|a| a.id == **g && a.kept.is_some()))
+            .count();
+        (alive, kept)
+    };
+    let (alive, kept) = goats_after(true);
+    assert_eq!(kept, 0, "nobody keeps them any more");
+    assert_eq!(alive, 2, "browse in reach feeds them");
+    let (alive, kept) = goats_after(false);
+    assert_eq!(kept, 0);
+    assert_eq!(alive, 0, "with nothing to browse they starve");
+}

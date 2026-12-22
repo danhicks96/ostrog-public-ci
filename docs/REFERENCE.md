@@ -2746,9 +2746,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
-| society.rs:307 | close |
-| society.rs:309 | divided |
-| society.rs:311 | uneasy |
+| society.rs:311 | close |
+| society.rs:313 | divided |
+| society.rs:315 | uneasy |
 | species.rs:40 | diurnal |
 | species.rs:145 | deep |
 | species.rs:146 | dark |
@@ -3043,27 +3043,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:475 | a stranger |
-| threat.rs:707 | the last of them went to {} |
-| threat.rs:717 | their family's memory in {} |
-| threat.rs:1003 | raided |
-| threat.rs:1003 | carried off |
-| threat.rs:1151 | raided |
-| threat.rs:1483 | in a fight with a stranger |
-| threat.rs:1503 | in a fight with a stranger |
-| threat.rs:1677 | here |
-| threat.rs:1681 | east |
-| threat.rs:1682 | north-east |
-| threat.rs:1683 | north |
-| threat.rs:1684 | north-west |
-| threat.rs:1685 | west |
-| threat.rs:1686 | south-west |
-| threat.rs:1687 | south |
-| threat.rs:1688 | south-east |
-| threat.rs:1699 | near |
-| threat.rs:1701 | The strangers from {} are leaving. |
-| threat.rs:1704 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1708 | , told they may eat |
-| threat.rs:1710 | , and have taken {} from the stores |
+| threat.rs:709 | the last of them went to {} |
+| threat.rs:719 | their family's memory in {} |
+| threat.rs:1011 | raided |
+| threat.rs:1011 | carried off |
+| threat.rs:1159 | raided |
+| threat.rs:1491 | in a fight with a stranger |
+| threat.rs:1511 | in a fight with a stranger |
+| threat.rs:1685 | here |
+| threat.rs:1689 | east |
+| threat.rs:1690 | north-east |
+| threat.rs:1691 | north |
+| threat.rs:1692 | north-west |
+| threat.rs:1693 | west |
+| threat.rs:1694 | south-west |
+| threat.rs:1695 | south |
+| threat.rs:1696 | south-east |
+| threat.rs:1707 | near |
+| threat.rs:1709 | The strangers from {} are leaving. |
+| threat.rs:1712 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1716 | , told they may eat |
+| threat.rs:1718 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -4090,7 +4090,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/life.rs:506 | was given by {} at a pairing |
 | systems/life.rs:681 | old age |
 | systems/life.rs:817 | none of their own people |
-| systems/midden.rs:144 | carry spoiled food to the midden |
+| systems/midden.rs:148 | carry spoiled food to the midden |
 | systems/moods.rs:55 | as {master}, {craft}, taught them |
 | systems/moods.rs:58 | smith |
 | systems/moods.rs:62 | remembering {child}, their child |

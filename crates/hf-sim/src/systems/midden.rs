@@ -11,7 +11,11 @@ use crate::{
 };
 
 pub(crate) fn discarded(w: &World, it: &Item, p: TilePos) -> bool {
-    it.kind.is_food() && it.rot >= 0.6 && w.communities.iter().any(|c| c.midden == Some(p))
+    it.kind.is_food()
+        && it.rot >= 0.6
+        && w.communities
+            .iter()
+            .any(|c| c.midden == Some(p) || c.old_middens.contains(&p))
 }
 
 fn near_water(w: &World, p: TilePos, r: i32) -> bool {
@@ -189,6 +193,12 @@ pub(crate) fn deliver(w: &mut World, i: usize, to: TilePos) -> bool {
         || w.reservations.holder(ResKey::Tile(to)) != Some(a.id)
     {
         return false;
+    }
+    // A midden that moves leaves what was discarded at the old site discarded (#1706).
+    if let Some(old) = w.communities[ci].midden.filter(|&old| old != to) {
+        if !w.communities[ci].old_middens.contains(&old) {
+            w.communities[ci].old_middens.push(old);
+        }
     }
     w.communities[ci].midden = Some(to);
     w.items[ix].place = ItemPlace::Ground(to);

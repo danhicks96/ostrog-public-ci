@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
+
+- #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
+  (`tests/livestock.rs`) lets two goats of a dissolved settlement go wild for twenty days, alive on
+  browse in reach and starved without any; it fails on the old code, where they stay kept.
+- #1755 asked for the no-prey control: `with_no_game_at_all_no_hunters_come_over_two_months`
+  (`tests/ecology.rs`) passes on the old and the new gate.
+- #1756 asked to tell a temporary incapacity from a permanently unavailable carer: with the aunt
+  the child's only adult, `a_child_with_only_an_ill_aunt_is_placed_with_her_the_morning_she_is_well`
+  places nobody while she is ill and places the child with her the morning she is up, and
+  `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
+  (`tests/fostering.rs`); both fail on the old step. No change to the game.
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
@@ -137,6 +149,19 @@
   `a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same` and
   `an_unreachable_near_pond_does_not_mask_reachable_water_farther_off` fail on the old planner;
   the open-bank, far-only/no-water and reachable-short-walk tests are controls and pass on both.
+## 2026-12-21 — A moved midden keeps its old rubbish out of the haul pool (#1706, D249)
+
+- Symptom (#1706, seed 1, pond chore fixture): five berries at rot 0.7 were carried to the
+  midden and no Haul plan took them; a hearth three tiles from it moved the next discard to a
+  new tile, after which Haul planned for the old lot and autoplan posted a Haul order there.
+- Cause: `midden::discarded` recognised rubbish only at the community's current midden tile; a
+  new delivery replaced it.
+- Fix: `Community::old_middens` keeps the sites the midden left, `deliver` records the old one
+  when it moves, and `discarded` counts a lot at either. Empty for a community whose midden has
+  not moved, so its saved form is unchanged.
+- Guard test (`chores.rs`): `a_midden_that_moves_leaves_the_old_rubbish_out_of_the_haul_pool`
+  fails on the old check ("no haul for the old rubbish") and also holds that a fresh lot at the
+  old site is hauled.
 ## 2026-12-21 — A shrub springs up only on ground it can root in (#1710, D250)
 
 - Symptom (#1710, staged at seed 2851): beside a felled tree's stump a shrub took root on bare granite,
@@ -456,6 +481,14 @@
 - Cause: the choice registers the raider's id as a pursuit, and the band step then read that raider's live position every time it ran and sent the settler to it, replacing the walk (and its follow-up of confronting) whatever the settler could see.
 - Fix: in `resolve_pursuits` a settler who can see the raider goes to where they stand now; one who cannot goes on to the place they last had for them (the walk they set out on is left alone while it is toward it), and a settler who has reached that place with nobody in view ends the search. Contact within one tile is resolved as before, and the rest before going after the band again is unchanged.
 - Tests (`tests/raider_knowledge.rs`): `a_pursuit_does_not_reveal_an_unseen_move` (both hidden arms, the test from the issue), `the_walk_to_the_reported_place_is_kept_while_the_raider_stays_hidden` and `a_search_that_finds_nobody_at_the_reported_place_ends` fail on the old code and pass now; `a_pursuit_follows_a_raider_it_can_see_as_it_moves`, `a_pursuit_that_gets_sight_of_the_raider_again_goes_for_them` and `a_raider_beside_the_settler_is_met_at_contact` pass on both, with the five earlier cases.
+## 2026-12-22 — A band camps only where it can walk to from its entry (#1873, D270)
+
+- Symptom (#1873, seed 5, day 300, as the issue reports): in seven arrivals of incoming host bands the camp ground assigned was reachable by 0 of the 10 members; they kept trying for it, never camped, and 9 or 10 of the 10 died of thirst (at most one drank). With only the camp moved to nearby reachable ground (10 of 10 could reach it) all ten drank and none died.
+- Cause: `spawn_band` chose the entry tile by what is reachable from home but the camp only by `camp_ok` (somewhere to stand, no roof, no wall or building near), and `shift_camp` did the same. Open ground walled off from the entry passed.
+- Fix: both also ask the map of what connects to what (`connected`) for a walk from the entry (or from the old camp). When no ground along the way in qualifies, the band camps at the entry, as it already did when no open ground was found.
+- Tests (`tests/camp_reach.rs`, a staged flat valley with a granite ring on the line from home to the south entry, three seeds): `a_camp_shut_off_from_the_entry_is_not_chosen`, `a_band_whose_camp_would_have_been_shut_off_still_camps` and `a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry` (a small pocket holds only the first places looked at; the camp is on open ground beyond it, not out at the entry) fail on the old code and pass now; `a_camp_in_open_ground_is_chosen_as_before` (no ring) and `a_pocket_with_a_way_in_is_still_a_camp` (ring with a gap) pass on both. The settlers are set not to plan, as they mined the ring.
+- Not shown: the seed-5 runs themselves (not replayed here), a band whose route is lost after it is set down, or the drinking radius (left at 60 as the issue says).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
