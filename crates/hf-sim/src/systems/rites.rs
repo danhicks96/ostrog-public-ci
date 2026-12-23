@@ -91,9 +91,12 @@ pub fn step(w: &mut World) {
         // The one who does it: kin who keep that rite first, then the nearest awake who keeps
         // it, who can get there.
         let away = r.away;
+        // Reach is the navigation's, from any level: a body down or up a stair from the mourner
+        // is one they can walk to, and the rite is given once they stand beside it on its own
+        // level (#1640).
         let can_reach = |w: &World, i: usize| {
             let from = w.agents[i].pos;
-            !away && from.z == body.z && w.nav.as_ref().is_some_and(|n| n.reach(from, body))
+            !away && w.nav.as_ref().is_some_and(|n| n.reach(from, body))
         };
         // Someone old enough to do the work first, then kin, then the nearest (#1725): an infant
         // or a small child is credited with a burial only when nobody older can come.
