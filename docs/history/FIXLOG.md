@@ -755,6 +755,13 @@
 - Fix: with the pocket rescue off, a diagonal neighbour is taken only if both cardinal tiles it cuts across can be walked; the builder's rescue is unchanged.
 - Tests (`tests/fire_blocked_corner.rs`, 6; two fail on the old code): a tile open only at its corners keeps the person, the body, the goat and the planks when the bench catches, and keeps someone who comes to it burning; controls: the staged corners can be walked and cannot be reached from the cell, a tile open on one side still steps them out that way, a tile open on one side does not send them to the corner behind a shut side, and the builder's rescue still puts someone out of the same pocket.
 - Not shown: a step across levels; whether someone who stays in a shut cell takes the fire there (D299).
+## 2026-12-23 — A neighbour's carver away on a journey is still the neighbour's (#1932, D314)
+
+- Symptom (#1932, seeds 61218 to 61220, the two settlements of the #1620 tests): three old carvings of a neighbour, or one recent one, kept the other village from proposing a carving when the neighbour's carver was away on a journey; with the carver present they did not (D303).
+- Cause: `projects::is_own_work` found the carver among `w.agents` only. A traveller is on `w.overworld.away` with their settlement kept, so the lookup missed, the carver counted as one nobody can place, and the carving counted for the home it was near.
+- Fix: the lookup chains `w.overworld.away` after `w.agents`.
+- Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
+- Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

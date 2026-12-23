@@ -252,12 +252,15 @@ fn close(w: &mut World) {
 
 /// Whether the carving `e` is the work of `cid`'s own people: cut by someone who belongs to it.
 /// What a neighbouring settlement carved near its home is not this one's to count against its
-/// own three-a-house and five-day limits (#1620). A carver nobody can place (away on a journey,
-/// moved to another society, or belonging to no settlement) is no settlement's in particular and
-/// counts for whoever's home it is near, as every carving did before.
+/// own three-a-house and five-day limits (#1620). A carver away on a journey is placed by the
+/// roll of those away (`overworld.away`), which keeps their settlement, as one present is
+/// (#1932). A carver nobody can place (moved to another society, or belonging to no settlement)
+/// is no settlement's in particular and counts for whoever's home it is near, as every carving
+/// did before.
 fn is_own_work(w: &World, e: &crate::engrave::Engraving, cid: CommunityId) -> bool {
     w.agents
         .iter()
+        .chain(w.overworld.away.iter())
         .find(|a| a.id == e.carver)
         .and_then(|a| a.community)
         .is_none_or(|c| c == cid)

@@ -172,3 +172,97 @@ fn their_own_old_carving_and_a_neighbours_together_count_only_their_own() {
         assert!(proposed(&mut w), "seed {seed}");
     }
 }
+
+/// Send `who` off on a journey, as `journeys` does: off the roll of those present and onto the
+/// roll of those away, their settlement kept (#1932).
+fn go_away(w: &mut World, who: AgentId) {
+    let i = w.agents.iter().position(|x| x.id == who).unwrap();
+    let mut a = w.agents.remove(i);
+    a.journey = Some((
+        w.meta.tick + 10 * TICKS_PER_DAY,
+        "the coast".to_string(),
+        "to see it".to_string(),
+    ));
+    w.overworld.away.push(a);
+    w.rebuild_caches();
+}
+
+#[test]
+fn a_neighbours_carver_away_on_a_journey_still_leaves_the_quota_alone() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, _, b) = two(seed);
+        day_30(&mut w);
+        let theirs = of(&w, b);
+        carvings(&mut w, theirs, 3, 20 * TICKS_PER_DAY, 35);
+        go_away(&mut w, theirs);
+        assert!(
+            w.overworld.away.iter().any(|x| x.id == theirs),
+            "the staging: they are away"
+        );
+        assert!(
+            proposed(&mut w),
+            "seed {seed}: three of a neighbour's carvings are not this village's three"
+        );
+    }
+}
+
+#[test]
+fn a_neighbours_carver_away_on_a_journey_leaves_no_cooldown_either() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, _, b) = two(seed);
+        day_30(&mut w);
+        let theirs = of(&w, b);
+        carvings(&mut w, theirs, 1, TICKS_PER_DAY, 35);
+        go_away(&mut w, theirs);
+        assert!(proposed(&mut w), "seed {seed}");
+    }
+}
+
+#[test]
+fn their_own_carver_away_on_a_journey_still_counts_three_for_a_house() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, a, _) = two(seed);
+        day_30(&mut w);
+        let ours = of(&w, a);
+        carvings(&mut w, ours, 3, 20 * TICKS_PER_DAY, 35);
+        go_away(&mut w, ours);
+        assert!(!proposed(&mut w), "seed {seed}: three for one house");
+    }
+}
+
+#[test]
+fn their_own_carver_away_on_a_journey_still_leaves_a_cooldown() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, a, _) = two(seed);
+        day_30(&mut w);
+        let ours = of(&w, a);
+        carvings(&mut w, ours, 1, TICKS_PER_DAY, 35);
+        go_away(&mut w, ours);
+        assert!(!proposed(&mut w), "seed {seed}: five days apart");
+    }
+}
+
+#[test]
+fn a_dead_neighbours_carvings_do_not_use_up_the_quota() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, _, b) = two(seed);
+        day_30(&mut w);
+        let theirs = of(&w, b);
+        carvings(&mut w, theirs, 3, 20 * TICKS_PER_DAY, 35);
+        let i = w.agents.iter().position(|x| x.id == theirs).unwrap();
+        w.agents[i].alive = false;
+        assert!(proposed(&mut w), "seed {seed}");
+    }
+}
+
+#[test]
+fn the_carvings_of_a_neighbour_whose_settlement_has_dissolved_are_still_not_theirs() {
+    for seed in [61218, 61219, 61220] {
+        let (mut w, _, b) = two(seed);
+        day_30(&mut w);
+        let theirs = of(&w, b);
+        carvings(&mut w, theirs, 3, 20 * TICKS_PER_DAY, 35);
+        w.communities.retain(|c| c.id != b);
+        assert!(proposed(&mut w), "seed {seed}");
+    }
+}
