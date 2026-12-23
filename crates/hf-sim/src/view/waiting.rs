@@ -124,7 +124,7 @@ fn bar(w: &World, a: &Agent, d: &Designation, now: u64) -> Option<usize> {
     if a.work_cooldowns.get(&d.id.0).is_some_and(|t| *t > now) {
         return Some(4);
     }
-    if matches!(d.kind, DesignationKind::Chop) && a.beliefs.lean(Topic::CutLivingTree) <= -0.4 {
+    if matches!(d.kind, DesignationKind::Chop) && crate::systems::decide::refuses_living_tree(a) {
         return Some(2);
     }
     if let DesignationKind::Craft(r) = d.kind {

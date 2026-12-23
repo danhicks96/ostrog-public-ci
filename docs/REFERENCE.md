@@ -3956,52 +3956,52 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1569 | wet_route_rejected |
 | systems/decide.rs:1571 | no path |
 | systems/decide.rs:1680 | the stores are ours |
-| systems/decide.rs:1939 | failed |
-| systems/decide.rs:1939 | no wood source remains |
-| systems/decide.rs:1951 | work busy |
-| systems/decide.rs:1953 | work not planned |
-| systems/decide.rs:1955 | working |
-| systems/decide.rs:2015 | found |
-| systems/decide.rs:2015 | no_path |
-| systems/decide.rs:2020 | no path |
-| systems/decide.rs:2030 | started |
-| systems/decide.rs:2131 | ran toward {name}'s cry |
-| systems/decide.rs:2133 | their child cried out |
-| systems/decide.rs:2135 | someone dear to them cried out |
-| systems/decide.rs:2756 | no way there they know of |
-| systems/decide.rs:2787 | no way there they know of |
-| systems/decide.rs:2789 | in the flood's way |
-| systems/decide.rs:2795 | found no way there lately |
-| systems/decide.rs:2998 | recent failed approach |
-| systems/decide.rs:2999 | the ground there is under water |
-| systems/decide.rs:3000 | someone else is already at it |
-| systems/decide.rs:3003 | off work since they broke down |
-| systems/decide.rs:3005 | weighs nothing now |
-| systems/decide.rs:3034 | target |
-| systems/decide.rs:3034 | aim |
-| systems/decide.rs:3034 | belief |
-| systems/decide.rs:3035 | duration_ticks |
-| systems/decide.rs:3035 | risk |
-| systems/decide.rs:3035 | rejected |
-| systems/decide.rs:3036 | base |
-| systems/decide.rs:3036 | emotion |
-| systems/decide.rs:3036 | gate |
-| systems/decide.rs:3036 | learned |
-| systems/decide.rs:3036 | fear |
-| systems/decide.rs:3037 | mood |
-| systems/decide.rs:3037 | temperament |
-| systems/decide.rs:3037 | vocation |
-| systems/decide.rs:3037 | terms |
-| systems/decide.rs:3037 | recall |
-| systems/decide.rs:4656 | hunger |
-| systems/decide.rs:4661 | thirst |
-| systems/decide.rs:4666 | tiredness |
-| systems/decide.rs:4671 | days of food in store |
-| systems/decide.rs:4677 | exposed to rain |
-| systems/decide.rs:4679 | night near with no bed or roof |
-| systems/decide.rs:4685 | arrival urge |
-| systems/decide.rs:4690 | leisure weight |
-| systems/decide.rs:4699 | nothing |
+| systems/decide.rs:1959 | failed |
+| systems/decide.rs:1959 | no wood source remains |
+| systems/decide.rs:1971 | work busy |
+| systems/decide.rs:1973 | work not planned |
+| systems/decide.rs:1975 | working |
+| systems/decide.rs:2035 | found |
+| systems/decide.rs:2035 | no_path |
+| systems/decide.rs:2040 | no path |
+| systems/decide.rs:2050 | started |
+| systems/decide.rs:2151 | ran toward {name}'s cry |
+| systems/decide.rs:2153 | their child cried out |
+| systems/decide.rs:2155 | someone dear to them cried out |
+| systems/decide.rs:2776 | no way there they know of |
+| systems/decide.rs:2807 | no way there they know of |
+| systems/decide.rs:2809 | in the flood's way |
+| systems/decide.rs:2815 | found no way there lately |
+| systems/decide.rs:3018 | recent failed approach |
+| systems/decide.rs:3019 | the ground there is under water |
+| systems/decide.rs:3020 | someone else is already at it |
+| systems/decide.rs:3023 | off work since they broke down |
+| systems/decide.rs:3025 | weighs nothing now |
+| systems/decide.rs:3054 | target |
+| systems/decide.rs:3054 | aim |
+| systems/decide.rs:3054 | belief |
+| systems/decide.rs:3055 | duration_ticks |
+| systems/decide.rs:3055 | risk |
+| systems/decide.rs:3055 | rejected |
+| systems/decide.rs:3056 | base |
+| systems/decide.rs:3056 | emotion |
+| systems/decide.rs:3056 | gate |
+| systems/decide.rs:3056 | learned |
+| systems/decide.rs:3056 | fear |
+| systems/decide.rs:3057 | mood |
+| systems/decide.rs:3057 | temperament |
+| systems/decide.rs:3057 | vocation |
+| systems/decide.rs:3057 | terms |
+| systems/decide.rs:3057 | recall |
+| systems/decide.rs:4674 | hunger |
+| systems/decide.rs:4679 | thirst |
+| systems/decide.rs:4684 | tiredness |
+| systems/decide.rs:4689 | days of food in store |
+| systems/decide.rs:4695 | exposed to rain |
+| systems/decide.rs:4697 | night near with no bed or roof |
+| systems/decide.rs:4703 | arrival urge |
+| systems/decide.rs:4708 | leisure weight |
+| systems/decide.rs:4717 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4251,25 +4251,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:373 | {} stood with them |
 | systems/rites.rs:375 | plain |
 | systems/rites.rs:377 | plain |
-| systems/settlement.rs:637 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:660 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:782 | added to |
-| systems/settlement.rs:794 | marked out |
-| systems/settlement.rs:1836 | gave up on the {} |
-| systems/settlement.rs:1839 | found no place for it on their own ground |
-| systems/settlement.rs:2507 | upper room for {} |
-| systems/settlement.rs:2893 | walls up |
-| systems/settlement.rs:2894 | mended |
-| systems/settlement.rs:2895 | roofed |
-| systems/settlement.rs:2910 | roofed |
-| systems/settlement.rs:2933 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3233 | east |
-| systems/settlement.rs:3234 | west |
-| systems/settlement.rs:3235 | south |
-| systems/settlement.rs:3236 | north |
-| systems/settlement.rs:4677 | a need for another room |
-| systems/settlement.rs:4679 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4746 | We {label}, as our first house was built. |
+| systems/settlement.rs:648 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:671 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:793 | added to |
+| systems/settlement.rs:805 | marked out |
+| systems/settlement.rs:1847 | gave up on the {} |
+| systems/settlement.rs:1850 | found no place for it on their own ground |
+| systems/settlement.rs:2518 | upper room for {} |
+| systems/settlement.rs:2904 | walls up |
+| systems/settlement.rs:2905 | mended |
+| systems/settlement.rs:2906 | roofed |
+| systems/settlement.rs:2921 | roofed |
+| systems/settlement.rs:2944 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3244 | east |
+| systems/settlement.rs:3245 | west |
+| systems/settlement.rs:3246 | south |
+| systems/settlement.rs:3247 | north |
+| systems/settlement.rs:4710 | a need for another room |
+| systems/settlement.rs:4712 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4779 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

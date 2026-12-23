@@ -1891,13 +1891,33 @@ fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) ->
     })
 }
 
+/// Whether this person will not fell a living tree (CutLivingTree, P7). The belief is a
+/// reluctance weighed against how badly they themselves are cold or parched (#1944): a firm
+/// refusal stands while they are comfortable, and gives way, as it does in a person, when the
+/// need outweighs the scruple. No fixed cut-off forbids the work whatever the circumstances.
+pub fn refuses_living_tree(a: &crate::agents::Agent) -> bool {
+    let lean = a.beliefs.lean(crate::mind::beliefs::Topic::CutLivingTree);
+    if lean > -0.4 {
+        return false;
+    }
+    let need = (1.0 - a.needs.warmth).max(1.0 - a.needs.thirst);
+    -lean > need
+}
+
+/// Whether they know of food they could walk to (#1950): a source behind rock they cannot
+/// pass is no food known, and must not stop a hungry person searching. With no navigation built
+/// there is nothing to judge by, and every place counts, as before.
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
-    crate::plants::food_memories(a).next().is_some()
-        || w.items.iter().any(|it| {
-            it.kind.is_food()
-                && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
-                    || a.knowledge.get(Known::Item(it.id)).is_some())
-        })
+    let reach = |p: TilePos| w.nav.as_ref().is_none_or(|n| n.reach(a.pos, p));
+    crate::plants::food_memories(a).any(|(k, _)| match k {
+        Known::FoodPlant(p) => reach(*p),
+        _ => true,
+    }) || w.items.iter().any(|it| {
+        it.kind.is_food()
+            && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
+                || (a.knowledge.get(Known::Item(it.id)).is_some()
+                    && !matches!(it.place, ItemPlace::Ground(p) if !reach(p))))
+    })
 }
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
@@ -4429,9 +4449,7 @@ fn choose(
                 }
             }
             // Some will not fell a living tree (CutLivingTree, P7).
-            if matches!(d.kind, crate::work::DesignationKind::Chop)
-                && a.beliefs.lean(crate::mind::beliefs::Topic::CutLivingTree) <= -0.4
-            {
+            if matches!(d.kind, crate::work::DesignationKind::Chop) && refuses_living_tree(a) {
                 continue;
             }
             // A bench's craft is worked by those who know it (C70, design rule 3), or, when

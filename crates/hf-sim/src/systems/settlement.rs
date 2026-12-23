@@ -490,7 +490,18 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     }
 
     // 3. Wood: keep a few logs on hand; fell nearby trees when short.
-    let logs = count_kind(w, &here, ItemKind::Log);
+    // Only logs someone of the settlement could walk to are stock (#1951): a stack lying where
+    // nobody can fetch it is no wood, and must not hold back the felling of trees they can.
+    let logs: u32 = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::Log
+                && here.holds_item(it)
+                && matches!(it.place, ItemPlace::Ground(p) if reachable_from(w, cid, home, p))
+        })
+        .map(|it| it.count)
+        .sum();
     let chain = chain_needs(w, cid, &here);
     let logs_wanted = 6 + wanted_logs_for_sites(w, cid) + chain.logs;
     let chops_open = open_orders(w, cid)
@@ -3640,7 +3651,7 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
         .iter()
         .filter(|it| {
             matches!(it.kind, ItemKind::RoughStone | ItemKind::StoneBlock)
-                && here_holds(w, home, it)
+                && here_holds(w, cid, home, it)
         })
         .map(|it| it.count)
         .sum();
@@ -3677,9 +3688,22 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
 }
 
-/// Whether an item lies within reach of `home` (the quarry's stone count, C71).
-fn here_holds(_w: &World, home: TilePos, it: &crate::items::Item) -> bool {
-    matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 30)
+/// Whether an item lies within reach of `home` (the quarry's stone count, C71) and is not nearer
+/// to another standing community's home, whose stone it is (#1943; the same rule as `Here`).
+fn here_holds(
+    w: &World,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+    it: &crate::items::Item,
+) -> bool {
+    matches!(it.place, ItemPlace::Ground(p) if {
+        let d = p.dist(home);
+        d <= 30
+            && w.communities
+                .iter()
+                .filter(|c| c.id != cid && !c.dissolved)
+                .all(|c| p.dist(c.home) >= d)
+    })
 }
 
 fn has_designation(w: &World, f: impl Fn(&DesignationKind) -> bool) -> bool {
@@ -4233,25 +4257,34 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
 }
 
 /// The nearest solid rock tile that a person can stand next to (an exposed face).
-/// The trees the planner would fell for the community at `home`: mature, standing within 40,
+/// The trees the planner would fell for the community at `home`: mature, standing within 40 (or,
+/// with none there, within 60, #1922),
 /// with a reachable side and no order on them; failing those, the caverns' fungus trees within
 /// 60 (C58). Nearest first. The fetch planner asks the same (#164).
 pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
-    let mut trees: Vec<TilePos> = w
-        .plants
-        .iter()
-        .filter(|p| p.alive && p.kind.is_tree() && p.mature() && home.dist(p.pos) <= 40)
-        .map(|p| p.pos)
-        .filter(|p| {
-            let g = &w.grid;
-            let nav = w.nav.as_ref();
-            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                let q = p.offset(*dx, *dy, 0);
-                g.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
+    let within = |radius: i32| -> Vec<TilePos> {
+        w.plants
+            .iter()
+            .filter(|p| p.alive && p.kind.is_tree() && p.mature() && home.dist(p.pos) <= radius)
+            .map(|p| p.pos)
+            .filter(|p| {
+                let g = &w.grid;
+                let nav = w.nav.as_ref();
+                [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                    let q = p.offset(*dx, *dy, 0);
+                    g.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
+                })
             })
-        })
-        .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
-        .collect();
+            .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
+            .collect()
+    };
+    let mut trees = within(40);
+    // With none within 40 the order is still worth posting for the nearest that can be reached
+    // within 60 (#1922): whether anyone goes is their own weighing of the distance. Nearer trees
+    // always come first, so nobody is sent farther while there is timber closer.
+    if trees.is_empty() {
+        trees = within(60);
+    }
     // No timber left above: the fungus trees of the caverns are wood too (C58, the C19
     // "cavern settling" gap), if a way down reaches them.
     if trees.is_empty() {
