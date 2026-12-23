@@ -484,6 +484,10 @@ fn incursions(w: &mut World) {
         if tick >= until {
             continue;
         }
+        // A bear that has denned since it was drawn lies in its den: the draw is let go (#1643).
+        if w.agents[i].denned {
+            continue;
+        }
         let me = w.agents[i].pos;
         if me.dist(at) > 1 {
             if w.path_agent_to(i, at) {
@@ -595,7 +599,7 @@ fn incursions(w: &mut World) {
     if tick % TICKS_PER_DAY != 3 * TICKS_PER_HOUR || !w.creatures.drawn.is_empty() {
         return;
     }
-    // The beast that would come: the nearest fox, rats or (out of winter) bear.
+    // The beast that would come: the nearest fox, rats or a bear that is awake (#1643).
     let winter = w.calendar().season == crate::time::Season::Winter;
     let Some((beast, beast_at)) = w
         .agents
@@ -604,7 +608,7 @@ fn incursions(w: &mut World) {
             a.alive
                 && (a.species == Species::Fox
                     || a.species == Species::Rats
-                    || (a.species == Species::Bear && !winter))
+                    || (a.species == Species::Bear && !winter && !a.denned))
                 && a.pos.dist(home) <= 60
         })
         .min_by_key(|a| (a.pos.dist(home), a.id))

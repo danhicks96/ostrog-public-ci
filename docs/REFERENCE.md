@@ -1642,10 +1642,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:272 | roof |
 | cascade.rs:358 | spoiled by the rain |
 | cascade.rs:483 | bitten by vermin |
-| channels.rs:268 | the water runs {n} paces to the field |
-| channels.rs:295 | the way was built over before the ditch was cut |
-| channels.rs:328 | finished the channel |
-| channels.rs:330 | gave up on the channel |
+| channels.rs:283 | the water runs {n} paces to the field |
+| channels.rs:310 | the way was built over before the ditch was cut |
+| channels.rs:343 | finished the channel |
+| channels.rs:345 | gave up on the channel |
 | conditions.rs:49 | unrested |
 | conditions.rs:50 | the Beast-hunger |
 | conditions.rs:51 | the Thirst |
@@ -1728,7 +1728,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | creatures.rs:390 | person |
 | creatures.rs:390 | people |
 | creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:520 | eaten by a beast in the stores |
+| creatures.rs:524 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -4100,10 +4100,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:62 | remembering {child}, their child |
 | systems/moods.rs:69 | remembering {sibling}, who died of {cause} |
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
-| systems/moods.rs:119 | remembering {name}, who died of {cause} |
-| systems/moods.rs:121 | remembering {name}, who died here |
-| systems/moods.rs:362 | made in a fey mood, {} |
-| systems/moods.rs:364 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:124 | remembering {name}, who died of {cause} |
+| systems/moods.rs:126 | remembering {name}, who died here |
+| systems/moods.rs:367 | made in a fey mood, {} |
+| systems/moods.rs:369 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:337 | fell |
@@ -4251,25 +4251,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:373 | {} stood with them |
 | systems/rites.rs:375 | plain |
 | systems/rites.rs:377 | plain |
-| systems/settlement.rs:615 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:638 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:760 | added to |
-| systems/settlement.rs:772 | marked out |
-| systems/settlement.rs:1814 | gave up on the {} |
-| systems/settlement.rs:1817 | found no place for it on their own ground |
-| systems/settlement.rs:2485 | upper room for {} |
-| systems/settlement.rs:2871 | walls up |
-| systems/settlement.rs:2872 | mended |
-| systems/settlement.rs:2873 | roofed |
-| systems/settlement.rs:2888 | roofed |
-| systems/settlement.rs:2911 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3211 | east |
-| systems/settlement.rs:3212 | west |
-| systems/settlement.rs:3213 | south |
-| systems/settlement.rs:3214 | north |
-| systems/settlement.rs:4655 | a need for another room |
-| systems/settlement.rs:4657 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4724 | We {label}, as our first house was built. |
+| systems/settlement.rs:637 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:660 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:782 | added to |
+| systems/settlement.rs:794 | marked out |
+| systems/settlement.rs:1836 | gave up on the {} |
+| systems/settlement.rs:1839 | found no place for it on their own ground |
+| systems/settlement.rs:2507 | upper room for {} |
+| systems/settlement.rs:2893 | walls up |
+| systems/settlement.rs:2894 | mended |
+| systems/settlement.rs:2895 | roofed |
+| systems/settlement.rs:2910 | roofed |
+| systems/settlement.rs:2933 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3233 | east |
+| systems/settlement.rs:3234 | west |
+| systems/settlement.rs:3235 | south |
+| systems/settlement.rs:3236 | north |
+| systems/settlement.rs:4677 | a need for another room |
+| systems/settlement.rs:4679 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4746 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -5880,11 +5880,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:181 | the hearth is gone |
-| work/planner.rs:190 | it is unfinished |
-| work/planner.rs:192 | it is ruined |
-| work/planner.rs:194 | it is under water |
-| work/planner.rs:232 | the workstation here is not usable: {why} |
+| work/planner.rs:189 | the hearth is gone |
+| work/planner.rs:198 | it is unfinished |
+| work/planner.rs:200 | it is ruined |
+| work/planner.rs:202 | it is under water |
+| work/planner.rs:240 | the workstation here is not usable: {why} |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |
