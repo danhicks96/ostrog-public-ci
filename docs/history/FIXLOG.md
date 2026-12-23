@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-23 — A siege batters and strains the settlement it besieges, not another (#1933)
+
+- Symptom (#1933, staged at seed 3): with the target unwalled, an unrelated closed palisade near the
+  camp was battered and broken; the strain and relief of a siege fell on whichever settlement lay
+  nearest the camp, with no distance bound, while `lifts` read the target.
+- Cause: `siege::batter` chose the nearest wall of any settlement and `siege::besieged` the nearest
+  settlement, while `lifts` used `threat::target`.
+- Fix: both read `threat::target`, the settlement the host came for.
+- Tests (`tests/siege_own_target.rs`): both fail on the old code.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

@@ -195,20 +195,17 @@ pub fn batter(w: &mut World, k: usize, since: u64) {
     }
     let camp = w.bands[k].camp;
     let days = tick.saturating_sub(since) / TICKS_PER_DAY;
-    // The nearest standing stretch of any closed wall, not its gate.
-    let target = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .filter_map(|c| c.palisade.as_ref().filter(|p| p.closed).map(|p| (c.id, p)))
-        .flat_map(|(cid, p)| {
-            p.ring
-                .iter()
-                .filter(move |q| **q != p.gate)
-                .map(move |q| (cid, *q))
-        })
-        .filter(|(_, q)| w.grid.get(*q).shape == crate::world::Shape::Wall)
-        .min_by_key(|(_, q)| (q.dist(camp), *q));
+    // The nearest standing stretch of the besieged settlement's own closed wall, not its gate:
+    // another settlement's palisade is not what this host came to break (#1933).
+    let target = crate::threat::target(w).and_then(|c| {
+        let p = c.palisade.as_ref().filter(|p| p.closed)?;
+        p.ring
+            .iter()
+            .filter(|q| **q != p.gate)
+            .filter(|q| w.grid.get(**q).shape == crate::world::Shape::Wall)
+            .min_by_key(|q| (q.dist(camp), **q))
+            .map(|q| (c.id, *q))
+    });
     let Some((cid, q)) = target else { return };
     if days < batter_days(w, q) {
         return;
@@ -319,13 +316,10 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
 /// is closest.
 pub fn besieged(w: &World, camp: TilePos) -> Vec<usize> {
     let tick = w.meta.tick;
-    let Some(cid) = w
-        .communities
-        .iter()
-        .filter(|c| !c.dissolved)
-        .min_by_key(|c| c.home.dist(camp))
-        .map(|c| c.id)
-    else {
+    // The settlement the host came for, the same one `batter` and `lifts` read (#1933): not
+    // whichever is nearest the camp, which can be an unrelated one a long way off.
+    let _ = camp;
+    let Some(cid) = crate::threat::target(w).map(|c| c.id) else {
         return Vec::new();
     };
     (0..w.agents.len())

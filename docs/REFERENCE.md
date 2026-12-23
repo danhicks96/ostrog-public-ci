@@ -2735,12 +2735,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | shrines.rs:273 | it fell to ruin, untended |
 | siege.rs:151 | by the besiegers |
 | siege.rs:154 | fighting the besiegers |
-| siege.rs:248 | battered |
-| siege.rs:394 | the wall held |
-| siege.rs:395 | driven off |
-| siege.rs:396 | lost half its number |
-| siege.rs:397 | tired of waiting |
-| siege.rs:472 | a ransom |
+| siege.rs:245 | battered |
+| siege.rs:388 | the wall held |
+| siege.rs:389 | driven off |
+| siege.rs:390 | lost half its number |
+| siege.rs:391 | tired of waiting |
+| siege.rs:466 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
