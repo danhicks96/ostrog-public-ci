@@ -2207,6 +2207,18 @@ fn soak(
             "no memory verdict: RSS could not be sampled"
         }
     );
+    // A failed verdict is a failed run (#1858): the diagnostic above is already out, and the exit
+    // status now says what it says, so tools/soak/run4.sh and any other caller can see it.
+    verdict_exit(ok)
+}
+
+/// The exit a soak's threshold verdict earns: success for a pass, an error (non-zero exit) for a
+/// fail (#1858).
+fn verdict_exit(ok: bool) -> Result<()> {
+    anyhow::ensure!(
+        ok,
+        "soak failed its thresholds (see the SOAK FAIL line above)"
+    );
     Ok(())
 }
 
@@ -2300,6 +2312,13 @@ mod tests {
             soak_world(6, 12, true, None, false, engine).meta.engine,
             Engine::Steady
         );
+    }
+
+    #[test]
+    fn a_failed_soak_verdict_is_a_failed_exit() {
+        // `SOAK FAIL` used to print and exit 0, so no caller could see the failure (#1858).
+        assert!(verdict_exit(true).is_ok());
+        assert!(verdict_exit(false).is_err());
     }
 
     #[test]

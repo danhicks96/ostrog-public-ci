@@ -18384,3 +18384,10 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — A failed soak verdict exits non-zero (#1858)
+
+`soak` printed `SOAK FAIL` and still returned success, so `tools/soak/run4.sh` and any other caller
+read a failed threshold verdict as a pass. The verdict text and thresholds are unchanged; after the
+diagnostic is printed a failing verdict now returns an error, so the exit status is non-zero. run4.sh
+already finishes every seed and reports a non-zero child. A unit test checks the exit for both verdicts.
