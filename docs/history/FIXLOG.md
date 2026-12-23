@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-23 — The partner of an exile waits twenty days; a death told as drowned warns of the place (#103, #171)
+
+- Symptom (#103, OST-434, seed 5): a partner paired again the morning after theirs was exiled.
+  Cause: the pairing gate held back only the bereaved (OST-216); an exile leaves no bereavement.
+  Fix: `life::pairing` skips anyone whose `former` has an `Exiled` entry under twenty days old.
+  Test (`tests/justice.rs`): `no_new_partner_the_week_after_an_exile` fails on the old gate.
+- Symptom (#171, OST-455): only a "cursed" or "taken" account made the place feared; the true
+  "drowned" account changed nothing. Fix: `accounts::keep` writes the same Hardship memory for a
+  `Said::Drowned` account. Test (`tests/accounts.rs`):
+  `a_drowning_seen_makes_the_place_feared_as_well_as_the_rumour_does` fails on the old code.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
