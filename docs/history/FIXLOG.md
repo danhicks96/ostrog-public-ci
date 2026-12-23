@@ -695,6 +695,35 @@
 - Fix: hunger and hurt are counted per settlement; a cause between hunger, fever and wounds needs both felt in one settlement (`felt_in`); "the fire caught people" needs someone needing care with a burn. The turn and what else was going on are still recorded.
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
+## 2026-12-23 — A roof under a finished upper floor carries no snow (#1625, D306)
+
+- Symptom (#1625, staged at -5 C, lower roof capacity 22 under a supported floor, exposed roof capacity 58): both roofs held 10 snow at hour 10; at hour 23 the buried one fell "under the weight of the snow", the person below was wounded, the floor and the exposed roof stood, and the lower room no longer counted as roofed.
+- Cause: `building::step_roofs` added snow to every roof record without asking whether anything covered it.
+- Fix: a roof whose tile above is a floor gains no snow and keeps none it had, so a floor built over a snowy roof, or a stacked structure restored from an older save, does not fall in its first hour. Roofs with nothing above, and the exposed roof, gain, melt and fail as before.
+- Tests (`tests/roof_under_a_floor.rs`, 5, two seeds each; two fail on the old code): the stacked house over thirty snowy hours (no fall, no snow below, the exposed roof loaded, nobody hurt, still roofed) and a floor over a roof already under a thousand hours of snow; controls: a low roof with nothing over it still falls and hurts its occupant, an exposed low roof over a floor still falls while the lower roof stands, and clear weather melts the exposed roof as before.
+- Not shown: how often a floor is built over a roof in play.
+## 2026-12-23 — Surface rain does not rot food under rock or carried there (#1631, D307)
+
+- Symptom (#1631, held at 15 C over 48 hourly steps): food under a verified rock ceiling two levels up and food carried by someone standing there rotted to 0.600 in surface rain against 0.400 in clear weather, the same as open ground; a one-level cellar stayed at 0.140 in both.
+- Cause: `systems::spoil` multiplied the rate by 1.5 for any unprotected stack whenever the world was raining, and carried stacks had no position to look at.
+- Fix: new `building::walled_over(w, p)` (a wall or rock anywhere above the tile in its column). The rain rate applies only where it is false, read at the ground tile or the carrier's tile. Nothing else in the rate changed. A first version also lifted the rain from food carried under a built roof; that moved the opening world enough to fail the existing `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`, and the issue does not ask for it, so it was left out (carried food under a roof record still takes the rain rate).
+- Tests (`tests/rain_under_rock.rs`, 6, two seeds each; two fail on the old code): tall-cavern ground food and food carried there rot the same in rain as dry (and as open ground does dry); controls: open ground and a surface carrier rot 1.5 times faster in rain, dry carried food ages as open ground does, a one-level cellar rots the same in both weathers and slower than open ground, and a shaft with rock over its neighbours but not itself still takes the rain, on the ground and carried.
+- Not shown: how often food is carried or stored under rock in play.
+
+## 2026-12-23 — A kept goat breeds from its first year (#1924, D308)
+
+- Symptom (#1924, a follow-up to #1604, D301): since a herd's own kids arrive at age 0, the herd's daily pass, which took any two goats that could meet, let a newborn be half of a pair on the day it was born; one grown goat and one newborn had a kid inside the newborn's first year in 61 of 100 seeds.
+- Fix: `livestock::pair` takes only goats of `BREEDING_YEARS` (one, as the wildlife pass requires). Nothing else in the herd pass changed.
+- Tests (`tests/kept_breeding_age.rs`, 6, twelve seeds each; three fail on the old code): a grown goat and a newborn, and two newborns, have no kid in the newborn's first year (days 2 to 19: a year is twenty days); a newborn beside two grown goats neither stops them nor gets their kids; controls: two grown goats still have kids, two goats of a year each do, and the newborn is half of a pair once its year is over (day 20 on).
+- Not shown: how often a herd is left with young goats alone.
+
+## 2026-12-23 — A ruined container keeps no food (#1679, D309)
+
+- Symptom (#1679, the issue's staging at seed 7421): forty raw meat beside a finished barrel at condition 0 rotted as slowly as beside a sound one, at the container rate (about a seventh of the open rate), and was still there after the open and unfinished arms had gone.
+- Cause: `systems::spoil` admitted every finished barrel, crate or chest to the kept set without asking whether it still stood.
+- Fix: the kept set takes only containers with condition above zero, the test the rest of the code uses for a usable structure.
+- Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
+- Not shown: how often a ruined container holds food in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

@@ -137,6 +137,13 @@ pub fn roofed(w: &World, p: TilePos) -> bool {
     w.roofs.contains_key(&p) || w.grid.get(p.offset(0, 0, 1)).shape == Shape::Wall
 }
 
+/// Is there a wall or rock anywhere above `p` in its column, as over a cellar or a tall cavern?
+/// Rain cannot fall on it. A shaft open to the sky has none, so the rain falls down it. A roof
+/// record is not a wall: what it keeps off is `roofed`'s to say (#1631).
+pub fn walled_over(w: &World, p: TilePos) -> bool {
+    (p.z + 1..=w.grid.z_max).any(|z| w.grid.get(TilePos::new(p.x, p.y, z)).shape == Shape::Wall)
+}
+
 /// Days a lean-to stands once its owner has a finished bed of their own (OST-601, #119).
 pub const LEAN_TO_SPARE_DAYS: u64 = 3;
 /// The hour of the day spare lean-tos are looked over: after the morning's bed claims.
@@ -238,7 +245,14 @@ fn step_roofs(w: &mut World) {
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
+    let grid = &w.grid;
     for (q, r) in w.roofs.iter_mut() {
+        // A finished upper floor over a ceiling takes the snow, not the roof under it: that one
+        // carries no load of its own, whatever lay on it before the floor went up (#1625).
+        if grid.get(q.offset(0, 0, 1)).shape == Shape::Floor {
+            r.snow = 0.0;
+            continue;
+        }
         let thaw = crate::thermal::lapse_c(valley, base, q.z) > 1.0;
         if snowing {
             // Thatch is steep and sheds a little of it.

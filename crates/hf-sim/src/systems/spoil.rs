@@ -1,8 +1,9 @@
 //! Food goes off. Each food kind lasts its own number of days lying in the open in mild weather
-//! (items.rs `keeps_days`); under a roof it lasts about three times as long, in a barrel, crate,
-//! chest or pots (C34) about seven times, in frost about three times, in rain two thirds as long. A stack
-//! that has gone off loses a quarter of itself at a time to rot, recorded in the ledger, and the
-//! feed says once a day what rotted. Runs once a game hour.
+//! (items.rs `keeps_days`); under a roof it lasts about three times as long, in a sound barrel,
+//! crate, chest or pots (C34) about seven times, in frost about three times, in rain two thirds as
+//! long (not where rock or a wall stands over it in its column, or over the one who carries it). A
+//! stack that has gone off loses a quarter of itself at a time to rot, recorded in the ledger, and
+//! the feed says once a day what rotted. Runs once a game hour.
 
 use std::collections::BTreeMap;
 
@@ -25,7 +26,10 @@ pub fn step(w: &mut World) {
         .structures
         .iter()
         .filter(|s| {
+            // A ruined one (no condition left, as everywhere else a structure is usable) keeps
+            // nothing (#1679).
             s.progress >= 1.0
+                && s.condition > 0.0
                 && matches!(
                     s.kind,
                     StructureKind::Barrel | StructureKind::Crate | StructureKind::Chest
@@ -57,6 +61,11 @@ pub fn step(w: &mut World) {
             ItemPlace::Carried(_) => None,
             _ => continue,
         };
+        // Where the rain would fall on it: the ground tile, or where its carrier stands (#1631).
+        let rain_at = match it.place {
+            ItemPlace::Carried(h) => w.agents.iter().find(|a| a.id == h).map(|a| a.pos),
+            _ => p,
+        };
         // The flood clock accounts for submerged food. Resume the usual
         // temperature and storage calculation once it is out of the water.
         if w.waters.flood_event.is_some() && p.is_some_and(|p| w.flooded.contains(&p)) {
@@ -67,7 +76,7 @@ pub fn step(w: &mut World) {
             rate *= 0.15;
         } else if p.is_some_and(|p| crate::building::roofed(w, p)) {
             rate *= 0.35;
-        } else if raining {
+        } else if raining && !rain_at.is_some_and(|q| crate::building::walled_over(w, q)) {
             rate *= 1.5;
         }
         // The cold that preserves is the cold where the food lies (#268): carried food
