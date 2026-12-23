@@ -1371,7 +1371,8 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                     _ => None,
                 };
                 // A held figure is taken only where the telling put it, and only if its keeper
-                // still stands there (the check above); it is never followed.
+                // still stands there (the check above) and within the raider's reach (below);
+                // it is never followed.
                 let told_at = band.heard.iter().find(|h| h.0 == item).map(|h| h.1);
                 let Some(p) = (match w.items[ti].place {
                     ItemPlace::Ground(p) => Some(p),
@@ -1380,7 +1381,33 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                 }) else {
                     continue;
                 };
-                if w.agents[i].pos.dist(p) <= 1 {
+                // A figure in someone's hands is taken from them, so the raider must stand next
+                // to them and not merely next to where the telling put it (#1662). Having come to
+                // the telling, a keeper a step or two off is walked to only if the raider can see
+                // them; one behind stone is not found, and their place is not given away.
+                let (rp, keeper) = (
+                    w.agents[i].pos,
+                    held_by.and_then(|_| holder_pos(w, &w.items[ti])),
+                );
+                let mut walk_to = p;
+                let in_hand = match keeper {
+                    Some(kp) => kp.dist(rp) <= 1,
+                    None => rp.dist(p) <= 1,
+                };
+                if let (false, Some(kp)) = (in_hand, keeper) {
+                    let closing =
+                        matches!(w.agents[i].activity, Activity::Going { to, .. } if to == kp);
+                    if closing {
+                        walk_to = kp;
+                    } else if rp.dist(p) <= 1 {
+                        if !crate::mind::perception::can_see(&w.grid, rp, kp) {
+                            w.bands[k].heard.retain(|h| h.0 != item);
+                            continue;
+                        }
+                        walk_to = kp;
+                    }
+                }
+                if in_hand {
                     let take = w.items[ti].count.min(4);
                     if take == w.items[ti].count {
                         // Taken from the hands that held it, who feel the loss.
@@ -1406,8 +1433,9 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                     go(w, i, c);
                     still_out.push((r, item));
                 } else {
-                    if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to == p) {
-                        go(w, i, p);
+                    if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to == walk_to)
+                    {
+                        go(w, i, walk_to);
                     }
                     still_out.push((r, item));
                 }
