@@ -725,6 +725,14 @@
 - Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
 - Not shown: how often a ruined container holds food in play.
 
+## 2026-12-23 — Crows are read only by someone who can see (#1653, D310)
+
+- Symptom (#1653, the issue's staging): two devout people outdoors 20 and 19 tiles from a walker of a band on the road; with the first listed having lost both eyes they were still the one credited with spotting the crows, the fear was applied and the band marked foretold, so the sighted second person got no later chance; a person with no sight alone also warned the valley.
+- Cause: `omens::foretell` picked the first awake, outdoor, devout person in range without asking whether they could see at all.
+- Fix: the seer needs some sight left (the two eyes' sensory share above nothing, as other sight rules ask). The first person who can see is credited; if only people without sight are eligible nothing is read and the band is not marked foretold.
+- Tests (`tests/crows_need_sight.rs`, 4, three seeds each; two fail on the old code): a person without sight first gives way to one who has it, and the one warning for the band holds after; two people without sight read nothing, use nothing up, and a person who can see arriving later still reads the same band; controls: with sight the first listed reads it as before, and one lost eye is enough.
+- Not shown: how often a person has lost both eyes and stands in range of an approaching band in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
