@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A roof under a finished upper floor carries no snow (#1625, D306)
+
+- Symptom (#1625, staged at -5 C, lower roof capacity 22 under a supported floor, exposed roof capacity 58): both roofs held 10 snow at hour 10; at hour 23 the buried one fell "under the weight of the snow", the person below was wounded, the floor and the exposed roof stood, and the lower room no longer counted as roofed.
+- Cause: `building::step_roofs` added snow to every roof record without asking whether anything covered it.
+- Fix: a roof whose tile above is a floor gains no snow and keeps none it had, so a floor built over a snowy roof, or a stacked structure restored from an older save, does not fall in its first hour. Roofs with nothing above, and the exposed roof, gain, melt and fail as before.
+- Tests (`tests/roof_under_a_floor.rs`, 5, two seeds each; two fail on the old code): the stacked house over thirty snowy hours (no fall, no snow below, the exposed roof loaded, nobody hurt, still roofed) and a floor over a roof already under a thousand hours of snow; controls: a low roof with nothing over it still falls and hurts its occupant, an exposed low roof over a floor still falls while the lower roof stands, and clear weather melts the exposed roof as before.
+- Not shown: how often a floor is built over a roof in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -238,7 +238,14 @@ fn step_roofs(w: &mut World) {
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
+    let grid = &w.grid;
     for (q, r) in w.roofs.iter_mut() {
+        // A finished upper floor over a ceiling takes the snow, not the roof under it: that one
+        // carries no load of its own, whatever lay on it before the floor went up (#1625).
+        if grid.get(q.offset(0, 0, 1)).shape == Shape::Floor {
+            r.snow = 0.0;
+            continue;
+        }
         let thaw = crate::thermal::lapse_c(valley, base, q.z) > 1.0;
         if snowing {
             // Thatch is steep and sheds a little of it.
