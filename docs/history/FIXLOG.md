@@ -593,6 +593,13 @@
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 ## 2026-12-22 — A denned bear is not sent to the stores (#1643, D290)
 
+## 2026-12-22 — A craft finishes nothing at a station that has gone (#1645, D297)
+
+- Symptom (#1645, seed 2851): a leather order with the hide delivered; the intact bench made one leather (quality 0.291) at +1,800 ticks, and with the bench ignited at +100 and burned off the tile at +800, or removed before the work, the worker made the same item at the same tick and quality with the same Craft event.
+- Cause: planning requires the recipe's station (`planner::workshop`) and the work step, since #1682, stops at one that is ruined or flooded (`workshop_fault`), but a station that was gone altogether was "not asked here": `workshop_fault` found no station to fault and the work went on to its progress and output.
+- Fix: an abort beside the #1682 one when the station the plan was made for is no longer in the world (a smelter has its own check, and splitting has one above): "the workstation is gone", before any progress or output, no success event; the order stays posted and plans again when a station stands there.
+- Tests (`tests/station_gone_mid_craft.rs`, 5; three fail on the old code): burned on the last tick finishes nothing, burned mid-work takes no more of the work (progress frozen) and the order is planned again when a new hearth stands there; controls: a standing station finishes the poultice, and a station gone while the order is still on its way to the work finishes nothing either way.
+- Not shown: what the fire does to the delivered inputs (left as the issue leaves it); how often a worker stays through a natural fire.
 - Symptom (#1643, seed 16): a bear denned on the fourth day of autumn was drawn to a stock of 200 meals at 03:00 the next morning and the stock fell by six at 04:00 with a raid recorded, the bear still marked denned; at a matching winter roll no draw was made; a farther denned bear was given a path in a separate fixture.
 - Cause: `creatures::incursions` kept a bear out of the day's draw only in winter, but bears den from the fourth day of autumn and wake on the first morning after the winter, so on those two mornings a denned bear was drawn; a draw already made did not look at the beast's denning before it walked or ate.
 - Fix: the draw leaves out a bear that is denned (the winter test stays), and a drawn beast that has denned since is let go before it is walked or fed.
@@ -627,6 +634,20 @@
 - Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
 - Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
 - Not shown: how often a told account is all a person has in play.
+## 2026-12-22 — Grave visits and sweeps are offered only within the person's own sight (#1904, D295)
+
+- Symptom (#1904, seeds 2921 and 2931): the grave and sweep admissions asked only for a clear line within the fixed radius, so at twelve tiles a widow with both eyes lost (reach 0), with one eye lost (reach 9) and at 22:00 (reach 6 to 8) was still offered the exact grave, and a resident of the same sight the sweep of dirt they could not see; closer, a blind mourner actually set out for the grave.
+- Cause: `knows_grave` and the sweep dirt filter in `systems/decide.rs` called `perception::can_see` (line of sight within `SIGHT_RADIUS`) and never `perceive::sight_radius`, the distance this person's eyes carry this tick.
+- Fix: one helper, `sees_within(w, me, at, reach)`: reach above nothing, the tile within it, and the same line and fixed cap as before. Both admissions use it with the person's `sight_radius` for the tick (the sweep reads it once per deliberation). Remembered or told markers, placed sweep orders and the sleep guard are untouched.
+- Tests (`tests/observer_sight_range.rs`, 12; six fail on the old code): blind at twelve and at two tiles, one eye past its reach and a tile either side of it, and 22:00 either side of the dark's reach, for the grave and for the sweep; controls that pass either way: a sighted noon at twelve tiles, a blind widow who remembers the marker, a blind resident with a placed sweep order, and a sleeper in sight.
+- Not shown: how often a blind or one-eyed person is in play; a living person's place (`known_agent`) still reads the fixed radius.
+## 2026-12-22 — A split-firewood order names its bench's fault (#1903, D296)
+
+- Symptom (#1903, seed 433): one member, a known bench, two pine logs; with the bench's condition at 0, its progress at 0.5, water on its tile, or two wet levels the order made no firewood (a sound bench made four), but the block panel and the waiting reason still read "Planned: firewood (1 could take it; other work weighs more for now)".
+- Cause: `planner::workshop_fault` returned nothing for the splitting recipe, so `waiting::reason` fell through to the count of hands who could take it; the planner, the delivery and the work had each refused the bench by `splitting_bench`.
+- Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
+- Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
+- Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

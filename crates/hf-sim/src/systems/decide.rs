@@ -1865,15 +1865,27 @@ fn known_agent(w: &World, a: &crate::agents::Agent, me: TilePos, id: AgentId) ->
     }
 }
 
-/// Whether `a` knows of the grave at `at`: its marker is in sight from `me`, or `a` has noticed
-/// the marker (or been told of it) before (#1819).
+/// Whether `at` is in sight from `me` for someone whose eyes carry `reach` tiles just now: on
+/// their level, in the line of sight, and no farther than their own sight allows this tick (dusk,
+/// a lost eye or blindness shorten it), and never past the fixed radius of sight itself. Someone
+/// who sees nothing sees nothing at their own feet either (#1904).
+fn sees_within(w: &World, me: TilePos, at: TilePos, reach: i32) -> bool {
+    reach > 0 && me.dist(at) <= reach && crate::mind::perception::can_see(&w.grid, me, at)
+}
+
+/// Whether `a` knows of the grave at `at`: its marker is in sight from `me` with their own eyes
+/// as they are now, or `a` has noticed the marker (or been told of it) before (#1819, #1904).
 fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) -> bool {
-    crate::mind::perception::can_see(&w.grid, me, at)
-        || w.structures.iter().any(|s| {
-            s.kind == crate::structures::StructureKind::Grave
-                && s.pos == at
-                && a.knowledge.get(Known::Structure(s.id)).is_some()
-        })
+    sees_within(
+        w,
+        me,
+        at,
+        crate::systems::perceive::sight_radius(w, a, w.meta.tick),
+    ) || w.structures.iter().any(|s| {
+        s.kind == crate::structures::StructureKind::Grave
+            && s.pos == at
+            && a.knowledge.get(Known::Structure(s.id)).is_some()
+    })
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -4243,6 +4255,7 @@ fn choose(
         }
         if let Some(c) = own.filter(|_| !w.floor_dirt.is_empty() && !sweeping()) {
             let keen = w.policy.sweeping * a.sweep_weight();
+            let reach = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
             for h in &c.house_plans {
                 let Some(heart) = crate::houses::heart(&h.floor) else {
                     continue;
@@ -4251,14 +4264,15 @@ fn choose(
                     continue;
                 }
                 // Only the dirt they can see counts: a room they are not looking into has no
-                // dirt to them, however much has been walked in (#1820).
+                // dirt to them, however much has been walked in, and what they can see is what
+                // their own eyes reach just now (#1820, #1904).
                 let dirt: f32 = h
                     .floor
                     .iter()
                     .filter_map(|p| {
                         w.floor_dirt
                             .get(p)
-                            .filter(|_| crate::mind::perception::can_see(&w.grid, me, *p))
+                            .filter(|_| sees_within(w, me, *p, reach))
                     })
                     .sum();
                 if dirt <= SWEEP_ABOVE
