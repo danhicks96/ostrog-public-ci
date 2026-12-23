@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A settlement's carving limits count its own carvings (#1620, D303)
+
+- Symptom (#1620, seed 61218, a staged fixture): a settlement with one stone house and an eligible carver was proposed no carving while three old engravings of a neighbour twenty-odd tiles away stood within reach of its home, and none of its own; one recent neighbour engraving held it off for five days.
+- Cause: `carve` counted every engraving within forty-five tiles of the home against the three-a-house quota and the five-day cooldown, whoever cut it.
+- Fix: an engraving counts only if its carver belongs to this settlement; a carver nobody can place counts for the home it is near, as before. The stored engraving is unchanged, so old saves load as they were.
+- Tests (`tests/carve_quota_own.rs`, 7, three seeds each where staged; three fail on the old code): three old neighbour carvings do not use up the quota, a recent one is no cooldown, and a neighbour's three beside two of their own count only the two; controls: nothing carved still proposes, three of their own still use up the quota, one recent of their own still holds it off for five days, and a carver nobody can place still counts.
+- Not shown: how often neighbouring settlements carve within reach of each other in a generated world.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
