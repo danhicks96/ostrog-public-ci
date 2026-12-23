@@ -305,3 +305,132 @@ fn simultaneous_troubles_are_still_reported_without_a_cause() {
     assert_eq!(w.arc.now.len(), 2, "both troubles are in the stretch");
     let _ = TICKS_PER_DAY;
 }
+
+/// An unwelcome band camped near the valley that has taken `taken` units.
+fn band(w: &mut World, taken: u32) {
+    use hf_sim::threat::{Band, BandState};
+    let camp = w.communities[0].home;
+    w.bands.push(Band {
+        id: 9001,
+        site: 0,
+        site_name: "Elsewhere".into(),
+        members: vec![],
+        size: 4,
+        camp,
+        state: BandState::Camped(w.meta.tick),
+        formed: w.meta.tick,
+        want: 20,
+        taken,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: vec![],
+        raiders: vec![],
+        envoys: vec![],
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: vec![],
+        host: false,
+        captives: vec![],
+        heard: vec![],
+    });
+}
+
+/// #1934: the stores are blamed only where the raided settlement is the hungry one.
+#[test]
+fn a_raid_on_one_settlement_does_not_explain_hunger_in_another() {
+    for seed in SEEDS {
+        let (mut w, _, of) = two(seed, 5);
+        band(&mut w, 5);
+        begin(&mut w);
+        starve(&mut w, of[1][0]);
+        starve(&mut w, of[1][1]);
+        let because = only(look(&mut w), "hunger", "strangers camped near");
+        assert_eq!(because, None, "seed {seed}");
+        // Control: the raided (first) settlement going hungry is the stores.
+        let (mut w, _, of) = two(seed, 5);
+        band(&mut w, 5);
+        begin(&mut w);
+        starve(&mut w, of[0][0]);
+        starve(&mut w, of[0][1]);
+        let because = only(look(&mut w), "hunger", "strangers camped near");
+        assert_eq!(
+            because.as_deref(),
+            Some("the strangers took from the stores"),
+            "seed {seed}"
+        );
+    }
+}
+
+/// #1934: falls beside a peaceful camp are not fighting; a blow struck by a person is.
+#[test]
+fn falls_are_not_blamed_on_strangers_but_a_blow_is() {
+    for seed in SEEDS {
+        let (mut w, _, of) = two(seed, 5);
+        band(&mut w, 0);
+        begin(&mut w);
+        fall(&mut w, of[1][0]);
+        fall(&mut w, of[1][1]);
+        let because = only(look(&mut w), "people hurt", "strangers camped near");
+        assert_eq!(because, None, "seed {seed}");
+        let (mut w, _, of) = two(seed, 5);
+        band(&mut w, 0);
+        begin(&mut w);
+        let by = Some(w.agents[of[1][2]].id);
+        for &i in &of[0][..2] {
+            hf_sim::systems::health::wound(
+                &mut w,
+                i,
+                Part::LEG_L,
+                WoundKind::Break,
+                0.6,
+                0.0,
+                "a blow",
+                by,
+            );
+        }
+        let because = only(look(&mut w), "people hurt", "strangers camped near");
+        assert_eq!(
+            because.as_deref(),
+            Some("there has been fighting"),
+            "seed {seed}"
+        );
+    }
+}
+
+/// #1934: a burn from days before the fire now burning is not this fire's work.
+#[test]
+fn a_stale_burn_is_not_blamed_on_a_new_fire() {
+    for seed in SEEDS {
+        let (mut w, _, of) = two(seed, 5);
+        burn(&mut w, of[0][0]);
+        w.meta.tick += 5 * TICKS_PER_DAY;
+        a_fire(&mut w);
+        begin(&mut w);
+        fall(&mut w, of[0][1]);
+        let because = only(look(&mut w), "people hurt", "fire");
+        assert_eq!(because, None, "seed {seed}");
+    }
+}
+
+/// #1931: hunger still listed in the held stretch, though no longer felt, is read where it was
+/// felt: a fever in that settlement is weak from hunger, one in another is not.
+#[test]
+fn a_cause_held_through_the_unseen_hours_keeps_its_settlement() {
+    for seed in SEEDS {
+        for (who, expect) in [(0usize, Some("people are weak from hunger")), (1, None)] {
+            let (mut w, _, of) = two(seed, 5);
+            starve(&mut w, of[0][0]);
+            starve(&mut w, of[0][1]);
+            begin(&mut w);
+            // They are fed; hunger is held, unseen, for the next hours.
+            w.agents[of[0][0]].needs.hunger = 1.0;
+            w.agents[of[0][1]].needs.hunger = 1.0;
+            fall_ill(&mut w, of[who][2]);
+            let because = only(look(&mut w), "fever in the houses", "hunger");
+            assert_eq!(because.as_deref(), expect, "seed {seed} person of {who}");
+        }
+    }
+}
