@@ -225,22 +225,23 @@ fn a_party_eats_its_rations_on_the_road() {
 }
 
 #[test]
-fn a_party_that_ate_nothing_on_the_road_comes_home_hungrier() {
-    // #1451: every traveller's hunger fell by a flat 0.25 on return, fed or not.
-    let home_hunger = |meals_a_head: u32| {
+fn return_hunger_follows_the_length_of_the_road_and_the_days_fed() {
+    // #1451: every traveller's hunger fell by a flat 0.25 on return, whatever the trip or the food.
+    // Hunger is 1 when fed and 0 when starving, so the hungrier party has the lower number.
+    let home_hunger = |road_days: u32, meals_a_head: u32| {
         let (mut w, cid) = founded(1001);
         let sid = w.overworld.sites[0].id;
         {
             let st = &mut w.overworld.sites[0];
             st.danger = 0.0;
-            st.days = 3;
+            st.days = road_days;
         }
         let mut s = Session::new(w, Chronicle::in_memory().unwrap());
         form_caravan(&mut s.world, cid, Purpose::Scout { site: sid }).expect("caravan forms");
         let heads = s.world.overworld.caravans[0].members.len() as u32;
         s.world.overworld.caravans[0].rations = heads * meals_a_head;
         let members = s.world.overworld.caravans[0].members.clone();
-        for _ in 0..TICKS_PER_DAY * 12 {
+        for _ in 0..TICKS_PER_DAY * 14 {
             s.step().unwrap();
             if matches!(s.world.overworld.caravans[0].state, CaravanState::Done) {
                 break;
@@ -259,8 +260,18 @@ fn a_party_that_ate_nothing_on_the_road_comes_home_hungrier() {
             .sum();
         total / members.len() as f32
     };
-    let (fed, unfed) = (home_hunger(10), home_hunger(0));
-    assert!(unfed > fed + 0.05, "fed {fed}, unfed {unfed}");
+    let (fed, unfed) = (home_hunger(3, 10), home_hunger(3, 0));
+    assert!(unfed < fed - 0.05, "fed {fed}, unfed {unfed}");
+    // Without food, the longer road leaves them hungrier than the shorter one.
+    let (short, long) = (home_hunger(1, 0), home_hunger(3, 0));
+    assert!(long < short - 0.02, "short {short}, long {long}");
+    // Their last ration eaten on the way home is not the same as never eating: three days out and
+    // back need six meals a head, so five leave exactly one hungry day.
+    let last_day = home_hunger(3, 5);
+    assert!(
+        unfed < last_day && last_day < fed,
+        "unfed {unfed} last {last_day} fed {fed}"
+    );
 }
 
 #[test]

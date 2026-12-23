@@ -18392,10 +18392,12 @@ with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
 
-## 2026-12-23 — A party that ate nothing on the road comes home hungry (#1451)
+## 2026-12-23 — The hunger a party comes home with follows its road and its food (#1451)
 
-The rations are now eaten on the road (2026-12-16), but every traveller still came home with hunger
-lowered by a flat 0.25 whatever the trip or the food. A party that comes back with no rations left
-now gets no such relief, so a long road without food shows in how it arrives. A party that ate from
-its rations is eased as before. A test sends two otherwise identical parties out, one packed and one
-not, and compares their hunger at home.
+The rations are eaten on the road since 2026-12-16, but every traveller still came home with hunger
+lowered by a flat 0.25, whether the trip was one day or thirty and whether they had eaten or not.
+A caravan now counts the road days it could not give every head a meal. On return each traveller
+pays 0.05 for each such day and 0.01 for each other day away, so a long hungry road costs more than
+a short one and a party that ate its last ration on the way home pays only for the days it went
+without. The new field is not saved while zero. A test compares fed and unfed parties, a short road
+and a long one, and a party that ran out one day before home.

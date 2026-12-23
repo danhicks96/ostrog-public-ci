@@ -98,6 +98,7 @@ fn form(w: &mut World, id: u32, cid: CommunityId, leader: AgentId, site: u32, ca
         materials: Default::default(),
         qualities: Default::default(),
         rations: 0,
+        hungry_days: 0,
         lost: 0,
         state: CaravanState::Forming,
         formed: 0,
