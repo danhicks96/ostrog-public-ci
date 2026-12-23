@@ -941,6 +941,10 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     // No product, or the site became unsafe. Finishing the
                     // attempt is not evidence of a successful approach.
                     crate::intent::failed(w, i, crate::intent::Outcome::Different);
+                    // An order whose target went bad is dropped, not left to be taken up again on
+                    // the same tile: what was delivered lies at the site again, and the
+                    // settlement posts afresh if the work is still wanted (#1935-#1940).
+                    drop_if_spoiled(w, designation);
                     if matches!(kind_now, DesignationKind::BeatOut | DesignationKind::Douse) {
                         // The technique already records the real attempt. A miss
                         // earns no memory of successful work at this place.
@@ -1463,6 +1467,61 @@ fn site_spoiled(w: &World, pos: crate::ids::TilePos) -> bool {
         || w.structures.iter().any(|s| s.pos == pos)
 }
 
+/// Did an order that was refused at completion fail because its target is no longer fit,
+/// so that taking it up again could never succeed?
+fn target_spoiled(w: &World, d: &crate::work::Designation) -> bool {
+    let pos = d.pos;
+    match d.kind {
+        DesignationKind::BuildWall(_) | DesignationKind::BuildDoor => site_spoiled(w, pos),
+        DesignationKind::BuildStructure(..) | DesignationKind::Sow => {
+            site_spoiled(w, pos) || w.grid.get(pos).is_solid()
+        }
+        DesignationKind::BuildRoof(_) => !roof_held(w, pos),
+        DesignationKind::Engrave => {
+            let t = w.grid.get(pos);
+            t.shape != Shape::Wall
+                || t.flags.has(TileFlags::DOOR)
+                || w.engravings.contains_key(&pos)
+        }
+        DesignationKind::Snare => {
+            !w.grid.walkable(pos) || site_spoiled(w, pos) || w.traps.iter().any(|t| t.pos == pos)
+        }
+        DesignationKind::DigChannel => !w.grid.walkable(pos) || site_spoiled(w, pos),
+        DesignationKind::Mend(sid) => !w.structures.iter().any(|s| s.id == sid),
+        DesignationKind::Harvest => !w.plants.iter().any(|p| p.pos == pos && p.alive),
+        DesignationKind::Tame(beast) => w
+            .agents
+            .iter()
+            .find(|a| a.id == beast)
+            .is_none_or(|a| !a.alive || a.kept.is_some()),
+        _ => false,
+    }
+}
+
+/// Drop a refused order whose target is spoiled, giving back what was delivered to it.
+fn drop_if_spoiled(w: &mut World, did: DesignationId) -> bool {
+    let Some(dix) = w.designations.iter().position(|d| d.id == did) else {
+        return false;
+    };
+    if !target_spoiled(w, &w.designations[dix]) {
+        return false;
+    }
+    let dropped = w.designations.remove(dix);
+    w.give_back(vec![dropped]);
+    true
+}
+
+/// Is a roof at `pos` carried, counting the roofs already ordered beside it as the settlement
+/// does when it posts them? A roof is not refused for waiting on its neighbour's roof.
+fn roof_held(w: &World, pos: crate::ids::TilePos) -> bool {
+    let planned = |p: crate::ids::TilePos| {
+        w.designations
+            .iter()
+            .any(|d| !d.done && d.pos == p && matches!(d.kind, DesignationKind::BuildRoof(_)))
+    };
+    crate::building::held(w, pos, &planned)
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1491,7 +1550,7 @@ fn apply_effect(
         return false;
     }
     // A roof whose supporting wall is gone is not laid (#1935).
-    if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, pos) {
+    if matches!(d.kind, DesignationKind::BuildRoof(_)) && !roof_held(w, pos) {
         return false;
     }
     // Anyone standing on a tile about to become solid steps aside first.
@@ -3419,5 +3478,42 @@ mod construction_history_tests {
             TilePos::new(31, 30, 2)
         ));
         assert_eq!(s.world.agents[g].kept, Some(crate::ids::CommunityId(0)));
+    }
+
+    #[test]
+    fn a_refused_order_is_dropped_and_returns_what_was_delivered() {
+        let mut s = world();
+        let at = TilePos::new(55, 55, 2);
+        let gone = s.world.alloc_structure_id();
+        let id = s.world.alloc_designation_id();
+        let mut d =
+            crate::systems::settlement::make(&mut s.world, DesignationKind::Mend(gone), at, 1);
+        d.id = id;
+        let planks = d.requirements.len();
+        for r in d.requirements.iter_mut() {
+            r.delivered = 1;
+        }
+        s.world.designations.push(d);
+        let before = s.world.items.len();
+        let actor = s.world.agents.len() - 1;
+        assert!(!apply_effect(&mut s.world, actor, id, None));
+        assert!(drop_if_spoiled(&mut s.world, id));
+        assert!(s.world.designations.iter().all(|d| d.id != id));
+        assert!(
+            planks == 0 || s.world.items.len() > before,
+            "the planks came back"
+        );
+        // A refused roof with no wall to hold it is dropped too; one beside a wall is kept.
+        let roof = TilePos::new(60, 40, 3);
+        let rid = s.world.alloc_designation_id();
+        let mut d = crate::systems::settlement::make(
+            &mut s.world,
+            DesignationKind::BuildRoof(Material::THATCH),
+            roof,
+            1,
+        );
+        d.id = rid;
+        s.world.designations.push(d);
+        assert!(drop_if_spoiled(&mut s.world, rid));
     }
 }
