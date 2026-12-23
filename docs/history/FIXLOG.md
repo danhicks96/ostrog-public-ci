@@ -20,6 +20,17 @@
   with `burned` in the history, teaching nothing. A real burn is unchanged.
 - Test (`tests/left_sites.rs`): `a_wall_fallen_with_the_weather_is_no_fire_and_teaches_none` fails on
   the old code.
+## 2026-12-23 — The Chronicle names a cause only from the same settlement and the same event (#1934, #1931)
+
+- Symptom (#1934, staged): a raid on A was blamed for hunger in B; falls in B after a peaceful camp were
+  "fighting"; a stale hearth burn blamed for a new fire's hurt. (#1931): hunger still held in the eight-hour
+  stretch lost its settlement, so a later fever in that settlement got no cause.
+- Cause: `arcs::cause` read valley-global evidence (any band's `taken`, overlap of kinds, any burn), and
+  `together` read the earlier trouble from the present instead of where it was last felt.
+- Fix: the stores need the besieged settlement hungry; fighting needs a wound a person struck; fire needs a
+  burn got since the fire began, in a hurt settlement; `ArcState.places` (serde default, old saves fall back to
+  the present) keeps where each held trouble was last felt.
+- Tests (`tests/arc_cause_places.rs`): four new ones fail on the old code; all D305 tests still pass.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
