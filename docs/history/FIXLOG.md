@@ -660,14 +660,14 @@
 - Symptom (#1606, seed 2851): a flammable bench in a one-tile stone cell with no walkable neighbour and open ground within three tiles; a person, a body and five planks at the bench all appeared outside the wall at the tick it was lit. A kept goat did the same, and an open-ground control moved a person one tile.
 - Cause: igniting a tile, and the pass that burns whoever stands on a burning one, both moved them off by `work::displace_from`, the builder's helper, whose fallback for a tile with no open neighbour (a pocket being walled in) is the nearest open tile within three, across rock or a floor.
 - Fix: `work::step_off_fire`, the same move with no fallback, at the two fire sites; the builder's pocket rescue is unchanged.
-- Tests (`tests/fire_in_a_sealed_cell.rs`, 5; two fail on the old code): a sealed cell keeps the person, the body and the planks when the bench catches, and keeps someone who comes to it burning; controls: with a door they step out to it, and the builder's rescue still puts someone out of a pocket.
+- Tests (`tests/fire_in_a_sealed_cell.rs`, 8; three fail on the old code): a sealed cell keeps the person, the body, a goat and the planks when the bench catches, and keeps someone who comes to it burning; controls: with a door they and the goat step out to it, a goat that comes to a burning sealed cell stays, loose stock on open ground is still moved one step aside when its tile ignites, and the builder's rescue still puts someone out of a pocket.
 - Not shown: what a fire does to stock on open ground (it still moves it to the next tile); the diagonal step past a wall corner.
 ## 2026-12-23 — Kept goats leave the wildlife breeding pass (#1605, D300)
 
 - Symptom (#1605, seeds 4100 + 37k, small worlds, sixty days): three kept goats and no wild one gave a wildlife-pass newborn, unkept, in every one of twelve runs (51 in all, beside 29 kept kids from the herd's pass); six or eight kept goats beside two wild ones gave none, the kept ones filling the wild cap of eight.
 - Cause: `breed_and_age` counted every living animal of a species against the cap and let any adult bear, with no regard to `kept`; the herd pass breeds the kept separately.
 - Fix: the count and the breeders are the unkept only. Kept animals stay in the pass for old age; `ecology::starving` and `fit_to_bear` already treat them as fed.
-- Tests (`tests/kept_goats_wild_pass.rs`, 4, four seeds each; two fail on the old code): a kept herd bears no unkept young and stays as it was; eight kept goats leave a wild pair free to breed and add no kept one; controls: a wild pair with no herd breeds as before, and an old kept goat still dies of age.
+- Tests (`tests/kept_goats_wild_pass.rs`, 5, four seeds each; two fail on the old code): a kept herd bears no unkept young and stays as it was; eight kept goats leave a wild pair free to breed and add no kept one; controls: a wild pair with no herd breeds as before, an old kept goat still dies of age, and the same world gives the same goats.
 - Not shown: a full colony's goat numbers over years, and the herd pass's own pair reach and newborn placement (#1604).
 ## 2026-12-23 — A herd's kid needs a pair that can meet (#1604, D301)
 

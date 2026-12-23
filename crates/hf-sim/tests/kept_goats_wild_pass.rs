@@ -116,3 +116,19 @@ fn a_kept_goat_still_dies_of_old_age() {
         assert_eq!(goats(&w, true), 0, "seed {seed}: an old kept goat is dead");
     }
 }
+
+#[test]
+fn the_same_world_gives_the_same_goats() {
+    let goats_of = |seed| {
+        let (mut w, _) = pasture(seed, 3, 2);
+        run(&mut w);
+        w.agents
+            .iter()
+            .filter(|a| a.species == Species::Goat)
+            .map(|a| (a.id, a.pos, a.born, a.alive, a.kept))
+            .collect::<Vec<_>>()
+    };
+    for seed in SEEDS {
+        assert_eq!(goats_of(seed), goats_of(seed), "seed {seed}");
+    }
+}

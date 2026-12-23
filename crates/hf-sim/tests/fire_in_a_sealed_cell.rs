@@ -126,3 +126,55 @@ fn a_builder_closing_a_wall_is_still_rescued_from_a_pocket() {
         "and the planks with them"
     );
 }
+
+/// A goat at `CELL`.
+fn goat(w: &mut World) -> AgentId {
+    w.spawn_agent(Species::Goat, CELL)
+}
+
+#[test]
+fn a_goat_is_kept_in_a_sealed_cell_by_the_fire_and_steps_out_by_a_door() {
+    let mut w = cell(false);
+    let sealed = goat(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, sealed), CELL, "the goat stays in the sealed cell");
+
+    let mut w = cell(true);
+    let by_the_door = goat(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, by_the_door), EXIT, "the goat steps out by the door");
+}
+
+#[test]
+fn a_goat_that_comes_to_a_burning_sealed_cell_is_not_thrown_out_of_it() {
+    let mut w = cell(false);
+    assert!(w.ignite(CELL, "test"));
+    let g = goat(&mut w);
+    hazards::step(&mut w);
+    assert_eq!(at(&w, g), CELL);
+}
+
+#[test]
+fn loose_stock_on_open_ground_is_still_moved_aside_when_its_tile_ignites() {
+    // The control that tells the two apart: no wall at all. The fire still moves the stock one
+    // step off its own tile, as before; what it no longer does is carry it across rock.
+    let mut w = World::generate(1606, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.place_structure(StructureKind::Workbench, CELL, Material::WOOD, false);
+    w.create_item_of(
+        ItemKind::Plank,
+        Material::OAK,
+        5,
+        ItemPlace::Ground(CELL),
+        0.6,
+        "test",
+    );
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(w.ignite(CELL, "test"));
+    let planks = planks_at(&w);
+    assert_eq!(planks.len(), 1);
+    assert_ne!(planks[0], CELL, "moved off the burning tile");
+    assert_eq!(planks[0].dist(CELL), 1, "to the tile beside it: {planks:?}");
+}
