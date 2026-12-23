@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-23 — Cave water follows its tunnel, a pool keeps its own fish, rooms need cover (#1614, #1615, #1616, #1618, #1630, #1649)
+
+- #1615: a strike into wet rock filled a 7x7x2 box around the cut, so a chamber shut off by
+  solid rock filled too. It now fills the open space joined to the cut within that box, and the
+  event counts only what filled. #1614: the seep head sat at the cut while the water had gone on,
+  and was dropped when it could not step; it now moves on from the edge of its water, and a seep
+  with nowhere to go stands and runs down its hours. Guards: `tests/cave_water_and_rooms.rs`.
+- #1616: fish stock was kept per 16-tile square only, so a cave pool and a lake above it shared
+  it. Water below ground now has its own row (old saved stock is read as the surface's).
+- #1618: the surface fishing spot needs a bank the settlement can walk to, as a cave pool's does,
+  so a walled-in or cliff pond no longer holds the one Fish order.
+- #1630: the rain after a roof loss spoiled food in a barrel, chest, crate or pots as fast as
+  food in the open; it now wets that food at the container rate (0.15).
+- #1649: `houses::room_at` and bed ranking now see an upper bedroom, and a floor with no roof,
+  wall or laid floor over at least half of it is no room (`houses::room_in_plan`). Two old
+  `tests/rooms.rs` houses were given roofs.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

@@ -412,7 +412,7 @@ fn describe_water(w: &World, p: TilePos, biome: Option<Biome>) -> (String, Strin
 
     let fish_stock = w
         .fish
-        .get(&(wp.x / 16, wp.y / 16))
+        .get(&crate::fish::key(w, wp))
         .map(|&(s, _)| s)
         .unwrap_or(0.0);
     let fish_note = if fish_stock >= 3.0 {

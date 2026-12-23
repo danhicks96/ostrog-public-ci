@@ -313,6 +313,7 @@ fn rain(w: &mut World) {
     if w.cascades.unroofed.is_empty() || !w.weather.sky.wet() {
         return;
     }
+    let kept = crate::systems::spoil::kept_tiles(w);
     let mut lost: BTreeMap<TilePos, (SpoiledStock, EventId)> = BTreeMap::new();
     let mut gone: Vec<(crate::ids::ItemId, u32)> = Vec::new();
     for it in w.items.iter_mut() {
@@ -328,7 +329,9 @@ fn rain(w: &mut World) {
         let Some((roof, _)) = w.cascades.unroofed.get(&p) else {
             continue;
         };
-        it.rot += 1.0 / RAIN_HOURS;
+        // Food in a container is kept from the wet as from the rest (#1630).
+        let kept_from = if kept.contains(&p) { 0.15 } else { 1.0 };
+        it.rot += kept_from / RAIN_HOURS;
         if it.rot >= 1.0 {
             it.rot = 0.75;
             let lose = it.count.div_ceil(4);

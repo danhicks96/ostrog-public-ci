@@ -137,21 +137,37 @@ pub fn observe(w: &mut World) {
             }
             continue;
         }
+        // The water follows the open space from the cut (#1615): the tunnel joined to it, within
+        // the box around the cut, fills; a chamber shut off by solid rock does not.
         let mut filled = 0;
-        for dz in [0, -1] {
-            for dy in -3..=3 {
-                for dx in -3..=3 {
-                    let q = at.offset(dx, dy, dz);
-                    if !w.grid.in_bounds(q) {
-                        continue;
-                    }
-                    let mut t = w.grid.get(q);
-                    if t.shape.is_solid() || t.is_water() || !crate::underground::below(w, q) {
-                        continue;
-                    }
-                    t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
-                    w.grid.set(q, t);
-                    filled += 1;
+        let mut seen: BTreeSet<TilePos> = BTreeSet::new();
+        let mut queue = std::collections::VecDeque::new();
+        seen.insert(at);
+        queue.push_back(at);
+        while let Some(q) = queue.pop_front() {
+            let mut t = w.grid.get(q);
+            if t.shape.is_solid() || t.is_water() || !crate::underground::below(w, q) {
+                continue;
+            }
+            t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
+            w.grid.set(q, t);
+            filled += 1;
+            for (dx, dy, dz) in [
+                (1, 0, 0),
+                (-1, 0, 0),
+                (0, 1, 0),
+                (0, -1, 0),
+                (0, 0, 1),
+                (0, 0, -1),
+            ] {
+                let n = q.offset(dx, dy, dz);
+                if (-3..=3).contains(&(n.x - at.x))
+                    && (-3..=3).contains(&(n.y - at.y))
+                    && (-1..=0).contains(&(n.z - at.z))
+                    && w.grid.in_bounds(n)
+                    && seen.insert(n)
+                {
+                    queue.push_back(n);
                 }
             }
         }
@@ -351,6 +367,9 @@ pub fn break_in(w: &mut World, at: TilePos) -> u32 {
     n as u32
 }
 
+/// How many wet tiles a standing seep walks to find the edge of its water.
+const SEEP_WALK_MAX: usize = 512;
+
 /// #323: water let in moves. Each hour every seep sends its water on: down into open space
 /// under it first, else sideways into open floor beside it, a tile at a time, until the volume
 /// it carries is spent.
@@ -368,21 +387,60 @@ pub fn flow(w: &mut World) {
         let open = |w: &World, q: TilePos| {
             w.grid.in_bounds(q) && !w.grid.get(q).shape.is_solid() && !w.grid.get(q).is_water()
         };
-        let down = at.offset(0, 0, -1);
-        let next = if open(w, down) {
-            Some(down)
-        } else {
-            [(1, 0), (-1, 0), (0, 1), (0, -1)]
-                .iter()
-                .map(|(dx, dy)| at.offset(*dx, *dy, 0))
-                .find(|q| open(w, *q) && crate::underground::below(w, *q))
+        // The head moves on from the edge of the water it has made (#1614): from a tile whose
+        // neighbours are all wet or shut, the nearest wet tile of the same water that still
+        // has open space beside or under it.
+        let step = |w: &World, at: TilePos| -> Option<TilePos> {
+            let down = at.offset(0, 0, -1);
+            if open(w, down) {
+                Some(down)
+            } else {
+                [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                    .iter()
+                    .map(|(dx, dy)| at.offset(*dx, *dy, 0))
+                    .find(|q| open(w, *q) && crate::underground::below(w, *q))
+            }
         };
-        // Nowhere to go from here: it stands.
-        if let Some(q) = next {
-            let mut t = w.grid.get(q);
-            t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
-            w.grid.set(q, t);
-            keep.push((q, left - 1));
+        let mut next = step(w, at);
+        if next.is_none() && w.grid.in_bounds(at) && w.grid.get(at).is_water() {
+            let mut seen: BTreeSet<TilePos> = BTreeSet::new();
+            let mut queue = std::collections::VecDeque::new();
+            seen.insert(at);
+            queue.push_back(at);
+            while let Some(q) = queue.pop_front() {
+                if seen.len() > SEEP_WALK_MAX {
+                    break;
+                }
+                if q != at {
+                    if let Some(n) = step(w, q) {
+                        next = Some(n);
+                        break;
+                    }
+                }
+                for (dx, dy, dz) in [
+                    (0, 0, -1),
+                    (1, 0, 0),
+                    (-1, 0, 0),
+                    (0, 1, 0),
+                    (0, -1, 0),
+                    (0, 0, 1),
+                ] {
+                    let n = q.offset(dx, dy, dz);
+                    if w.grid.in_bounds(n) && w.grid.get(n).is_water() && seen.insert(n) {
+                        queue.push_back(n);
+                    }
+                }
+            }
+        }
+        match next {
+            Some(q) => {
+                let mut t = w.grid.get(q);
+                t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
+                w.grid.set(q, t);
+                keep.push((q, left - 1));
+            }
+            // Nowhere to go from the water it stands in: it stands, and its hours run down.
+            None => keep.push((at, left - 1)),
         }
     }
     w.seeping = keep;
