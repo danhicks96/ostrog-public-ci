@@ -239,6 +239,7 @@ impl RecordGroup {
             | "broke"
             | "fire_started"
             | "burned"
+            | "weathered"
             | "flooded"
             | "fell_ill"
             | "stores_failed"

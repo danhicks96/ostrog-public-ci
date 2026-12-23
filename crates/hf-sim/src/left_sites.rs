@@ -230,9 +230,9 @@ pub fn decay(w: &mut World) {
             tick,
             Some(p),
             Severity::Minor,
-            EventKind::Burned {
+            EventKind::Weathered {
                 at: p,
-                what: "a wall of the old camp, fallen with the weather".into(),
+                what: "a wall of the old camp".into(),
             },
         );
     }

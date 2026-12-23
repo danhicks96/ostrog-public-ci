@@ -1662,6 +1662,12 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#1632): a wall of an abandoned camp fell with the weather. Not a fire: it
+    /// teaches no fire lesson and is not narrated as a burning.
+    Weathered {
+        at: TilePos,
+        what: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1867,7 +1873,12 @@ impl Event {
             OldFounded { .. } | OldTrouble { .. } | OldDied { .. } | OldEnded { .. } => vec![],
             OldAnswered { .. } | SetupChosen { .. } => vec![],
             HouseStage { by, .. } => by.iter().copied().collect(),
-            FireStarted { .. } | FireOut { .. } | Burned { .. } | Flooded { .. } | Receded => {
+            FireStarted { .. }
+            | FireOut { .. }
+            | Burned { .. }
+            | Weathered { .. }
+            | Flooded { .. }
+            | Receded => {
                 vec![]
             }
             CaravanLost { .. } => vec![],
@@ -2219,6 +2230,7 @@ impl Event {
             FireStarted { .. } => "fire_started",
             FireOut { .. } => "fire_out",
             Burned { .. } => "burned",
+            Weathered { .. } => "weathered",
             Doused { .. } => "doused",
             Flooded { .. } => "flooded",
             Receded => "receded",
