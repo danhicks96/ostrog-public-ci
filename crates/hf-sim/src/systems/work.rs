@@ -1482,6 +1482,14 @@ fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
     })
 }
 
+/// Is the site of an order, at the moment it is finished, flooded or taken by a structure?
+/// A job finished on such a tile does nothing and is not credited (#1935, #1939).
+fn site_spoiled(w: &World, pos: crate::ids::TilePos) -> bool {
+    !w.grid.in_bounds(pos)
+        || w.grid.get(pos).is_water()
+        || w.structures.iter().any(|s| s.pos == pos)
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1500,6 +1508,23 @@ fn apply_effect(
     // beside it (#1946, #1929): the order is dropped here and the house is re-posted later,
     // when they have moved.
     if matches!(d.kind, DesignationKind::BuildWall(_)) && wall_would_trap(w, pos) {
+        return false;
+    }
+    // A site flooded or taken since the order was planned builds nothing (#1935).
+    if matches!(
+        d.kind,
+        DesignationKind::BuildWall(_)
+            | DesignationKind::BuildDoor
+            | DesignationKind::BuildStructure(..)
+    ) && site_spoiled(w, pos)
+    {
+        return false;
+    }
+    if matches!(d.kind, DesignationKind::BuildStructure(..)) && w.grid.get(pos).is_solid() {
+        return false;
+    }
+    // A roof whose supporting wall is gone is not laid (#1935).
+    if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, pos) {
         return false;
     }
     // Anyone standing on a tile about to become solid steps aside first.
@@ -1777,10 +1802,12 @@ fn apply_effect(
         }
         DesignationKind::MendTool(id) => crate::legend::mend(w, i, id),
         DesignationKind::Mend(sid) => {
-            // The plank is worked in and the thing is sound again (OST-308).
-            if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
-                s.condition = 1.0;
-            }
+            // The plank is worked in and the thing is sound again (OST-308). A thing gone
+            // before the work is done is not mended (#1940).
+            let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) else {
+                return false;
+            };
+            s.condition = 1.0;
         }
         DesignationKind::Sweep(heart) => {
             // The floor is swept and the dirt goes out of the door (OST-820).
@@ -2112,6 +2139,8 @@ fn apply_effect(
                 return false;
             };
             if w.plants.iter().any(|p| p.pos == pos && p.alive)
+                || site_spoiled(w, pos)
+                || w.grid.get(pos).is_solid()
                 || !crate::plants::takes_root(w.grid.get(pos.offset(0, 0, -1)).material)
                 || !w.consume_item(w.items[seed].id, 1, "sown")
             {
@@ -2125,6 +2154,14 @@ fn apply_effect(
             w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
+            // Only a standing wall is carved, and not one already carved (#1936).
+            let t = w.grid.get(pos);
+            if t.shape != Shape::Wall
+                || t.flags.has(TileFlags::DOOR)
+                || w.engravings.contains_key(&pos)
+            {
+                return false;
+            }
             crate::engrave::carve(w, i, pos);
             w.agents[i].skills.practise(Skill::Construction, 0.5);
         }
@@ -2138,7 +2175,10 @@ fn apply_effect(
                 Material::SAND => Some((ItemKind::Sand, Material::SAND)),
                 _ => None,
             };
-            if let Some((kind, m)) = got {
+            let Some((kind, m)) = got else {
+                return false;
+            };
+            {
                 let drop = w.agents[i].pos;
                 let id = w.create_item_of(kind, m, 3, ItemPlace::Ground(drop), 0.6, "dig");
                 w.agents[i].knowledge.note(
@@ -2152,6 +2192,10 @@ fn apply_effect(
         }
         DesignationKind::DigChannel => {
             // One tile of a ditch (channels.rs): the ground is left as it was, the cut recorded.
+            // A tile walled over or taken meanwhile is not cut (#1936).
+            if !w.grid.walkable(pos) || site_spoiled(w, pos) {
+                return false;
+            }
             crate::channels::dug(w, pos);
             w.agents[i].skills.practise(Skill::Mining, 0.2);
         }
@@ -2163,6 +2207,7 @@ fn apply_effect(
             if let Some(px) = w.plants.iter().position(|p| {
                 p.pos == pos
                     && p.alive
+                    && (!p.kind.is_crop() || p.mature())
                     && (p.kind.is_crop()
                         || matches!(
                             p.kind.lore().gives,
@@ -2218,6 +2263,9 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                // Nothing grown stands here to cut: no harvest, no credit (#1940).
+                return false;
             }
         }
         DesignationKind::Douse => {
@@ -2622,8 +2670,19 @@ fn apply_effect(
             }
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
-        DesignationKind::Snare => crate::traps::set(w, i, d.pos),
-        DesignationKind::Tame(beast) => crate::livestock::tamed(w, i, beast),
+        DesignationKind::Snare => {
+            // Not on a wall, in water, or where a snare already lies (#1936).
+            if !w.grid.walkable(pos) || site_spoiled(w, pos) || w.traps.iter().any(|t| t.pos == pos)
+            {
+                return false;
+            }
+            crate::traps::set(w, i, d.pos)
+        }
+        DesignationKind::Tame(beast) => {
+            if !crate::livestock::tamed(w, i, beast) {
+                return false;
+            }
+        }
         DesignationKind::Hunt(prey) => {
             // A body that is not a skeleton is not taken at a stroke (#423): only when the
             // hunter's blows leave too little of it to live; else it gets away.
@@ -3211,6 +3270,188 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+
+    /// Guard tests for jobs finished on a tile gone invalid since planning (#1935-#1940).
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> bool {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        apply_effect(w, w.agents.len() - 1, id, None)
+    }
+
+    fn put(w: &mut World, kind: StructureKind, pos: TilePos) {
+        let id = w.alloc_structure_id();
+        w.structures.push(Structure {
+            id,
+            kind,
+            pos,
+            material: Material::WOOD,
+            progress: 1.0,
+            active: false,
+            condition: 1.0,
+            owner: None,
+            quality: 0.5,
+        });
+    }
+
+    #[test]
+    fn an_unsupported_roof_is_not_laid() {
+        let mut s = world();
+        let at = TilePos::new(45, 45, 3);
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildRoof(Material::THATCH),
+            at
+        ));
+        assert!(!s.world.roofs.contains_key(&at));
+    }
+
+    #[test]
+    fn a_wall_or_bed_is_not_built_on_a_flooded_or_taken_tile() {
+        let mut s = world();
+        let wet = TilePos::new(40, 40, 2);
+        let mut t = s.world.grid.get(wet);
+        t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
+        s.world.grid.set(wet, t);
+        if s.world.grid.get(wet).is_water() {
+            assert!(!order(
+                &mut s.world,
+                DesignationKind::BuildWall(Material::WOOD),
+                wet
+            ));
+            assert!(!order(
+                &mut s.world,
+                DesignationKind::BuildStructure(StructureKind::Bed, Material::WOOD),
+                wet
+            ));
+        }
+        let hearth = TilePos::new(42, 42, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildWall(Material::WOOD),
+            hearth
+        ));
+        assert!(!s.world.grid.get(hearth).is_solid());
+        let wall = TilePos::new(43, 43, 2);
+        s.world.grid.set(wall, Tile::solid(Material::WOOD));
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildStructure(StructureKind::Table, Material::WOOD),
+            wall
+        ));
+        let open = TilePos::new(44, 44, 2);
+        assert!(order(
+            &mut s.world,
+            DesignationKind::BuildStructure(StructureKind::Table, Material::WOOD),
+            open
+        ));
+    }
+
+    #[test]
+    fn engraving_needs_a_standing_wall() {
+        let mut s = world();
+        let open = TilePos::new(46, 46, 2);
+        assert!(!order(&mut s.world, DesignationKind::Engrave, open));
+        assert!(s.world.engravings.is_empty());
+    }
+
+    #[test]
+    fn a_snare_is_not_set_in_a_wall_or_twice() {
+        let mut s = world();
+        let wall = TilePos::new(47, 47, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::Snare, wall));
+        assert!(s.world.traps.is_empty());
+        let open = TilePos::new(48, 48, 2);
+        assert!(order(&mut s.world, DesignationKind::Snare, open));
+        assert!(!order(&mut s.world, DesignationKind::Snare, open));
+        assert_eq!(s.world.traps.len(), 1);
+    }
+
+    #[test]
+    fn a_channel_is_not_cut_through_a_wall_or_a_hearth() {
+        let mut s = world();
+        let wall = TilePos::new(49, 49, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::DigChannel, wall));
+        let hearth = TilePos::new(50, 50, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(&mut s.world, DesignationKind::DigChannel, hearth));
+    }
+
+    #[test]
+    fn sowing_is_refused_in_a_wall_or_on_a_hearth() {
+        let mut s = world();
+        let wall = TilePos::new(51, 51, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::Sow, wall));
+        let hearth = TilePos::new(52, 52, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(&mut s.world, DesignationKind::Sow, hearth));
+        assert!(!s
+            .world
+            .plants
+            .iter()
+            .any(|p| p.pos == wall || p.pos == hearth));
+    }
+
+    #[test]
+    fn harvest_mend_and_dig_earth_need_something_to_act_on() {
+        let mut s = world();
+        let at = TilePos::new(53, 53, 2);
+        assert!(!order(&mut s.world, DesignationKind::Harvest, at));
+        let gone = s.world.alloc_structure_id();
+        assert!(!order(&mut s.world, DesignationKind::Mend(gone), at));
+        s.world
+            .grid
+            .set(at.offset(0, 0, -1), Tile::solid(Material::WOOD));
+        assert!(!order(&mut s.world, DesignationKind::DigEarth, at));
+        // A seedling is not a harvest.
+        let mut p = Plant::new(at, crate::plants::PlantKind::Grain, 0.02, 0);
+        p.alive = true;
+        s.world.plants.push(p);
+        assert!(!order(&mut s.world, DesignationKind::Harvest, at));
+        assert!(s.world.plants.iter().any(|p| p.pos == at && p.alive));
+    }
+
+    #[test]
+    fn a_kept_goat_is_not_taken_by_a_second_settlement() {
+        let mut s = world();
+        let goat = s.world.spawn_agent(Species::Goat, TilePos::new(31, 30, 2));
+        s.world
+            .spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+        let keeper = s.world.agents.len() - 1;
+        s.world.agents[keeper].community = Some(crate::ids::CommunityId(0));
+        let g = s.world.agents.iter().position(|a| a.id == goat).unwrap();
+        s.world.agents[g].kept = Some(crate::ids::CommunityId(1));
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::Tame(goat),
+            TilePos::new(31, 30, 2)
+        ));
+        assert_eq!(s.world.agents[g].kept, Some(crate::ids::CommunityId(1)));
+        s.world.agents[g].kept = None;
+        assert!(order(
+            &mut s.world,
+            DesignationKind::Tame(goat),
+            TilePos::new(31, 30, 2)
+        ));
+        assert_eq!(s.world.agents[g].kept, Some(crate::ids::CommunityId(0)));
     }
 }
 

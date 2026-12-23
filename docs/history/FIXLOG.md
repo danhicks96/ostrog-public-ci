@@ -18547,3 +18547,15 @@ SOAK line said which a run had measured, so the two could be compared by mistake
 The SOAK line now carries `births lifepaths` (the client's model, as `--wizard-opening` builds
 it) or `births immediate` (the headless baselines, kept as they were). Worlds, digests and
 thresholds are unchanged. A test builds both worlds and checks the label for each.
+## 2026-12-23 — a job finished on a tile gone invalid does nothing (#1935, #1936, #1938, #1939, #1940)
+
+Orders were checked when posted but not when finished, so a tile that changed in between still
+took the work. A roof was laid with its supporting wall gone. A wall, door or bed went up in
+flooding or over a hearth. Engraving, a snare and a channel were cut on open air, a wall or a
+second trap. Sowing used up seed in water, in a wall or on a hearth. Harvest, Mend and DigEarth
+reported success on an empty target, and a seedling gave a full harvest. A goat another
+settlement had begun keeping was taken from it.
+
+Each effect now re-reads the tile at completion. When it is spoiled, nothing is built or
+spent, no work is credited, and the attempt counts as a failure. Valid sites, and a wall
+turned into a door, work as before. Guard tests stage each case in the work module.

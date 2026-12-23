@@ -95,14 +95,18 @@ pub fn plan(w: &mut World, home: TilePos, short: bool) {
 }
 
 /// `i` has tamed `beast` into their community's herd.
-pub fn tamed(w: &mut World, i: usize, beast: AgentId) {
+pub fn tamed(w: &mut World, i: usize, beast: AgentId) -> bool {
     let tick = w.meta.tick;
     let Some(cid) = w.agents[i].community else {
-        return;
+        return false;
     };
     let Some(b) = w.agents.iter().position(|a| a.id == beast && a.alive) else {
-        return;
+        return false;
     };
+    // A goat another settlement keeps meanwhile is not taken from it (#1938).
+    if w.agents[b].kept.is_some() {
+        return false;
+    }
     w.agents[b].kept = Some(cid);
     w.agents[i]
         .skills
@@ -118,6 +122,7 @@ pub fn tamed(w: &mut World, i: usize, beast: AgentId) {
             animal: beast,
         },
     );
+    true
 }
 
 /// Once a day: a herd of two or more that includes a pair of grown goats that can meet, under
