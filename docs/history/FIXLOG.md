@@ -729,6 +729,13 @@
 - Fix: `drink_choices` drops places believed salt, and stands lately found dry, before the nearest 48 are kept (`candidates_where`). Foul water is still kept for the desperate.
 - Tests (`tests/salt_shore_shortlist.rs`, 2; one fails on the old code): fifty wells known salt do not hide a fresh well beyond them; control: a near fresh place is still chosen first.
 - Not shown: how often this happens in play.
+## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D322)
+
+- Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
+- Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
+- Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
+- Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
+- Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
 
 ## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
 
