@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D317)
+
+- Symptom (#1949, seed 27): a band camped on reachable ground used up its drinking options inside 60 tiles and stayed there; three members died of thirst while water lay 69 to 85 tiles away.
+- Cause: `choose_band` searched for water within 60 tiles only; if none, food search, camp return, sleep or wander remained, with no water fallback.
+- Fix: when thirsty and nothing is in the 60-tile search, the member walks to the nearest reachable water they remember that is not believed salt; failing that, below 0.3 thirst, they walk to a random reachable tile up to 40 tiles away to look. No unseen water is revealed.
+- Tests (`tests/camped_band_seeks_water.rs`, 2; one fails on the old code): a camped band in a valley with no water, remembering a far well, heads for it (old code slept); control: remembered salt is not walked to.
+- Not shown: how often bands do this in play, or that the search finds water.
+
 ## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
 
 - Symptom (#1602, seed 2985): a person held still beside a pool two tiles from a cave crocodile was struck on every decision stripe, forty ticks (two game minutes) apart; presetting a four-day rest on the beast did not stop the first strike; and with a wall of granite between them, no line of sight, the strikes still came.
