@@ -627,6 +627,14 @@
 - Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
 - Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
 - Not shown: how often a told account is all a person has in play.
+## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
+
+- Symptom (#1602, seed 2985): a person held still beside a pool two tiles from a cave crocodile was struck on every decision stripe, forty ticks (two game minutes) apart; presetting a four-day rest on the beast did not stop the first strike; and with a wall of granite between them, no line of sight, the strikes still came.
+- Cause: `animals::croc`, the ambusher's own turn, filtered its targets by level, distance and adjacent water only, and never read the `STRUCK_KEY` rest that `predator` reads for wolves and bears and that `strike` writes for every beast, nor whether anything solid stood between them.
+- Fix: `croc` returns without striking while its rest runs, and picks only a person it has a clear line to (`line_of_sight`). `STRUCK_KEY` is now public.
+- Tests (`tests/cave_croc_rest.rs`, 6; three fail on the old code): once in six stripes and none inside the rest, none through granite and one when the same wall is taken away, none in a rest set beforehand and one once it is over; controls: the first strike on the first visit, a second person struck after the rest, and no strike at three tiles or with no water beside the person.
+- Not shown: the full simulation's frequency of crocodile strikes, or the beast's walk away after a strike (the tests hold it where it lies).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
