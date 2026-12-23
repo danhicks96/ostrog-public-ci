@@ -695,6 +695,13 @@
 - Fix: hunger and hurt are counted per settlement; a cause between hunger, fever and wounds needs both felt in one settlement (`felt_in`); "the fire caught people" needs someone needing care with a burn. The turn and what else was going on are still recorded.
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
+## 2026-12-23 — A roof under a finished upper floor carries no snow (#1625, D306)
+
+- Symptom (#1625, staged at -5 C, lower roof capacity 22 under a supported floor, exposed roof capacity 58): both roofs held 10 snow at hour 10; at hour 23 the buried one fell "under the weight of the snow", the person below was wounded, the floor and the exposed roof stood, and the lower room no longer counted as roofed.
+- Cause: `building::step_roofs` added snow to every roof record without asking whether anything covered it.
+- Fix: a roof whose tile above is a floor gains no snow and keeps none it had, so a floor built over a snowy roof, or a stacked structure restored from an older save, does not fall in its first hour. Roofs with nothing above, and the exposed roof, gain, melt and fail as before.
+- Tests (`tests/roof_under_a_floor.rs`, 5, two seeds each; two fail on the old code): the stacked house over thirty snowy hours (no fall, no snow below, the exposed roof loaded, nobody hurt, still roofed) and a floor over a roof already under a thousand hours of snow; controls: a low roof with nothing over it still falls and hurts its occupant, an exposed low roof over a floor still falls while the lower roof stands, and clear weather melts the exposed roof as before.
+- Not shown: how often a floor is built over a roof in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
