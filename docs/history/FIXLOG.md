@@ -593,6 +593,13 @@
 - Not shown: how often hosts die of thirst in play; a fight that kills by a cause other than a bleed or a rotted wound is entered under that cause; sieges that end by tiring or by a held wall are unchanged.
 ## 2026-12-22 — A denned bear is not sent to the stores (#1643, D290)
 
+## 2026-12-22 — A craft finishes nothing at a station that has gone (#1645, D297)
+
+- Symptom (#1645, seed 2851): a leather order with the hide delivered; the intact bench made one leather (quality 0.291) at +1,800 ticks, and with the bench ignited at +100 and burned off the tile at +800, or removed before the work, the worker made the same item at the same tick and quality with the same Craft event.
+- Cause: planning requires the recipe's station (`planner::workshop`) and the work step, since #1682, stops at one that is ruined or flooded (`workshop_fault`), but a station that was gone altogether was "not asked here": `workshop_fault` found no station to fault and the work went on to its progress and output.
+- Fix: an abort beside the #1682 one when the station the plan was made for is no longer in the world (a smelter has its own check, and splitting has one above): "the workstation is gone", before any progress or output, no success event; the order stays posted and plans again when a station stands there.
+- Tests (`tests/station_gone_mid_craft.rs`, 5; three fail on the old code): burned on the last tick finishes nothing, burned mid-work takes no more of the work (progress frozen) and the order is planned again when a new hearth stands there; controls: a standing station finishes the poultice, and a station gone while the order is still on its way to the work finishes nothing either way.
+- Not shown: what the fire does to the delivered inputs (left as the issue leaves it); how often a worker stays through a natural fire.
 - Symptom (#1643, seed 16): a bear denned on the fourth day of autumn was drawn to a stock of 200 meals at 03:00 the next morning and the stock fell by six at 04:00 with a raid recorded, the bear still marked denned; at a matching winter roll no draw was made; a farther denned bear was given a path in a separate fixture.
 - Cause: `creatures::incursions` kept a bear out of the day's draw only in winter, but bears den from the fourth day of autumn and wake on the first morning after the winter, so on those two mornings a denned bear was drawn; a draw already made did not look at the beast's denning before it walked or ate.
 - Fix: the draw leaves out a bear that is denned (the winter test stays), and a drawn beast that has denned since is let go before it is walked or fed.
