@@ -725,6 +725,14 @@
 - Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
 - Not shown: how often a ruined container holds food in play.
 
+## 2026-12-23 — A raider takes a held figure only from a keeper within reach (#1662, D312)
+
+- Symptom (#1662; on the old code in the new tests, seeds 66201 to 66203): with the telling in the middle, the keeper two tiles to the east behind a wall of stone and the raiders coming from the west, the figure was taken from the keeper through the wall.
+- Cause: `threat` counted a keeper as at the telling when they stood within two tiles of its tile, then checked the raider's reach against the told tile and not against the keeper.
+- Fix: a raider within a tile of the telling takes a figure from someone's hands only from a keeper next to them. A keeper a step or two off whom they can see is walked to; one they cannot see is not found, and the telling is given up. A keeper beyond two tiles of the telling is still not followed, and no hidden keeper's place is shown to the raider.
+- Tests (`tests/raider_held_figure_reach.rs`, 4, three seeds each; one fails on the old code): the keeper behind stone is left alone and the telling given up; controls: the keeper in plain view a step off and the keeper at the telling are still robbed, and a keeper three tiles off in plain view is not followed. The other settlers are asleep far off in them, so nobody catches the raider.
+- Not shown: how often a keeper stands near a told tile behind stone in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
