@@ -357,6 +357,10 @@ pub(crate) fn drink_choices<'a>(
     let spots: Vec<Spot> = candidates(w, from, radius)
         .into_iter()
         .filter(|s| cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now))
+        .filter(|s| match s.drink_from {
+            DrinkSource::Barrel { community, .. } => barrel_open_to(w, i, community),
+            _ => true,
+        })
         .collect();
     let tag = move |s: &Spot| believed_tag(w, knowledge, s);
     let salt = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_SALT);
@@ -387,14 +391,35 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
     })
 }
 
-fn barrel_store_at(w: &World, at: TilePos) -> Option<usize> {
+/// Whether agent `i` may drink from `community`'s store as an ordinary drink (#1603): not a
+/// member of an unwelcome band. A host's people taking the defenders' water is a taking, not
+/// hospitality; the open water, wells' and hearths' melt stay open to them.
+pub(crate) fn barrel_open_to(w: &World, i: usize, community: crate::ids::CommunityId) -> bool {
+    let a = &w.agents[i];
+    if a.community == Some(community) {
+        return true;
+    }
+    match a.band {
+        Some(id) => w
+            .bands
+            .iter()
+            .find(|b| b.id == id)
+            .is_none_or(|b| b.welcomed),
+        None => true,
+    }
+}
+
+fn barrel_store_at(w: &World, i: usize, at: TilePos) -> Option<usize> {
     w.communities.iter().position(|c| {
-        !c.dissolved && c.water > 0 && barrel(w, c.home).is_some_and(|b| reaches(at, b))
+        !c.dissolved
+            && c.water > 0
+            && barrel(w, c.home).is_some_and(|b| reaches(at, b))
+            && barrel_open_to(w, i, c.id)
     })
 }
 
-pub(crate) fn has_drink_at(w: &World, at: TilePos) -> bool {
-    can_drink_at(w, at) || barrel_store_at(w, at).is_some()
+pub(crate) fn has_drink_at(w: &World, i: usize, at: TilePos) -> bool {
+    can_drink_at(w, at) || barrel_store_at(w, i, at).is_some()
 }
 
 /// Finish the chosen drink, with no substitution if its source changed while walking.
@@ -417,7 +442,11 @@ pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
         }
         DrinkSource::Barrel { community, .. } => {
             let Some(k) = w.communities.iter().position(|c| {
-                c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
+                c.id == community
+                    && !c.dissolved
+                    && c.water > 0
+                    && barrel(w, c.home) == Some(p)
+                    && barrel_open_to(w, i, c.id)
             }) else {
                 return false;
             };
@@ -435,7 +464,7 @@ pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
 pub fn drink(w: &mut World, i: usize) -> bool {
     let at = w.agents[i].pos;
     if !can_drink_at(w, at) {
-        let Some(k) = barrel_store_at(w, at) else {
+        let Some(k) = barrel_store_at(w, i, at) else {
             return false;
         };
         w.communities[k].water -= 1;

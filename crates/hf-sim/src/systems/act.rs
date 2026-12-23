@@ -164,7 +164,7 @@ pub fn step(w: &mut World) {
                         // Keep the dry-stand cooldown (#608), but a different water source
                         // at this stand is eligible for a subsequent choice, not this drink.
                         let here = w.agents[i].pos;
-                        if !crate::water::has_drink_at(w, here) {
+                        if !crate::water::has_drink_at(w, i, here) {
                             let until = w.meta.tick + crate::water::DRY_STAND_TICKS;
                             w.agents[i]
                                 .work_cooldowns
