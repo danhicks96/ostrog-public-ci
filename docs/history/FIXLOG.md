@@ -762,6 +762,13 @@
 - Fix: the lookup chains `w.overworld.away` after `w.agents`.
 - Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
 - Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
+## 2026-12-23 — A settled sign moves only those who heard it read (#1942, D318)
+
+- Symptom (#1942, seed 2973, five founders at one lean on signs, an omen read through `faith::observe` with a hearing of [true, true, false, false, true]; one member 26 tiles away, one asleep and then woken with nothing said): the two who did not hear moved when the sign was settled by a death (a warning to 0.413, a blessing to 0.176 from 0.360) and by its five quiet days (0.313 and 0.376), while a sign still pending moved nobody.
+- Cause: `faith::settle` removed the hearing record (`w.faith.heard`) first and then applied the outcome (experience on the lean, and on a death the reader's credit or discredit among the community) to every living member of the community.
+- Fix: the members taken are those `Faith::heard` says heard the reading, read before the record is cleared. A sign with no record is still taken as heard by all, as before.
+- Tests (`tests/sign_audience.rs`, 7; four fail on the old code): a warning and a blessing, each settled by a death and by quiet expiry, move the listener (and, on a death, the reader's standing with them) and leave the sleeper (woken) and the far member as they were, with the sign no source of their belief and the record cleared; a sign still open moves nobody; a second reading keeps its audience when the first is settled; a sign with no hearing on record moves everyone, as before.
+- Not shown: how often a sign is settled with part of the community out of earshot in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
