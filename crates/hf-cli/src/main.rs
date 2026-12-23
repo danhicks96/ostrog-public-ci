@@ -1772,6 +1772,18 @@ fn provide_meals(world: &mut World, piles: &[hf_sim::ids::TilePos], agents: u32)
     }
 }
 
+/// The birth model a soak ran under, for the SOAK line (#1697): `lifepaths` when the world keeps
+/// lives and births take the gestation path the client plays, `immediate` for the headless
+/// baselines (`--opening`, `--agents`), which build their world with lifepaths off. A reader
+/// comparing a soak with the client can then tell which model it measured.
+fn birth_model(w: &World) -> &'static str {
+    if w.meta.lives.is_some() {
+        "lifepaths"
+    } else {
+        "immediate"
+    }
+}
+
 /// The world a soak runs: the opening world (the arrival through the portal) or the old test
 /// valley with a founded party, paced by `engine`. Guards against every soak running Steady
 /// because `Cmd::Soak` had no engine argument (FIXLOG 2026-11-14 #1505).
@@ -1867,6 +1879,7 @@ fn soak(
         Some(policy) => opening_pace::wizard(seed, engine, policy),
         None => soak_world(seed, agents, opening, peoples, provision, engine),
     };
+    let birth_model = birth_model(&world);
     let mut pace = (alive && wizard_policy.is_some()).then(|| opening_pace::Pace::new(&world));
     let provision = provision && !opening;
     let mut world = world;
@@ -2118,7 +2131,7 @@ fn soak(
         "RSS unavailable on this platform".to_string()
     };
     eprintln!(
-        "SOAK seed {seed} days {days} engine {engine}: {:.2} real h, {:.3} ms/tick mean, humans at end {humans}, stalled person-hours {:.2}% (worst day {:.1}%), starving person-hours {:.2}% (worst day {worst_starving_day}), ledger drift days {drift_days}, {rss_text}, saves {saves} mean {:.0} ms, chronicle rows {}",
+        "SOAK seed {seed} days {days} engine {engine} births {birth_model}: {:.2} real h, {:.3} ms/tick mean, humans at end {humans}, stalled person-hours {:.2}% (worst day {:.1}%), starving person-hours {:.2}% (worst day {worst_starving_day}), ledger drift days {drift_days}, {rss_text}, saves {saves} mean {:.0} ms, chronicle rows {}",
         elapsed_h,
         ms_per_tick,
         stall_pct_overall,
@@ -2300,6 +2313,16 @@ mod tests {
             soak_world(6, 12, true, None, false, engine).meta.engine,
             Engine::Steady
         );
+    }
+
+    #[test]
+    fn soak_names_its_birth_model() {
+        // The default opening soak is the headless baseline (lifepaths off); the wizard opening
+        // matches the client (lifepaths on). The SOAK line must say which one a run measured.
+        let headless = soak_world(3, 4, true, None, false, Engine::Steady);
+        assert_eq!(birth_model(&headless), "immediate");
+        let client = opening_pace::wizard(3, Engine::Steady, "baseline");
+        assert_eq!(birth_model(&client), "lifepaths");
     }
 
     #[test]
