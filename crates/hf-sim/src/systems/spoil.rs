@@ -1,9 +1,9 @@
 //! Food goes off. Each food kind lasts its own number of days lying in the open in mild weather
-//! (items.rs `keeps_days`); under a roof it lasts about three times as long, in a barrel, crate,
-//! chest or pots (C34) about seven times, in frost about three times, in rain two thirds as long
-//! (not where rock or a wall stands over it in its column, or over the one who carries it). A stack
-//! that has gone off loses a quarter of itself at a time to rot, recorded in the ledger, and the
-//! feed says once a day what rotted. Runs once a game hour.
+//! (items.rs `keeps_days`); under a roof it lasts about three times as long, in a sound barrel,
+//! crate, chest or pots (C34) about seven times, in frost about three times, in rain two thirds as
+//! long (not where rock or a wall stands over it in its column, or over the one who carries it). A
+//! stack that has gone off loses a quarter of itself at a time to rot, recorded in the ledger, and
+//! the feed says once a day what rotted. Runs once a game hour.
 
 use std::collections::BTreeMap;
 
@@ -26,7 +26,10 @@ pub fn step(w: &mut World) {
         .structures
         .iter()
         .filter(|s| {
+            // A ruined one (no condition left, as everywhere else a structure is usable) keeps
+            // nothing (#1679).
             s.progress >= 1.0
+                && s.condition > 0.0
                 && matches!(
                     s.kind,
                     StructureKind::Barrel | StructureKind::Crate | StructureKind::Chest

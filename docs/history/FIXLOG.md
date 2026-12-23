@@ -717,6 +717,14 @@
 - Tests (`tests/kept_breeding_age.rs`, 6, twelve seeds each; three fail on the old code): a grown goat and a newborn, and two newborns, have no kid in the newborn's first year (days 2 to 19: a year is twenty days); a newborn beside two grown goats neither stops them nor gets their kids; controls: two grown goats still have kids, two goats of a year each do, and the newborn is half of a pair once its year is over (day 20 on).
 - Not shown: how often a herd is left with young goats alone.
 
+## 2026-12-23 — A ruined container keeps no food (#1679, D309)
+
+- Symptom (#1679, the issue's staging at seed 7421): forty raw meat beside a finished barrel at condition 0 rotted as slowly as beside a sound one, at the container rate (about a seventh of the open rate), and was still there after the open and unfinished arms had gone.
+- Cause: `systems::spoil` admitted every finished barrel, crate or chest to the kept set without asking whether it still stood.
+- Fix: the kept set takes only containers with condition above zero, the test the rest of the code uses for a usable structure.
+- Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
+- Not shown: how often a ruined container holds food in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
