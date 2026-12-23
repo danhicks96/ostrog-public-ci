@@ -747,6 +747,8 @@ func test_person_inspection_renders_body_layers_and_treatment() -> void:
 # any other year; like the simulation, it answers a page past the last with the last.
 class YearSim:
 	extends RefCounted
+	func land_name() -> String:
+		return "the valley"
 	func history_year_in(year: int, page: int, group: String) -> Dictionary:
 		if year != 0 or group == "world":
 			return {"year": year, "label": "Year %d" % (year + 1), "page": 0, "pages": 0, "total": 0, "lines": PackedStringArray()}
@@ -2198,6 +2200,7 @@ func test_marker_rules() -> void:
 
 # The home area is named by its landform on screen, and "the territory" with no world to ask.
 func test_the_home_area_is_named_by_its_landform() -> void:
+	const AwayMap := preload("res://scripts/away_map.gd")
 	check(Rules.sentence_start("the coast") == "The coast", "a place opening a sentence")
 	check(Rules.format_block({}, "the marsh") == "[b]Outside the marsh[/b]", "outside a marsh")
 	check(Rules.load_question(-1, 0, "the ridge") == "Load the ridge as you saved it?", "loading a ridge")
