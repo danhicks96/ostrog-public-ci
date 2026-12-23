@@ -995,7 +995,9 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     w.agents[i].relate(o, 0.02, 0.03, tick);
                     w.agents[i].met(o, tick);
                 }
-                return finish(w, i);
+                let done = finish(w, i);
+                leave_site(w, i, designation);
+                return done;
             }
         }
     }
@@ -1488,7 +1490,26 @@ fn apply_effect(
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
-    // Anyone standing on a tile about to become solid steps aside first.
+    // A wall that would shut someone in, or shut them out of their home, is not finished while
+    // they are there (#1929, #1946), nor is one with somebody else standing where it goes: the
+    // order stays open and is tried again. The builder may ask them to make way, and it is for
+    // them to say. Nobody is moved.
+    if matches!(d.kind, DesignationKind::BuildWall(_)) {
+        w.ensure_nav();
+        let on_it = someone_on(w, did, pos, who);
+        if let Some(other) = on_it.or_else(|| wall_cuts_off(w, pos)) {
+            if let Some((j, to)) = way_clear(w, pos, other) {
+                let gain = if on_it.is_some() { 0.0 } else { 1.0 };
+                let matters = f32::from(d.priority) / 10.0;
+                crate::cooperation::ask_to_make_way(w, i, j, to, matters, gain);
+            }
+            // The builder comes back to it later, as to any work that could not go on.
+            let later = tick + crate::time::TICKS_PER_HOUR / 4;
+            w.agents[i].work_cooldowns.insert(did.0, later);
+            return false;
+        }
+    }
+    // Whoever builds from the tile itself steps aside first, and so does a beast on it.
     if matches!(
         d.kind,
         DesignationKind::BuildWall(_) | DesignationKind::BuildDoor
@@ -2905,8 +2926,10 @@ pub fn step_off_fire(w: &mut World, pos: crate::ids::TilePos) {
     displace(w, pos, false);
 }
 
-fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
-    let open: Vec<crate::ids::TilePos> = [
+/// The open tiles beside `pos` that someone put off it can step to, in the order they are tried:
+/// a builder's `rescue`, or a step off a fire.
+fn landings(w: &World, pos: crate::ids::TilePos, rescue: bool) -> Vec<crate::ids::TilePos> {
+    [
         (0, 1),
         (1, 0),
         (0, -1),
@@ -2936,7 +2959,11 @@ fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
                 .iter()
                 .any(|d| d.pos == *q && !d.done && matches!(d.kind, DesignationKind::BuildWall(_)))
     })
-    .collect();
+    .collect()
+}
+
+fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
+    let open = landings(w, pos, rescue);
     // No open tile touches it (a pocket walled in on every side, #197 case 8): the nearest open
     // tile within three, so nobody and nothing is left inside the wall.
     let open = if open.is_empty() && rescue {
@@ -2951,11 +2978,7 @@ fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
         .filter(|&i| w.agents[i].pos == pos)
         .collect();
     for i in here {
-        let home = w.agents[i]
-            .community
-            .and_then(|c| w.communities.iter().find(|x| x.id == c))
-            .map(|c| c.home)
-            .unwrap_or(w.meta.founding_site);
+        let home = home_of(w, i);
         let q = open
             .iter()
             .copied()
@@ -3003,6 +3026,15 @@ fn nearest_open(w: &World, pos: crate::ids::TilePos) -> Option<crate::ids::TileP
     best.map(|(_, q)| q)
 }
 
+/// Where agent `i` calls home: their community's, or the founding site.
+fn home_of(w: &World, i: usize) -> crate::ids::TilePos {
+    w.agents[i]
+        .community
+        .and_then(|c| w.communities.iter().find(|x| x.id == c))
+        .map(|c| c.home)
+        .unwrap_or(w.meta.founding_site)
+}
+
 /// Tiles walked out from a displaced person's landing before it is taken to be open country.
 const JOINED_SEARCH: usize = 3000;
 
@@ -3032,6 +3064,172 @@ fn joined_home(
         }
     }
     false
+}
+
+/// How far off a place to drink still counts as one a person has: as far as anyone parched
+/// will walk for it (decide.rs).
+const WATER_REACH: i32 = 120;
+
+/// The stretches of ground that would be cut off from the rest with a wall on `closed`, each as
+/// the tiles in it, leaving out the largest; none where every way round still joins. All the
+/// sides of the tile are walked out together, a tile of each in turn, so the search ends as soon
+/// as they meet, or when the smaller has no more ground. (Cutting past the shut tile's corner
+/// needs the tile across from it open too, and those two are then joined round that way.)
+fn pockets(
+    w: &World,
+    closed: crate::ids::TilePos,
+) -> Vec<std::collections::BTreeSet<crate::ids::TilePos>> {
+    let mut nb = Vec::new();
+    crate::nav::step::neighbours(&w.grid, closed, &mut nb);
+    let n = nb.len();
+    let mut tiles: std::collections::BTreeMap<crate::ids::TilePos, usize> =
+        nb.iter().enumerate().map(|(k, s)| (s.to, k)).collect();
+    // Which stretch each side has turned out to belong to, and the tiles it has yet to walk from.
+    let mut part: Vec<usize> = (0..n).collect();
+    let mut ahead: Vec<std::collections::VecDeque<_>> = nb.iter().map(|s| [s.to].into()).collect();
+    let mut going: Vec<usize> = (0..n).collect();
+    while going.len() > 1 {
+        for k in going.clone() {
+            // Joined to another since the round began, or the only one still going.
+            if part[k] != k || going.len() < 2 {
+                continue;
+            }
+            let Some(p) = ahead[k].pop_front() else {
+                going.retain(|&g| g != k);
+                continue;
+            };
+            crate::nav::step::neighbours(&w.grid, p, &mut nb);
+            for s in nb.iter().filter(|s| s.to != closed) {
+                match tiles.get(&s.to).map(|&o| part[o]) {
+                    None => {
+                        tiles.insert(s.to, k);
+                        ahead[k].push_back(s.to);
+                    }
+                    Some(o) if o != part[k] => {
+                        // They meet: `o` is walked out as part of `k` from here on.
+                        part.iter_mut().filter(|x| **x == o).for_each(|x| *x = k);
+                        let theirs = std::mem::take(&mut ahead[o]);
+                        ahead[k].extend(theirs);
+                        going.retain(|&g| g != o);
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+    }
+    (0..n)
+        .filter(|&k| part[k] == k && !going.contains(&k))
+        .map(|k| {
+            tiles
+                .iter()
+                .filter(|(_, &o)| part[o] == k)
+                .map(|(p, _)| *p)
+                .collect()
+        })
+        .collect()
+}
+
+/// Somebody other than its builders standing where a wall is to go.
+fn someone_on(
+    w: &World,
+    did: DesignationId,
+    pos: crate::ids::TilePos,
+    builder: AgentId,
+) -> Option<AgentId> {
+    w.agents
+        .iter()
+        .find(|a| {
+            a.alive
+                && a.pos == pos
+                && a.id != builder
+                && a.species == crate::agents::Species::Person
+                && !matches!(&a.activity, Activity::Working { plan } if plan.designation == did)
+        })
+        .map(|a| a.id)
+}
+
+/// A builder who has put a wall off does not wait about on its tile, in the way of the next to
+/// try: they walk clear of it as they leave it for other work.
+fn leave_site(w: &mut World, i: usize, did: DesignationId) {
+    let (who, at) = (w.agents[i].id, w.agents[i].pos);
+    if !w.designations.iter().any(|d| {
+        d.id == did && !d.done && d.pos == at && matches!(d.kind, DesignationKind::BuildWall(_))
+    }) {
+        return;
+    }
+    w.ensure_nav();
+    let Some((_, to)) = way_clear(w, at, who) else {
+        return;
+    };
+    if w.path_agent_to(i, to) {
+        w.agents[i].set_activity(Activity::Going {
+            to,
+            then: Box::new(Activity::Idle),
+        });
+    }
+}
+
+/// Where someone in the way of a wall on `pos` would go to be clear of it: a tile beside it from
+/// which they can still walk home once it stands. With their index.
+fn way_clear(
+    w: &World,
+    pos: crate::ids::TilePos,
+    who: AgentId,
+) -> Option<(usize, crate::ids::TilePos)> {
+    let i = w.agents.iter().position(|a| a.id == who)?;
+    let (nav, from, home) = (w.nav.as_ref()?, w.agents[i].pos, home_of(w, i));
+    let to = landings(w, pos, true)
+        .into_iter()
+        .find(|q| nav.reach(from, *q) && joined_home(w, *q, pos, home))?;
+    Some((i, to))
+}
+
+/// Someone a wall finished on `pos` would cut off (#1929, #1946): a person who can walk home now
+/// and could not then, or who has somewhere to drink now and would have nowhere. It does not
+/// matter how far from the wall they stand, nor whether the way was a ramp, a stair or level
+/// ground. A captive cannot leave, and is not to be walled off from those who hold and feed them
+/// (a door is no wall). An animal may be shut in. A band is not to be shut in either, but it has
+/// no claim to be let in.
+fn wall_cuts_off(w: &World, pos: crate::ids::TilePos) -> Option<AgentId> {
+    let nav = w.nav.as_ref()?;
+    let pockets = pockets(w, pos);
+    if pockets.is_empty() {
+        return None;
+    }
+    // Which side of the wall a tile now joined to it would be on.
+    let side = |p: crate::ids::TilePos| {
+        nav.reach(p, pos)
+            .then(|| pockets.iter().position(|t| t.contains(&p)))
+    };
+    let drinks: std::collections::BTreeSet<_> = crate::water::spots(w, pos, WATER_REACH)
+        .iter()
+        .filter_map(|s| side(s.stand))
+        .collect();
+    let landings = landings(w, pos, true);
+    w.agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| a.alive && a.species == crate::agents::Species::Person)
+        .find(|(i, a)| {
+            let Some(at) = side(a.pos) else {
+                return false;
+            };
+            let keeper = a
+                .held
+                .and_then(|h| w.communities.iter().find(|c| c.id == h.0));
+            let home = side(keeper.map_or_else(|| home_of(w, *i), |c| c.home));
+            // Whoever stands on the tile itself steps off it, on the home side if they can.
+            if a.pos == pos {
+                return home.is_some()
+                    && !landings.is_empty()
+                    && !landings.iter().any(|q| side(*q) == home);
+            }
+            if a.band.is_some() && at.is_none() {
+                return false;
+            }
+            home.is_some_and(|h| h != at) || (!drinks.is_empty() && !drinks.contains(&at))
+        })
+        .map(|(_, a)| a.id)
 }
 
 /// Items an agent carries that are not food (used by the renderer).
@@ -3216,5 +3414,484 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+}
+
+#[cfg(test)]
+mod wall_closure_tests {
+    //! #1929, #1946: a wall is not finished while it would shut someone in, or out of home.
+    use super::*;
+    use crate::agents::Species;
+    use crate::ids::TilePos;
+    use crate::structures::{Structure, StructureKind};
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    const G: Material = Material::GRANITE;
+
+    /// Flat ground at 2 with no water on it, home and a well in the north-west, and a community.
+    fn flat() -> (World, crate::ids::CommunityId) {
+        let mut w = World::generate(1929, GenParams::small());
+        w.flatten(0, 0, w.grid.width, w.grid.height, 1);
+        w.plants.clear();
+        w.agents.clear();
+        w.waters.bodies.clear();
+        w.meta.autoplan = false;
+        w.meta.founding_site = TilePos::new(10, 10, 2);
+        let c = w.found_community(w.meta.founding_site);
+        well(&mut w, TilePos::new(12, 10, 2));
+        (w, c)
+    }
+
+    fn well(w: &mut World, pos: TilePos) {
+        let id = w.alloc_structure_id();
+        w.structures.push(Structure {
+            id,
+            kind: StructureKind::Well,
+            pos,
+            material: G,
+            progress: 1.0,
+            active: true,
+            condition: 1.0,
+            owner: None,
+            quality: 0.5,
+        });
+    }
+
+    fn person(w: &mut World, c: crate::ids::CommunityId, at: TilePos) -> AgentId {
+        let id = w.spawn_agent(Species::Person, at);
+        w.agents.last_mut().unwrap().community = Some(c);
+        w.communities
+            .iter_mut()
+            .find(|x| x.id == c)
+            .unwrap()
+            .members
+            .push(id);
+        id
+    }
+
+    /// Solid rock over `x0..=x1`, `y0..=y1` at level 2, with `open` left as ground.
+    fn block(w: &mut World, (x0, y0): (i32, i32), (x1, y1): (i32, i32), open: &[(i32, i32)]) {
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                if !open.contains(&(x, y)) {
+                    w.grid.set(TilePos::new(x, y, 2), Tile::solid(G));
+                }
+            }
+        }
+    }
+
+    /// The builder, last in the list, stands at home and finishes an order. True if it was built.
+    fn finish(
+        w: &mut World,
+        c: crate::ids::CommunityId,
+        kind: DesignationKind,
+        at: TilePos,
+    ) -> bool {
+        person(w, c, w.meta.founding_site);
+        finished_by_last(w, c, kind, at)
+    }
+
+    /// The last in the list finishes an order from where they stand. True if it was built.
+    fn finished_by_last(
+        w: &mut World,
+        c: crate::ids::CommunityId,
+        kind: DesignationKind,
+        at: TilePos,
+    ) -> bool {
+        w.nav = None;
+        w.rebuild_caches();
+        w.ensure_nav();
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos: at,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: Some(c),
+            owner: None,
+        });
+        let i = w.agents.len() - 1;
+        let built = apply_effect(w, i, id, None);
+        assert_eq!(built, w.grid.get(at).shape == Shape::Wall);
+        assert_eq!(
+            !built,
+            w.designations.iter().any(|d| d.id == id && !d.done),
+            "an order not finished stays open"
+        );
+        w.nav = None;
+        w.ensure_nav();
+        built
+    }
+
+    fn wall(w: &mut World, c: crate::ids::CommunityId, at: TilePos) -> bool {
+        finish(w, c, DesignationKind::BuildWall(Material::WOOD), at)
+    }
+
+    fn joined(w: &World, id: AgentId) -> bool {
+        let a = w.agents.iter().find(|a| a.id == id).unwrap();
+        w.nav.as_ref().unwrap().reach(a.pos, w.communities[0].home)
+    }
+
+    fn at(w: &World, id: AgentId) -> TilePos {
+        w.agents.iter().find(|a| a.id == id).unwrap().pos
+    }
+
+    /// Two levels: home stands on a plateau at 3, and `low` lies at 2 with one ramp up.
+    fn sole_ramp() -> (World, crate::ids::CommunityId, TilePos) {
+        let (mut w, _) = flat();
+        for y in 0..w.grid.height {
+            for x in 0..w.grid.width {
+                w.grid.set(TilePos::new(x, y, 2), Tile::solid(G));
+            }
+        }
+        for y in 30..=34 {
+            for x in 30..=34 {
+                w.grid.set(TilePos::new(x, y, 2), Tile::AIR);
+            }
+        }
+        let ramp = TilePos::new(30, 32, 2);
+        w.grid.set(
+            ramp,
+            Tile {
+                material: G,
+                shape: Shape::RampUp,
+                flags: TileFlags::NONE,
+            },
+        );
+        w.structures.clear();
+        w.communities.clear();
+        w.meta.founding_site = TilePos::new(10, 10, 3);
+        let c = w.found_community(w.meta.founding_site);
+        well(&mut w, TilePos::new(12, 10, 3));
+        (w, c, ramp)
+    }
+
+    #[test]
+    fn g1_the_only_ramp_is_not_walled_while_someone_is_below_it() {
+        let (mut w, c, ramp) = sole_ramp();
+        let below = person(&mut w, c, TilePos::new(34, 34, 2));
+        assert!(!wall(&mut w, c, ramp));
+        assert_eq!(w.grid.get(ramp).shape, Shape::RampUp);
+        assert!(joined(&w, below));
+        // Nobody below: the same ramp is walled.
+        let (mut w, c, ramp) = sole_ramp();
+        assert!(wall(&mut w, c, ramp));
+    }
+
+    /// Someone four tiles inside a hollow whose one way out is (30, 30).
+    fn hollow(second_way: bool) -> (World, crate::ids::CommunityId, AgentId, TilePos) {
+        let (mut w, c) = flat();
+        let mut open = vec![(30, 30)];
+        for x in 31..=34 {
+            for y in 29..=31 {
+                open.push((x, y));
+            }
+        }
+        if second_way {
+            open.push((35, 30));
+        }
+        block(&mut w, (30, 28), (35, 32), &open);
+        let inside = person(&mut w, c, TilePos::new(34, 30, 2));
+        (w, c, inside, TilePos::new(30, 30, 2))
+    }
+
+    #[test]
+    fn g2_the_only_way_out_is_not_walled_with_someone_deep_inside() {
+        let (mut w, c, inside, exit) = hollow(false);
+        assert!(!wall(&mut w, c, exit));
+        assert_eq!(at(&w, inside), TilePos::new(34, 30, 2), "nobody is moved");
+        assert!(joined(&w, inside));
+        let (mut w, c, inside, exit) = hollow(true);
+        assert!(wall(&mut w, c, exit), "there is another way out");
+        assert!(joined(&w, inside));
+    }
+
+    #[test]
+    fn g2_the_wall_is_finished_once_they_have_come_out() {
+        let (mut w, c, inside, exit) = hollow(false);
+        assert!(!wall(&mut w, c, exit));
+        let out = TilePos::new(20, 20, 2);
+        let a = w.agents.iter_mut().find(|a| a.id == inside).unwrap();
+        (a.pos, a.from) = (out, out);
+        let id = w.designations.last().unwrap().id;
+        let i = w.agents.len() - 1;
+        assert!(apply_effect(&mut w, i, id, None));
+        assert_eq!(w.grid.get(exit).shape, Shape::Wall);
+    }
+
+    /// One tile of ground with rock on three sides, open to the west.
+    fn one_tile(species: Species) -> (World, crate::ids::CommunityId, AgentId, TilePos) {
+        let (mut w, c) = flat();
+        block(&mut w, (30, 29), (32, 31), &[(31, 30), (30, 30)]);
+        let p = TilePos::new(31, 30, 2);
+        let id = if species == Species::Person {
+            person(&mut w, c, p)
+        } else {
+            w.spawn_agent(species, p)
+        };
+        (w, c, id, TilePos::new(30, 30, 2))
+    }
+
+    #[test]
+    fn g3_nobody_is_walled_into_one_tile() {
+        let (mut w, c, id, gap) = one_tile(Species::Person);
+        assert!(!wall(&mut w, c, gap));
+        assert_eq!(at(&w, id), TilePos::new(31, 30, 2));
+        assert!(joined(&w, id));
+    }
+
+    #[test]
+    fn g3_a_door_and_a_goat_do_not_hold_up_the_work() {
+        let (mut w, c, id, gap) = one_tile(Species::Person);
+        assert!(finish(&mut w, c, DesignationKind::BuildDoor, gap));
+        assert!(joined(&w, id), "through the door");
+        let (mut w, c, _, gap) = one_tile(Species::Goat);
+        assert!(wall(&mut w, c, gap), "a goat may be penned");
+    }
+
+    /// A ring of wall round (31..=33, 31..=33) but for (30, 32), and (34, 32) if `gap`.
+    fn ring(gap: bool) -> (World, crate::ids::CommunityId, TilePos) {
+        let (mut w, c) = flat();
+        let mut open = vec![(30, 32)];
+        for y in 31..=33 {
+            for x in 31..=33 {
+                open.push((x, y));
+            }
+        }
+        if gap {
+            open.push((34, 32));
+        }
+        block(&mut w, (30, 30), (34, 34), &open);
+        (w, c, TilePos::new(30, 32, 2))
+    }
+
+    #[test]
+    fn g4_an_empty_ring_is_closed() {
+        let (mut w, c, last) = ring(false);
+        assert!(wall(&mut w, c, last));
+    }
+
+    #[test]
+    fn g5_a_gap_left_for_the_door_is_a_way_out() {
+        let (mut w, c, last) = ring(true);
+        let inside = person(&mut w, c, TilePos::new(32, 32, 2));
+        assert!(wall(&mut w, c, last));
+        assert!(joined(&w, inside));
+    }
+
+    #[test]
+    fn g6_an_order_put_off_is_the_same_twice_and_after_a_save() {
+        let run = || {
+            let (mut w, c, _, exit) = hollow(false);
+            assert!(!wall(&mut w, c, exit));
+            w
+        };
+        let w = run();
+        assert_eq!(crate::digest::digest(&w), crate::digest::digest(&run()));
+        let mut chronicle = crate::chronicle::Chronicle::in_memory().unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        let slot = folder.path().join("put-off.hfsave");
+        crate::save::write(&w, &mut chronicle, &slot).unwrap();
+        let (back, _) = crate::save::read(&slot).unwrap();
+        assert_eq!(crate::digest::digest(&back), crate::digest::digest(&w));
+        assert!(!back.designations.last().unwrap().done);
+    }
+
+    #[test]
+    fn a_builder_on_the_tile_itself_does_not_hold_up_the_work() {
+        let (mut w, c, exit) = ring(false);
+        let on = person(&mut w, c, exit);
+        assert!(finished_by_last(
+            &mut w,
+            c,
+            DesignationKind::BuildWall(Material::WOOD),
+            exit
+        ));
+        assert!(joined(&w, on), "stepped off on the home side");
+    }
+
+    #[test]
+    fn a_captive_is_not_walled_off_from_their_captors() {
+        let held = |own_people_near: bool| {
+            let (mut w, c, id, gap) = one_tile(Species::Person);
+            if own_people_near {
+                // Their own people live elsewhere; it is the captors who feed them.
+                let theirs = w.found_community(TilePos::new(50, 50, 2));
+                w.agents[0].community = Some(theirs);
+            } else {
+                w.agents[0].community = None;
+            }
+            w.agents.iter_mut().find(|a| a.id == id).unwrap().held = Some((c, 0, 0));
+            (w, c, id, gap)
+        };
+        for near in [true, false] {
+            let (mut w, c, id, gap) = held(near);
+            assert!(!wall(&mut w, c, gap), "nobody could reach them");
+            let a = w.agents.iter().find(|a| a.id == id).unwrap();
+            assert!(!a.is_moving() && a.path.is_empty(), "and they cannot go");
+            let (mut w, c, _, gap) = held(near);
+            assert!(finish(&mut w, c, DesignationKind::BuildDoor, gap));
+        }
+    }
+
+    /// Someone standing where a wall is to go on open ground, at ease, with a builder beside it
+    /// whom they think of as `opinion`. The two of them, and the wall's tile.
+    fn in_the_way(
+        policy: crate::policy::DecisionPolicy,
+        opinion: f32,
+    ) -> (World, crate::ids::CommunityId, AgentId, TilePos) {
+        let (mut w, c) = flat();
+        w.policy = policy;
+        let gap = TilePos::new(30, 30, 2);
+        let on = person(&mut w, c, gap);
+        let builder = person(&mut w, c, TilePos::new(29, 30, 2));
+        for a in &mut w.agents {
+            a.activity = Activity::Idle;
+            (a.needs.hunger, a.needs.thirst) = (0.9, 0.9);
+            (a.needs.rest, a.needs.warmth) = (0.9, 0.9);
+        }
+        let tick = w.tick();
+        w.agents[0].relate(builder, opinion, 0.5, tick);
+        (w, c, on, gap)
+    }
+
+    /// The default way of deciding and the one a game can opt into.
+    const POLICIES: [crate::policy::DecisionPolicy; 2] = [
+        crate::policy::DecisionPolicy::baseline(),
+        crate::policy::DecisionPolicy::enhanced(),
+    ];
+
+    fn by_last(w: &mut World, c: crate::ids::CommunityId, gap: TilePos) -> bool {
+        finished_by_last(w, c, DesignationKind::BuildWall(Material::WOOD), gap)
+    }
+
+    #[test]
+    fn a_wall_is_not_built_onto_somebody_and_they_go_when_asked() {
+        for policy in POLICIES {
+            let (mut w, c, on, gap) = in_the_way(policy, 0.8);
+            assert!(!by_last(&mut w, c, gap));
+            assert_eq!(at(&w, on), gap, "nobody is moved");
+            assert!(
+                matches!(w.agents[0].activity, Activity::Going { .. }),
+                "they set off of their own accord: {:?}",
+                w.agents[0].activity
+            );
+            while w.agents[0].is_moving() || !w.agents[0].path.is_empty() {
+                w.meta.tick += 1;
+                super::super::movement::step(&mut w);
+            }
+            assert_ne!(at(&w, on), gap);
+            let id = w.designations.last().unwrap().id;
+            assert!(apply_effect(&mut w, 1, id, None), "now it is clear");
+        }
+    }
+
+    #[test]
+    fn a_builder_who_puts_the_wall_off_walks_clear_of_its_tile() {
+        for policy in POLICIES {
+            // Someone deep in a hollow keeps the wall waiting; the builder stands in the gap.
+            let (mut w, c, inside, exit) = hollow(false);
+            w.policy = policy;
+            let builder = person(&mut w, c, exit);
+            w.agents[0].activity = Activity::Sleeping {
+                bed: None,
+                until: u64::MAX,
+            };
+            assert!(!by_last(&mut w, c, exit));
+            let id = w.designations.last().unwrap().id;
+            super::finish(&mut w, 1);
+            leave_site(&mut w, 1, id);
+            while w.agents[1].is_moving() || !w.agents[1].path.is_empty() {
+                w.meta.tick += 1;
+                super::super::movement::step(&mut w);
+            }
+            assert_ne!(at(&w, builder), exit);
+            assert!(joined_home(
+                &w,
+                at(&w, builder),
+                exit,
+                w.communities[0].home
+            ));
+            assert_eq!(at(&w, inside), TilePos::new(34, 30, 2));
+        }
+    }
+
+    #[test]
+    fn someone_who_thinks_ill_of_the_builder_stays_and_the_wall_waits() {
+        for policy in POLICIES {
+            let (mut w, c, on, gap) = in_the_way(policy, -1.0);
+            w.agents[0].needs.rest = 0.3;
+            assert!(!by_last(&mut w, c, gap));
+            assert!(matches!(w.agents[0].activity, Activity::Idle));
+            assert_eq!(at(&w, on), gap);
+            // They are not asked again at once, though they would go now.
+            let (builder, tick) = (w.agents[1].id, w.tick());
+            w.agents[0].relate(builder, 2.0, 0.5, tick);
+            w.agents[0].needs.rest = 0.9;
+            let id = w.designations.last().unwrap().id;
+            assert!(!apply_effect(&mut w, 1, id, None));
+            assert!(matches!(w.agents[0].activity, Activity::Idle));
+            // Later they are, and do.
+            w.meta.tick += 3 * crate::time::TICKS_PER_HOUR;
+            assert!(!apply_effect(&mut w, 1, id, None));
+            assert!(matches!(w.agents[0].activity, Activity::Going { .. }));
+        }
+    }
+
+    #[test]
+    fn someone_busy_is_left_to_it_and_the_wall_waits() {
+        for policy in POLICIES {
+            let (mut w, c, on, gap) = in_the_way(policy, 0.8);
+            w.agents[0].activity = Activity::Sleeping {
+                bed: None,
+                until: u64::MAX,
+            };
+            assert!(!by_last(&mut w, c, gap));
+            assert!(w.agents[0].activity.is_asleep());
+            assert_eq!(at(&w, on), gap);
+        }
+    }
+
+    #[test]
+    fn someone_shut_in_is_asked_out_past_the_builder() {
+        for policy in POLICIES {
+            let (mut w, c, inside, exit) = hollow(false);
+            w.policy = policy;
+            let builder = person(&mut w, c, exit);
+            for a in &mut w.agents {
+                a.activity = Activity::Idle;
+                (a.needs.hunger, a.needs.thirst) = (0.9, 0.9);
+                (a.needs.rest, a.needs.warmth) = (0.9, 0.9);
+            }
+            let tick = w.tick();
+            w.agents[0].relate(builder, 0.5, 0.5, tick);
+            assert!(!by_last(&mut w, c, exit));
+            let Activity::Going { to, .. } = w.agents[0].activity else {
+                panic!("they go: {:?}", w.agents[0].activity);
+            };
+            assert!(joined_home(&w, to, exit, w.communities[0].home));
+            assert_eq!(at(&w, inside), TilePos::new(34, 30, 2), "not there yet");
+        }
+    }
+
+    #[test]
+    fn a_household_is_not_shut_off_from_the_only_water() {
+        // The home itself is inside the ring, and the well is not.
+        let (mut w, _, last) = ring(false);
+        w.communities.clear();
+        w.meta.founding_site = TilePos::new(31, 31, 2);
+        let c = w.found_community(w.meta.founding_site);
+        assert!(!wall(&mut w, c, last));
+        // In the middle: beside a wall, the stand is taken to be the top of the wall.
+        well(&mut w, TilePos::new(32, 32, 2));
+        assert!(wall(&mut w, c, last), "with a well inside there is no harm");
     }
 }

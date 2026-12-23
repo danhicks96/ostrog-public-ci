@@ -470,7 +470,7 @@ fn sitting_at(w: &World, cid: CommunityId, h: crate::ids::TilePos) -> Vec<usize>
 }
 
 /// Whether `a` can hear what is said at the hearth: at least one ear left.
-fn can_hear(a: &crate::agents::Agent) -> bool {
+pub(crate) fn can_hear(a: &crate::agents::Agent) -> bool {
     use crate::body::Part;
     a.body.sensory_share([Part::EAR_L, Part::EAR_R]) > 0.0
 }

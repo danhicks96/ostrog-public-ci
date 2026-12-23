@@ -1210,6 +1210,66 @@ pub fn request_food(w: &mut World, giver: usize, taker: usize) -> bool {
     true
 }
 
+/// Ask someone in the way of finished work to step over to `to`. The asker has to see them, be
+/// heard, and be on terms to speak to them; whether they go is their own answer, by the same weights as
+/// any other favour (`willingness`: their warmth, what they think of the asker and owe them,
+/// their needs and promises). `urgency` is how much the work matters, `benefit` how much they
+/// have to gain themselves. Someone asleep or busy is not asked, and someone who refused is let
+/// be for a while. True if they set off; nobody is moved.
+/// People can ask this of each other under any policy: it needs none of the appointments and
+/// lessons that `policy.cooperation` turns on.
+pub(crate) fn ask_to_make_way(
+    w: &mut World,
+    asker: usize,
+    other: usize,
+    to: TilePos,
+    urgency: f32,
+    benefit: f32,
+) -> bool {
+    let now = w.meta.tick;
+    let (a, b) = (&w.agents[asker], &w.agents[other]);
+    if asker == other
+        || !present(a)
+        || !present(b)
+        || b.held.is_some()
+        || !free(b, a.id)
+        || a.pos.dist(b.pos) > crate::stirring::EARSHOT
+        || !crate::systems::culture::can_hear(b)
+        || !line_of_sight(&w.grid, a.pos, b.pos)
+        || a.cooperation.cooling(b.id, now, w.policy.version >= 3)
+        || !crate::mind::telling::willing(a, b.id, crate::feuds::across(w, a.id, b.id))
+    {
+        return false;
+    }
+    if willingness(b, a.id, urgency, benefit, now) < 0.30 {
+        decline(w, other, asker, Reason::Unwilling);
+        return false;
+    }
+    if !w.path_agent_to(other, to) {
+        return false;
+    }
+    let name = w.agents[asker].name.clone();
+    let b = &mut w.agents[other];
+    b.set_activity(Activity::Going {
+        to,
+        then: Box::new(Activity::Loitering {
+            ticks_left: 5 * TICKS_PER_MINUTE as u32,
+        }),
+    });
+    let (agent, at) = (b.id, b.pos);
+    w.events.push(
+        now,
+        Some(at),
+        Severity::Minor,
+        EventKind::Chose {
+            agent,
+            what: format!("made way for {name}"),
+            because: "asked to, so that a wall could be finished".into(),
+        },
+    );
+    true
+}
+
 /// The same gate is used at selection and harvest. New personal needs
 /// take precedence. Once holding food, return rather than gather more.
 pub fn gathering(w: &World, i: usize) -> bool {
