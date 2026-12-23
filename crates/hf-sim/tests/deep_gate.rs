@@ -906,3 +906,18 @@ fn a_turned_back_seeker_cannot_reenter_a_sealed_breach() {
     assert_eq!(w.gone_below[0].stage, Stage::Done);
     assert!(w.overworld.away.iter().any(|a| a.id == child));
 }
+
+#[test]
+fn a_way_cleared_by_another_hand_is_open_whatever_the_seal_record_says() {
+    // Only underground::open_gate clears the cavern's `sealed` record. A wall that goes any other
+    // way leaves the record standing, and people walk through the hole all the same.
+    let (mut w, _mother, child, _keeper, _opener) = grown_below();
+    let (k, b) = seal_breach(&mut w);
+    hf_sim::taken::come_up(&mut w, 0);
+    assert_eq!(w.gone_below[0].stage, Stage::Below, "barred by the stone");
+    w.grid.set(b, Tile::AIR);
+    assert!(w.grid.caverns[k].sealed, "the record still says sealed");
+    hf_sim::taken::come_up(&mut w, 0);
+    assert_eq!(w.gone_below[0].stage, Stage::Seeking);
+    assert!(w.agents.iter().any(|a| a.id == child));
+}

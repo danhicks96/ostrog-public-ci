@@ -92,15 +92,17 @@ impl Outcome {
     }
 }
 
-/// Whether the way down is shut in fact (#1698): sealed as underground.rs records it, or the
-/// breach tile solid again, a wall built between its seal updates. Beasts are barred by the
-/// seal; people are too, on every crossing below. A record naming no cavern, or a cavern with
-/// no breach, is not shut by anything, so a taking staged without one still settles.
+/// Whether the way down is shut in fact (#1698): the breach tile itself is solid. The tile and
+/// not the cavern's `sealed` record, which is written after the wall stands and cleared only by
+/// underground::open_gate, so a wall built between seal updates bars people at once and a way
+/// cleared by any other hand lets them through. A record naming no cavern, or a cavern with no
+/// breach, is not shut by anything, so a taking staged without one still settles.
 fn breach_sealed(w: &World, cavern: usize) -> bool {
     w.grid
         .caverns
         .get(cavern)
-        .is_some_and(|c| c.sealed || c.breach.is_some_and(|b| w.grid.get(b).shape.is_solid()))
+        .and_then(|c| c.breach)
+        .is_some_and(|b| w.grid.get(b).shape.is_solid())
 }
 
 /// The valley's side of a cavern's way down.
@@ -691,6 +693,8 @@ fn seeking(w: &mut World, k: usize) {
         {
             // Sealed since they came up, they wait at the way down rather than go through it;
             // the day running out does not put them through stone either.
+            // scaffold: forces them to wait at the stone for as long as it stays shut, whatever
+            // their hunger, the cold, their ties or what they know.
             w.agents[i].activity = Activity::Wandering { to: rec.stand };
         }
         return;
