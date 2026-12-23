@@ -268,6 +268,17 @@ pub fn nearest(w: &World, from: TilePos, radius: i32) -> Option<Spot> {
 
 /// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order.
 fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
+    candidates_where(w, from, radius, |_| true)
+}
+
+/// As `candidates`, but a spot `keep` refuses is dropped before the nearest 48 are counted,
+/// so a long shore of water someone already knows to be salt cannot fill the shortlist (#1928).
+fn candidates_where(
+    w: &World,
+    from: TilePos,
+    radius: i32,
+    keep: impl Fn(&Spot) -> bool,
+) -> Vec<Spot> {
     let Some(nav) = &w.nav else {
         return Vec::new();
     };
@@ -280,6 +291,7 @@ fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
         // A component lookup, not a path search. A distant bank across a cliff must
         // not use up the shortlist before the first accessible well (#1201).
         .filter(|s| s.stand == from || nav.reach(from, s.stand))
+        .filter(|s| keep(s))
         .take(48)
         .collect()
 }
@@ -354,12 +366,13 @@ pub(crate) fn drink_choices<'a>(
 ) -> impl Iterator<Item = Spot> + 'a {
     let now = w.meta.tick;
     let cooldowns = &w.agents[i].work_cooldowns;
-    let spots: Vec<Spot> = candidates(w, from, radius)
-        .into_iter()
-        .filter(|s| cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now))
-        .collect();
     let tag = move |s: &Spot| believed_tag(w, knowledge, s);
     let salt = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_SALT);
+    // Water they believe salt, and stands they lately found dry, are left out before the
+    // nearest 48 are kept, not after (#1928).
+    let spots: Vec<Spot> = candidates_where(w, from, radius, |s| {
+        !salt(s) && cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now)
+    });
     let foul = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_FOUL);
     // Nothing they could believe fresh in reach is its own desperation: foul water or none.
     let desperate = desperate || !spots.iter().any(|s| !salt(s) && !foul(s));
