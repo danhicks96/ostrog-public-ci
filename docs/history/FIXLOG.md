@@ -699,6 +699,11 @@
   them nothing and is not gone back to. A teller who knows whose it is says so and how it is
   known; one who only saw the marker says that a grave is there; one who knows it for somebody
   else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- The same rule now holds where a grave in sight brings the dead to mind
+  (`mind::bereavement::reminders`), where standing by one counts as mourning (`mind::acts`, which
+  nothing reads yet) and where a daze of grief is spent at the grave (`systems::strain`): each took
+  the grave of the dead from the world's list. Someone who does not know where they lie is dazed
+  where they are.
 - Tests (`tests/grave_sources.rs`): the bystander is
   `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
   `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
@@ -707,7 +712,11 @@
   `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
   `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
   code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
-  remembers whose grave it is, not only that a marker stands there.
+  remembers whose grave it is, not only that a marker stands there. For the three places above:
+  `a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is` (`tests/mourning.rs`),
+  `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
+  `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
+  old code.
 
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 

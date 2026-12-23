@@ -1,7 +1,8 @@
 //! #1819: the bereaved walk to a grave only if they know of it: its marker in sight, or one they
 //! have noticed or been told of. Knowing that someone has died is not knowing where they lie.
 //! The graves here have not been read, so what is offered is to go and see whose they are; what
-//! makes it a visit to their own dead is in `grave_sources.rs`. Each case is the real deliberation step with its control.
+//! makes it a visit to their own dead is in `grave_sources.rs`. Each case is the real deliberation
+//! step with its control.
 
 use hf_sim::events::{EventKind, Severity};
 use hf_sim::ids::{AgentId, TilePos};
