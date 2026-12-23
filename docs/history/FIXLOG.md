@@ -18384,3 +18384,12 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — Say which birth model a soak ran under (#1697)
+
+The default `soak --opening` builds its world with lifepaths off, so births take the immediate
+path, while the client plays with lifepaths on and births go through gestation. Nothing in the
+SOAK line said which a run had measured, so the two could be compared by mistake.
+The SOAK line now carries `births lifepaths` (the client's model, as `--wizard-opening` builds
+it) or `births immediate` (the headless baselines, kept as they were). Worlds, digests and
+thresholds are unchanged. A test builds both worlds and checks the label for each.
