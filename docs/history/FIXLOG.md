@@ -627,6 +627,14 @@
 - Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
 - Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
 - Not shown: how often a told account is all a person has in play.
+## 2026-12-23 — A herd's kid needs a pair that can meet (#1604, D301)
+
+- Symptom (#1604, seed 2851, daily herd pass for 200 days): two kept goats 35 tiles apart, the first shut in a one-tile granite cell; the first kid appeared on day 5 inside the cell, and by day 200 the herd was ten goats, nine on that tile; the first newborn was two years old, the age a new goat is given.
+- Cause: `livestock::step` took any herd of two or more as able to breed and put each kid on `h[0]`, the first member, with `spawn_agent`'s age.
+- Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
+- Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
+- Not shown: how often a real herd is split by its own walls.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
