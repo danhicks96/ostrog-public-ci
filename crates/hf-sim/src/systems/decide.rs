@@ -1702,6 +1702,31 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
         if let Some(s) = crate::water::nearest_knowing(w, i, me, 60, &a.knowledge, desperate) {
             return Some(Goal::Drink(s.stand, s.drink_from));
         }
+        // Nothing in 60 tiles (#1949): head for water they remember, however far and not
+        // salt, else go looking further afield. Nothing unseen is revealed to them.
+        if let Some(nav) = w.nav.as_ref() {
+            let remembered = a
+                .knowledge
+                .iter_kind(|k| matches!(k, Known::Water(_)))
+                .filter(|(_, b)| b.tag != crate::floods::TAG_WATER_SALT)
+                .map(|(_, b)| b.pos)
+                .filter(|p| nav.reach(me, *p))
+                .min_by_key(|p| p.dist(me));
+            if let Some(p) = remembered {
+                return Some(Goal::Seek(p));
+            }
+            if a.needs.thirst < 0.3 {
+                for _ in 0..6 {
+                    let to = w.grid.surface(
+                        (me.x + r.gen_range(-40..=40)).clamp(1, w.grid.width - 2),
+                        (me.y + r.gen_range(-40..=40)).clamp(1, w.grid.height - 2),
+                    );
+                    if w.grid.walkable(to) && nav.reach(me, to) {
+                        return Some(Goal::Seek(to));
+                    }
+                }
+            }
+        }
     }
     // Hungry with food in hand: eat it. (Foraging again while carrying food piled up stacks a
     // carnivore could not live on: a Skarri band member carried 1,300 of berries, the C43 soak.)
