@@ -18384,3 +18384,10 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — Make the local verification script build the art assets first (#1947)
+
+`tools/ci.sh` ran the test suite on a clean checkout without generating the ephemeral art PNGs, so
+seven art-asset tests failed there; the workflows already generated them first. The script now runs
+`python3 tools/ci_source_assets.py` after clippy and before the tests, source-only as in the
+workflows. A guard test fails if the generator line is missing or comes after the first test command.
