@@ -2216,6 +2216,10 @@ fn apply_effect(
         DesignationKind::FetchWater => {
             // A vessel of water poured into the community's store (#433).
             let cid = w.designations[dix].community.or(w.agents[i].community);
+            // No barrel, source or vessel left: no water is made (#1937).
+            if !cid.is_some_and(|cid| crate::water::fetch_can_complete(w, cid)) {
+                return false;
+            }
             if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
                 c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
             }
@@ -3178,5 +3182,84 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+}
+
+#[cfg(test)]
+mod fetch_water_tests {
+    use super::*;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    /// A community with a barrel, a bucket and water near; an order to fetch water at the barrel.
+    fn staged() -> (World, usize, DesignationId, crate::ids::CommunityId) {
+        let mut w = World::generate(1937, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        let home = TilePos::new(30, 30, 2);
+        let cid = w.found_community(home);
+        let who = w.spawn_agent(crate::agents::Species::Person, home);
+        let i = w.agents.iter().position(|a| a.id == who).unwrap();
+        w.agents[i].community = Some(cid);
+        w.place_structure(
+            StructureKind::Barrel,
+            home.offset(1, 0, 0),
+            Material::WOOD,
+            true,
+        );
+        w.create_item_of(
+            crate::items::ItemKind::Bucket,
+            Material::WOOD,
+            1,
+            crate::items::ItemPlace::Ground(home),
+            0.6,
+            "test",
+        );
+        w.place_structure(
+            StructureKind::Well,
+            home.offset(6, 6, 0),
+            Material::STONE_BLOCK,
+            true,
+        );
+        w.rebuild_caches();
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind: DesignationKind::FetchWater,
+            pos: home.offset(1, 0, 0),
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: Some(cid),
+            owner: None,
+        });
+        (w, i, id, cid)
+    }
+
+    fn water(w: &World, cid: crate::ids::CommunityId) -> u32 {
+        w.communities.iter().find(|c| c.id == cid).unwrap().water
+    }
+
+    #[test]
+    fn control_a_fetch_with_barrel_source_and_vessel_pours_a_vessel() {
+        let (mut w, i, id, cid) = staged();
+        assert!(apply_effect(&mut w, i, id, None));
+        assert_eq!(water(&w, cid), crate::water::VESSEL);
+    }
+
+    #[test]
+    fn a_fetch_after_the_barrel_and_vessel_are_gone_makes_no_water() {
+        let (mut w, i, id, cid) = staged();
+        w.structures.retain(|s| s.kind != StructureKind::Barrel);
+        w.items
+            .retain(|it| it.kind != crate::items::ItemKind::Bucket);
+        assert!(!apply_effect(&mut w, i, id, None));
+        assert_eq!(water(&w, cid), 0);
     }
 }
