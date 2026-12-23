@@ -710,6 +710,13 @@
 - Tests (`tests/rain_under_rock.rs`, 6, two seeds each; two fail on the old code): tall-cavern ground food and food carried there rot the same in rain as dry (and as open ground does dry); controls: open ground and a surface carrier rot 1.5 times faster in rain, dry carried food ages as open ground does, a one-level cellar rots the same in both weathers and slower than open ground, and a shaft with rock over its neighbours but not itself still takes the rain, on the ground and carried.
 - Not shown: how often food is carried or stored under rock in play.
 
+## 2026-12-23 — A kept goat breeds from its first year (#1924, D308)
+
+- Symptom (#1924, a follow-up to #1604, D301): since a herd's own kids arrive at age 0, the herd's daily pass, which took any two goats that could meet, let a newborn be half of a pair on the day it was born; one grown goat and one newborn had a kid inside the newborn's first year in 61 of 100 seeds.
+- Fix: `livestock::pair` takes only goats of `BREEDING_YEARS` (one, as the wildlife pass requires). Nothing else in the herd pass changed.
+- Tests (`tests/kept_breeding_age.rs`, 6, twelve seeds each; three fail on the old code): a grown goat and a newborn, and two newborns, have no kid in the newborn's first year (days 2 to 19: a year is twenty days); a newborn beside two grown goats neither stops them nor gets their kids; controls: two grown goats still have kids, two goats of a year each do, and the newborn is half of a pair once its year is over (day 20 on).
+- Not shown: how often a herd is left with young goats alone.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
