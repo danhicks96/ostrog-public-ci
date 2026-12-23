@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-23 — A fire burns the supplies delivered to an unfinished site on its tile (#1668)
+
+- Symptom (#1668, seed 2851): two planks delivered to an unfinished timber wall, the tile ignited:
+  the tile scorched but the order kept both planks, and cancelling it refunded them pristine.
+- Cause: delivery consumes the item lot into the order's requirement, outside what burnout
+  destroys.
+- Fix: `burn_out` zeroes delivered flammable requirements of unfinished orders on the tile, so
+  they must be brought again and nothing is refunded for them. Guard:
+  `tests/fire_site_supplies.rs`. The flood side of this (#1658) is still open.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

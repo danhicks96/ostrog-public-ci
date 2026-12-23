@@ -411,6 +411,18 @@ fn burn_out(w: &mut World, p: TilePos) {
         .map(|s| s.id)
         .collect();
     w.structures.retain(|s| !gone.contains(&s.id));
+    // Flammable supplies already delivered to an unfinished site here burn with the tile (#1668):
+    // the order needs them again, and cancelling it refunds nothing for them.
+    for d in w.designations.iter_mut().filter(|d| d.pos == p && !d.done) {
+        for r in d.requirements.iter_mut() {
+            if flammable_item(r.kind) && r.delivered > 0 {
+                r.delivered = 0;
+                r.quality = 0.0;
+                r.material = Material::AIR;
+                r.lots.clear();
+            }
+        }
+    }
     let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
         .items
         .iter()
