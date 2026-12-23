@@ -223,7 +223,7 @@ done
 python3 tools/autonomy_report.py --stories /tmp/stories /tmp/five-days.jsonl > /tmp/report.html
 ```
 
-### One changed choice in the same valley
+### One changed choice in the same territory
 
 The new-game wizard calls `roll_seed()` unless given a fixed seed. Replaying the same setup, inputs and policy is deterministic. That lets us isolate a choice without changing the geography, starting households, weather seed or worker count.
 

@@ -18,7 +18,7 @@ A compelling first scene could be one person leaving camp with a lead, another k
 
 - **Identity survives the opening.** The party is made by the existing world generator. The chosen three and the seven are linked by stable IDs, including after rerolls and reunions. Nothing in this mode rolls a fate or moves a person to improve the story.
 - **A shared concern produces separate decisions.** Each founder weighs the ordinary options. The search can offer nearby visible, reachable ground without a rumor. It favors less explored directions. Earlier attempts, place memories, household ties before the crossing, present needs, curiosity, warmth, caution and a lead's age and source affect the offer. Repeated trips compete less strongly as the day goes on.
-- **The seven continue to live.** Ordinary encounters, searching in sight of someone and the existing portal echo can produce evidence. An answer can pass in conversation. A founder outside that chain can go on searching. Closing the last gap in a person's account stops new search offers for that person. The valley continues.
+- **The seven continue to live.** Ordinary encounters, searching in sight of someone and the existing portal echo can produce evidence. An answer can pass in conversation. A founder outside that chain can go on searching. Closing the last gap in a person's account stops new search offers for that person. The territory continues.
 - **Save and replay.** The premise belongs to world setup. Old setups, command paths that omit the premise and existing saves retain classic behavior. The personal records and recent search attempts are saved. The journal is a read-only view. The simulation has a fuller record than any one person.
 
 ## Limits of this build

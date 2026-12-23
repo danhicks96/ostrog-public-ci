@@ -108,4 +108,4 @@ death and the other was the dead's kin, which they can know only as a neighbour 
 
 Measures for every step: the 600-day soaks' populations, breakdown and judgement counts stay
 within a fifth of the last round unless the step is meant to move them (FIXLOG 2026-10-23
-C77: a new social pressure soured a valley into splitting before it was tuned).
+C77: a new social pressure soured a territory into splitting before it was tuned).

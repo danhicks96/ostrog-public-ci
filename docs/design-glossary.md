@@ -5,6 +5,7 @@ internal type names as they are.
 
 | We say | Meaning | We do **not** say |
 | --- | --- | --- |
+| **territory** | The settlers' home area. Formerly called 'valley'; don't use 'valley' except for a real valley landform. | valley (as a generic term for the home area) |
 | **survivor** | One of the ten who came through the portal. In code: an `Agent` of `Species::Human`. | pawn, colonist, settler, dwarf, duplicant |
 | **starting survivors** | The three who begin together at the landing site. | starting party (ambiguous: all ten are the party) |
 | **the missing** | The other seven, scattered alive or dead, unknown until someone goes and looks. | the lost ones (sounds metaphysical) |
@@ -21,6 +22,8 @@ is also nobody else's word, which keeps us clear of RimWorld and Dwarf Fortress 
 but in the reader's head.
 
 ## Rules that follow
+
+- Territory is the neutral home-area term in current prose and design instructions. A specific generated landform may use its actual name: coast, marsh, valley, and so on. Historical records, exact existing issue titles/IDs and milestone labels, literal code identifiers, and source-generated tables retain their original spellings until the corresponding source or public tracker changes. Never mechanically rename those records or call every territory a valley.
 
 - No user-facing string may use the forbidden column. `grep -rniE 'pawn|colonist|settler|\bdwarf' godot/scripts/ godot/scenes/` must come back empty.
 - Where the game says *why* something happened, say it in a survivor's terms (what they saw, remembered, or were told), never in system terms ("grabEnabled", "pressure 0.4").

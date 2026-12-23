@@ -47,7 +47,7 @@ Use a new version label or set `OSTROG_LINUX_RELEASE_ROOT` to a new scratch dire
 label. A failed export leaves any completed version unchanged.
 Extract both tarballs into a disposable directory. Launch `ostrog.x86_64` from the app archive,
 then launch `ostrog-launcher` from the portable archive. Use an isolated Godot profile and check that
-a test valley saves and reloads. The portable launcher only starts its installed Linux app. This
+a test territory saves and reloads. The portable launcher only starts its installed Linux app. This
 command does not build Windows packages or publish anything. Keep the candidate commit, template
 and binary hashes, archive checksums, and save/reload result with the rehearsal. Generated CI
 art tests the package path and does not clear production artwork.
@@ -113,3 +113,12 @@ export-structure checks. Generic identifier checks on added lines and pull-reque
 on pull requests. Public CI receives no private policy and does not replace the offline audit,
 asset-rights review, or Godot import/render and canonical game checks. Its read-only workflow
 neither merges nor publishes. A local result is not evidence that hosted checks ran.
+
+## Terminology for new work
+
+Use **territory** for the settlers' home area, including in design prose and new
+contributor instructions. Use the actual generated landform in visible text when
+known, including **valley** only for the valley landform; otherwise use territory.
+See the [glossary](docs/design-glossary.md). Keep existing source identifiers,
+exact tracker titles, and historical records unchanged unless the corresponding
+source or tracker is being migrated in its own change.

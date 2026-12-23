@@ -27,7 +27,7 @@ The people make the decisions. The viewer can watch a worker choose between a ne
 | [E09 Build one wall in stages as supplies and helpers change](#e09-build-one-wall-in-stages-as-supplies-and-helpers-change) | New | L | Seven free blocks for eight tiles | [#733](https://github.com/danhicks96/ostrog-public-ci/issues/733), [#133](https://github.com/danhicks96/ostrog-public-ci/issues/133) |
 | [E10 Let a winter reveal a hidden weakness](#e10-let-a-winter-reveal-a-hidden-weakness) | Extend | L | Same snow, different support | [#737](https://github.com/danhicks96/ostrog-public-ci/issues/737), [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738) |
 | [E11 Let repeated work turn a room into an institution](#e11-let-repeated-work-turn-a-room-into-an-institution) | Extend | L | Beds alone versus repeated care | [#733](https://github.com/danhicks96/ostrog-public-ci/issues/733), [#151](https://github.com/danhicks96/ostrog-public-ci/issues/151) |
-| [E12 Continue a lived valley through the opening of the game](#e12-continue-a-lived-valley-through-the-opening-of-the-game) | New | L | Continuous run versus restored opening | [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738), [#58](https://github.com/danhicks96/ostrog-public-ci/issues/58) |
+| [E12 Continue a lived territory through the opening of the game](#e12-continue-a-lived-territory-through-the-opening-of-the-game) | New | L | Continuous run versus restored opening | [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738), [#58](https://github.com/danhicks96/ostrog-public-ci/issues/58) |
 | [E13 Scale living history without inventing detail](#e13-scale-living-history-without-inventing-detail) | New | L | Detailed winter versus accelerated winter | [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738), [#914](https://github.com/danhicks96/ostrog-public-ci/issues/914) |
 
 ## The first integrated experiment
@@ -243,7 +243,7 @@ These are previous experimental observations from the working copy, separate fro
 - [ ] Let the original practitioner leave. Compare a trained successor, an absent successor and a visiting practitioner who brings another method. Test disagreement, mixed uses, relocation, lapse and revival. Roles follow competence and consent.
 - [ ] Compare life histories and actual behavior across seeds, including quiet households. Record divergent uses of similar rooms and similar uses in different rooms. Reuse the local hearth experiment's participation evidence where possible. A new name for identical behavior does not demonstrate diversity.
 
-### E12 Continue a lived valley through the opening of the game
+### E12 Continue a lived territory through the opening of the game
 
 **New · L**
 
@@ -251,12 +251,12 @@ These are previous experimental observations from the working copy, separate fro
 
 **North Star check** `births_per_joiner`
 
-**Where it belongs** — Research under [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738) with [#151](https://github.com/danhicks96/ostrog-public-ci/issues/151) for family continuity. [#56](https://github.com/danhicks96/ostrog-public-ci/issues/56), [#58](https://github.com/danhicks96/ostrog-public-ci/issues/58), [#62](https://github.com/danhicks96/ostrog-public-ci/issues/62), [#63](https://github.com/danhicks96/ostrog-public-ci/issues/63) and [#839](https://github.com/danhicks96/ostrog-public-ci/issues/839) concern reading history. Keep their display work separate from generating the events. Preserve D18's epoch, D69's geography and D71's read-only opening reel. Review changes to the empty-valley premise explicitly.
+**Where it belongs** — Research under [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738) with [#151](https://github.com/danhicks96/ostrog-public-ci/issues/151) for family continuity. [#56](https://github.com/danhicks96/ostrog-public-ci/issues/56), [#58](https://github.com/danhicks96/ostrog-public-ci/issues/58), [#62](https://github.com/danhicks96/ostrog-public-ci/issues/62), [#63](https://github.com/danhicks96/ostrog-public-ci/issues/63) and [#839](https://github.com/danhicks96/ostrog-public-ci/issues/839) concern reading history. Keep their display work separate from generating the events. Preserve D18's epoch, D69's geography and D71's read-only opening reel. Review changes to the empty-territory premise explicitly.
 
 **Missing link** — `deep.rs` already models communities, loss and ruins, but its house generator uses one material draw for a group and its final pass ends surviving hamlets. Choose generation and decision rules before setup, including the experimental Godot path that currently assigns policy after `World::from_setup`. Retain the original mode for existing worlds. Record founding conditions, initial knowledge and rule versions.
 
-- [ ] **First test** `arrival_boundary_preserves_a_pending_repair`. In a small reference valley, suppress the portal in both branches. Compare uninterrupted ticks with generation, save, restore and continuation across the same time. Require equal named inhabitants, relationships, commitments, inventories, work in progress, knowledge, weather, events and next decisions.
-- [ ] Then admit newcomers. Generate their upbringing in their own origin. No automatic knowledge of an old local failure. Check a living resident, an abandoned repair, a disputed site and a valley never occupied. Preserve references to the dead. No resetting ownership or forcing an evacuation.
+- [ ] **First test** `arrival_boundary_preserves_a_pending_repair`. In a small reference territory, suppress the portal in both branches. Compare uninterrupted ticks with generation, save, restore and continuation across the same time. Require equal named inhabitants, relationships, commitments, inventories, work in progress, knowledge, weather, events and next decisions.
+- [ ] Then admit newcomers. Generate their upbringing in their own origin. No automatic knowledge of an old local failure. Check a living resident, an abandoned repair, a disputed site and a territory never occupied. Preserve references to the dead. No resetting ownership or forcing an evacuation.
 - [ ] Run one productive activity through one winter and two generations. Remove a witness or teaching link. Follow a surviving scar, family story, wrong explanation or lost technique to later behavior. Watching, skipping or replaying the reel cannot affect the result. Do not invent a ruin to make a story interesting.
 
 ### E13 Scale living history without inventing detail
@@ -269,11 +269,11 @@ These are previous experimental observations from the working copy, separate fro
 
 **Where it belongs** — Propose a separate scale experiment under [#738](https://github.com/danhicks96/ostrog-public-ci/issues/738). Compare [#914](https://github.com/danhicks96/ostrog-public-ci/issues/914) for live performance, [#893](https://github.com/danhicks96/ostrog-public-ci/issues/893) and PR [#889](https://github.com/danhicks96/ostrog-public-ci/pull/889) for save reliability, and [#839](https://github.com/danhicks96/ostrog-public-ci/issues/839) for returning viewers. These do not define a world-generation budget. Reuse ML-08, ML-B105, ML-B110 and ML-B125.
 
-**Missing link** — `setup.rs` defaults to 500 regional and 150 valley years. Use detailed simulation as the reference, then test quiet intervals and distant communities separately. Reconcile `realm/sites.rs`, `realm/live.rs`, `deep.rs` and `past.rs` so a person or stockpile cannot exist in two places at once.
+**Missing link** — `setup.rs` defaults to 500 regional and 150 territory years. Use detailed simulation as the reference, then test quiet intervals and distant communities separately. Reconcile `realm/sites.rs`, `realm/live.rs`, `deep.rs` and `past.rs` so a person or stockpile cannot exist in two places at once.
 
 - [ ] **First test** `storm_interrupts_a_quiet_interval`. Advance only to the earliest relevant change, including a storm mid-build, exhaustion of supplies, a birth, departure or a promised delivery. Account for time, consumption, travel, aging, work and decay. A skipped event that changes available choices fails the test.
 - [ ] Promote and demote a remote community while a worker migrates with tools and a debt. Preserve identities, balances, commitments and sources. If the summary only recorded a loss, leave witness and cause unknown. Inspecting a remote site cannot change its future.
-- [ ] At matched seeds compare survival, settlement dates, repairs, migration, loss of skills, injuries, runtime, peak memory, startup latency and save bytes. Include zero valley years and default depths. Set tolerances from the reference before accepting acceleration. Require exact replay within a mode. Report approximation error across modes separately.
+- [ ] At matched seeds compare survival, settlement dates, repairs, migration, loss of skills, injuries, runtime, peak memory, startup latency and save bytes. Include zero territory years and default depths. Set tolerances from the reference before accepting acceleration. Require exact replay within a mode. Report approximation error across modes separately.
 
 ## Source guide for the next session
 

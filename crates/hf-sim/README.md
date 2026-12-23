@@ -11,7 +11,7 @@ writes eligible events and aggregates history. View readers are not a second sou
 ## World and ecology
 
 [Setup](src/setup.rs) takes the seed and settings, builds a [local grid](src/world/), can generate a [wider realm](src/realm/),
-runs the valley's [past](src/deep.rs), then introduces [the founding people](src/opening.rs).
+runs the territory's [past](src/deep.rs), then introduces [the founding people](src/opening.rs).
 [Weather](src/systems/weather.rs), [plants](src/systems/plants.rs), [water](src/aquifer.rs), [hazards](src/systems/hazards.rs),
 [wildlife](src/systems/animals.rs) and the [live realm](src/realm/live.rs) update that same world.
 World state is saved; runtime indexes are rebuilt. See the [save boundary](src/save/README.md) and
@@ -42,7 +42,7 @@ new simulation effect.
 
 [Biographies](src/view/biography.rs) keep births, pairings and deaths on individually linked lines.
 Long pages also summarize recurring kinds of recorded events, with the original history IDs of
-the summarized entries. `chapters` (and `life_chapters`) group the lines into valley-year
+the summarized entries. `chapters` (and `life_chapters`) group the lines into territory-year
 chapters headed by each year's biggest recorded change; the title rule and closing rules are in
 [REFERENCE.md](../../docs/REFERENCE.md#a-life-story-in-chapters-ost-138). This is a read-only
 projection; no chronicle rows are removed. The [biography guards](tests/biography.rs) cover the

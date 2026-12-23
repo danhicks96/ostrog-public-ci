@@ -16,7 +16,7 @@ cargo test --locked -p hf-sim --test autonomy_replay
 
 A nonstandard target directory or build profile needs `--bin PATH`. Each line on stdout is a complete pair with the executable's SHA-256, exact policies, seed, worker count, digests and measurements. Timing summaries go to stderr. The replay test compares snapshots every 600 ticks in one-worker and six-worker pools, with and without diagnostics, then checks a real enhanced-policy save, continuation and an older format-2 fixture. It also runs the same six adults for a full day under each policy on a mild meadow with visible meals, beds and a well. Each must eat and drink, stay alive, avoid starvation and dehydration, and avoid staying in a single waking activity for ten hours.
 
-The default custom case is a supplied 12-person founding party on the small map. Change its size with `--agents`. Use `--map default` for the larger valley, or `--map opening` for the game's standard opening with its own party and history. One day lasts 28,800 ticks and a year lasts 20 days.
+The default custom case is a supplied 12-person founding party on the small map. Change its size with `--agents`. Use `--map default` for the larger territory, or `--map opening` for the game's standard opening with its own party and history. One day lasts 28,800 ticks and a year lasts 20 days.
 
 ## Isolate a change
 
@@ -43,7 +43,7 @@ python3 tools/autonomy.py --matrix stress --threads 6 --repeat 3 --timing-only >
 | short | Opening | 1–30 | 10 days |
 | settlement | Opening | 1–30 | 1 year |
 | long | Opening | 1–10 | 10 years |
-| stress | Default valley with 100, 250 and 500 founders | 7 | 1 day |
+| stress | Default territory with 100, 250 and 500 founders | 7 | 1 day |
 
 `--matrix all` schedules all four. Use `--seeds 3,7` to restrict a preset or resume selected pairs. The stress preset also accepts `--ticks`. Each successful pair flushes immediately. A failed command exits with a nonzero status. Keep completed lines and rerun missing cases separately.
 

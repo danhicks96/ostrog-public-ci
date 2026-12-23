@@ -193,7 +193,7 @@ Integration tests live in `crates/hf-sim/tests/`, one file per area:
 ### The ostrog CLI
 
 `cargo run --release -p hf-cli -- <command>` or `target/release/ostrog <command>`.
-Every command takes `--help`. By default, `run` and `soak` build the old test valley
+Every command takes `--help`. By default, `run` and `soak` build the old test territory
 with `World::generate` (and, with `--agents N`, a founding party of N): no portal, no past and
 no neighbours. With `--opening` they use Classic arrival. For the new-game defaults use [`soak --wizard-opening`](MEASURE-OPENING.md). `legends`,
 `realm` and `past` make the wider world.
@@ -216,7 +216,7 @@ no neighbours. With `--opening` they use Classic arrival. For the new-game defau
 | `describe` | `--seed 1`, `--small`, `--wetness W`, `--warmth W`, `--stoniness S` (each -1 to 1) | summarise a generated world: character, biome mix, ground and plant families with why each is there or not, terrain, water, founding site |
 | `legends` | `--seed 1`, `--page world:0` | print a page of the Legends browser for a new opening world: `world:0`, `people:N`, `site:N`, `figure:N` or `polity:N` |
 | `realm` | `--seed 1`, `--size 192`, `--ppm PATH`, `--years 0` | the world's region map: biome mix, rivers, lakes; `--years` runs the peoples and their settlements that long; `--ppm` writes the map as a picture |
-| `past` | `--seed 1`, `--engine steady\|relentless\|whimsical`, `--years 150` | make an opening world from new-game choices and print its past: the old hamlets, each time the deity leaned on one, the patterns the valley's people noticed |
+| `past` | `--seed 1`, `--engine steady\|relentless\|whimsical`, `--years 150` | make an opening world from new-game choices and print its past: the old hamlets, each time the deity leaned on one, the patterns the territory's people noticed |
 
 Determinism check: `ostrog run --seed 7 --ticks 200000 --agents 12` twice; the last line,
 `digest <hex>`, must match. Without `--agents` the world has no people, so the digest only
@@ -230,8 +230,8 @@ line (`tools/godot --path godot -- --seed=7`). Anything not in this table prints
 
 | Flag | Effect |
 |---|---|
-| `--seed=N` | world seed (default 1). Any `--seed` skips the autosaves and starts a new valley: on a hands-on launch the arrival screen, on a fresh random valley unless `--fixed-seed` is given too (#559); in a shot, footage, `--headless`, `--save-at-end` or `--wizard-shot` run, a valley for that seed. |
-| `--fixed-seed` | the arrival screen opens on `--seed` (default 1) instead of a fresh random valley |
+| `--seed=N` | world seed (default 1). Any `--seed` skips the autosaves and starts a new territory: on a hands-on launch the arrival screen, on a fresh random territory unless `--fixed-seed` is given too (#559); in a shot, footage, `--headless`, `--save-at-end` or `--wizard-shot` run, a territory for that seed. |
+| `--fixed-seed` | the arrival screen opens on `--seed` (default 1) instead of a fresh random territory |
 | `--fresh` | ignore the autosaves and start the arrival without the wizard, paced steadily (seed 1 unless `--seed`) |
 | `--sim-inline` | step the sim on the main thread as before #603, not on its own thread (for debugging; `HF_SIM_THREAD=0` does the same) |
 | `--opening=DEITY` | start from the arrival without the wizard: the first three of the ten cards, paced by `steady`, `relentless` or `whimsical` (Aun, Hask, Mirre). Starts fresh; combine with `--seed=N`. |
@@ -244,7 +244,7 @@ line (`tools/godot --path godot -- --seed=7`). Anything not in this table prints
 | `--zoom=F` | camera zoom (default 1.0; the wheel steps through 0.5, 1, 2, 3, 4) |
 | `--at=X,Y` | centre the camera on tile X,Y |
 | `--at=band` | centre the camera on the first band of strangers' camp, on its level (prints `BANDS [...]`) |
-| `--hungry-neighbour` | before the run, empty the stores of one place beyond the valley (prints `HUNGRY ...`); whether and when its people come is still the simulation's |
+| `--hungry-neighbour` | before the run, empty the stores of one place beyond the territory (prints `HUNGRY ...`); whether and when its people come is still the simulation's |
 | `--legends=PAGE` | open the Legends browser at PAGE (`world:0`, `people:N`, `site:N`, `figure:N`, `polity:N`) |
 | `--music-fast` | music director: change pieces quickly (for checking music transitions) |
 | `--verbose-audio` | print the music director's lines (cues, phrases) to the console and godot.log; they are off by default because they were most of godot.log (#565) |
@@ -255,7 +255,7 @@ line (`tools/godot --path godot -- --seed=7`). Anything not in this table prints
 | `--inspect-block=X,Y[,Z]` | open block inspection at the given tile; omit Z to inspect the surface |
 | `--favourite=ID[,ID...]` | mark the listed people as favourites before the run |
 | `--favourites` | open the favourites panel at start |
-| `--people` | open the People panel at start (everyone of the valley, here or away) |
+| `--people` | open the People panel at start (everyone of the territory, here or away) |
 | `--waiting` | open the Waiting work panel at start (work nobody has taken, and why) |
 | `--hide-bar` | start with the mouse command bar hidden |
 | `--feed-rate=MODE` | start with the feed rate set to `calm` (`0`), `normal` (`1`), or `full` (`2`) (#413) |
@@ -294,9 +294,9 @@ Linux use `tools/shots/shot.sh`, which draws on Xvfb). Runs that only save are f
 4. The newest valid autosave, unless any of `--fresh`, `--seed`, `--wizard-shot`, `--opening`
    is given or this is a shot or footage run without `--ring`.
 5. Otherwise, on a hands-on launch (a window, and no shot, footage, `--save-at-end`, fresh,
-   stage or load): the wizard, on a fresh random valley each New game, or on `--seed=N`
+   stage or load): the wizard, on a fresh random territory each New game, or on `--seed=N`
    (default 1) with `--fixed-seed` or `--wizard-shot` (#559). Going back through its pages
-   keeps the valley and the place chosen on the world map. Otherwise the arrival, paced
+   keeps the territory and the place chosen on the world map. Otherwise the arrival, paced
    steadily, with no wizard (#104).
 
 So `tools/godot --path godot -- --seed=N --fixed-seed` opens the wizard for seed N, and `--fresh` or
@@ -360,7 +360,7 @@ itself once, on the first hands-on launch).
 | H | History panel; H again closes it (also closes the away summary) |
 | L | Legends browser (the wider world); Backspace goes back a page, L or Esc closes it |
 | V | toggle "what the community has seen" / "everything" |
-| P | People panel: everyone of the valley, here or away, what they are doing and why; Inspect or Follow from the list; P or Esc closes it |
+| P | People panel: everyone of the territory, here or away, what they are doing and why; Inspect or Follow from the list; P or Esc closes it |
 | K | Waiting work shows the 20 oldest unclaimed orders waiting at least an hour. Reasons update while you watch. Go to rechecks the order before moving the camera. K or Esc closes the list. |
 | B / I | toggle Quiet and Details / hide or restore the interface |
 | Q | open or close the region’s colony map |
@@ -424,8 +424,8 @@ as they are.
 | the Engine | the pacing model chosen at the arrival: Steady, Relentless or Whimsical. It changes how often strangers come and how choosy the welcome is; it fires no events. Never named in the world's voice. | `engine.rs` |
 | strain | the Engine's reading of how hard things are, 0 to 100% (needs unmet, work backlog) | `engine::tension` |
 | community | a named group with a home, members, roles and a welcome norm. Names are generated per seed from two syllable lists (seed 1's first community is Oakfolk), not fixed. | `society.rs`, `names::community_name` |
-| valley, world name | the map's generated name (seed 1: Ashcross) | `names::world_name` |
-| newcomer, stranger | someone who turns up at the valley edge and is taken in or turned away by the welcome norm | `systems/society.rs` |
+| territory, world name | the settlers' home area and its generated name (seed 1: Ashcross); actual landforms retain their names | `names::world_name` |
+| newcomer, stranger | someone who turns up at the territory edge and is taken in or turned away by the welcome norm | `systems/society.rs` |
 | welcome norm | WhenFed (default: while there is a day of food per head), Open, Closed | `WelcomeNorm` |
 | role | daily work by skill: forager, builder, farmer, cook, miner, hauler, healer | `Role` |
 | traits | ten temperaments: Industrious, Easygoing, Sociable, Solitary, Curious, Cautious, Hearty, Gourmet, LightSleeper, Tidy | `mind/traits.rs` |
@@ -9742,7 +9742,7 @@ three step out at 07:00 on day 1 of spring.
 
 ### Map and tiles
 
-The default valley is 128 x 128 tiles with levels z = -16 to 8 (`GenParams::default`);
+The default territory is 128 x 128 tiles with levels z = -16 to 8 (`GenParams::default`);
 `--small` is 64 x 64, z = -8 to 6. A tile packs into 32 bits as `material | shape << 16 |
 flags << 24` (`SimHost.level_tiles(z)`).
 
@@ -9834,12 +9834,12 @@ Where the client keeps them (Godot's user folder for the project "Ostrog"):
 Autosave runs every N game-days (settings, default 1) into the next slot of the current ring.
 A normal launch resumes the newest readable slot in the latest available ring. It can fall back
 to an older checkpoint if the latest one is unreadable. If nothing can be read but earlier files
-exist, the arrival screen tells you why the valley did not resume. Closing from there leaves those
-files alone. Beginning a new valley gives it a separate `auto-region-N` ring in the same saves
-folder. The original files stay where they were and a normal restart resumes the new valley once
+exist, the arrival screen tells you why the territory did not resume. Closing from there leaves those
+files alone. Beginning a new territory gives it a separate `auto-region-N` ring in the same saves
+folder. The original files stay where they were and a normal restart resumes the new territory once
 it has saved. In a profile with existing autosaves, an explicit `--seed`, `--fresh`, `--opening`,
 or successful `--load` also writes periodic and close saves to separate slots when enabled.
-An automated `--ring` launch with unreadable saves and no explicit new valley can run, but does
+An automated `--ring` launch with unreadable saves and no explicit new territory can run, but does
 not write an autosave or a close save into those slots. A `--save-at-end` review only writes its
 specified output. F5 writes `manual.hfsave`. A successful F9 or Load reads it and starts
 a separate autosave ring, even in the same region. This protects the previous timeline when

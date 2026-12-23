@@ -5,6 +5,10 @@ This is the public backlog for developers working on Ostrog. `OST-` IDs are stab
 [Open the work queues](WORK-QUEUES.md) to find release checks, work and shelter issues,
 epics, design questions and merged changes that still need measurements.
 
+Terminology (2026-12-23): territory is the neutral term for the settlers' home
+area. Existing issue-matched headings and milestone labels are retained verbatim
+until the tracker is renamed with them. See [the glossary](design-glossary.md).
+
 ## Retired watcher tasks
 
 The following historical entries are closed and unavailable for claims. This list supersedes their former dependency and acceptance notes.
@@ -808,15 +812,15 @@ Children acquire none of their parents' ordinary friends and enemies. At coming 
 
 Former members never visit their surviving kin. Once the off-map records exist, schedule seeded short visits by living former members, retaining their identity while they travel and visit. Record arrival and departure; visitors use ordinary needs and social behavior without becoming community workers or members. Tracking issue: [#205](https://github.com/danhicks96/ostrog-public-ci/issues/205).
 
-**Acceptance:** New test `crates/hf-sim/tests/visitors.rs::an_exiled_partner_comes_back_to_see_their_kin`: a scenario exile whose partner stays in the valley comes back within 60 days, reaches the partner's home, talks to them, and leaves again; one with no kin left never comes. Done when the test passes and `tools/enum_order.py` passes.
+**Acceptance:** New test `crates/hf-sim/tests/visitors.rs::an_exiled_partner_comes_back_to_see_their_kin`: a scenario exile whose partner stays in the territory comes back within 60 days, reaches the partner's home, talks to them, and leaves again; one with no kin left never comes. Done when the test passes and `tools/enum_order.py` passes.
 
 ### OST-483 · Nobody ever marries in from outside
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
 
-Visitors cannot become partners who join or take someone home. Permit eligible adult visitors to pair after their stay under the proposed mutual-opinion rule, then choose once whether the visitor joins or the valley partner leaves with them. Keep the destination, realm relationship and direction in recorded history. Tracking issue: [#206](https://github.com/danhicks96/ostrog-public-ci/issues/206).
+Visitors cannot become partners who join or take someone home. Permit eligible adult visitors to pair after their stay under the proposed mutual-opinion rule, then choose once whether the visitor joins or the territory partner leaves with them. Keep the destination, realm relationship and direction in recorded history. Tracking issue: [#206](https://github.com/danhicks96/ostrog-public-ci/issues/206).
 
-**Acceptance:** New test `crates/hf-sim/tests/visitors.rs::a_visitor_who_is_courted_marries_in`: a scenario visitor and an unpartnered valley adult at opinion 0.8 each pair during the visit, and either the visitor is a member of the community afterwards or the valley adult is in `overworld.gone` bound for the visitor's site; the figure's `partner` is set. Done when the test passes and `tools/enum_order.py` passes.
+**Acceptance:** New test `crates/hf-sim/tests/visitors.rs::a_visitor_who_is_courted_marries_in`: a scenario visitor and an unpartnered territory adult at opinion 0.8 each pair during the visit, and either the visitor is a member of the community afterwards or the territory adult is in `overworld.gone` bound for the visitor's site; the figure's `partner` is set. Done when the test passes and `tools/enum_order.py` passes.
 
 ### OST-603 · Couples have a third of the children the birth chances allow, and nobody can see what stops them
 
@@ -838,7 +842,7 @@ Birth rates and crowd limits are guessed. After the shared birth census and prer
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
 
-Lineages and inherited ties are measured only outside the repository. Add a pure lineage_stats helper and ties-census counts for living people with a living grandparent, births to valley-born parents and inherited feuds, adding inherited ties once that behavior exists. Check a built three-generation family and compare measured runs with the earlier reported figures. Tracking issue: [#151](https://github.com/danhicks96/ostrog-public-ci/issues/151).
+Lineages and inherited ties are measured only outside the repository. Add a pure lineage_stats helper and ties-census counts for living people with a living grandparent, births to territory-born parents and inherited feuds, adding inherited ties once that behavior exists. Check a built three-generation family and compare measured runs with the earlier reported figures. Tracking issue: [#151](https://github.com/danhicks96/ostrog-public-ci/issues/151).
 
 **Acceptance:** Test `crates/hf-sim/tests/generations.rs::lineage_stats_count_a_built_family`: a built grandmother, mother and child give one three-generation line. Done when the census prints the table for seeds 5-8 and seed 5's third-generation births equal the probe's 8.
 
@@ -1049,7 +1053,7 @@ The People panel lists only the living, so someone followed for years disappears
 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#686](https://github.com/danhicks96/ostrog-public-ci/pull/686)
 
-Every "first days" grace (newcomer grace, bands not yet knowing of the valley, the deity's first day, fate's settled days) counts from the first portal, so a party arriving years later would get none. Add the tick of the latest party's arrival (zero on old saves, meaning the first portal) and count those four graces from it. Calendar years keep counting from the first portal. Nothing sets the new tick yet.
+Every "first days" grace (newcomer grace, bands not yet knowing of the territory, the deity's first day, fate's settled days) counts from the first portal, so a party arriving years later would get none. Add the tick of the latest party's arrival (zero on old saves, meaning the first portal) and count those four graces from it. Calendar years keep counting from the first portal. Nothing sets the new tick yet.
 
 **Acceptance:** With the latest arrival set to today in a world opened 400 days ago, no band sets out within four days and the calendar year is unchanged. The world digest is unchanged. A FIXLOG entry is added.
 
@@ -1225,15 +1229,15 @@ Children claim whichever free bed is near. Give a child without an owned bed fir
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
 
-Bed claims would remain with dead, departed or long-absent owners. Release claims after death, leaving, exile or a camp move, and after ten nights unused while the owner remains in the valley. Time travelling does not count; clear the person's bed cache together with ownership and emit no event. Tracking issue: [#577](https://github.com/danhicks96/ostrog-public-ci/issues/577).
+Bed claims would remain with dead, departed or long-absent owners. Release claims after death, leaving, exile or a camp move, and after ten nights unused while the owner remains in the territory. Time travelling does not count; clear the person's bed cache together with ownership and emit no event. Tracking issue: [#577](https://github.com/danhicks96/ostrog-public-ci/issues/577).
 
-**Acceptance:** Test `crates/hf-sim/tests/ownership.rs::a_bed_left_ten_days_is_let_go_but_not_by_a_traveller`: an owner who sleeps elsewhere in the valley for 10 days has `owner == None` after the next claim step; an owner in `overworld.away` for 20 days still owns it; a dead owner's bed is unowned after the next claim step. Measured: the sibling item's census's "bed was taken" count does not rise against its baseline on seeds 1-4. development-history entry.
+**Acceptance:** Test `crates/hf-sim/tests/ownership.rs::a_bed_left_ten_days_is_let_go_but_not_by_a_traveller`: an owner who sleeps elsewhere in the territory for 10 days has `owner == None` after the next claim step; an owner in `overworld.away` for 20 days still owns it; a dead owner's bed is unowned after the next claim step. Measured: the sibling item's census's "bed was taken" count does not rise against its baseline on seeds 1-4. development-history entry.
 
 ### OST-569 · A householder's house would go nowhere when they die: pass it to the partner, else the eldest child of age, with an Inherited line
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OX) · **Public PR:** Pending
 
-A house has no succession when its householder dies or leaves. Pass it to a living partner, including one temporarily away, else the eldest child of age in the valley. With no heir clear ownership; otherwise put the heir first and emit one existing Inherited event naming the house. Tracking issue: [#578](https://github.com/danhicks96/ostrog-public-ci/issues/578).
+A house has no succession when its householder dies or leaves. Pass it to a living partner, including one temporarily away, else the eldest child of age in the territory. With no heir clear ownership; otherwise put the heir first and emit one existing Inherited event naming the house. Tracking issue: [#578](https://github.com/danhicks96/ostrog-public-ci/issues/578).
 
 **Acceptance:** Test `crates/hf-sim/tests/ownership.rs::a_dead_householders_house_passes_to_the_partner`: the householder dies with a living partner: after the claim step `house_owners[ix][0]` is the partner and exactly one `Inherited` with `what == "the house"` is pushed. With no partner and a child of age, the child heads it; with neither, the entry is empty and no event is pushed. Measured: count of `inherited` rows whose `what` is "the house" on seeds 1-4 at 300 days, printed in the PR. development-history entry.
 
@@ -1342,7 +1346,7 @@ Mood's needs term already averages all six needs and takes the lowest (it landed
 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Story (OT) · **Public PR:** [#741](https://github.com/danhicks96/ostrog-public-ci/pull/741)
 
-Everyone awake near the hearth sits, and any sitter can be the teller, so a four-month-old tells a realm battle. Keep children in the circle as listeners, but let only someone old enough tell: a realm story or an old-valley tale needs the older childhood stage, and a lived belief needs someone of age.
+Everyone awake near the hearth sits, and any sitter can be the teller, so a four-month-old tells a realm battle. Keep children in the circle as listeners, but let only someone old enough tell: a realm story or an old-territory tale needs the older childhood stage, and a lived belief needs someone of age.
 
 **Acceptance:** A hearth with a three-year-old who alone holds a realm story and two adults who lack it: the child tells nothing over five evenings and is among the listeners of the adults' tellings. A ten-year-old in the same place tells it. A FIXLOG entry is added.
 
@@ -1404,7 +1408,7 @@ Two foragers racing for one bush explained about a third of the bare-bush failur
 
 The read-only probe and FIXLOG entry merged in #783. Its two transient waits were at z 2, with a walkable and reachable target and no remembered path failure. The reported six-person z-3 stall did not reproduce. The cause of the original event still needs its matching checkpoint or revision.
 
-Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100, six people who had set out to leave the valley stood at one tile for 38 hours and died of thirst, while six others reached the east edge. Reproduce it with a probe example, then record which of three causes held: (a) the straight-line edge target is unreachable and the failed path is remembered, (b) every path crossed water over the head during the flood, or (c) the higher ground they fled to is a ledge whose way down was cut. Reads only; no simulation change.
+Tracking issue: #49 (OST-132, slice OST-133). In seed 6 (Relentless) on day 100, six people who had set out to leave the territory stood at one tile for 38 hours and died of thirst, while six others reached the east edge. Reproduce it with a probe example, then record which of three causes held: (a) the straight-line edge target is unreachable and the failed path is remembered, (b) every path crossed water over the head during the flood, or (c) the higher ground they fled to is a ledge whose way down was cut. Reads only; no simulation change.
 
 **Acceptance:** A probe example prints, for each leaver at day 100 to 102, their tile, path state and whether `path_agent_to` fails and why. A `docs/history/FIXLOG.md` entry names the cause. The fixes stay as the later slices of #49.
 
@@ -1416,7 +1420,7 @@ The focused need-and-departure guard landed in #785. The newer interruption and 
 
 Tracking issue: #49 (the second slice). `society::leavers` walks someone leaving with no community, and `decide::step` skips them entirely (`crates/hf-sim/src/systems/decide.rs`, the `a.leaving && a.community.is_none()` check), so they never choose to drink, eat or sleep whatever their needs. In the report behind #49, six people leaving on seed 6 died of thirst on one tile. Let a leaver with a critical need (thirst, hunger, exhaustion) decide for that need and then go on walking, without bringing back the old problem of a hurt raider wandering inland from the edge. Note: an earlier draft of this fix was held because its drinking guard did not establish a successful departure, so the departure itself must be checked as well as the drinking.
 
-**Acceptance:** A test in `crates/hf-sim/tests/` stages a leaver with critical thirst and water in reach, and shows that they drink and then still leave the valley; a hurt leaver with no critical need still does not wander inland. `docs/history/FIXLOG.md` has an entry.
+**Acceptance:** A test in `crates/hf-sim/tests/` stages a leaver with critical thirst and water in reach, and shows that they drink and then still leave the territory; a hurt leaver with no critical need still does not wander inland. `docs/history/FIXLOG.md` has an entry.
 
 ### OST-1314 · The night watch can be kept by the same two people while strangers camp
 
@@ -1432,9 +1436,9 @@ Tracking issue: #788. On seed 7, after OST-1313, six nights of the hungry-neighb
 
 The guarded reachable-edge change merged in #803. Both the blocked-nearest and open-nearest cases are in `crates/hf-sim/tests/leavers.rs`.
 
-Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the valley at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
+Tracking issue: #49 (a slice). `society::leavers` aims each person leaving the territory at the nearest of four straight-line edge points on the surface (`crates/hf-sim/src/systems/society.rs`, the `target` in `leavers`). If that tile is water, a ledge or otherwise not joined to where they stand, the walk fails, the failure is remembered, and the same target is tried again 200 ticks later, so they stand still. Aim them instead at the nearest edge tile they can reach, using `expedition::edge_tile` for each of the four sides from where they stand, and keep the straight-line target only when no side has one.
 
-**Acceptance:** A test in `crates/hf-sim/tests/society.rs` stages a leaver whose straight-line edge tile is unreachable (water across the nearest side) and shows they reach a different edge and leave the valley; a leaver whose nearest edge is open still takes that edge. `docs/history/FIXLOG.md` has an entry.
+**Acceptance:** A test in `crates/hf-sim/tests/society.rs` stages a leaver whose straight-line edge tile is unreachable (water across the nearest side) and shows they reach a different edge and leave the territory; a leaver whose nearest edge is open still takes that edge. `docs/history/FIXLOG.md` has an entry.
 
 ### OST-1316 · Someone leaving the valley with no way out turns back after a day
 
@@ -1486,7 +1490,7 @@ Nobody has a reputation: the only function that would compute one is never calle
 
 **Tracking issue:** #539
 
-Thirty years of hearth tales and not one is about the valley's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
+Thirty years of hearth tales and not one is about the territory's own dead. With the fading record of what people are known for now kept (OST-835), a hearth evening gains a third source: a teller who holds something about a member of their community who has died, told to a listener who does not hold it, scored between a fresh tale and a lived belief. Telling it gives the listener the entry and records a plain hearth tale ("how <name> ..."); the same teller does not tell the same person's tale twice within twenty days. No new event kind. The player gives no orders.
 
 **Acceptance:** In a staged community where one person holds a deed about a dead member and two listeners do not, at the next hearth evening the teller tells it, both listeners hold the entry, and the tale names the dead person; the same teller does not repeat it within twenty days. A FIXLOG entry is added.
 
@@ -1498,7 +1502,7 @@ Thirty years of hearth tales and not one is about the valley's own dead. With th
 
 Merged in #793. Not yet in a published release.
 
-Onlookers of a fight between two people of the valley feel nothing today: the timid and the young are afraid, a friend of the one struck is angry at the one who struck, and everyone else, or out of sight, feels nothing.
+Onlookers of a fight between two people of the territory feel nothing today: the timid and the young are afraid, a friend of the one struck is angry at the one who struck, and everyone else, or out of sight, feels nothing.
 
 **Acceptance:** A staged brawl leaves the cautious onlooker afraid and the victim's friend angry; the striker's friend and an onlooker out of sight feel nothing.
 
@@ -1810,7 +1814,7 @@ Bands and hosts set out on per-site rolls with only an 8-day spacing per site an
 
 **Tracking issue:** [#39](https://github.com/danhicks96/ostrog-public-ci/issues/39)
 
-The only spacing between threats is per site, and the deity treats a long quiet as something to end, so a valley that has just buried its dead can be raided again at once. Mark the end of a crisis and open a recovery window (Aun 10 days, Hask 5 and none while failing, Mirre drawn from 0 to 15) in which no band or host comes from any site, Mirre's long quiet is not counted, and the deity answers with relief such as herds, a trader or newcomers, all on record.
+The only spacing between threats is per site, and the deity treats a long quiet as something to end, so a territory that has just buried its dead can be raided again at once. Mark the end of a crisis and open a recovery window (Aun 10 days, Hask 5 and none while failing, Mirre drawn from 0 to 15) in which no band or host comes from any site, Mirre's long quiet is not counted, and the deity answers with relief such as herds, a trader or newcomers, all on record.
 
 **Depends on:** its slices OST-123 to OST-128, built on the storyteller of OST-110.
 
@@ -1836,7 +1840,7 @@ Run `examples/threat_census.rs` for seeds 1-8 × 3 deities at 600 days with `Wor
 
 The reach, turnback and parent-escort implementation is on main. Realm hamlets count actual arrivals at the exit, with `a_valley_hamlet_counts_who_arrived` guarding that distinction. Historical route attribution and the full candidate matrix remain open.
 
-In seed 6 (Relentless) on day 100, after a flood, six of those who set out to leave the valley reached the edge while six others stood on one tile until they died of thirst, and their small children walked off alone. Find which cause held, then let leavers drink, eat and sleep when a need turns critical, aim at a reachable edge, turn back if they cannot get out within a day, keep small children beside a parent, and count only those who arrive in the realm hamlet.
+In seed 6 (Relentless) on day 100, after a flood, six of those who set out to leave the territory reached the edge while six others stood on one tile until they died of thirst, and their small children walked off alone. Find which cause held, then let leavers drink, eat and sleep when a need turns critical, aim at a reachable edge, turn back if they cannot get out within a day, keep small children beside a parent, and count only those who arrive in the realm hamlet.
 
 **Depends on:** its slices OST-133 and five not yet opened publicly.
 
@@ -1860,9 +1864,9 @@ Once someone dies they leave every list except Favourites, though the simulation
 
 **Tracking issue:** [#58](https://github.com/danhicks96/ostrog-public-ci/issues/58)
 
-The History panel shows the 14 newest notable rows of the whole game with no paging or filter, each colony year is only a row of counts, and Legends has no page for a valley community or a colonist. Let each colony year expand to its own folded, paged and filterable record, and add Legends pages for each valley community and each colonist, linked from the record; view and client only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+The History panel shows the 14 newest notable rows of the whole game with no paging or filter, each colony year is only a row of counts, and Legends has no page for a territory community or a colonist. Let each colony year expand to its own folded, paged and filterable record, and add Legends pages for each territory community and each colonist, linked from the record; view and client only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
 
-**Depends on:** its slices OST-142 to OST-146, and the year-record read and a Legends page per valley community, not yet opened publicly.
+**Depends on:** its slices OST-142 to OST-146, and the year-record read and a Legends page per territory community, not yet opened publicly.
 
 **Acceptance:** Review: on a seed 5 save at day 600, the siege, the curse and Galn's exile (run-days 100-200) can be found from History in three clicks, and Ulounor's page in Legends links to Galn, Naln and Daelenor.
 
@@ -1872,11 +1876,11 @@ The History panel shows the 14 newest notable rows of the whole game with no pag
 
 **Tracking issue:** [#64](https://github.com/danhicks96/ostrog-public-ci/issues/64)
 
-When every community has ended a one-paragraph card shows, and at launch the client loads the newest autosave whatever its state, so an ended valley reopens at every start. Add an epilogue read model per community and an ending screen of its own (the epilogue, the roll of the dead, links, and the choices keep watching, begin a new valley with the old saves kept, or wait for the next people), and open an ended save on that screen, paused; client and view only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
+When every community has ended a one-paragraph card shows, and at launch the client loads the newest autosave whatever its state, so an ended territory reopens at every start. Add an epilogue read model per community and an ending screen of its own (the epilogue, the roll of the dead, links, and the choices keep watching, begin a new territory with the old saves kept, or wait for the next people), and open an ended save on that screen, paused; client and view only. A related implementation is being reconciled for a separate public draft; do not start a second implementation.
 
 **Depends on:** its slices OST-148 to OST-151, and the epilogue read and the ending screen, not yet opened publicly.
 
-**Acceptance:** Review: a seed 6 save at run-day 200 opens on the ending screen, which tells Stonewick's and Mereford's stories in under a screen and offers the three choices; "Begin a new valley" reaches the wizard without touching the old saves' files (moved, not deleted).
+**Acceptance:** Review: a seed 6 save at run-day 200 opens on the ending screen, which tells Stonewick's and Mereford's stories in under a screen and offers the three choices; the new-territory choice (labelled "Begin a new valley" in earlier builds) reaches the wizard without touching the old saves' files (moved, not deleted).
 
 ### OST-152 · The feed repeats the same line dozens of times a night, then forgets everything after 45 seconds
 
@@ -2018,7 +2022,7 @@ A break fires on stress alone, its threshold never reads mood, and its kind come
 
 **Tracking issue:** [#313](https://github.com/danhicks96/ostrog-public-ci/issues/313)
 
-A death is "seen" by everyone within 10 tiles on the same level, asleep or awake, with no line of sight, and feelings from events skip line of sight too, while kin away from the valley never grieve. Add one witnesses helper (alive, awake, same level, in range and in line of sight) for deaths, breaks and sight-based feelings, and give grief on knowing: witnesses and those in the same building at once, everyone else when told or on their return, kin first.
+A death is "seen" by everyone within 10 tiles on the same level, asleep or awake, with no line of sight, and feelings from events skip line of sight too, while kin away from the territory never grieve. Add one witnesses helper (alive, awake, same level, in range and in line of sight) for deaths, breaks and sight-based feelings, and give grief on knowing: witnesses and those in the same building at once, everyone else when told or on their return, kin first.
 
 **Depends on:** its slices, including OST-228, and others not yet opened publicly.
 
@@ -2294,7 +2298,7 @@ Once a day each single adult is paired on the spot with the best mutual match, a
 
 **Tracking issue:** [#383](https://github.com/danhicks96/ostrog-public-ci/issues/383)
 
-A partner is cleared only by a death or leaving the valley, and nothing remembers a former partner. Let partners' romance need tending, let either side end a pairing with heartbreak for the one left, remember former partners, make a partner jealous when someone courts the one they are with, and let a partnered person stray and be found out, shown only as social events.
+A partner is cleared only by a death or leaving the territory, and nothing remembers a former partner. Let partners' romance need tending, let either side end a pairing with heartbreak for the one left, remember former partners, make a partner jealous when someone courts the one they are with, and let a partnered person stray and be found out, shown only as social events.
 
 **Depends on:** OST-419, and six slices not yet opened publicly.
 
@@ -2306,7 +2310,7 @@ A partner is cleared only by a death or leaving the valley, and nothing remember
 
 **Tracking issue:** [#441](https://github.com/danhicks96/ostrog-public-ci/issues/441)
 
-Under D47 someone carried off can only hope to be let go after eight days, and the valley has no way to ransom its own. Recommended for the maintainer, as a DECISIONS row amending D47: the captive's kin or a close friend carry food from the stores to the place that holds them, which frees the captive if that place is hungry or holds a grudge of one or less, and otherwise keeps the food with its grudge eased; the let-go rule stays as the fallback.
+Under D47 someone carried off can only hope to be let go after eight days, and the territory has no way to ransom its own. Recommended for the maintainer, as a DECISIONS row amending D47: the captive's kin or a close friend carry food from the stores to the place that holds them, which frees the captive if that place is hungry or holds a grudge of one or less, and otherwise keeps the food with its grudge eased; the let-go rule stays as the fallback.
 
 **Depends on:** an item not yet opened publicly.
 
@@ -2318,7 +2322,7 @@ Under D47 someone carried off can only hope to be let go after eight days, and t
 
 **Tracking issue:** [#448](https://github.com/danhicks96/ostrog-public-ci/issues/448)
 
-Newcomers come from one valley-wide daily roll at 07:00 (436 of 442 arrivals from day 3 on across seeds 1-5), and a settlement is picked afterwards only to give them a species and culture. Recommended for the maintainer: each linked neighbour sends people for its own reasons, such as hunger, crowding, war or plague, tuned so that across seeds 1-8 the mean arrivals per 100 days stay within 25% of today's.
+Newcomers come from one territory-wide daily roll at 07:00 (436 of 442 arrivals from day 3 on across seeds 1-5), and a settlement is picked afterwards only to give them a species and culture. Recommended for the maintainer: each linked neighbour sends people for its own reasons, such as hunger, crowding, war or plague, tuned so that across seeds 1-8 the mean arrivals per 100 days stay within 25% of today's.
 
 **Depends on:** an item not yet opened publicly.
 
@@ -2748,7 +2752,7 @@ Before any survival kind moves to adoption (a related item, OST-105), rule 7 mus
 
 **Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
-Inner life. In The Sims a friendship you stop tending drifts down toward acquaintance; in Dwarf Fortress friends who stop meeting slowly become mere acquaintances. Without fading there is no drifting apart, no reunion that matters, no "they used to be close". A watcher sees a valley where everyone loves everyone they ever met, the dead and the exiled included, for ever. Tracking issue: [#308](https://github.com/danhicks96/ostrog-public-ci/issues/308).
+Inner life. In The Sims a friendship you stop tending drifts down toward acquaintance; in Dwarf Fortress friends who stop meeting slowly become mere acquaintances. Without fading there is no drifting apart, no reunion that matters, no "they used to be close". A watcher sees a territory where everyone loves everyone they ever met, the dead and the exiled included, for ever. Tracking issue: [#308](https://github.com/danhicks96/ostrog-public-ci/issues/308).
 
 **Acceptance:** All slices merged; on the a related item census, seeds 5-8 to day 600, all three deities: share of living colonists' top-5 ties at exactly +1.00 under 40% (now 91-94% at day 600); median opinion toward people exiled or departed more than 100 days under +0.4. Normal-person check: someone who has not seen a friend for a season still likes them, but less keenly; nobody forgets a parent.
 
@@ -2756,7 +2760,7 @@ Inner life. In The Sims a friendship you stop tending drifts down toward acquain
 
 **Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-Inner life and story. The Sims shows a sim missing an absent loved one and a burst of joy at reunion; RimWorld gives a "lost my lover" style thought that names who. Longing is what makes an absence visible to a watcher, and it is the motive behind visits, waiting at the edge of the valley, and reunions worth narrating. Tracking issue: [#311](https://github.com/danhicks96/ostrog-public-ci/issues/311).
+Inner life and story. The Sims shows a sim missing an absent loved one and a burst of joy at reunion; RimWorld gives a "lost my lover" style thought that names who. Longing is what makes an absence visible to a watcher, and it is the motive behind visits, waiting at the edge of the territory, and reunions worth narrating. Tracking issue: [#311](https://github.com/danhicks96/ostrog-public-ci/issues/311).
 
 **Depends on:** OST-829, OST-803
 
@@ -3078,7 +3082,7 @@ Inner life and living world. In The Sims and RimWorld a baby, a toddler and a ch
 
 **Milestone:** Make the inner life visible and trustworthy · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Story engine and the labour rule (things are carried, made and done by someone). A hearing at the fire with the accused and witnesses there, amends paid in work the watcher can see, a host hacking at the gate while the valley's spears drive them off, and two strangers walking in with sacks to take their kinsman home: each turns a number into a scene. Today all four are invisible because nobody does them. Tracking issue: [#430](https://github.com/danhicks96/ostrog-public-ci/issues/430).
+Story engine and the labour rule (things are carried, made and done by someone). A hearing at the fire with the accused and witnesses there, amends paid in work the watcher can see, a host hacking at the gate while the territory's spears drive them off, and two strangers walking in with sacks to take their kinsman home: each turns a number into a scene. Today all four are invisible because nobody does them. Tracking issue: [#430](https://github.com/danhicks96/ostrog-public-ci/issues/430).
 
 **Acceptance:** See the tracking issue.
 
@@ -3146,7 +3150,7 @@ Watcher (debugging). "Why did she not see the fire?" is answered at a glance by 
 
 **Milestone:** Make the inner life visible and trustworthy · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-Watcher (debugging). A fear whose line ends at the ford where a wolf was seen is a working fear; a fear whose line ends at the valley's far side, at an event this person never saw, is a bug to chase (rule: no omniscient agents). Tracking issue: [#452](https://github.com/danhicks96/ostrog-public-ci/issues/452).
+Watcher (debugging). A fear whose line ends at the ford where a wolf was seen is a working fear; a fear whose line ends at the territory's far side, at an event this person never saw, is a bug to chase (rule: no omniscient agents). Tracking issue: [#452](https://github.com/danhicks96/ostrog-public-ci/issues/452).
 
 **Depends on:** OST-883
 
@@ -3194,7 +3198,7 @@ Each earlier slice moves break rates a little; this slice sets the constants onc
 
 Too little and nothing shows; too much and everyone converges on "wary and quiet" after thirty hard years. Tracking issue: [#18](https://github.com/danhicks96/ostrog-public-ci/issues/18).
 
-**Acceptance:** Targets: at year 10 (day 200) 20-50% of surviving colonists have an axis moved ≥ 0.1; no axis beyond ±0.25 from birth; the population mean of each axis at day 600 within 0.1 of day 0 (no drift of the whole valley one way); every shift has a cause. Test: `tests/dispositions.rs::a_hard_life_does_not_flatten_a_person` (thirty built traumas over ten years move caution by at most 0.25). Done when the table meets the targets and is pasted here.
+**Acceptance:** Targets: at year 10 (day 200) 20-50% of surviving colonists have an axis moved ≥ 0.1; no axis beyond ±0.25 from birth; the population mean of each axis at day 600 within 0.1 of day 0 (no drift of the whole territory one way); every shift has a cause. Test: `tests/dispositions.rs::a_hard_life_does_not_flatten_a_person` (thirty built traumas over ten years move caution by at most 0.25). Done when the table meets the targets and is pasted here.
 
 ### OST-102 · Wants met and lost would read as machinery if every one hits the feed: narrate them and compress repeats
 
@@ -3272,13 +3276,13 @@ Story engine. This is the step where the budget of OST-110 starts to shape the s
 
 **Depends on:** OST-113
 
-**Acceptance:** Test `crates/hf-sim/tests/storyteller.rs::a_band_waits_for_points`: with the flag on, a scenario site is hungry for 5 days while the valley holds 0 points, and no `BandSetOut` follows; after points are set to 100, a band sets out within 3 days and the points fall by its cost. Done when that test passes with the flag on and every existing test passes with it off.
+**Acceptance:** Test `crates/hf-sim/tests/storyteller.rs::a_band_waits_for_points`: with the flag on, a scenario site is hungry for 5 days while the territory holds 0 points, and no `BandSetOut` follows; after points are set to 100, a band sets out within 3 days and the points fall by its cost. Done when that test passes with the flag on and every existing test passes with it off.
 
 ### OST-115 · When the storyteller holds a band back, nothing in History or Why? can say so
 
 **Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-Watcher and story engine. "Nis wanted to come, but the valley had just buried four" is itself a story beat. The project's rule is that every number the Engine makes can be explained (`engine.rs:3-7`). Tracking issue: [#32](https://github.com/danhicks96/ostrog-public-ci/issues/32).
+Watcher and story engine. "Nis wanted to come, but the territory had just buried four" is itself a story beat. The project's rule is that every number the Engine makes can be explained (`engine.rs:3-7`). Tracking issue: [#32](https://github.com/danhicks96/ostrog-public-ci/issues/32).
 
 **Depends on:** OST-114
 
@@ -3318,7 +3322,7 @@ Story engine. In Dwarf Fortress, a siege's size reflects the civilisation behind
 
 **Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1062](https://github.com/danhicks96/ostrog-public-ci/pull/1062)
 
-Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the valley's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
+Story engine. A feud that can end is a story; one that only repeats is noise. a related item gave the territory's own feuds an end; outside towns have none. Tracking issue: [#36](https://github.com/danhicks96/ostrog-public-ci/issues/36).
 
 **Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_beaten_town_sets_its_grudge_aside`: three routed hosts staged in one year produce one `GrudgeSetAside`, and no host from that site for 40 days. Done when that test passes and `tools/enum_order.py` passes.
 
@@ -3326,17 +3330,17 @@ Story engine. A feud that can end is a story; one that only repeats is noise. a 
 
 **Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Story engine. A demand that is paid or refused gives the valley a choice and the watcher a turning point. Tracking issue: [#37](https://github.com/danhicks96/ostrog-public-ci/issues/37).
+Story engine. A demand that is paid or refused gives the territory a choice and the watcher a turning point. Tracking issue: [#37](https://github.com/danhicks96/ostrog-public-ci/issues/37).
 
 **Depends on:** OST-119
 
-**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_tribute_envoy_asks_and_is_answered`, in two cases: a peaceable valley with full stores pays (`TributePaid`, portions leave the ledger as "tribute", grudge 0); a valley that holds force refuses (`TributeRefused`, grudge +2). Done when that test passes.
+**Acceptance:** Test `crates/hf-sim/tests/sieges.rs::a_tribute_envoy_asks_and_is_answered`, in two cases: a peaceable territory with full stores pays (`TributePaid`, portions leave the ledger as "tribute", grudge 0); a territory that holds force refuses (`TributeRefused`, grudge +2). Done when that test passes.
 
 ### OST-121 · Band size follows what the town can field, not how rich or weak the valley is
 
 **Milestone:** Make important events easier to follow · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-Story engine. In RimWorld, points set the size of a raid, not only its timing. A rich valley should draw bigger hosts, and a poor one smaller bands. Tracking issue: [#38](https://github.com/danhicks96/ostrog-public-ci/issues/38).
+Story engine. In RimWorld, points set the size of a raid, not only its timing. A rich territory should draw bigger hosts, and a poor one smaller bands. Tracking issue: [#38](https://github.com/danhicks96/ostrog-public-ci/issues/38).
 
 **Depends on:** OST-114, OST-118
 
@@ -3408,9 +3412,9 @@ Story engine. Every later slice of a related item keys off this. Tracking issue:
 
 **Milestone:** Make important events easier to follow · **State:** Claimed · **Developer:** Zilramus (Z) · **Public PR:** None
 
-Story engine. A new chapter that is quiet for ever would be the same dead valley with more people in it. Tracking issue: [#48](https://github.com/danhicks96/ostrog-public-ci/issues/48).
+Story engine. A new chapter that is quiet for ever would be the same dead territory with more people in it. Tracking issue: [#48](https://github.com/danhicks96/ostrog-public-ci/issues/48).
 
-**Acceptance:** Test `crates/hf-sim/tests/resettle.rs::the_world_turns_back_to_the_valley`: run a staged emptied valley through the fallow until a new party arrives, then 60 more days with a hungry neighbour. At least one `joined` or `arrived`, one `BandSetOut` (after the grace of OST-130) and one `DeityAnswered` with a valley scope appear. Done when that test passes.
+**Acceptance:** Test `crates/hf-sim/tests/resettle.rs::the_world_turns_back_to_the_valley`: run a staged emptied territory through the fallow until a new party arrives, then 60 more days with a hungry neighbour. At least one `joined` or `arrived`, one `BandSetOut` (after the grace of OST-130) and one `DeityAnswered` with a territory scope appear. Done when that test passes.
 
 ### OST-137 · The same thing told 445 times would drown a life story: repeats need one line with a count
 
@@ -3478,7 +3482,7 @@ Part of OST-141. DF's legends filter events by type; the commonest question is "
 
 **Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Inner Life (OT) · **Public PR:** [#843](https://github.com/danhicks96/ostrog-public-ci/pull/843)
 
-Merged in #843 (which replaced #824). The two-community Rust guard passes. A fresh seed-3 client on Godot 4.6.3 opened the valley community from the visible Legends world page and returned through its world link.
+Merged in #843 (which replaced #824). The two-community Rust guard passes. A fresh seed-3 client on Godot 4.6.3 opened the territory community from the visible Legends world page and returned through its world link.
 
 Part of OST-141. Tracking issue: [#61](https://github.com/danhicks96/ostrog-public-ci/issues/61).
 
@@ -3518,13 +3522,13 @@ Part of OST-147: an ended save should open on its ending, so the watcher chooses
 
 Part of OST-147. DF and RimWorld both let you start again from the end screen and the main menu. Tracking issue: [#66](https://github.com/danhicks96/ostrog-public-ci/issues/66).
 
-**Acceptance:** Test `tools/gd_test.gd::test_new_valley_moves_the_old_saves` (with three ring files and a manual save in a temp dir, `archive_saves` leaves the ring empty and the files present under `ended/`). Done when the click-only session can start a new valley from the ending.
+**Acceptance:** Test `tools/gd_test.gd::test_new_valley_moves_the_old_saves` (with three ring files and a manual save in a temp dir, `archive_saves` leaves the ring empty and the files present under `ended/`). Done when the click-only session can start a new territory from the ending.
 
 ### OST-150 · After the ending the valley just runs on, and nothing on screen says the story has ended
 
 **Milestone:** Make important events easier to follow · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Part of OST-147: watching the empty valley should be a choice, and the screen should say what it is. Tracking issue: [#67](https://github.com/danhicks96/ostrog-public-ci/issues/67).
+Part of OST-147: watching the empty territory should be a choice, and the screen should say what it is. Tracking issue: [#67](https://github.com/danhicks96/ostrog-public-ci/issues/67).
 
 **Acceptance:** Test `tools/gd_test.gd::test_keep_watching_resumes_with_after_line` (pressing it closes `&"ending"`, restores the speed and the HUD holds the line). Done when shown on a seed 6 save.
 
@@ -3584,7 +3588,7 @@ Watcher. A glance should land on the story; a related item V4 needs a number. Tr
 
 **Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1070](https://github.com/danhicks96/ostrog-public-ci/pull/1070)
 
-Story engine. Mirre is "amused": what amuses is what is new. Chosen from the valley's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
+Story engine. Mirre is "amused": what amuses is what is new. Chosen from the territory's state, its answers become a pattern people can notice (design-organic.md section 8: "Repeated answers are patterns people can notice, which is how belief in the deity can arise"); a die gives nothing to notice. Tracking issue: [#82](https://github.com/danhicks96/ostrog-public-ci/issues/82).
 
 **Acceptance:** Test `crates/hf-sim/tests/pacing.rs::mirre_leans_what_has_not_been_felt_lately`: Whimsical, a long quiet in winter with `Cold` leaned 3 days ago and nobody ill: the answer is not cold or sickness. The same in summer after 3 dry days: dry storms. Test `crates/hf-sim/tests/pacing.rs::mirre_is_the_same_on_two_runs`: the same staged state gives the same answer whatever the day number (no stream read in Mirre's arm). Measured: probe seed 5 at 700 days, Mirre's answers by lever before and after. docs/history/FIXLOG.md entry.
 
@@ -3592,7 +3596,7 @@ Story engine. Mirre is "amused": what amuses is what is new. Chosen from the val
 
 **Milestone:** Make important events easier to follow · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#1589](https://github.com/danhicks96/ostrog-public-ci/pull/1589)
 
-Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the valley's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
+Story engine. A neighbour that Mirre fattens one year and starves the next is a pattern its people, and the territory's traders, can come to notice and talk about (design-organic.md section 8). A die drawn each time leaves nothing to notice. Tracking issue: [#83](https://github.com/danhicks96/ostrog-public-ci/issues/83).
 
 **Depends on:** OST-167
 
@@ -3622,7 +3626,7 @@ Story engine. Care for the dead is the oldest religious act, and a grave going t
 
 Story engine and rule 3 (knowledge belongs to people). A custom begins when someone says "we should": the widow, the one who found the body, the cook who fell ill. Formed by a rule at dawn, nobody owns it and nothing can be argued. Proposed at the hearth, it has a face, a moment the watcher can see, and listeners who can take it up or not. Tracking issue: [#86](https://github.com/danhicks96/ostrog-public-ci/issues/86).
 
-**Acceptance:** Test `crates/hf-sim/tests/culture.rs::a_custom_starts_with_the_one_who_saw_it`: a staged death seen by one member; at the next hearth evening with that member and 3 others sitting, one `CustomFormed` naming them as proposer, adopted by the proposer and those who think well of them. Test `crates/hf-sim/tests/culture.rs::a_death_nobody_saw_makes_no_custom`: a death away from the valley that nobody holds a memory of: no custom in 30 days. Measured: probe seeds 1-5 at 700 days, `custom_formed` per seed before (10, 5, 7, 31, 29) and after, all naming a proposer. `tools/enum_order.py` passes. Record the change in `docs/history/FIXLOG.md`.
+**Acceptance:** Test `crates/hf-sim/tests/culture.rs::a_custom_starts_with_the_one_who_saw_it`: a staged death seen by one member; at the next hearth evening with that member and 3 others sitting, one `CustomFormed` naming them as proposer, adopted by the proposer and those who think well of them. Test `crates/hf-sim/tests/culture.rs::a_death_nobody_saw_makes_no_custom`: a death away from the territory that nobody holds a memory of: no custom in 30 days. Measured: probe seeds 1-5 at 700 days, `custom_formed` per seed before (10, 5, 7, 31, 29) and after, all naming a proposer. `tools/enum_order.py` passes. Record the change in `docs/history/FIXLOG.md`.
 
 ### OST-172 · Ulounor was out of every community for about 90 days on seed 5 with no walk-out, exile or split line
 
@@ -3660,7 +3664,7 @@ Inner life and story engine. If you can see misery, they must feel it (D93's Nor
 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Inner life and living world. Rule 3 says knowledge belongs to people; D60 says choices use perceived evidence. A planner that sends hunters after a deer nobody has seen, or miners to a vein on a level nobody has been to, is an omniscient player, the opposite of a colony that learns its valley. A lone trip should come from something in the traveller's life, and Kelwen's four trips to ask after a party Kelwen never belonged to show it does not. Tracking issue: [#100](https://github.com/danhicks96/ostrog-public-ci/issues/100).
+Inner life and living world. Rule 3 says knowledge belongs to people; D60 says choices use perceived evidence. A planner that sends hunters after a deer nobody has seen, or miners to a vein on a level nobody has been to, is an omniscient player, the opposite of a colony that learns its territory. A lone trip should come from something in the traveller's life, and Kelwen's four trips to ask after a party Kelwen never belonged to show it does not. Tracking issue: [#100](https://github.com/danhicks96/ostrog-public-ci/issues/100).
 
 **Acceptance:** See the tracking issue.
 
@@ -3668,7 +3672,7 @@ Inner life and living world. Rule 3 says knowledge belongs to people; D60 says c
 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Living world and inner life. In RimWorld people complain about wet feet and build bridges over the creek they cross every day; in Dwarf Fortress traffic wears the ground. A valley whose people wade the same ford a hundred times a season without anyone minding or laying a plank looks as if nobody lives there. Tracking issue: [#102](https://github.com/danhicks96/ostrog-public-ci/issues/102).
+Living world and inner life. In RimWorld people complain about wet feet and build bridges over the creek they cross every day; in Dwarf Fortress traffic wears the ground. A territory whose people wade the same ford a hundred times a season without anyone minding or laying a plank looks as if nobody lives there. Tracking issue: [#102](https://github.com/danhicks96/ostrog-public-ci/issues/102).
 
 **Acceptance:** See the tracking issue.
 
@@ -3686,9 +3690,9 @@ Inner life. Collapse should be a person pushed past their limit by something a w
 
 Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported no below-stage cases.
 
-Inner life. Studying an uncanny stone is one of the strangest things an adult in the valley does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
+Inner life. Studying an uncanny stone is one of the strangest things an adult in the territory does; done by a baby it reads as a bug, and the "began to understand it" beat, which unlocks choices (`thin.rs:624`: "Someone who does chooses what to do"), is spent on someone who cannot choose. Tracking issue: [#115](https://github.com/danhicks96/ostrog-public-ci/issues/115).
 
-**Acceptance:** Test `crates/hf-sim/tests/thin.rs::a_small_child_does_not_go_to_study_the_stone`: a woken thin place, a curious, fed and rested 3-year-old and a curious 30-year-old at 10:00; over 6 game-hours only the adult sits by the stone (`w.thin.studying`), and a 10-year-old in the same scene may. Measured: `thin_studied` rows by valley-born children under 7, seed 1 at 700 days (today 8), target 0. development-history entry.
+**Acceptance:** Test `crates/hf-sim/tests/thin.rs::a_small_child_does_not_go_to_study_the_stone`: a woken thin place, a curious, fed and rested 3-year-old and a curious 30-year-old at 10:00; over 6 game-hours only the adult sits by the stone (`w.thin.studying`), and a 10-year-old in the same scene may. Measured: `thin_studied` rows by territory-born children under 7, seed 1 at 700 days (today 8), target 0. development-history entry.
 
 ### OST-510 · Kelowen quarrelled with her mother at eight months, and her child Cordel with her at ten months: a talk with an infant or small child never turns into a quarrel
 
@@ -3698,7 +3702,7 @@ Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported 
 
 Inner life. A toddler cries and a parent loses patience; neither is a quarrel between equals, with a lasting grudge on both sides. Each such row also lowers a parent's opinion of their baby by 0.15, which then shapes the child's whole life of ties. Tracking issue: [#117](https://github.com/danhicks96/ostrog-public-ci/issues/117).
 
-**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_small_child_and_a_parent_do_not_quarrel`: a 3-year-old and their mother at opinion −0.8 of each other and mood −0.8, talking 50 times: no `Quarrelled`. The same with a 10-year-old gives at least one. Measured: quarrels with a valley-born child under 7, seeds 1-4 at 700 days (today 153, 214, 224, 169 on the audit's seeds), target 0. development-history entry.
+**Acceptance:** Test `crates/hf-sim/tests/social.rs::a_small_child_and_a_parent_do_not_quarrel`: a 3-year-old and their mother at opinion −0.8 of each other and mood −0.8, talking 50 times: no `Quarrelled`. The same with a 10-year-old gives at least one. Measured: quarrels with a territory-born child under 7, seeds 1-4 at 700 days (today 153, 214, 224, 169 on the audit's seeds), target 0. development-history entry.
 
 ### OST-512 · Cordel was told "something took Lirnor" 68 minutes after birth: deaths are told in talk only to an older child or a grown person
 
@@ -3708,7 +3712,7 @@ Merged in #801 with its guard tests. The 700-day census on seeds 1–4 reported 
 
 Inner life. A baby does not take in news of a death, and a dark account makes the listener uneasy at the place for good. With a related item (children taking up fears) and a related item (people telling their own lives), what a child is told will shape them; it should start when they can understand it. Tracking issue: [#124](https://github.com/danhicks96/ostrog-public-ci/issues/124).
 
-**Acceptance:** Test `crates/hf-sim/tests/accounts.rs::a_small_child_is_not_told_of_a_death`: an adult holding an account of a death talks 20 times with a 3-year-old and with a 10-year-old; the 3-year-old holds no account and has no `AccountTold` row, the 10-year-old has one. Test `crates/hf-sim/tests/accounts.rs::a_telling_keeps_its_teller_can_drift_and_never_changes_the_record` (existing, `tests/accounts.rs:92`) still passes. Measured: `account_told` to valley-born children under 4, seeds 1-4 at 700 days (today 97, 229, 755, 105 on the audit's seeds), target 0. development-history entry.
+**Acceptance:** Test `crates/hf-sim/tests/accounts.rs::a_small_child_is_not_told_of_a_death`: an adult holding an account of a death talks 20 times with a 3-year-old and with a 10-year-old; the 3-year-old holds no account and has no `AccountTold` row, the 10-year-old has one. Test `crates/hf-sim/tests/accounts.rs::a_telling_keeps_its_teller_can_drift_and_never_changes_the_record` (existing, `tests/accounts.rs:92`) still passes. Measured: `account_told` to territory-born children under 4, seeds 1-4 at 700 days (today 97, 229, 755, 105 on the audit's seeds), target 0. development-history entry.
 
 ### OST-513 · Nothing reports what a siege, a flood or a capture left in people: add a `crisis_census` of mood, stress and thoughts before and after each one
 
@@ -3734,7 +3738,7 @@ Inner life. Seeing your partner dragged off is a wound that should show in every
 
 **Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
 
-Inner life and rule 3 (knowledge belongs to people). The mother who comes back from the fields and is told by a neighbour that her son was taken is the scene this slice makes possible. Word passing also gives the watcher the sight of the news moving through the valley. Tracking issue: [#138](https://github.com/danhicks96/ostrog-public-ci/issues/138).
+Inner life and rule 3 (knowledge belongs to people). The mother who comes back from the fields and is told by a neighbour that her son was taken is the scene this slice makes possible. Word passing also gives the watcher the sight of the news moving through the territory. Tracking issue: [#138](https://github.com/danhicks96/ostrog-public-ci/issues/138).
 
 **Depends on:** OST-514
 
@@ -3818,7 +3822,7 @@ Story engine and the labour rule. Amends the watcher can see (Galmar carrying th
 
 **Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI Drain (OD) · **Public PR:** [#1058](https://github.com/danhicks96/ostrog-public-ci/pull/1058)
 
-Inner life. A solitary person who walks out of the valley for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
+Inner life. A solitary person who walks out of the territory for a week after a third quarrel with a brother has a reason the watcher can follow, and the absence is felt. The same departure from someone content is noise. Tracking issue: [#230](https://github.com/danhicks96/ostrog-public-ci/issues/230).
 
 **Acceptance:** Test `crates/hf-sim/tests/journeys.rs::a_solitary_one_weighed_down_goes_away_alone`: a staged `Solitary` adult with stress 0.7 and a `Quarrel` thought, 60 forced days: at least one `WentAway` whose reason begins "to be alone a while, after". Test `journeys.rs::a_contented_solitary_one_stays`: the same with stress 0 and no thoughts: no such departure in 200 days. Measured: seeds 1-5 at 700 days: departures "to be alone a while" (before 65) and the share that name a cause (after: all). development-history entry.
 
@@ -3844,7 +3848,7 @@ Inner life and the watcher. Choosing a new coat from the chest is one of the sma
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
 
-Inner life and living world. Taking a limb is the gravest thing one person does to another in the valley; the healer coming to the bedside, and others seeing it, is the scene. Done from across the valley, it has no place, no witness and no cost in time. Tracking issue: [#407](https://github.com/danhicks96/ostrog-public-ci/issues/407).
+Inner life and living world. Taking a limb is the gravest thing one person does to another in the territory; the healer coming to the bedside, and others seeing it, is the scene. Done from across the territory, it has no place, no witness and no cost in time. Tracking issue: [#407](https://github.com/danhicks96/ostrog-public-ci/issues/407).
 
 **Acceptance:** Test `crates/hf-sim/tests/limbs.rs::the_healer_walks_to_the_patient_before_the_cut`: a staged patient with a rotten leg and a healer 30 tiles off. At 10:30 the leg is still there and a `TakeLimb` order exists. The leg is `Lost` only on a tick when the healer stands within 1 tile of the patient, and the `LimbTaken` event is at the patient's tile. Measured: `far_hands["limb_taken"]` to 0 on seeds 1-5 at 700 days; `limb_taken` count before and after (today 0, 0, 1, 0, 0), reported on a related item. development-history entry; `tools/enum_order.py` passes.
 
@@ -4068,7 +4072,7 @@ Most partners will not be standing there. Being told is how a courtship under so
 
 **Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Who people turn to in a hunger shows what the valley knows of each other. Tracking issue: [#582](https://github.com/danhicks96/ostrog-public-ci/issues/582).
+Who people turn to in a hunger shows what the territory knows of each other. Tracking issue: [#582](https://github.com/danhicks96/ostrog-public-ci/issues/582).
 
 **Acceptance:** Test `crates/hf-sim/tests/social.rs::the_hungry_ask_the_one_they_saw_provide`: a hungry asker with two possible helpers, H1 and H2, at equal opinion, distance and food, holding two `Provided` regards of H1 and none of H2: the asker's `AskForHelp` reason names H1. Measured: not tuned here; a related item records the effect. development-history entry.
 
@@ -4084,7 +4088,7 @@ The prodigal's return should turn on what they were known for, a healer or a bra
 
 **Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
 
-Living world and watcher. In DF and RimWorld, each piece of furniture exists because someone needs it for something: a crate keeps food, a shelf holds the goods of a workshop, a pen fence keeps the herd. Here these kinds are dead weight in the code and missing from the valley, while food rots on the ground beside a camp that could make a crate. Tracking issue: [#114](https://github.com/danhicks96/ostrog-public-ci/issues/114).
+Living world and watcher. In DF and RimWorld, each piece of furniture exists because someone needs it for something: a crate keeps food, a shelf holds the goods of a workshop, a pen fence keeps the herd. Here these kinds are dead weight in the code and missing from the territory, while food rots on the ground beside a camp that could make a crate. Tracking issue: [#114](https://github.com/danhicks96/ostrog-public-ci/issues/114).
 
 **Acceptance:** Each slice's scenario test. a related item census on seeds 1-8, 600 days: each kept kind is built at least once in at least 6 of 8 seeds, and ground-rot events fall by a third where a crate stands. What would a normal person do here? Make a box for the food that keeps going off; put the pot on the fire.
 
@@ -5647,7 +5651,7 @@ It is the visible half of OST-468: rain sends some people indoors and leaves oth
 
 **Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI Rooms (OR) · **Public PR:** None
 
-- Living world and rule 8 ("each with source, confidence and age"). - In Dwarf Fortress, information about the world arrives, ages and can be out of date. Old rumours are treated as old. - A person here walks across the valley to a bush they saw in spring, finds nothing, and does it again tomorrow. A watcher reads that as a machine. Tracking issue: [#188](https://github.com/danhicks96/ostrog-public-ci/issues/188).
+- Living world and rule 8 ("each with source, confidence and age"). - In Dwarf Fortress, information about the world arrives, ages and can be out of date. Old rumours are treated as old. - A person here walks across the territory to a bush they saw in spring, finds nothing, and does it again tomorrow. A watcher reads that as a machine. Tracking issue: [#188](https://github.com/danhicks96/ostrog-public-ci/issues/188).
 
 **Acceptance:** Soak, seeds 1-8 and all three deities: "nothing to gather" give-ups per person-day fall by at least 30% against main, with starvation deaths no higher. Old saves load.
 
@@ -5735,7 +5739,7 @@ RimWorld gives a lasting mood penalty for a lost limb or disfigurement, eased by
 
 Status from scars is one of the oldest stories there is; it is how a watcher learns that the one-eyed hunter is respected and why. It also lets the same injury mean different things by its cause. Tracking issue: [#202](https://github.com/danhicks96/ostrog-public-ci/issues/202).
 
-**Acceptance:** New test `crates/hf-sim/tests/justice.rs::an_eye_lost_to_a_raider_earns_deference`: in a scenario, one person loses an eye to a stranger's blow seen by three neighbours, another loses one in a valley brawl; the first gains deference from the three, the second none. Done when the test passes.
+**Acceptance:** New test `crates/hf-sim/tests/justice.rs::an_eye_lost_to_a_raider_earns_deference`: in a scenario, one person loses an eye to a stranger's blow seen by three neighbours, another loses one in a territory brawl; the first gains deference from the three, the second none. Done when the test passes.
 
 ### OST-484 · Nobody on the map looks happy or unhappy: sprites carry no mood, and stress and thoughts are never drawn
 
