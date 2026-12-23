@@ -689,9 +689,21 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
         c.house_sites.clear();
         c.palisade = None;
     }
-    hf_sim::threat::pursue(&mut w, settler.0, raider);
     let mut left = false;
-    for _ in 0..3 * TICKS_PER_DAY {
+    for t in 0..3 * TICKS_PER_DAY {
+        // This meeting is staged: for the first hour only, the test itself puts the raider back
+        // at the settler's side each step and starts the pursuit, until the two have fought. The
+        // simulation does not bring them together here. What is under test is what becomes of
+        // the hurt raider afterwards, not whether a settler can catch one.
+        let at = w.agents.iter().find(|a| a.id == settler.0).unwrap().pos;
+        let r = w.agents.iter_mut().find(|a| a.id == raider).unwrap();
+        if t < TICKS_PER_HOUR && r.alive && r.band.is_some() {
+            r.pos = at;
+            r.from = at;
+            r.path.clear();
+            r.activity = hf_sim::mind::Activity::Idle;
+            hf_sim::threat::pursue(&mut w, settler.0, raider);
+        }
         w.step();
         for e in &w.last_events {
             match e.kind {
