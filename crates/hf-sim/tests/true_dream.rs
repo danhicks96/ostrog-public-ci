@@ -22,7 +22,8 @@ fn pending(w: &World, f: impl Fn(&EventKind) -> bool) -> usize {
 }
 
 /// Wake the thin place and put `who` to sleep within its reach, with two of their community
-/// sleeping near, so there is someone to hear the cry.
+/// near: the first awake, within earshot and in sight, so there is someone to hear the cry
+/// (#1952: a sleeper does not), the second asleep.
 fn hollow_sleeper(w: &mut World, who: AgentId) -> usize {
     let s = hf_sim::thin::stone(w).expect("the arrival places the stone");
     let tick = w.meta.tick;
@@ -39,9 +40,13 @@ fn hollow_sleeper(w: &mut World, who: AgentId) -> usize {
     for a in w.agents.iter_mut() {
         if a.id != who && a.community == cid && n < 2 {
             a.pos = s.offset(4 + n + 1, 0, 0);
-            a.activity = Activity::Sleeping {
-                bed: None,
-                until: tick + TICKS_PER_DAY,
+            a.activity = if n == 0 {
+                Activity::Idle
+            } else {
+                Activity::Sleeping {
+                    bed: None,
+                    until: tick + TICKS_PER_DAY,
+                }
             };
             n += 1;
         }
@@ -409,4 +414,46 @@ fn an_old_save_loads_without_the_suspicion_fields() {
     let a: hf_sim::agents::Agent = serde_json::from_value(v).expect("an old agent still loads");
     assert!(a.suspicions.is_empty());
     assert_eq!(a.whispered, None);
+}
+
+/// #1952: with every neighbour asleep, the cry is recorded but nobody forms a suspicion.
+#[test]
+fn a_cry_no_one_perceives_makes_no_suspicion() {
+    let mut w = World::opening_world(61);
+    let cid = w.communities[0].id;
+    let who = w
+        .agents
+        .iter()
+        .find(|a| a.community == Some(cid))
+        .unwrap()
+        .id;
+    let i = hollow_sleeper(&mut w, who);
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.id != who && a.community == Some(cid))
+    {
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_DAY * 400,
+        };
+    }
+    let mut cried = false;
+    for d in 1..120 {
+        at(&mut w, d, 1);
+        keep_sleeping(&mut w, i);
+        cried |= pending(
+            &w,
+            |k| matches!(k, EventKind::TrueDream { agent, .. } if *agent == who),
+        ) > 0;
+    }
+    assert!(cried, "the cry itself is still recorded");
+    assert_eq!(
+        pending(
+            &w,
+            |k| matches!(k, EventKind::Suspected { of, .. } if *of == who)
+        ),
+        0,
+        "sleepers heard nothing"
+    );
 }

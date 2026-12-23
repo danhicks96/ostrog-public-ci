@@ -419,6 +419,10 @@ pub struct Agent {
     /// on by talk (social.rs `tell_suspicion`).
     #[serde(default)]
     pub suspects: Vec<(AgentId, f32)>,
+    /// #1953: what each teller last said to this person about someone (teller, subject, kind,
+    /// level x100), so an unchanged retelling is not counted as new evidence. Newest last.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard_said: Vec<(AgentId, AgentId, u8, i16)>,
     /// A rival of the valley (nemesis.rs), by their id in `World::rivals`.
     #[serde(default)]
     pub rival: Option<u32>,

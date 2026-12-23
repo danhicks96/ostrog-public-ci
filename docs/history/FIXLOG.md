@@ -18384,3 +18384,47 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — Repeated hearsay from one teller is not new evidence (#1941, #1953)
+
+One trusted teller repeating a belief raised the listener's confidence to
+certainty, after which contrary speech had no effect. The same repeated talk
+also moved a listener's opinion of someone, and their suspicion of someone,
+again every time, as if each telling were a fresh witness.
+
+A teller already among a belief's sources now leans the listener only a
+quarter as far and adds no confidence. A belief stays open to contrary
+testimony at the least a tenth of the way, however sure. Gossip and suspicion
+are counted again only when the teller's account has moved by a quarter or
+more since it was last told; each listener keeps a short record of what each
+teller last said (`Agent::heard_said`, absent in old saves). Independent
+tellers still count in full. Guards: `an_echo_from_one_teller_does_not_make_a_belief_certain`,
+`a_repeated_opinion_from_one_teller_is_not_new_evidence`,
+`a_repeated_suspicion_from_one_teller_is_not_new_evidence`. Existing tests
+that leaned on one teller repeating now use independent tellers.
+
+## 2026-12-23 — A cry is suspected only by someone who perceived it (#1952)
+
+The true-dream cry gave its suspicion to the nearest community member within
+twenty tiles, even a sleeper or someone behind solid stone, and after the
+twenty-day freshness window the same ongoing cause cooled the same neighbour's
+opinion by the full amount again.
+
+Only a neighbour who is awake, not just roused by the cry, and in line of sight
+now forms the suspicion; the cry itself is still recorded. A suspicion held
+before for the same cause, at any age, still records its new event but cools
+opinion by a tenth as much. The window and the first debit are unchanged.
+Guard: `a_cry_no_one_perceives_makes_no_suspicion`; the true-dream tests now
+keep one neighbour awake in earshot.
+
+## 2026-12-23 — Only someone with sight is an eyewitness (#1970)
+
+`perception::witnesses` and several sight checks tested distance and walls
+only, so a person with both eyes lost, or one of the Murrow, was counted as
+having seen a rising beast, a death, a theft, a flame, a camp's food, and
+more, and was named first as the witness when listed before a sighted person.
+`perception::has_sight` (a people that sees, with an eye left) now gates
+witnesses, omen witnesses, flame location, fear and feeling by sight,
+resonance witnesses, justice witnesses and a band's food lookout. What a
+person remembers or is told is unaffected. Guard:
+`a_sightless_person_is_not_named_as_the_witness`.

@@ -196,7 +196,9 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
     let eyes: Vec<TilePos> = w.bands[k]
         .members
         .iter()
-        .filter_map(|m| idx(w, *m).map(|i| w.agents[i].pos))
+        .filter_map(|m| idx(w, *m))
+        .filter(|&i| crate::mind::perception::has_sight(&w.agents[i]))
+        .map(|i| w.agents[i].pos)
         .collect();
     let r = crate::mind::perception::SIGHT_RADIUS;
     let mut seen = std::mem::take(&mut w.bands[k].seen);

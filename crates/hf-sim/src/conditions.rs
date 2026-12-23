@@ -677,11 +677,12 @@ fn true_dreams(w: &mut World) {
                 cause,
             },
         );
-        suspect(
+        suspect_by(
             w,
             i,
             ev,
             "they cry out in their sleep of things no one told them",
+            true,
         );
     }
 }
@@ -745,13 +746,28 @@ pub const SUSPICIONS_KEPT: usize = 16;
 /// first, then whoever slept nearest. A suspicion is a memory of them with the row as its
 /// source, and a cooler opinion; it can be wrong.
 pub fn suspect(w: &mut World, i: usize, ev: EventId, because: &str) {
+    suspect_by(w, i, ev, because, false)
+}
+
+/// As `suspect`; with `perceived` only a neighbour who could actually take the evidence in
+/// (awake, within twenty tiles with nothing solid between) may form the suspicion (#1952). The
+/// condition's own event is recorded either way.
+fn suspect_by(w: &mut World, i: usize, ev: EventId, because: &str, perceived: bool) {
     let tick = w.meta.tick;
     let (of, me, cid) = (w.agents[i].id, w.agents[i].pos, w.agents[i].community);
     let Some(cid) = cid else { return };
     let Some(j) = (0..w.agents.len())
         .filter(|&j| {
             let a = &w.agents[j];
-            j != i && a.alive && a.community == Some(cid) && a.pos.z == me.z && a.pos.dist(me) <= 20
+            j != i
+                && a.alive
+                && a.community == Some(cid)
+                && a.pos.z == me.z
+                && a.pos.dist(me) <= 20
+                && (!perceived
+                    || (!(a.activity.is_asleep()
+                        || (w.cry_wakes.0 == tick && w.cry_wakes.1.contains(&a.id)))
+                        && crate::mind::perception::line_of_sight(&w.grid, a.pos, me)))
         })
         .min_by_key(|&j| (w.agents[j].pos.dist(me), w.agents[j].id))
     else {
@@ -777,6 +793,9 @@ pub fn suspect(w: &mut World, i: usize, ev: EventId, because: &str) {
         }
         return;
     }
+    // #1952: the same ongoing cause, suspected before at any age, is the same evidence again:
+    // the event is recorded afresh but the neighbour does not think the worse of them for it.
+    let repeat = a.suspicions.iter().any(|s| s.0 == of && s.1 == tag);
     a.suspicions.retain(|s| !(s.0 == of && s.1 == tag));
     a.suspicions.push((of, tag, tick));
     if a.suspicions.len() > SUSPICIONS_KEPT {
@@ -790,7 +809,7 @@ pub fn suspect(w: &mut World, i: usize, ev: EventId, because: &str) {
         0.5,
         Some(ev),
     );
-    w.agents[j].relate(of, -0.2, 0.1, tick);
+    w.agents[j].relate(of, if repeat { -0.02 } else { -0.2 }, 0.1, tick);
     w.events.push(
         tick,
         Some(me),

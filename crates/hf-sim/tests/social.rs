@@ -87,6 +87,7 @@ fn a_bad_name_travels_by_talk() {
     w.agents[p[0]].relate(subject, -0.9, 0.5, t);
     w.agents[p[1]].relate(teller, 0.5, 0.5, t);
     let before = w.agents[p[1]].opinion_of(subject);
+    // #1953: a bad name travels by being told once; saying it again adds nothing.
     for _ in 0..5 {
         happen(
             &mut w,
@@ -98,7 +99,7 @@ fn a_bad_name_travels_by_talk() {
         );
     }
     let after = w.agents[p[1]].opinion_of(subject);
-    assert!(after < before - 0.2, "{before} -> {after}");
+    assert!(after < before - 0.05, "{before} -> {after}");
     assert!(hf_sim::social::reputation(&w, subject) < 0.0);
 }
 
@@ -255,7 +256,7 @@ fn gossip_does_not_count_as_meeting() {
         w.agents[p[1]].relationships.get(&subject).map(|r| r.met),
         None
     );
-    for k in 0..10u64 {
+    for k in 1..=10u64 {
         w.meta.tick = t0 + k * TICKS_PER_DAY;
         happen(
             &mut w,
@@ -617,4 +618,79 @@ fn talk_census_does_not_guess_between_two_simultaneous_starts() {
     assert_eq!(before, hf_sim::digest::digest(&w));
     assert_eq!((c.completed, c.unresolved), (1, 1));
     assert!(c.people.values().all(|p| p.started == 0 && p.joined == 0));
+}
+
+fn talk(w: &mut World, a: AgentId, b: AgentId) {
+    happen(w, EventKind::Talked { a, b, warmth: 0.5 });
+}
+
+/// #1953: the same teller saying the same thing about someone again and again is one piece of
+/// hearsay, not many. An independent teller, or the same one with a changed account, still counts.
+#[test]
+fn a_repeated_opinion_from_one_teller_is_not_new_evidence() {
+    let (mut w, p) = party(4);
+    let ids: Vec<AgentId> = p.iter().map(|i| w.agents[*i].id).collect();
+    let (teller, other, listener, subject) = (ids[0], ids[1], ids[2], ids[3]);
+    let t0 = w.meta.tick;
+    w.agents[p[0]].relate(subject, -0.9, 0.5, t0);
+    w.agents[p[1]].relate(subject, -0.9, 0.5, t0);
+    let heard = |w: &World| w.agents[p[2]].opinion_of(subject);
+
+    talk(&mut w, teller, listener);
+    let once = heard(&w);
+    assert!(once < 0.0, "the first telling lands: {once}");
+    for k in 1..10u64 {
+        w.meta.tick = t0 + k * TICKS_PER_DAY;
+        talk(&mut w, teller, listener);
+    }
+    assert_eq!(
+        heard(&w),
+        once,
+        "ten more tellings of the same word add nothing"
+    );
+
+    // An independent teller at equal standing is a second witness.
+    w.meta.tick = t0 + 11 * TICKS_PER_DAY;
+    talk(&mut w, other, listener);
+    assert!(
+        heard(&w) < once,
+        "a second teller counts: {} vs {once}",
+        heard(&w)
+    );
+
+    // The same teller changing their account is news again.
+    let before = heard(&w);
+    w.agents[p[0]].relate(subject, 1.8, 0.5, t0);
+    w.meta.tick = t0 + 12 * TICKS_PER_DAY;
+    talk(&mut w, teller, listener);
+    assert_ne!(heard(&w), before, "a changed account is heard");
+}
+
+/// #1953: a repeated accusation from one teller does not pile up suspicion.
+#[test]
+fn a_repeated_suspicion_from_one_teller_is_not_new_evidence() {
+    let (mut w, p) = party(3);
+    let ids: Vec<AgentId> = p.iter().map(|i| w.agents[*i].id).collect();
+    let (teller, listener, subject) = (ids[0], ids[1], ids[2]);
+    let t0 = w.meta.tick;
+    w.agents[p[0]].suspects.push((subject, 0.6));
+    let sure = |w: &World| {
+        w.agents[p[1]]
+            .suspects
+            .iter()
+            .find(|x| x.0 == subject)
+            .map_or(0.0, |x| x.1)
+    };
+    talk(&mut w, teller, listener);
+    let once = sure(&w);
+    assert!(once > 0.0, "the first telling is taken up");
+    for k in 1..8u64 {
+        w.meta.tick = t0 + k * TICKS_PER_DAY;
+        talk(&mut w, teller, listener);
+    }
+    assert_eq!(
+        sure(&w),
+        once,
+        "the same accusation again is not new evidence"
+    );
 }
