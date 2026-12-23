@@ -120,8 +120,8 @@ pub fn tamed(w: &mut World, i: usize, beast: AgentId) {
     );
 }
 
-/// Once a day: a herd of two or more that includes a pair that can meet, under twelve, has a kid
-/// one day in twenty.
+/// Once a day: a herd of two or more that includes a pair of grown goats that can meet, under
+/// twelve, has a kid one day in twenty.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 11 * TICKS_PER_HOUR + 321 {
@@ -164,11 +164,21 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// The first two of a herd (in order) with a way between them on foot. Without a walkable map to
-/// ask, any two will do.
+/// A goat breeds from its first year on, as the wild ones do (`animals::breed_and_age`): a kid
+/// born into the herd is no half of a pair until then (#1924).
+const BREEDING_YEARS: u64 = 1;
+
+/// The first two grown goats of a herd (in order) with a way between them on foot. Without a
+/// walkable map to ask, any two will do.
 fn pair(w: &World, herd: &[usize]) -> Option<(usize, usize)> {
-    for (n, &a) in herd.iter().enumerate() {
-        for &b in &herd[n + 1..] {
+    let tick = w.meta.tick;
+    let grown: Vec<usize> = herd
+        .iter()
+        .copied()
+        .filter(|&k| w.agents[k].age_years(tick) >= BREEDING_YEARS)
+        .collect();
+    for (n, &a) in grown.iter().enumerate() {
+        for &b in &grown[n + 1..] {
             let (p, q) = (w.agents[a].pos, w.agents[b].pos);
             if w.nav.as_ref().is_none_or(|nav| nav.reach(p, q)) {
                 return Some((a, b));

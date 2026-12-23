@@ -696,6 +696,13 @@
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
 
+## 2026-12-23 — A kept goat breeds from its first year (#1924, D308)
+
+- Symptom (#1924, a follow-up to #1604, D301): since a herd's own kids arrive at age 0, the herd's daily pass, which took any two goats that could meet, let a newborn be half of a pair on the day it was born; one grown goat and one newborn had a kid inside the newborn's first year in 61 of 100 seeds.
+- Fix: `livestock::pair` takes only goats of `BREEDING_YEARS` (one, as the wildlife pass requires). Nothing else in the herd pass changed.
+- Tests (`tests/kept_breeding_age.rs`, 6, twelve seeds each; three fail on the old code): a grown goat and a newborn, and two newborns, have no kid in the newborn's first year (days 2 to 19: a year is twenty days); a newborn beside two grown goats neither stops them nor gets their kids; controls: two grown goats still have kids, two goats of a year each do, and the newborn is half of a pair once its year is over (day 20 on).
+- Not shown: how often a herd is left with young goats alone.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
