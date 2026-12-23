@@ -41,6 +41,14 @@
   "drowned" account changed nothing. Fix: `accounts::keep` writes the same Hardship memory for a
   `Said::Drowned` account. Test (`tests/accounts.rs`):
   `a_drowning_seen_makes_the_place_feared_as_well_as_the_rumour_does` fails on the old code.
+## 2026-12-23 — Rain changes only the fires it can fall on (#1635)
+
+- Symptom (#1635, seed 7): a wooden wall burning six levels underground lasted 1,000 ticks and
+  spread to its neighbour in the dry, but 200 ticks and never spread under surface rain.
+- Cause: spread and fuel accounting read the global rain flag for every fire.
+- Fix: `hazards::rained_on` — rain counts for a fire only when no roof or wall stands over its
+  tile. Guards: `tests/fire_sealed_from_rain.rs` (a covered fire is the same in rain and dry; an
+  open one is still hastened).
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
