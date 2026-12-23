@@ -115,6 +115,9 @@ enum Goal {
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
     Shade(TilePos),
+    /// Appended (#1819): go and see whose grave it is, for someone who mourns a person they
+    /// cannot place.
+    LookAtGrave(TilePos),
 }
 
 impl Goal {
@@ -129,6 +132,7 @@ impl Goal {
             | Goal::Loiter
             | Goal::Gather(_)
             | Goal::VisitGrave(..)
+            | Goal::LookAtGrave(_)
             | Goal::StudyThin(_)
             | Goal::Chore(..)
             | Goal::Study(..) => true,
@@ -284,6 +288,10 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         Goal::VisitGrave(at, dead) => (
             "visit_grave",
             format!("stand at {}'s grave at {at}", who(*dead)),
+        ),
+        Goal::LookAtGrave(at) => (
+            "look_at_grave",
+            format!("go and see whose grave is at {at}"),
         ),
         Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
         Goal::Fetch(_, at) => (
@@ -1054,9 +1062,12 @@ pub fn step(w: &mut World) {
             {
                 pause(to, 3 * TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
-            Some(Goal::Seek(to) | Goal::Revisit(to) | Goal::Investigate(to, _)) => {
-                pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout)
-            }
+            Some(
+                Goal::Seek(to)
+                | Goal::Revisit(to)
+                | Goal::Investigate(to, _)
+                | Goal::LookAtGrave(to),
+            ) => pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout),
             Some(Goal::StudyThin(to)) => {
                 if !w.thin.studying.iter().any(|(x, _)| *x == a_id) {
                     w.thin.studying.push((a_id, tick));
@@ -1876,19 +1887,24 @@ fn sees_within(w: &World, me: TilePos, at: TilePos, reach: i32) -> bool {
         && crate::mind::perception::line_of_sight(&w.grid, me, at)
 }
 
-/// Whether `a` knows of the grave at `at`: its marker is in sight from `me` with their own eyes
-/// as they are now, or `a` has noticed the marker (or been told of it) before (#1819, #1904).
-fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) -> bool {
-    sees_within(
-        w,
-        me,
-        at,
-        crate::systems::perceive::sight_radius(w, a, w.meta.tick),
-    ) || w.structures.iter().any(|s| {
-        s.kind == crate::structures::StructureKind::Grave
-            && s.pos == at
-            && a.knowledge.get(Known::Structure(s.id)).is_some()
-    })
+/// The nearest grave `a` knows of and has not looked into, for someone who can read a marker: it
+/// is in sight from `me` with their own eyes as they are now, or they have noticed it or been
+/// told of it before (#1819, #1904). Whose it is they do not know, and this does not say.
+fn unread_grave(w: &World, a: &crate::agents::Agent, me: TilePos) -> Option<TilePos> {
+    if !crate::accounts::can_read(w, a) {
+        return None;
+    }
+    let reach = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Grave
+                && !crate::accounts::looked_into(a, s.pos)
+                && (a.knowledge.get(Known::Structure(s.id)).is_some()
+                    || sees_within(w, me, s.pos, reach))
+        })
+        .map(|s| s.pos)
+        .min_by_key(|p| (me.dist(*p), *p))
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -1898,17 +1914,6 @@ fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
                 && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
                     || a.knowledge.get(Known::Item(it.id)).is_some())
         })
-}
-
-/// Whether `a` has the words on the grave of `dead` at `at`: read off the marker themselves, or
-/// retold to them as it reads. The words name the place (#1819); an account of the death alone
-/// does not.
-fn read_of_grave(a: &crate::agents::Agent, dead: AgentId, at: TilePos) -> bool {
-    a.accounts.iter().any(|acc| {
-        acc.of == Some(dead)
-            && acc.at == at
-            && (acc.how == crate::accounts::How::Grave || acc.said.is_marked())
-    })
 }
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
@@ -2790,6 +2795,7 @@ fn choose(
             | Goal::Tend(_, t)
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
+            | Goal::LookAtGrave(t)
             | Goal::Chore(_, t)
             | Goal::Answer(_, t)
             | Goal::GiveFood(_, _, t)
@@ -3950,20 +3956,30 @@ fn choose(
     // pressing is unsecured (OST-217; the leisure gate keeps it behind food and shelter).
     if hunger_p < 0.6 && rest_p < 0.85 && !a.bereaved.is_empty() {
         let weight = -crate::mind::bereavement::total(&a.bereaved, w.meta.tick);
+        let mut unplaced = Vec::new();
         for b in &a.bereaved {
             let key = crate::mind::bereavement::visit_key(b.who);
             if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
                 continue;
             }
-            // Only to a grave they know: its marker in sight now, or one they have noticed or
-            // been told of. Knowing that someone has died is not knowing where they lie (#1819).
-            if let Some(g) = w.graves.iter().find(|g| {
-                g.dead == b.who && (knows_grave(w, a, me, g.pos) || read_of_grave(a, g.dead, g.pos))
-            }) {
+            // Only to a grave they know to be theirs: they dug it, saw it dug, read its marker or
+            // were told. Knowing that someone has died is not knowing where they lie, and seeing
+            // a marker is not knowing whose it is (#1819).
+            if let Some(g) = crate::accounts::knows_grave_of(w, a, b.who) {
                 consider(
-                    0.6 * weight * dist_discount(g.pos),
-                    Goal::VisitGrave(g.pos, b.who),
+                    0.6 * weight * dist_discount(g.at),
+                    Goal::VisitGrave(g.at, b.who),
                 );
+            } else {
+                unplaced.push(b.clone());
+            }
+        }
+        // Those they lost and cannot place may lie in a grave they know of and have not read:
+        // they may go and see, by the weight of those losses alone.
+        if !unplaced.is_empty() {
+            if let Some(at) = unread_grave(w, a, me) {
+                let weight = -crate::mind::bereavement::total(&unplaced, w.meta.tick);
+                consider(0.6 * weight * dist_discount(at), Goal::LookAtGrave(at));
             }
         }
     }
@@ -4835,6 +4851,7 @@ mod tests {
             Goal::Loiter,
             Goal::Gather(at),
             Goal::VisitGrave(at, AgentId(1)),
+            Goal::LookAtGrave(at),
             Goal::StudyThin(at),
             Goal::Chore(ChoreKind::Mend(StructureId(1)), at),
             Goal::Study(crate::ids::ItemId(1), at),

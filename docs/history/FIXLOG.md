@@ -683,6 +683,32 @@
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+
+## 2026-12-23 — A marker says a grave is there; reading it, or being told, says whose (#1819)
+
+- Symptom (staged at seed 7): a mourner who saw or had once noticed any marker was offered a visit
+  to it by name when it happened to be the grave of their own dead, though they had never read it,
+  been at the burial or been told; and someone who had only seen a marker passed it on in talk to
+  exactly the person whose dead lay there.
+- Cause: a grave was known only as a structure at a place. Whose it was came from the world's own
+  list of graves, joined to the mourner's loss in `systems::decide` and in `act::tell_places`.
+- Fix: each person keeps what they know of a grave beyond that it stands there (`graves_known`):
+  whose it is, how that was first known (dug it, saw the burial, read the marker) and who told
+  them. A visit is offered only to a grave known that way. A mourner who knows of a grave but not
+  whose it is may go and look; standing by the marker they read it, and one with no words tells
+  them nothing and is not gone back to. A teller who knows whose it is says so and how it is
+  known; one who only saw the marker says that a grave is there; one who knows it for somebody
+  else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- Tests (`tests/grave_sources.rs`): the bystander is
+  `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
+  `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
+  `reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is`,
+  `a_mourner_sent_to_look_walks_there_and_reads_it`,
+  `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
+  `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
+  code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
+  remembers whose grave it is, not only that a marker stands there.
+
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
 - Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.

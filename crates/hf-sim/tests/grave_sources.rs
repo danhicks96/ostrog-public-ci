@@ -1,14 +1,19 @@
-//! #1819: where knowledge of a grave's place comes from. The burier and those who saw it dug
-//! notice it, a warm talk passes it to someone who mourns the dead, and the words on the marker
-//! name the place. What the bereaved are offered without any of these is in `grave_knowledge.rs`.
+//! #1819: where knowledge of a grave comes from. That a grave stands somewhere and whose it is
+//! are two things: anyone who sees a marker knows the first, and only those who dug it, saw it
+//! dug, read the marker or were told by someone who knew know the second. A talk passes on what
+//! the teller holds and no more. A mourner who knows of a grave but not whose it is may go and
+//! look, and the words on the marker tell them.
 
 use hf_sim::accounts::{Account, Grave, How, Said};
 use hf_sim::agents::Species;
+use hf_sim::body::{Part, PartState};
 use hf_sim::ids::{AgentId, EventId, StructureId, TilePos};
 use hf_sim::mind::bereavement::{visit_key, Bereavement, Tie};
 use hf_sim::mind::perception::can_see;
+use hf_sim::mind::skills::Skill;
 use hf_sim::mind::{Activity, Dispositions, Known, ThoughtKind};
 use hf_sim::policy::DecisionPolicy;
+use hf_sim::save::{self, snapshot::Snapshot};
 use hf_sim::structures::{Structure, StructureKind};
 use hf_sim::systems::{decide, feel};
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
@@ -164,37 +169,331 @@ fn hidden_unknown_grave_is_not_offered_even_with_death_account() {
     assert_eq!(visit_option(&choose(&mut w)), None);
 }
 
+/// The tile of an option of this cycle that was open to them, if there was one.
+fn option_of(c: &Cycle, cycle: &str) -> Option<String> {
+    c.options
+        .iter()
+        .find(|o| o.cycle == cycle && o.rejected.is_none())
+        .map(|o| o.what.clone())
+}
+
+fn look_option(c: &Cycle) -> Option<String> {
+    option_of(c, "look_at_grave")
+}
+
+fn at_rest(w: &mut World) {
+    w.agents[0].activity = Activity::Idle;
+    w.agents[0].idle_ticks = 0;
+    w.agents[0].path.clear();
+    w.meta.tick += 1;
+}
+
+/// One hourly pass of reading, at the next full hour.
+fn an_hour_passes(w: &mut World) {
+    w.meta.tick += TICKS_PER_HOUR - w.meta.tick % TICKS_PER_HOUR;
+    hf_sim::accounts::step(w);
+}
+
+/// Someone who can talk well, standing at `x`.
+fn talker(w: &mut World, x: i32) -> usize {
+    let id = w.spawn_agent(Species::Person, at(x));
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    let tick = w.meta.tick;
+    w.agents[i].born = tick as i64 - (25 * TICKS_PER_YEAR) as i64;
+    w.agents[i].skills.practise(Skill::Social, 500.0);
+    i
+}
+
+/// `teller` comes to the mourner and they have a warm talk.
+fn warm_talk(w: &mut World, teller: usize) {
+    let (me, them) = (w.agents[0].id, w.agents[teller].id);
+    w.agents[teller].pos = at(31);
+    w.agents[teller]
+        .relationships
+        .entry(me)
+        .or_default()
+        .opinion = 0.9;
+    w.agents[0].relationships.entry(them).or_default().opinion = 0.9;
+    w.agents[teller].activity = Activity::Talking {
+        with: me,
+        ticks_left: 1,
+    };
+    hf_sim::systems::act::step(w);
+    at_rest(w);
+}
+
+fn blind(w: &mut World, i: usize) {
+    for part in [Part::EYE_L, Part::EYE_R] {
+        w.agents[i].body.parts.insert(part, PartState::Lost);
+    }
+}
+
+fn grave_id(w: &World) -> StructureId {
+    w.structures
+        .iter()
+        .find(|s| s.kind == StructureKind::Grave)
+        .expect("a grave stands")
+        .id
+}
+
+/// What the inspector says someone knows of where the dead lie.
+fn lies(w: &World, i: usize) -> Vec<String> {
+    hf_sim::accounts::heard(w, &w.agents[i])
+        .into_iter()
+        .filter(|l| l.contains(" lies at "))
+        .collect()
+}
+
 #[test]
-fn visible_grave_is_still_chosen() {
+fn an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited() {
+    // It is the grave of the one they mourn, and they have no way to know that yet.
     let (mut w, _, dead) = meadow();
     let target = at(37);
     place_grave(&mut w, dead, target);
     set_wall(&mut w, false, target);
     let c = choose(&mut w);
-    let opt = visit_option(&c).expect("visible grave must be offered");
-    assert!(opt.contains(&target.to_string()), "{opt}");
+    assert_eq!(visit_option(&c), None, "whose it is is not known: {c:#?}");
+    let look = look_option(&c).expect("a mourner may go and see whose grave it is");
+    assert!(look.contains(&target.to_string()), "{look}");
+    let name = &w.agents[1].name;
+    assert!(
+        !look.contains(name.as_str()),
+        "the option names nobody: {look}"
+    );
 }
 
 #[test]
-fn reported_or_remembered_hidden_grave_is_offered() {
-    // Arm 1: credibly told via Knowledge::note_heard (as from a warm talk) of the grave structure.
+fn reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is() {
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    place_grave(&mut w, dead, target);
+    set_wall(&mut w, false, target);
+    // Seven tiles off the marker is seen but its words are not read.
+    an_hour_passes(&mut w);
+    assert_eq!(visit_option(&choose(&mut w)), None);
+    // Beside it they are.
+    w.agents[0].pos = at(36);
+    at_rest(&mut w);
+    an_hour_passes(&mut w);
+    let l = lies(&w, 0);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(l[0].contains("read the marker"), "{l:?}");
+    let c = choose(&mut w);
+    let visit = visit_option(&c).expect("the grave of their own dead, now they have read it");
+    assert!(visit.contains(&target.to_string()), "{visit}");
+    assert_eq!(look_option(&c), None, "there is nothing left to go and see");
+}
+
+#[test]
+fn a_mourner_sent_to_look_walks_there_and_reads_it() {
+    // The whole way through the game's own step: chosen, walked, read.
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    place_grave(&mut w, dead, target);
+    set_wall(&mut w, false, target);
+    // Within the hour, so what tells them is the stop to look and not the hourly reading.
+    let start = w.meta.tick;
+    assert_eq!(start % TICKS_PER_HOUR, 0);
+    assert!(look_option(&choose(&mut w)).is_some());
+    while lies(&w, 0).is_empty() && w.meta.tick < start + TICKS_PER_HOUR - 1 {
+        w.step();
+    }
+    assert_eq!(lies(&w, 0).len(), 1, "read when they stopped to look");
+}
+
+#[test]
+fn a_marker_of_someone_else_or_with_no_words_is_looked_at_once() {
+    for words in [Some("Stranger, who dug the stone".to_string()), None] {
+        let (mut w, _, _) = meadow();
+        let target = at(37);
+        let other = w.spawn_agent(Species::Person, at(56));
+        w.agents.iter_mut().find(|a| a.id == other).unwrap().alive = false;
+        place_grave(&mut w, other, target);
+        w.graves[0].words = words.clone();
+        set_wall(&mut w, false, target);
+        assert!(look_option(&choose(&mut w)).is_some(), "{words:?}");
+        w.agents[0].pos = at(36);
+        at_rest(&mut w);
+        an_hour_passes(&mut w);
+        let c = choose(&mut w);
+        assert_eq!(visit_option(&c), None, "{words:?}");
+        assert_eq!(look_option(&c), None, "seen for what it is: {words:?}");
+    }
+}
+
+#[test]
+fn a_marker_without_words_tells_a_mourner_nothing_even_over_their_own_dead() {
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    place_grave(&mut w, dead, target);
+    w.graves[0].words = None;
+    set_wall(&mut w, false, target);
+    w.agents[0].pos = at(36);
+    an_hour_passes(&mut w);
+    assert!(lies(&w, 0).is_empty());
+    assert_eq!(visit_option(&choose(&mut w)), None);
+}
+
+#[test]
+fn someone_who_cannot_see_is_not_sent_to_read_a_marker() {
     let (mut w, _, dead) = meadow();
     let target = at(37);
     let sid = place_grave(&mut w, dead, target);
-    set_wall(&mut w, true, target);
+    set_wall(&mut w, false, target);
     let tick = w.meta.tick;
-    assert!(w.agents[0].knowledge.note_heard(
+    w.agents[0].knowledge.note(
         Known::Structure(sid),
         target,
         tick,
         StructureKind::Grave as u16,
-        0.6,
-    ));
+    );
+    assert!(
+        look_option(&choose(&mut w)).is_some(),
+        "the sighted control"
+    );
+    at_rest(&mut w);
+    blind(&mut w, 0);
     let c = choose(&mut w);
-    let opt = visit_option(&c).expect("reported grave structure must be offered");
-    assert!(opt.contains(&target.to_string()), "{opt}");
+    assert_eq!(look_option(&c), None);
+    assert_eq!(visit_option(&c), None);
+    w.agents[0].pos = at(36);
+    an_hour_passes(&mut w);
+    assert!(lies(&w, 0).is_empty(), "a blind person reads no marker");
+}
 
-    // Arm 2: told the marked grave's epitaph (How::Told + Said::Marked) naming the grave's tile.
+#[test]
+fn a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose() {
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    let sid = place_grave(&mut w, dead, target);
+    set_wall(&mut w, true, target);
+    let t = talker(&mut w, 31);
+    let tick = w.meta.tick;
+    w.agents[t].knowledge.note(
+        Known::Structure(sid),
+        target,
+        tick,
+        StructureKind::Grave as u16,
+    );
+    assert_eq!(look_option(&choose(&mut w)), None, "not known of before");
+    warm_talk(&mut w, t);
+    assert!(
+        w.agents[0].knowledge.get(Known::Structure(sid)).is_some(),
+        "told that a grave stands there"
+    );
+    assert!(
+        lies(&w, 0).is_empty(),
+        "nobody has said whose: {:?}",
+        lies(&w, 0)
+    );
+    let c = choose(&mut w);
+    assert_eq!(visit_option(&c), None, "the game fills in no name: {c:#?}");
+    let look = look_option(&c).expect("they may go and look");
+    assert!(look.contains(&target.to_string()), "{look}");
+}
+
+#[test]
+fn a_teller_who_knows_the_grave_is_another_s_does_not_offer_it() {
+    let (mut w, _, _) = meadow();
+    let target = at(37);
+    let other = w.spawn_agent(Species::Person, at(56));
+    w.agents.iter_mut().find(|a| a.id == other).unwrap().alive = false;
+    let sid = place_grave(&mut w, other, target);
+    set_wall(&mut w, true, target);
+    let t = talker(&mut w, 38);
+    let tick = w.meta.tick;
+    w.agents[t].knowledge.note(
+        Known::Structure(sid),
+        target,
+        tick,
+        StructureKind::Grave as u16,
+    );
+    an_hour_passes(&mut w);
+    assert_eq!(lies(&w, t).len(), 1, "the teller has read it");
+    warm_talk(&mut w, t);
+    assert!(w.agents[0].knowledge.get(Known::Structure(sid)).is_none());
+}
+
+#[test]
+fn someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know() {
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    place_grave(&mut w, dead, target);
+    set_wall(&mut w, true, target);
+    let t = talker(&mut w, 38);
+    an_hour_passes(&mut w);
+    warm_talk(&mut w, t);
+    let l = lies(&w, 0);
+    assert_eq!(l.len(), 1, "{l:?}");
+    let teller = w.agents[t].name.clone();
+    assert!(l[0].contains(&format!("told by {teller}")), "{l:?}");
+    assert!(l[0].contains("read the marker"), "{l:?}");
+    let c = choose(&mut w);
+    let visit = visit_option(&c).expect("told whose it is, they may visit");
+    assert!(visit.contains(&target.to_string()), "{visit}");
+}
+
+#[test]
+fn being_told_whose_a_grave_is_helps_one_who_already_knew_the_marker() {
+    // The mourner saw the marker later than the teller did, and never knew whose it was.
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    let sid = place_grave(&mut w, dead, target);
+    set_wall(&mut w, true, target);
+    let t = talker(&mut w, 38);
+    an_hour_passes(&mut w);
+    let tick = w.meta.tick;
+    w.agents[0].knowledge.note(
+        Known::Structure(sid),
+        target,
+        tick,
+        StructureKind::Grave as u16,
+    );
+    warm_talk(&mut w, t);
+    assert!(visit_option(&choose(&mut w)).is_some());
+}
+
+#[test]
+fn a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them() {
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    w.agents[1].pos = target;
+    let dug = talker(&mut w, 38);
+    let saw = talker(&mut w, 40);
+    set_wall(&mut w, true, target);
+    let by = w.agents[dug].id;
+    hf_sim::accounts::buried(&mut w, dead, EventId(1), EventId(2), Some(by));
+    let sid = grave_id(&w);
+    for (i, how) in [(dug, "dug the grave"), (saw, "saw the burial")] {
+        assert!(w.agents[i].knowledge.get(Known::Structure(sid)).is_some());
+        let l = lies(&w, i);
+        assert_eq!(l.len(), 1, "{l:?}");
+        assert!(l[0].contains(how), "{l:?}");
+    }
+    // The mourner, behind the wall, learned nothing of it.
+    assert!(w.agents[0].knowledge.get(Known::Structure(sid)).is_none());
+    assert!(lies(&w, 0).is_empty());
+    let c = choose(&mut w);
+    assert_eq!((visit_option(&c), look_option(&c)), (None, None));
+
+    warm_talk(&mut w, dug);
+    let l = lies(&w, 0);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(l[0].contains("dug the grave"), "{l:?}");
+    let c = choose(&mut w);
+    let visit = visit_option(&c).expect("a grave they were told of by the one who dug it");
+    let place = w.graves[0].pos;
+    assert!(visit.contains(&place.to_string()), "{visit}");
+
+    // What they know, and how, is kept in a save.
+    let bytes = save::encode(&Snapshot::capture(&w)).unwrap();
+    let back = save::decode(&bytes).unwrap().restore();
+    assert_eq!(lies(&back, 0), lies(&w, 0));
+}
+
+#[test]
+fn the_words_of_a_marker_retold_name_the_grave() {
+    // Told the marked grave's epitaph (How::Told + Said::Marked) naming the grave's tile.
     let (mut w, _, dead) = meadow();
     let target = at(37);
     place_grave(&mut w, dead, target);
@@ -211,52 +510,6 @@ fn reported_or_remembered_hidden_grave_is_offered() {
     });
     let c = choose(&mut w);
     let opt = visit_option(&c).expect("retold marked grave must be offered");
-    assert!(opt.contains(&target.to_string()), "{opt}");
-
-    // Arm 3: real burial (`accounts::buried`) notes the grave for witnesses in sight,
-    // not for someone behind a wall.
-    let (mut w, _, dead) = meadow();
-    let target = at(37);
-    w.agents[1].pos = target;
-    let burier = w.spawn_agent(Species::Person, at(38));
-    set_wall(&mut w, true, target);
-    hf_sim::accounts::buried(&mut w, dead, EventId(1), EventId(2), Some(burier));
-    let sid = w
-        .structures
-        .iter()
-        .find(|s| s.kind == StructureKind::Grave)
-        .expect("buried created a grave structure")
-        .id;
-    let bi = w.agents.iter().position(|a| a.id == burier).unwrap();
-    assert!(
-        w.agents[bi].knowledge.get(Known::Structure(sid)).is_some(),
-        "burier knows the grave they dug"
-    );
-    assert!(
-        w.agents[0].knowledge.get(Known::Structure(sid)).is_none(),
-        "walled-off mourner does not automatically learn the grave"
-    );
-    assert_eq!(visit_option(&choose(&mut w)), None);
-
-    // Warm talk with the burier tells the bereaved mourner where the grave is.
-    let me = w.agents[0].id;
-    w.agents[bi].pos = at(31);
-    w.agents[bi].relationships.entry(me).or_default().opinion = 0.9;
-    w.agents[0].relationships.entry(burier).or_default().opinion = 0.9;
-    w.agents[bi].activity = Activity::Talking {
-        with: me,
-        ticks_left: 1,
-    };
-    hf_sim::systems::act::step(&mut w);
-    assert!(
-        w.agents[0].knowledge.get(Known::Structure(sid)).is_some(),
-        "warm talk shares the grave location with the bereaved"
-    );
-    w.agents[0].activity = Activity::Idle;
-    w.agents[0].idle_ticks = 0;
-    w.meta.tick += 1;
-    let c = choose(&mut w);
-    let opt = visit_option(&c).expect("grave learned in talk must now be offered");
     assert!(opt.contains(&target.to_string()), "{opt}");
 }
 
