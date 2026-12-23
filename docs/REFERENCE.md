@@ -4287,8 +4287,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:885 | {back} {} |
 | systems/society.rs:913 | {moved} {} |
 | systems/society.rs:978 | trade |
-| systems/spoil.rs:92 | rotted |
-| systems/spoil.rs:104 | {n} {k} |
+| systems/spoil.rs:95 | rotted |
+| systems/spoil.rs:107 | {n} {k} |
 | systems/strain.rs:491 | hunger |
 | systems/strain.rs:492 | thirst |
 | systems/strain.rs:493 | weariness |

@@ -696,6 +696,14 @@
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
 
+## 2026-12-23 — A ruined container keeps no food (#1679, D309)
+
+- Symptom (#1679, the issue's staging at seed 7421): forty raw meat beside a finished barrel at condition 0 rotted as slowly as beside a sound one, at the container rate (about a seventh of the open rate), and was still there after the open and unfinished arms had gone.
+- Cause: `systems::spoil` admitted every finished barrel, crate or chest to the kept set without asking whether it still stood.
+- Fix: the kept set takes only containers with condition above zero, the test the rest of the code uses for a usable structure.
+- Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
+- Not shown: how often a ruined container holds food in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
