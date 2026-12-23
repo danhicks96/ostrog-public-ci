@@ -725,6 +725,13 @@
 - Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
 - Not shown: how often a ruined container holds food in play.
 
+## 2026-12-23 — A neighbour's carver away on a journey is still the neighbour's (#1932, D314)
+
+- Symptom (#1932, seeds 61218 to 61220, the two settlements of the #1620 tests): three old carvings of a neighbour, or one recent one, kept the other village from proposing a carving when the neighbour's carver was away on a journey; with the carver present they did not (D303).
+- Cause: `projects::is_own_work` found the carver among `w.agents` only. A traveller is on `w.overworld.away` with their settlement kept, so the lookup missed, the carver counted as one nobody can place, and the carving counted for the home it was near.
+- Fix: the lookup chains `w.overworld.away` after `w.agents`.
+- Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
+- Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
