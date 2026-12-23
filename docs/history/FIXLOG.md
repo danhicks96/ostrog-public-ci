@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-23 — Rain changes only the fires it can fall on (#1635)
+
+- Symptom (#1635, seed 7): a wooden wall burning six levels underground lasted 1,000 ticks and
+  spread to its neighbour in the dry, but 200 ticks and never spread under surface rain.
+- Cause: spread and fuel accounting read the global rain flag for every fire.
+- Fix: `hazards::rained_on` — rain counts for a fire only when no roof or wall stands over its
+  tile. Guards: `tests/fire_sealed_from_rain.rs` (a covered fire is the same in rain and dry; an
+  open one is still hastened).
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

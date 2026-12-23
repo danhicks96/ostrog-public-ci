@@ -447,6 +447,13 @@ fn burn_out(w: &mut World, p: TilePos) {
     }
 }
 
+/// Whether the rain falls on a fire at `p` (#1635): it is raining and nothing roofs the tile or
+/// stands over it in its column. A fire under rock or a roof is not put out, slowed or burnt down
+/// the faster by weather it is sealed from; a shaft open to the sky has nothing over it.
+fn rained_on(w: &World, p: TilePos) -> bool {
+    w.weather.sky.wet() && !crate::building::roofed(w, p) && !crate::building::walled_over(w, p)
+}
+
 fn fire_step(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -513,7 +520,7 @@ fn fire_step(w: &mut World) {
             // stops a grass fire now that the day's curve is the right way up).
             0.08
         };
-        if raining {
+        if rained_on(w, f.pos) {
             chance = 0.0;
         } else if snowing || temp < 2.0 {
             chance *= 0.3;
@@ -533,10 +540,11 @@ fn fire_step(w: &mut World) {
     for q in spread {
         w.ignite(q, "spread");
     }
-    for f in w.fires.iter_mut() {
+    let wet: Vec<bool> = w.fires.iter().map(|f| rained_on(w, f.pos)).collect();
+    for (f, wet) in w.fires.iter_mut().zip(wet) {
         f.left = f
             .left
-            .saturating_sub(FIRE_STEP as u32 + if raining { 200 } else { 0 });
+            .saturating_sub(FIRE_STEP as u32 + if wet { 200 } else { 0 });
         if f.left == 0 {
             out.push(f.pos);
         }
