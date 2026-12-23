@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-23 — A wall that fell with the weather is not a fire (#1632)
+
+- Symptom (#1632, staged at seed 7312): an abandoned camp's wall falling with the weather was recorded
+  as `Burned`; the Chronicle said it burned, and an awake settler beside it took a fire lesson
+  (fire lean 0 to 0.09, 0.42 after twelve falls).
+- Cause: `left_sites::decay` pushed `EventKind::Burned`, which the narrator and `beliefs::observe` read
+  as a fire.
+- Fix: a new appended event `Weathered` (save-compatible: appended last), narrated as a fall, grouped
+  with `burned` in the history, teaching nothing. A real burn is unchanged.
+- Test (`tests/left_sites.rs`): `a_wall_fallen_with_the_weather_is_no_fire_and_teaches_none` fails on
+  the old code.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

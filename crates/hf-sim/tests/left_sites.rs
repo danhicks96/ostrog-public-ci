@@ -508,3 +508,54 @@ fn a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not() {
         hf_sim::lore::Claim::Unknown
     );
 }
+
+/// #1632: a wall that fell with the weather is not a fire. It is recorded as a weathering, it is
+/// narrated as a fall, and it teaches nearby settlers nothing about fire.
+#[test]
+fn a_wall_fallen_with_the_weather_is_no_fire_and_teaches_none() {
+    use hf_sim::mind::Activity;
+    let (mut w, cid) = big_valley(7202);
+    ready_to_move(&mut w, cid);
+    hf_sim::systems::moving::consider(&mut w, cid);
+    assert_eq!(w.left_sites.len(), 1);
+    let mut fell = Vec::new();
+    for _ in 0..1500 {
+        w.meta.tick += TICKS_PER_DAY;
+        hf_sim::left_sites::decay(&mut w);
+        fell.extend(w.events.drain());
+        if fell
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Weathered { .. }))
+        {
+            break;
+        }
+    }
+    assert!(
+        !fell
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Burned { .. })),
+        "a weathered wall is not recorded as burned"
+    );
+    let first = fell
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Weathered { .. }))
+        .expect("some wall fell with the weather")
+        .clone();
+    let at = first.at.expect("the fall is placed");
+    let text = hf_sim::view::narrate::line(&w, &first);
+    assert!(!text.contains("burned"), "narrated as a fall: {text}");
+    // An awake person standing beside it learns nothing of fire from it.
+    let k = (0..w.agents.len())
+        .find(|&i| w.agents[i].alive && w.agents[i].species == Species::Person)
+        .unwrap();
+    w.agents[k].beliefs = Default::default();
+    w.agents[k].pos = at;
+    w.agents[k].activity = Activity::Idle;
+    w.last_events = vec![first];
+    hf_sim::systems::beliefs::observe(&mut w);
+    assert_eq!(
+        w.agents[k].beliefs.lean(hf_sim::mind::beliefs::Topic::Fire),
+        0.0,
+        "no fire lesson from a fallen wall"
+    );
+}
