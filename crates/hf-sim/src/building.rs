@@ -137,6 +137,13 @@ pub fn roofed(w: &World, p: TilePos) -> bool {
     w.roofs.contains_key(&p) || w.grid.get(p.offset(0, 0, 1)).shape == Shape::Wall
 }
 
+/// Is there a wall or rock anywhere above `p` in its column, as over a cellar or a tall cavern?
+/// Rain cannot fall on it. A shaft open to the sky has none, so the rain falls down it. A roof
+/// record is not a wall: what it keeps off is `roofed`'s to say (#1631).
+pub fn walled_over(w: &World, p: TilePos) -> bool {
+    (p.z + 1..=w.grid.z_max).any(|z| w.grid.get(TilePos::new(p.x, p.y, z)).shape == Shape::Wall)
+}
+
 /// Days a lean-to stands once its owner has a finished bed of their own (OST-601, #119).
 pub const LEAN_TO_SPARE_DAYS: u64 = 3;
 /// The hour of the day spare lean-tos are looked over: after the morning's bed claims.

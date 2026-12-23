@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — Surface rain does not rot food under rock or carried there (#1631, D307)
+
+- Symptom (#1631, held at 15 C over 48 hourly steps): food under a verified rock ceiling two levels up and food carried by someone standing there rotted to 0.600 in surface rain against 0.400 in clear weather, the same as open ground; a one-level cellar stayed at 0.140 in both.
+- Cause: `systems::spoil` multiplied the rate by 1.5 for any unprotected stack whenever the world was raining, and carried stacks had no position to look at.
+- Fix: new `building::walled_over(w, p)` (a wall or rock anywhere above the tile in its column). The rain rate applies only where it is false, read at the ground tile or the carrier's tile. Nothing else in the rate changed. A first version also lifted the rain from food carried under a built roof; that moved the opening world enough to fail the existing `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`, and the issue does not ask for it, so it was left out (carried food under a roof record still takes the rain rate).
+- Tests (`tests/rain_under_rock.rs`, 6, two seeds each; two fail on the old code): tall-cavern ground food and food carried there rot the same in rain as dry (and as open ground does dry); controls: open ground and a surface carrier rot 1.5 times faster in rain, dry carried food ages as open ground does, a one-level cellar rots the same in both weathers and slower than open ground, and a shaft with rock over its neighbours but not itself still takes the rain, on the ground and carried.
+- Not shown: how often food is carried or stored under rock in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
