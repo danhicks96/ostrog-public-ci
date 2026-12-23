@@ -385,6 +385,11 @@ fn pairing(w: &mut World) {
                 && !a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
                 // A widow keeps to their grief for weeks, not a week (OST-216).
                 && !crate::mind::bereavement::forbids_pairing(a, tick)
+                // Nor the weeks after the partner was sent away (OST-434).
+                && !a.former.iter().any(|(_, since, how)| {
+                    *how == crate::agents::Parted::Exiled
+                        && tick.saturating_sub(*since) < 20 * crate::time::TICKS_PER_DAY
+                })
         })
         .map(|a| a.id)
         .collect();
