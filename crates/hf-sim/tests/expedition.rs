@@ -225,6 +225,45 @@ fn a_party_eats_its_rations_on_the_road() {
 }
 
 #[test]
+fn a_party_that_ate_nothing_on_the_road_comes_home_hungrier() {
+    // #1451: every traveller's hunger fell by a flat 0.25 on return, fed or not.
+    let home_hunger = |meals_a_head: u32| {
+        let (mut w, cid) = founded(1001);
+        let sid = w.overworld.sites[0].id;
+        {
+            let st = &mut w.overworld.sites[0];
+            st.danger = 0.0;
+            st.days = 3;
+        }
+        let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+        form_caravan(&mut s.world, cid, Purpose::Scout { site: sid }).expect("caravan forms");
+        let heads = s.world.overworld.caravans[0].members.len() as u32;
+        s.world.overworld.caravans[0].rations = heads * meals_a_head;
+        let members = s.world.overworld.caravans[0].members.clone();
+        for _ in 0..TICKS_PER_DAY * 12 {
+            s.step().unwrap();
+            if matches!(s.world.overworld.caravans[0].state, CaravanState::Done) {
+                break;
+            }
+        }
+        assert!(matches!(
+            s.world.overworld.caravans[0].state,
+            CaravanState::Done
+        ));
+        let total: f32 = s
+            .world
+            .agents
+            .iter()
+            .filter(|a| members.contains(&a.id))
+            .map(|a| a.needs.hunger)
+            .sum();
+        total / members.len() as f32
+    };
+    let (fed, unfed) = (home_hunger(10), home_hunger(0));
+    assert!(unfed > fed + 0.05, "fed {fed}, unfed {unfed}");
+}
+
+#[test]
 fn a_party_packs_for_the_whole_road_from_what_home_can_spare() {
     // #1451: two meals a head were packed however far the party was going, and none at all
     // when home could not spare that many.

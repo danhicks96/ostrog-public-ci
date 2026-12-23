@@ -18384,3 +18384,11 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — A party that ate nothing on the road comes home hungry (#1451)
+
+The rations are now eaten on the road (2026-12-16), but every traveller still came home with hunger
+lowered by a flat 0.25 whatever the trip or the food. A party that comes back with no rations left
+now gets no such relief, so a long road without food shows in how it arrives. A party that ate from
+its rations is eased as before. A test sends two otherwise identical parties out, one packed and one
+not, and compares their hunger at home.

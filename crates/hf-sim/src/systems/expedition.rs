@@ -727,7 +727,12 @@ fn arrive(w: &mut World, ci: usize) {
             a.path.clear();
             a.activity = Activity::Idle;
             a.activity_ticks = 0;
-            a.needs.hunger = (a.needs.hunger - 0.25).max(0.12);
+            // They are eased of hunger at home only if they ate on the road: a party that came
+            // back with no rations left walked it hungry, so the road shows in how it arrives
+            // (#1451: the relief was a flat 0.25 whatever the length of the trip or the food).
+            if c.rations > 0 {
+                a.needs.hunger = (a.needs.hunger - 0.25).max(0.12);
+            }
             a.needs.rest = (a.needs.rest - 0.3).max(0.1);
             a.skills.practise(Skill::Hauling, 4.0);
             a.remember(

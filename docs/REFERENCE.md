@@ -4027,7 +4027,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs:718 | lost |
 | systems/expedition.rs:718 | robbed |
 | systems/expedition.rs:718 | hurt |
-| systems/expedition.rs:749 | the road to {site_name} |
+| systems/expedition.rs:754 | the road to {site_name} |
 | systems/feel.rs:359 | born |
 | systems/feel.rs:359 | joined |
 | systems/feel.rs:359 | recovered |
