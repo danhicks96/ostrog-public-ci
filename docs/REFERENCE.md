@@ -4188,55 +4188,55 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/projects.rs:67 | channel |
 | systems/projects.rs:68 | move |
 | systems/projects.rs:165 | , as {n} taught them |
-| systems/projects.rs:293 | the way of {}, as {} did it |
-| systems/projects.rs:303 | remembers it: {line} |
-| systems/projects.rs:304 | is the last who knows it: {line} |
-| systems/projects.rs:311 | to carve it into a wall |
-| systems/projects.rs:359 | holds that {}{} |
-| systems/projects.rs:368 | to brew from the full store |
-| systems/projects.rs:408 | the carpenter |
-| systems/projects.rs:416 | the smith |
-| systems/projects.rs:423 | the smith |
-| systems/projects.rs:465 | learned the craft from {master}, {craft} |
-| systems/projects.rs:468 | is a good hand at {} |
-| systems/projects.rs:470 | building |
-| systems/projects.rs:472 | making things |
-| systems/projects.rs:488 | to build {} |
-| systems/projects.rs:557 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:566 | to make spears |
-| systems/projects.rs:698 | {why}; {name} has {} to spare |
-| systems/projects.rs:707 | to fetch {} from {name} |
-| systems/projects.rs:725 | thinks {name} will pay for their {} |
-| systems/projects.rs:744 | wants to see what lies at {name} |
-| systems/projects.rs:773 | to lead a party out of the region |
-| systems/projects.rs:859 | slept on the ground, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:861 | caught in the rain, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:876 | , little building stock and more practice mining than building |
-| systems/projects.rs:883 | to build {} |
-| systems/projects.rs:917 | took from the store |
-| systems/projects.rs:921 | strangers from  |
-| systems/projects.rs:922 |  took from the store |
-| systems/projects.rs:964 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:972 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:981 | to dig a shelter for the stores |
-| systems/projects.rs:1015 | took from the store |
-| systems/projects.rs:1019 | strangers from  |
-| systems/projects.rs:1020 |  took from the store |
-| systems/projects.rs:1028 | strangers are a danger |
-| systems/projects.rs:1029 | beyond the region |
-| systems/projects.rs:1064 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:1072 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:1081 | to raise a wall round the houses |
-| systems/projects.rs:1138 | remembers the shrine they had: {why} |
-| systems/projects.rs:1141 | holds that {}{}, and the observances want a place |
-| systems/projects.rs:1153 | to raise a shrine |
-| systems/projects.rs:1203 | the nearest water is {d} paces from home |
-| systems/projects.rs:1204 | there is no water within a long walk of home |
-| systems/projects.rs:1211 | to dig a well |
-| systems/projects.rs:1243 | the field is dry and water lies {} paces off |
-| systems/projects.rs:1250 | to dig a channel to the field |
-| systems/projects.rs:1300 | the walls want stone and no rock face is within reach |
-| systems/projects.rs:1305 | the building wants timber and no tree stands within reach |
+| systems/projects.rs:306 | the way of {}, as {} did it |
+| systems/projects.rs:316 | remembers it: {line} |
+| systems/projects.rs:317 | is the last who knows it: {line} |
+| systems/projects.rs:324 | to carve it into a wall |
+| systems/projects.rs:372 | holds that {}{} |
+| systems/projects.rs:381 | to brew from the full store |
+| systems/projects.rs:421 | the carpenter |
+| systems/projects.rs:429 | the smith |
+| systems/projects.rs:436 | the smith |
+| systems/projects.rs:478 | learned the craft from {master}, {craft} |
+| systems/projects.rs:481 | is a good hand at {} |
+| systems/projects.rs:483 | building |
+| systems/projects.rs:485 | making things |
+| systems/projects.rs:501 | to build {} |
+| systems/projects.rs:570 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:579 | to make spears |
+| systems/projects.rs:711 | {why}; {name} has {} to spare |
+| systems/projects.rs:720 | to fetch {} from {name} |
+| systems/projects.rs:738 | thinks {name} will pay for their {} |
+| systems/projects.rs:757 | wants to see what lies at {name} |
+| systems/projects.rs:786 | to lead a party out of the region |
+| systems/projects.rs:872 | slept on the ground, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:874 | caught in the rain, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:889 | , little building stock and more practice mining than building |
+| systems/projects.rs:896 | to build {} |
+| systems/projects.rs:930 | took from the store |
+| systems/projects.rs:934 | strangers from  |
+| systems/projects.rs:935 |  took from the store |
+| systems/projects.rs:977 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:985 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:994 | to dig a shelter for the stores |
+| systems/projects.rs:1028 | took from the store |
+| systems/projects.rs:1032 | strangers from  |
+| systems/projects.rs:1033 |  took from the store |
+| systems/projects.rs:1041 | strangers are a danger |
+| systems/projects.rs:1042 | beyond the region |
+| systems/projects.rs:1077 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:1085 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:1094 | to raise a wall round the houses |
+| systems/projects.rs:1151 | remembers the shrine they had: {why} |
+| systems/projects.rs:1154 | holds that {}{}, and the observances want a place |
+| systems/projects.rs:1166 | to raise a shrine |
+| systems/projects.rs:1216 | the nearest water is {d} paces from home |
+| systems/projects.rs:1217 | there is no water within a long walk of home |
+| systems/projects.rs:1224 | to dig a well |
+| systems/projects.rs:1256 | the field is dry and water lies {} paces off |
+| systems/projects.rs:1263 | to dig a channel to the field |
+| systems/projects.rs:1313 | the walls want stone and no rock face is within reach |
+| systems/projects.rs:1318 | the building wants timber and no tree stands within reach |
 | systems/rescue.rs:171 | climbed down |
 | systems/rescue.rs:172 | there was no other way home |
 | systems/rescue.rs:217 | lifted {name} down |

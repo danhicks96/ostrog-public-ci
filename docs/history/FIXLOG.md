@@ -675,6 +675,13 @@
 - Fix: `sees_within` asks the person's reach above nothing, the same level, a distance within that reach and an unblocked line; the fixed radius is no longer a second cap. Reach is as before for blindness, a lost eye and dusk.
 - Tests (`tests/observer_sight_range.rs`, four more; two fail on the old code): a keen-eyed widow is offered a grave at twelve, thirteen and fourteen tiles, none at fifteen; a keen-eyed resident likewise for the dirt to sweep.
 - Not shown: how often the keen-eyed peoples are bereaved far from a grave in play.
+## 2026-12-23 — A settlement's carving limits count its own carvings (#1620, D303)
+
+- Symptom (#1620, seed 61218, a staged fixture): a settlement with one stone house and an eligible carver was proposed no carving while three old engravings of a neighbour twenty-odd tiles away stood within reach of its home, and none of its own; one recent neighbour engraving held it off for five days.
+- Cause: `carve` counted every engraving within forty-five tiles of the home against the three-a-house quota and the five-day cooldown, whoever cut it.
+- Fix: an engraving counts only if its carver belongs to this settlement; a carver nobody can place counts for the home it is near, as before. The stored engraving is unchanged, so old saves load as they were.
+- Tests (`tests/carve_quota_own.rs`, 7, three seeds each where staged; three fail on the old code): three old neighbour carvings do not use up the quota, a recent one is no cooldown, and a neighbour's three beside two of their own count only the two; controls: nothing carved still proposes, three of their own still use up the quota, one recent of their own still holds it off for five days, and a carver nobody can place still counts.
+- Not shown: how often neighbouring settlements carve within reach of each other in a generated world.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
