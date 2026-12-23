@@ -638,7 +638,9 @@ fn no_new_partner_the_week_after_an_exile() {
     let ids: Vec<_> = idx.iter().map(|&i| w.agents[i].id).collect();
     w.meta.tick = 100 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
     let now = w.meta.tick;
-    w.agents[left].former.push((ids[0], now - TICKS_PER_DAY, hf_sim::agents::Parted::Exiled));
+    w.agents[left]
+        .former
+        .push((ids[0], now - TICKS_PER_DAY, hf_sim::agents::Parted::Exiled));
     w.agents[idx[0]].alive = false;
     let (lid, oid) = (w.agents[left].id, w.agents[other].id);
     w.agents[left].relate(oid, 1.0, 1.0, 0);
@@ -650,5 +652,9 @@ fn no_new_partner_the_week_after_an_exile() {
     // Past the twenty days the bar is gone.
     w.meta.tick = 125 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
     hf_sim::systems::life::step(&mut w);
-    assert_eq!(w.agents[left].partner, Some(oid), "free to pair after twenty days");
+    assert_eq!(
+        w.agents[left].partner,
+        Some(oid),
+        "free to pair after twenty days"
+    );
 }
