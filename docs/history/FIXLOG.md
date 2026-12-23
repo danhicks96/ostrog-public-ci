@@ -748,6 +748,13 @@
 - Tests (`tests/raider_held_figure_reach.rs`, 4, three seeds each; one fails on the old code): the keeper behind stone is left alone and the telling given up; controls: the keeper in plain view a step off and the keeper at the telling are still robbed, and a keeper three tiles off in plain view is not followed. The other settlers are asleep far off in them, so nobody catches the raider.
 - Not shown: how often a keeper stands near a told tile behind stone in play.
 
+## 2026-12-23 — A body down a flight of stairs is gone to, not mourned in absence (#1640, D315)
+
+- Symptom (#1640, seeds 16401 to 16403 staged): the dead at the foot of one flight of stairs and every living mourner on a raised floor above, with a walking route between them; nobody was sent, and the rite would have been given in absence at six hours with no grave, as for a body nobody can reach.
+- Cause: `rites::step` counted a mourner as able to reach the body only if `from.z == body.z` as well as the navigation reaching it, so a mourner on another level was turned away before the route was asked about. The arrival check further on already wants the one sent to be on the body's level.
+- Fix: the level test is dropped from the reach closure; the navigation's reach decides, from any level.
+- Tests (`tests/rite_across_levels.rs`, 6; two fail on the old code): with the mourners up the flight, one is named and the rite is given at the body within five hours, and none is given before they have come down; controls: the staging is reachable with the flight and not with its top step missing, a body with no way down is still mourned in absence after six hours with nobody sent, a body recorded away is still mourned at home, and a mourner on the body's own level still goes to it.
+- Not shown: a flight that is blocked after the mourner is sent; a choice between a mourner on the body's level and a nearer one on another.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
