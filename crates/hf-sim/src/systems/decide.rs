@@ -534,6 +534,7 @@ pub fn step(w: &mut World) {
         {
             w.agents[i].heard_cry = None;
         }
+        note_empty_meal_site(w, i, tick);
         let a = &w.agents[i];
         if a.species != crate::agents::Species::Person {
             continue;
@@ -1929,6 +1930,61 @@ pub fn refuses_living_tree(a: &crate::agents::Agent) -> bool {
     }
     let need = (1.0 - a.needs.warmth).max(1.0 - a.needs.thirst);
     -lean > need
+}
+
+/// How long a bare meal site is left alone (#1950): long enough for fruit to come back.
+const EMPTY_SITE_MEMORY: u64 = 3 * crate::time::TICKS_PER_DAY;
+
+/// Whether this person found the place bare within the time food takes to return.
+fn found_empty_lately(a: &crate::agents::Agent, p: TilePos, now: u64) -> bool {
+    a.empty_meal_sites
+        .iter()
+        .any(|(q, t)| *q == p && now.saturating_sub(*t) < EMPTY_SITE_MEMORY)
+}
+
+/// A hungry person who has walked up to a place they remember eating at, and finds no food
+/// there, remembers it bare (#1950), in their own memory and no one else's. Without this two
+/// such places drew them back and forth indefinitely. Baseline policy only: the enhanced
+/// policies judge a place by their recorded experience of it.
+fn note_empty_meal_site(w: &mut World, i: usize, tick: u64) {
+    let a = &w.agents[i];
+    if w.policy.version >= 4 || a.species != crate::agents::Species::Person || a.needs.hunger >= 0.6
+    {
+        return;
+    }
+    let me = a.pos;
+    let site = a
+        .memories
+        .short
+        .iter()
+        .filter_map(|m| match m.subject {
+            Subject::Place(p) if m.kind == MemKind::Meal && m.valence > 0.0 => Some(p),
+            _ => None,
+        })
+        .chain(a.memories.long.iter().filter_map(|m| match m.subject {
+            Subject::Place(p) if m.kind == MemKind::Meal && m.valence > 0.0 => Some(p),
+            _ => None,
+        }))
+        .find(|p| p.z == me.z && p.dist(me) <= 3 && !found_empty_lately(a, *p, tick));
+    let Some(p) = site else {
+        return;
+    };
+    let food_here = w
+        .items
+        .iter()
+        .any(|it| it.kind.is_food() && matches!(it.place, ItemPlace::Ground(q) if q.dist(me) <= 3))
+        || w.plants
+            .iter()
+            .any(|pl| pl.alive && pl.fruit > 0.3 && pl.pos.dist(me) <= 3);
+    if food_here {
+        return;
+    }
+    let a = &mut w.agents[i];
+    a.empty_meal_sites.retain(|(q, _)| *q != p);
+    if a.empty_meal_sites.len() >= 8 {
+        a.empty_meal_sites.remove(0);
+    }
+    a.empty_meal_sites.push((p, tick));
 }
 
 /// Whether they know of food they could walk to (#1950): a source behind rock they cannot
@@ -4617,6 +4673,7 @@ fn choose(
             short
                 .chain(long)
                 .filter(|p| p.dist(me) > 3 && w.grid.walkable(*p) && nav.reach(me, *p))
+                .filter(|p| !found_empty_lately(a, *p, now))
                 .min_by_key(|p| (p.dist(me), p.x, p.y, p.z))
         };
         let safe_search = |p: TilePos| {

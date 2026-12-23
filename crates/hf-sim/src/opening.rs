@@ -501,6 +501,7 @@ impl Identity {
             experience: Default::default(),
             cooperation: Default::default(),
             work_cooldowns: Default::default(),
+            empty_meal_sites: Vec::new(),
             tool: None,
             weapon: None,
             armour: None,

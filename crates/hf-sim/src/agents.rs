@@ -173,6 +173,11 @@ pub struct Agent {
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
+    /// Remembered meal sites this person walked to and found bare (#1950): place and the tick
+    /// they found it so. Their own experience, not shared; a site is tried again once the food
+    /// has had time to grow back. Newest last, a few kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub empty_meal_sites: Vec<(TilePos, u64)>,
     #[serde(default)]
     pub memories: Memories,
     #[serde(default)]
