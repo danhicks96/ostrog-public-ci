@@ -271,7 +271,7 @@ impl World {
                 );
             }
         }
-        crate::systems::work::displace_from(self, p);
+        crate::systems::work::step_off_fire(self, p);
         true
     }
 
@@ -587,7 +587,7 @@ fn fire_step(w: &mut World) {
             );
             burn_harm(w, i);
             let p = w.agents[i].pos;
-            crate::systems::work::displace_from(w, p);
+            crate::systems::work::step_off_fire(w, p);
         }
         // A burn, a warning and a direct sighting are separate evidence. Keep the
         // location of each visible flame even if the observer moves between looks.

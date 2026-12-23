@@ -2846,6 +2846,17 @@ fn discover(
 /// ledge the wall had been the only way off, and starved there). A builder steps off on the
 /// home side.
 pub fn displace_from(w: &mut World, pos: crate::ids::TilePos) {
+    displace(w, pos, true);
+}
+
+/// A fire starting on `pos`, or still burning there, moves whoever and whatever stands on it to a
+/// tile beside it, but never by the pocket rescue above: with every neighbour shut, nobody is
+/// carried to open ground across rock or a floor, and what lay there stays where it is (#1606).
+pub fn step_off_fire(w: &mut World, pos: crate::ids::TilePos) {
+    displace(w, pos, false);
+}
+
+fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
     let open: Vec<crate::ids::TilePos> = [
         (0, 1),
         (1, 0),
@@ -2868,7 +2879,7 @@ pub fn displace_from(w: &mut World, pos: crate::ids::TilePos) {
     .collect();
     // No open tile touches it (a pocket walled in on every side, #197 case 8): the nearest open
     // tile within three, so nobody and nothing is left inside the wall.
-    let open = if open.is_empty() {
+    let open = if open.is_empty() && rescue {
         nearest_open(w, pos).into_iter().collect()
     } else {
         open
