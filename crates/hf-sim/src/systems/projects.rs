@@ -250,6 +250,19 @@ fn close(w: &mut World) {
     }
 }
 
+/// Whether the carving `e` is the work of `cid`'s own people: cut by someone who belongs to it.
+/// What a neighbouring settlement carved near its home is not this one's to count against its
+/// own three-a-house and five-day limits (#1620). A carver nobody can place (away on a journey,
+/// moved to another society, or belonging to no settlement) is no settlement's in particular and
+/// counts for whoever's home it is near, as every carving did before.
+fn is_own_work(w: &World, e: &crate::engrave::Engraving, cid: CommunityId) -> bool {
+    w.agents
+        .iter()
+        .find(|a| a.id == e.carver)
+        .and_then(|a| a.community)
+        .is_none_or(|c| c == cid)
+}
+
 /// A carving: someone who builds well, remembers something not yet carved, and has a bare wall
 /// to cut it into; one at a time, five days apart, at most three for each house.
 fn carve(w: &mut World, cid: CommunityId) {
@@ -263,7 +276,7 @@ fn carve(w: &mut World, cid: CommunityId) {
     let ours: Vec<u64> = w
         .engravings
         .iter()
-        .filter(|(p, _)| p.dist(home) <= 45)
+        .filter(|(p, e)| p.dist(home) <= 45 && is_own_work(w, e, cid))
         .map(|(_, e)| e.carved)
         .collect();
     let last = ours.iter().copied().max().unwrap_or(0);

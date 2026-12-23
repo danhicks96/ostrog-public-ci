@@ -120,7 +120,8 @@ pub fn tamed(w: &mut World, i: usize, beast: AgentId) {
     );
 }
 
-/// Once a day: a herd of two or more, under twelve, has a kid one day in twenty.
+/// Once a day: a herd of two or more that includes a pair that can meet, under twelve, has a kid
+/// one day in twenty.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 11 * TICKS_PER_HOUR + 321 {
@@ -149,10 +150,30 @@ pub fn step(w: &mut World) {
         if !r.gen_bool(0.05) {
             continue;
         }
-        let at = w.agents[h[0]].pos;
+        // A kid needs a pair that can meet, and is born where they are (#1604): not on whichever
+        // goat happens to be first, shut in a cell or cut off from the rest.
+        let Some((mother, _)) = pair(w, &h) else {
+            continue;
+        };
+        let at = w.agents[mother].pos;
         let id = w.spawn_agent(Species::Goat, at);
         if let Some(a) = w.agents.iter_mut().find(|a| a.id == id) {
             a.kept = Some(cid);
+            a.born = tick as i64;
         }
     }
+}
+
+/// The first two of a herd (in order) with a way between them on foot. Without a walkable map to
+/// ask, any two will do.
+fn pair(w: &World, herd: &[usize]) -> Option<(usize, usize)> {
+    for (n, &a) in herd.iter().enumerate() {
+        for &b in &herd[n + 1..] {
+            let (p, q) = (w.agents[a].pos, w.agents[b].pos);
+            if w.nav.as_ref().is_none_or(|nav| nav.reach(p, q)) {
+                return Some((a, b));
+            }
+        }
+    }
+    None
 }

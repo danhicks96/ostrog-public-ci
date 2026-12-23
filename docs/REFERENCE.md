@@ -1569,27 +1569,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | archives.rs:662 | survived into the annual record |
 | archives.rs:665 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
 | archives.rs:670 | [url=archives:{}]More societies[/url] |
-| arcs.rs:29 | strangers camped near |
-| arcs.rs:30 | fever in the houses |
-| arcs.rs:31 | a hard cold |
-| arcs.rs:32 | hunger |
-| arcs.rs:33 | fire |
-| arcs.rs:34 | people hurt |
-| arcs.rs:39 | strangers |
-| arcs.rs:40 | fever |
-| arcs.rs:41 | cold |
-| arcs.rs:42 | hunger |
-| arcs.rs:43 | fire |
-| arcs.rs:44 | wounds |
-| arcs.rs:216 | the strangers took from the stores |
-| arcs.rs:218 | the sick cannot work |
-| arcs.rs:219 | nothing grows in the cold |
-| arcs.rs:220 | people are weak from hunger |
-| arcs.rs:221 | the cold gets into everyone |
-| arcs.rs:222 | wounds went bad |
-| arcs.rs:223 | there has been fighting |
-| arcs.rs:224 | the fire caught people |
-| arcs.rs:240 | Hard times, day {days}: {}. |
+| arcs.rs:31 | strangers camped near |
+| arcs.rs:32 | fever in the houses |
+| arcs.rs:33 | a hard cold |
+| arcs.rs:34 | hunger |
+| arcs.rs:35 | fire |
+| arcs.rs:36 | people hurt |
+| arcs.rs:41 | strangers |
+| arcs.rs:42 | fever |
+| arcs.rs:43 | cold |
+| arcs.rs:44 | hunger |
+| arcs.rs:45 | fire |
+| arcs.rs:46 | wounds |
+| arcs.rs:282 | the strangers took from the stores |
+| arcs.rs:284 | the sick cannot work |
+| arcs.rs:285 | nothing grows in the cold |
+| arcs.rs:286 | people are weak from hunger |
+| arcs.rs:287 | the cold gets into everyone |
+| arcs.rs:288 | wounds went bad |
+| arcs.rs:289 | there has been fighting |
+| arcs.rs:291 | the fire caught people |
+| arcs.rs:308 | Hard times, day {days}: {}. |
 | body.rs:60 | skin |
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
@@ -2736,11 +2736,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:151 | by the besiegers |
 | siege.rs:154 | fighting the besiegers |
 | siege.rs:248 | battered |
-| siege.rs:395 | the wall held |
-| siege.rs:396 | driven off |
-| siege.rs:397 | lost half its number |
-| siege.rs:398 | tired of waiting |
-| siege.rs:473 | a ransom |
+| siege.rs:394 | the wall held |
+| siege.rs:395 | driven off |
+| siege.rs:396 | lost half its number |
+| siege.rs:397 | tired of waiting |
+| siege.rs:472 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -3044,29 +3044,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:486 | a stranger |
-| threat.rs:720 | the last of them went to {} |
-| threat.rs:730 | their family's memory in {} |
-| threat.rs:930 | bled out |
-| threat.rs:936 | fever |
-| threat.rs:1129 | raided |
-| threat.rs:1129 | carried off |
-| threat.rs:1282 | raided |
-| threat.rs:1614 | in a fight with a stranger |
-| threat.rs:1634 | in a fight with a stranger |
-| threat.rs:1823 | here |
-| threat.rs:1827 | east |
-| threat.rs:1828 | north-east |
-| threat.rs:1829 | north |
-| threat.rs:1830 | north-west |
-| threat.rs:1831 | west |
-| threat.rs:1832 | south-west |
-| threat.rs:1833 | south |
-| threat.rs:1834 | south-east |
-| threat.rs:1845 | near |
-| threat.rs:1847 | The strangers from {} are leaving. |
-| threat.rs:1850 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1854 | , told they may eat |
-| threat.rs:1856 | , and have taken {} from the stores |
+| threat.rs:726 | the last of them went to {} |
+| threat.rs:736 | their family's memory in {} |
+| threat.rs:936 | bled out |
+| threat.rs:942 | fever |
+| threat.rs:1135 | raided |
+| threat.rs:1135 | carried off |
+| threat.rs:1288 | raided |
+| threat.rs:1620 | in a fight with a stranger |
+| threat.rs:1640 | in a fight with a stranger |
+| threat.rs:1829 | here |
+| threat.rs:1833 | east |
+| threat.rs:1834 | north-east |
+| threat.rs:1835 | north |
+| threat.rs:1836 | north-west |
+| threat.rs:1837 | west |
+| threat.rs:1838 | south-west |
+| threat.rs:1839 | south |
+| threat.rs:1840 | south-east |
+| threat.rs:1851 | near |
+| threat.rs:1853 | The strangers from {} are leaving. |
+| threat.rs:1856 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1860 | , told they may eat |
+| threat.rs:1862 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3956,52 +3956,52 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1569 | wet_route_rejected |
 | systems/decide.rs:1571 | no path |
 | systems/decide.rs:1680 | the stores are ours |
-| systems/decide.rs:1936 | failed |
-| systems/decide.rs:1936 | no wood source remains |
-| systems/decide.rs:1948 | work busy |
-| systems/decide.rs:1950 | work not planned |
-| systems/decide.rs:1952 | working |
-| systems/decide.rs:2012 | found |
-| systems/decide.rs:2012 | no_path |
-| systems/decide.rs:2017 | no path |
-| systems/decide.rs:2027 | started |
-| systems/decide.rs:2128 | ran toward {name}'s cry |
-| systems/decide.rs:2130 | their child cried out |
-| systems/decide.rs:2132 | someone dear to them cried out |
-| systems/decide.rs:2753 | no way there they know of |
-| systems/decide.rs:2784 | no way there they know of |
-| systems/decide.rs:2786 | in the flood's way |
-| systems/decide.rs:2792 | found no way there lately |
-| systems/decide.rs:2995 | recent failed approach |
-| systems/decide.rs:2996 | the ground there is under water |
-| systems/decide.rs:2997 | someone else is already at it |
-| systems/decide.rs:3000 | off work since they broke down |
-| systems/decide.rs:3002 | weighs nothing now |
-| systems/decide.rs:3031 | target |
-| systems/decide.rs:3031 | aim |
-| systems/decide.rs:3031 | belief |
-| systems/decide.rs:3032 | duration_ticks |
-| systems/decide.rs:3032 | risk |
-| systems/decide.rs:3032 | rejected |
-| systems/decide.rs:3033 | base |
-| systems/decide.rs:3033 | emotion |
-| systems/decide.rs:3033 | gate |
-| systems/decide.rs:3033 | learned |
-| systems/decide.rs:3033 | fear |
-| systems/decide.rs:3034 | mood |
-| systems/decide.rs:3034 | temperament |
-| systems/decide.rs:3034 | vocation |
-| systems/decide.rs:3034 | terms |
-| systems/decide.rs:3034 | recall |
-| systems/decide.rs:4653 | hunger |
-| systems/decide.rs:4658 | thirst |
-| systems/decide.rs:4663 | tiredness |
-| systems/decide.rs:4668 | days of food in store |
-| systems/decide.rs:4674 | exposed to rain |
-| systems/decide.rs:4676 | night near with no bed or roof |
-| systems/decide.rs:4682 | arrival urge |
-| systems/decide.rs:4687 | leisure weight |
-| systems/decide.rs:4696 | nothing |
+| systems/decide.rs:1939 | failed |
+| systems/decide.rs:1939 | no wood source remains |
+| systems/decide.rs:1951 | work busy |
+| systems/decide.rs:1953 | work not planned |
+| systems/decide.rs:1955 | working |
+| systems/decide.rs:2015 | found |
+| systems/decide.rs:2015 | no_path |
+| systems/decide.rs:2020 | no path |
+| systems/decide.rs:2030 | started |
+| systems/decide.rs:2131 | ran toward {name}'s cry |
+| systems/decide.rs:2133 | their child cried out |
+| systems/decide.rs:2135 | someone dear to them cried out |
+| systems/decide.rs:2756 | no way there they know of |
+| systems/decide.rs:2787 | no way there they know of |
+| systems/decide.rs:2789 | in the flood's way |
+| systems/decide.rs:2795 | found no way there lately |
+| systems/decide.rs:2998 | recent failed approach |
+| systems/decide.rs:2999 | the ground there is under water |
+| systems/decide.rs:3000 | someone else is already at it |
+| systems/decide.rs:3003 | off work since they broke down |
+| systems/decide.rs:3005 | weighs nothing now |
+| systems/decide.rs:3034 | target |
+| systems/decide.rs:3034 | aim |
+| systems/decide.rs:3034 | belief |
+| systems/decide.rs:3035 | duration_ticks |
+| systems/decide.rs:3035 | risk |
+| systems/decide.rs:3035 | rejected |
+| systems/decide.rs:3036 | base |
+| systems/decide.rs:3036 | emotion |
+| systems/decide.rs:3036 | gate |
+| systems/decide.rs:3036 | learned |
+| systems/decide.rs:3036 | fear |
+| systems/decide.rs:3037 | mood |
+| systems/decide.rs:3037 | temperament |
+| systems/decide.rs:3037 | vocation |
+| systems/decide.rs:3037 | terms |
+| systems/decide.rs:3037 | recall |
+| systems/decide.rs:4656 | hunger |
+| systems/decide.rs:4661 | thirst |
+| systems/decide.rs:4666 | tiredness |
+| systems/decide.rs:4671 | days of food in store |
+| systems/decide.rs:4677 | exposed to rain |
+| systems/decide.rs:4679 | night near with no bed or roof |
+| systems/decide.rs:4685 | arrival urge |
+| systems/decide.rs:4690 | leisure weight |
+| systems/decide.rs:4699 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4188,55 +4188,55 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/projects.rs:67 | channel |
 | systems/projects.rs:68 | move |
 | systems/projects.rs:165 | , as {n} taught them |
-| systems/projects.rs:293 | the way of {}, as {} did it |
-| systems/projects.rs:303 | remembers it: {line} |
-| systems/projects.rs:304 | is the last who knows it: {line} |
-| systems/projects.rs:311 | to carve it into a wall |
-| systems/projects.rs:359 | holds that {}{} |
-| systems/projects.rs:368 | to brew from the full store |
-| systems/projects.rs:408 | the carpenter |
-| systems/projects.rs:416 | the smith |
-| systems/projects.rs:423 | the smith |
-| systems/projects.rs:465 | learned the craft from {master}, {craft} |
-| systems/projects.rs:468 | is a good hand at {} |
-| systems/projects.rs:470 | building |
-| systems/projects.rs:472 | making things |
-| systems/projects.rs:488 | to build {} |
-| systems/projects.rs:557 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:566 | to make spears |
-| systems/projects.rs:698 | {why}; {name} has {} to spare |
-| systems/projects.rs:707 | to fetch {} from {name} |
-| systems/projects.rs:725 | thinks {name} will pay for their {} |
-| systems/projects.rs:744 | wants to see what lies at {name} |
-| systems/projects.rs:773 | to lead a party out of the region |
-| systems/projects.rs:859 | slept on the ground, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:861 | caught in the rain, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:876 | , little building stock and more practice mining than building |
-| systems/projects.rs:883 | to build {} |
-| systems/projects.rs:917 | took from the store |
-| systems/projects.rs:921 | strangers from  |
-| systems/projects.rs:922 |  took from the store |
-| systems/projects.rs:964 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:972 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:981 | to dig a shelter for the stores |
-| systems/projects.rs:1015 | took from the store |
-| systems/projects.rs:1019 | strangers from  |
-| systems/projects.rs:1020 |  took from the store |
-| systems/projects.rs:1028 | strangers are a danger |
-| systems/projects.rs:1029 | beyond the region |
-| systems/projects.rs:1064 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:1072 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:1081 | to raise a wall round the houses |
-| systems/projects.rs:1138 | remembers the shrine they had: {why} |
-| systems/projects.rs:1141 | holds that {}{}, and the observances want a place |
-| systems/projects.rs:1153 | to raise a shrine |
-| systems/projects.rs:1203 | the nearest water is {d} paces from home |
-| systems/projects.rs:1204 | there is no water within a long walk of home |
-| systems/projects.rs:1211 | to dig a well |
-| systems/projects.rs:1243 | the field is dry and water lies {} paces off |
-| systems/projects.rs:1250 | to dig a channel to the field |
-| systems/projects.rs:1300 | the walls want stone and no rock face is within reach |
-| systems/projects.rs:1305 | the building wants timber and no tree stands within reach |
+| systems/projects.rs:306 | the way of {}, as {} did it |
+| systems/projects.rs:316 | remembers it: {line} |
+| systems/projects.rs:317 | is the last who knows it: {line} |
+| systems/projects.rs:324 | to carve it into a wall |
+| systems/projects.rs:372 | holds that {}{} |
+| systems/projects.rs:381 | to brew from the full store |
+| systems/projects.rs:421 | the carpenter |
+| systems/projects.rs:429 | the smith |
+| systems/projects.rs:436 | the smith |
+| systems/projects.rs:478 | learned the craft from {master}, {craft} |
+| systems/projects.rs:481 | is a good hand at {} |
+| systems/projects.rs:483 | building |
+| systems/projects.rs:485 | making things |
+| systems/projects.rs:501 | to build {} |
+| systems/projects.rs:570 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:579 | to make spears |
+| systems/projects.rs:711 | {why}; {name} has {} to spare |
+| systems/projects.rs:720 | to fetch {} from {name} |
+| systems/projects.rs:738 | thinks {name} will pay for their {} |
+| systems/projects.rs:757 | wants to see what lies at {name} |
+| systems/projects.rs:786 | to lead a party out of the region |
+| systems/projects.rs:872 | slept on the ground, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:874 | caught in the rain, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:889 | , little building stock and more practice mining than building |
+| systems/projects.rs:896 | to build {} |
+| systems/projects.rs:930 | took from the store |
+| systems/projects.rs:934 | strangers from  |
+| systems/projects.rs:935 |  took from the store |
+| systems/projects.rs:977 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:985 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:994 | to dig a shelter for the stores |
+| systems/projects.rs:1028 | took from the store |
+| systems/projects.rs:1032 | strangers from  |
+| systems/projects.rs:1033 |  took from the store |
+| systems/projects.rs:1041 | strangers are a danger |
+| systems/projects.rs:1042 | beyond the region |
+| systems/projects.rs:1077 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:1085 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:1094 | to raise a wall round the houses |
+| systems/projects.rs:1151 | remembers the shrine they had: {why} |
+| systems/projects.rs:1154 | holds that {}{}, and the observances want a place |
+| systems/projects.rs:1166 | to raise a shrine |
+| systems/projects.rs:1216 | the nearest water is {d} paces from home |
+| systems/projects.rs:1217 | there is no water within a long walk of home |
+| systems/projects.rs:1224 | to dig a well |
+| systems/projects.rs:1256 | the field is dry and water lies {} paces off |
+| systems/projects.rs:1263 | to dig a channel to the field |
+| systems/projects.rs:1313 | the walls want stone and no rock face is within reach |
+| systems/projects.rs:1318 | the building wants timber and no tree stands within reach |
 | systems/rescue.rs:171 | climbed down |
 | systems/rescue.rs:172 | there was no other way home |
 | systems/rescue.rs:217 | lifted {name} down |

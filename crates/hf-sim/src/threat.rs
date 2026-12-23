@@ -519,8 +519,14 @@ pub const GRUDGE_HOST: u32 = 4;
 pub const BEATEN_SET_ASIDE: usize = 3;
 pub const GRUDGE_SET_ASIDE_DAYS: u64 = 40;
 
+/// The settlement a band or host comes for: the first that has not dissolved, whose home every
+/// camp is placed about (#1617).
+pub fn target(w: &World) -> Option<&crate::society::Community> {
+    w.communities.iter().find(|c| !c.dissolved)
+}
+
 fn home(w: &World) -> Option<TilePos> {
-    w.communities.iter().find(|c| !c.dissolved).map(|c| c.home)
+    target(w).map(|c| c.home)
 }
 
 /// The places beyond the valley eat and grow. A hungry place may send people.

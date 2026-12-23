@@ -648,6 +648,54 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
+
+- Symptom (#1602, seed 2985): a person held still beside a pool two tiles from a cave crocodile was struck on every decision stripe, forty ticks (two game minutes) apart; presetting a four-day rest on the beast did not stop the first strike; and with a wall of granite between them, no line of sight, the strikes still came.
+- Cause: `animals::croc`, the ambusher's own turn, filtered its targets by level, distance and adjacent water only, and never read the `STRUCK_KEY` rest that `predator` reads for wolves and bears and that `strike` writes for every beast, nor whether anything solid stood between them.
+- Fix: `croc` returns without striking while its rest runs, and picks only a person it has a clear line to (`line_of_sight`). `STRUCK_KEY` is now public.
+- Tests (`tests/cave_croc_rest.rs`, 6; three fail on the old code): once in six stripes and none inside the rest, none through granite and one when the same wall is taken away, none in a rest set beforehand and one once it is over; controls: the first strike on the first visit, a second person struck after the rest, and no strike at three tiles or with no water beside the person.
+- Not shown: the full simulation's frequency of crocodile strikes, or the beast's walk away after a strike (the tests hold it where it lies).
+## 2026-12-23 — A fire does not carry people or goods through rock (#1606, D299)
+
+- Symptom (#1606, seed 2851): a flammable bench in a one-tile stone cell with no walkable neighbour and open ground within three tiles; a person, a body and five planks at the bench all appeared outside the wall at the tick it was lit. A kept goat did the same, and an open-ground control moved a person one tile.
+- Cause: igniting a tile, and the pass that burns whoever stands on a burning one, both moved them off by `work::displace_from`, the builder's helper, whose fallback for a tile with no open neighbour (a pocket being walled in) is the nearest open tile within three, across rock or a floor.
+- Fix: `work::step_off_fire`, the same move with no fallback, at the two fire sites; the builder's pocket rescue is unchanged.
+- Tests (`tests/fire_in_a_sealed_cell.rs`, 8; three fail on the old code): a sealed cell keeps the person, the body, a goat and the planks when the bench catches, and keeps someone who comes to it burning; controls: with a door they and the goat step out to it, a goat that comes to a burning sealed cell stays, loose stock on open ground is still moved one step aside when its tile ignites, and the builder's rescue still puts someone out of a pocket.
+- Not shown: what a fire does to stock on open ground (it still moves it to the next tile); the diagonal step past a wall corner.
+## 2026-12-23 — A herd's kid needs a pair that can meet (#1604, D301)
+
+- Symptom (#1604, seed 2851, daily herd pass for 200 days): two kept goats 35 tiles apart, the first shut in a one-tile granite cell; the first kid appeared on day 5 inside the cell, and by day 200 the herd was ten goats, nine on that tile; the first newborn was two years old, the age a new goat is given.
+- Cause: `livestock::step` took any herd of two or more as able to breed and put each kid on `h[0]`, the first member, with `spawn_agent`'s age.
+- Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
+- Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
+- Not shown: how often a real herd is split by its own walls.
+## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
+
+- Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
+- Fix: `sees_within` asks the person's reach above nothing, the same level, a distance within that reach and an unblocked line; the fixed radius is no longer a second cap. Reach is as before for blindness, a lost eye and dusk.
+- Tests (`tests/observer_sight_range.rs`, four more; two fail on the old code): a keen-eyed widow is offered a grave at twelve, thirteen and fourteen tiles, none at fifteen; a keen-eyed resident likewise for the dirt to sweep.
+- Not shown: how often the keen-eyed peoples are bereaved far from a grave in play.
+## 2026-12-23 — A settlement's carving limits count its own carvings (#1620, D303)
+
+- Symptom (#1620, seed 61218, a staged fixture): a settlement with one stone house and an eligible carver was proposed no carving while three old engravings of a neighbour twenty-odd tiles away stood within reach of its home, and none of its own; one recent neighbour engraving held it off for five days.
+- Cause: `carve` counted every engraving within forty-five tiles of the home against the three-a-house quota and the five-day cooldown, whoever cut it.
+- Fix: an engraving counts only if its carver belongs to this settlement; a carver nobody can place counts for the home it is near, as before. The stored engraving is unchanged, so old saves load as they were.
+- Tests (`tests/carve_quota_own.rs`, 7, three seeds each where staged; three fail on the old code): three old neighbour carvings do not use up the quota, a recent one is no cooldown, and a neighbour's three beside two of their own count only the two; controls: nothing carved still proposes, three of their own still use up the quota, one recent of their own still holds it off for five days, and a carver nobody can place still counts.
+- Not shown: how often neighbouring settlements carve within reach of each other in a generated world.
+## 2026-12-23 — A siege ends "the wall held" only on the besieged settlement's own wall (#1617, D304)
+
+- Symptom (#1617, seed 3, a staged host four days camped, nothing taken): a second settlement 42 tiles off with a closed palisade made the host leave with "the wall held" though the settlement it besieged had no wall; with no wall anywhere, or the walled neighbour dissolved, it stayed.
+- Cause: `siege::lifts` took any settlement that had not dissolved and had a closed palisade as the valley being walled.
+- Fix: it asks the settlement the host came for (`threat::target`, the first that has not dissolved, the same one every camp is placed about). The days-camped and share-taken thresholds are as before.
+- Tests (`tests/siege_ends_on_own_wall.rs`, 5, two seeds each; two fail on the old code): a distant walled neighbour does not lift the siege of an unwalled settlement, on the function and in the record of a day's stepping; with three settlements, walls beside the camp and far off do not lift it and the target's own does; controls: the settlement's own wall still lifts it, nobody walled keeps the host, and a dissolved walled neighbour counts for nothing.
+## 2026-12-23 — A hard stretch's causes name only troubles of the same settlement (#1619, D305)
+
+- Symptom (#1619, staged): two people starving in one settlement and a fed person falling sick in another gave "people are weak from hunger"; two fall wounds beside a fire 39 tiles off gave "the fire caught people"; one starving person in each of two settlements raised the hunger trouble neither met alone.
+- Cause: `arcs::troubles` counted starving and hurt people across every settlement together, and `arcs::cause` read only which kinds of trouble were going on.
+- Fix: hunger and hurt are counted per settlement; a cause between hunger, fever and wounds needs both felt in one settlement (`felt_in`); "the fire caught people" needs someone needing care with a burn. The turn and what else was going on are still recorded.
+- Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
+- Not shown: how often several settlements are in one valley in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
