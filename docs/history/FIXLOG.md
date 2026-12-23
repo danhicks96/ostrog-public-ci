@@ -1,5 +1,24 @@
 # Fix log
 
+## 2026-12-23 — Supply, crafting and aims judged by what people can reach, see and own (#1646, #1656, #1673, #1674)
+
+- #1646: a fey mood took the first finished bench listed within 45 tiles, even one sealed in rock,
+  and the work planner then refused it until the mood ran out unused. It now takes the nearest
+  finished bench its maker can walk up to. `a_fey_mood_takes_the_bench_it_can_reach_whatever_the_listing_order`.
+- #1656: a settler formed an aim to finish a half-worked order they could not see, behind rock or
+  a level away. Only an order in their line of sight on their level counts. Designations have no
+  knowledge record, so being told of an order cannot yet make one eligible.
+  `nobody_takes_up_work_behind_rock_they_have_never_seen`.
+- #1674: flax was sown when any loom lay within 45 tiles, even another settlement's or a
+  wrecked one, and one seedling reed anywhere within 50 stopped it. Now the loom must be finished,
+  worn above nothing, and on the farming settlement's own ground; only a grown wild fibre plant
+  counts as a substitute. `flax_wants_their_own_working_loom_and_no_grown_wild_fibre`,
+  `another_settlements_loom_does_not_make_flax`.
+- #1673: cave mushrooms counted patches across solid rock toward the crowding limit of eight,
+  so a lone patch beside a crowded chamber never spread. Only patches the same open ground reaches
+  count. `mushrooms_across_solid_rock_do_not_crowd_a_chamber`; `mushrooms_in_one_open_chamber_still_crowd_each_other`
+  keeps the cap. All in `tests/supply_reach_checks.rs`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

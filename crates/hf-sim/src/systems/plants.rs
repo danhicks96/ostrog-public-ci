@@ -300,6 +300,28 @@ fn fresh_water_near(w: &World, p: crate::ids::TilePos, r: i32) -> bool {
     false
 }
 
+/// Whether the people who farm `pos` (the standing community whose home is nearest, within 45)
+/// have a loom that can still be used within 45 tiles of it (#1674): a finished one, not worn
+/// to nothing, that lies on their own ground and not nearer another community's home.
+fn own_loom_near(w: &World, pos: crate::ids::TilePos) -> bool {
+    let nearest = |p: crate::ids::TilePos| {
+        w.communities
+            .iter()
+            .filter(|c| !c.dissolved)
+            .min_by_key(|c| (c.home.dist(p), c.id))
+    };
+    let Some(owner) = nearest(pos).filter(|c| c.home.dist(pos) <= 45) else {
+        return false;
+    };
+    w.structures.iter().any(|s| {
+        s.kind == crate::structures::StructureKind::Loom
+            && s.progress >= 1.0
+            && s.condition > 0.0
+            && s.pos.dist(pos) <= 45
+            && nearest(s.pos).is_some_and(|c| c.id == owner.id)
+    })
+}
+
 /// What farmers sow at `pos` (#286): the food crop that does best on its ground (plants.rs
 /// `best_crop`), or flax on one tile in six of a field whose people have a loom and no reeds
 /// or nettles within reach to cut for it.
@@ -311,11 +333,10 @@ pub fn crop_for(w: &World, pos: crate::ids::TilePos) -> crate::plants::PlantKind
         .unwrap_or(crate::world::gen::biome::Biome::Grassland);
     let wet = watered(w, pos);
     if (pos.x * 7 + pos.y * 3).rem_euclid(6) == 0
-        && w.structures
-            .iter()
-            .any(|s| s.kind == crate::structures::StructureKind::Loom && s.pos.dist(pos) <= 45)
+        && own_loom_near(w, pos)
         && !w.plants.iter().any(|p| {
             p.alive
+                && p.mature()
                 && !p.kind.is_crop()
                 && matches!(p.kind.lore().gives, Gives::Fibre(_))
                 && p.pos.dist(pos) <= 50
