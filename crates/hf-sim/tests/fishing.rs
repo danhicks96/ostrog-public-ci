@@ -400,7 +400,7 @@ fn thin_ice_gives_way_thick_ice_holds() {
         .iter()
         .position(|a| a.alive && a.community.is_some())
         .unwrap();
-    let mut deaths_at = |w: &mut World, c: f32| {
+    let deaths_at = |w: &mut World, c: f32| {
         let mut deaths = 0;
         for _ in 0..1000 {
             w.weather.temperature_c = c;
