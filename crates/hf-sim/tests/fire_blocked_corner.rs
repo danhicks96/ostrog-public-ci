@@ -234,3 +234,50 @@ fn a_corner_with_one_solid_side_stays_shut_whatever_the_other_is() {
     assert!(w.ignite(CELL, "test"));
     assert_eq!(at(&w, person), CELL, "nowhere to go but through rock");
 }
+
+#[test]
+fn a_stair_beside_the_cell_is_still_a_way_out_for_the_fire_s_step() {
+    // A stair tile entered from the side is walkable ground, not rock: with the other three
+    // sides shut, a fire on the cell steps whoever and whatever is on it onto the stair, as it
+    // does through an open side (#1930's stair control).
+    let mut w = cell(&[(1, 0)]);
+    w.grid.set(
+        EAST,
+        Tile {
+            material: Material::GRANITE,
+            shape: hf_sim::world::Shape::StairsBoth,
+            flags: TileFlags::NONE,
+        },
+    );
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(w.grid.walkable(EAST), "the stair can be stood on");
+    assert!(!w.grid.get(EAST).is_solid(), "and is not rock");
+    let (person, body, goat) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, person), EAST, "the person steps onto the stair");
+    assert_eq!(at(&w, body), EAST, "the body is carried to it");
+    assert_eq!(at(&w, goat), EAST, "the goat steps out");
+    assert_eq!(planks_at(&w), vec![EAST], "the planks too");
+}
+
+#[test]
+fn a_stair_on_one_side_does_not_open_the_corner_behind_a_shut_side() {
+    // The stair side is not rock, but the north side is: the corner between them is shut by
+    // the north side, and the stair itself is the way out.
+    let mut w = cell(&[(1, 0)]);
+    w.grid.set(
+        EAST,
+        Tile {
+            material: Material::GRANITE,
+            shape: hf_sim::world::Shape::StairsBoth,
+            flags: TileFlags::NONE,
+        },
+    );
+    w.rebuild_caches();
+    w.ensure_nav();
+    let (person, _, _) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_ne!(at(&w, person), NORTH_EAST, "not across the shut corner");
+    assert_eq!(at(&w, person), EAST);
+}

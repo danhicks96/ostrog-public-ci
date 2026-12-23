@@ -648,7 +648,7 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
-## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D315)
+## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D320)
 
 - Symptom (#1928, seed 16): founders landed on a long salt shore were offered no water and died of thirst on day 2, though fresh water was in reach; the first place not salt was number 60 to 62.
 - Cause: `water::candidates` kept the nearest 48 places before anyone checked what they believed of the water; `drink_choices` then removed the ones believed salt, so 48 salt places left nothing.
@@ -770,6 +770,13 @@
 - Fix: the lookup chains `w.overworld.away` after `w.agents`.
 - Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
 - Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
+## 2026-12-23 — A body down a flight of stairs is gone to, not mourned in absence (#1640, D315)
+
+- Symptom (#1640, seeds 16401 to 16403 staged): the dead at the foot of one flight of stairs and every living mourner on a raised floor above, with a walking route between them; nobody was sent, and the rite would have been given in absence at six hours with no grave, as for a body nobody can reach.
+- Cause: `rites::step` counted a mourner as able to reach the body only if `from.z == body.z` as well as the navigation reaching it, so a mourner on another level was turned away before the route was asked about. The arrival check further on already wants the one sent to be on the body's level.
+- Fix: the level test is dropped from the reach closure; the navigation's reach decides, from any level.
+- Tests (`tests/rite_across_levels.rs`, 6; two fail on the old code): with the mourners up the flight (keeping the burial rite), one is named, the rite is given at the body within five hours and a grave is dug, and none is given before they have come down; controls: the staging is reachable with the flight and not with its top step missing, a body with no way down is still mourned in absence after six hours with nobody sent and no grave, a body recorded away is still mourned at home, and a mourner on the body's own level still goes to it and a grave is dug.
+- Not shown: a flight that is blocked after the mourner is sent; a choice between a mourner on the body's level and a nearer one on another.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
