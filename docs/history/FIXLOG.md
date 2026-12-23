@@ -682,6 +682,13 @@
 - Fix: an engraving counts only if its carver belongs to this settlement; a carver nobody can place counts for the home it is near, as before. The stored engraving is unchanged, so old saves load as they were.
 - Tests (`tests/carve_quota_own.rs`, 7, three seeds each where staged; three fail on the old code): three old neighbour carvings do not use up the quota, a recent one is no cooldown, and a neighbour's three beside two of their own count only the two; controls: nothing carved still proposes, three of their own still use up the quota, one recent of their own still holds it off for five days, and a carver nobody can place still counts.
 - Not shown: how often neighbouring settlements carve within reach of each other in a generated world.
+## 2026-12-23 — A siege ends "the wall held" only on the besieged settlement's own wall (#1617, D304)
+
+- Symptom (#1617, seed 3, a staged host four days camped, nothing taken): a second settlement 42 tiles off with a closed palisade made the host leave with "the wall held" though the settlement it besieged had no wall; with no wall anywhere, or the walled neighbour dissolved, it stayed.
+- Cause: `siege::lifts` took any settlement that had not dissolved and had a closed palisade as the valley being walled.
+- Fix: it asks the settlement the host came for (`threat::target`, the first that has not dissolved, the same one every camp is placed about). The days-camped and share-taken thresholds are as before.
+- Tests (`tests/siege_ends_on_own_wall.rs`, 5, two seeds each; two fail on the old code): a distant walled neighbour does not lift the siege of an unwalled settlement, on the function and in the record of a day's stepping; with three settlements, walls beside the camp and far off do not lift it and the target's own does; controls: the settlement's own wall still lifts it, nobody walled keeps the host, and a dissolved walled neighbour counts for nothing.
+- Not shown: how often several settlements are in one valley in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
