@@ -725,6 +725,13 @@
 - Tests (`tests/ruined_container_keeps_no_food.rs`, 4, three seeds and three kinds each; one fails on the old code): a ruined barrel, crate or chest rots its food exactly as open ground does; controls: a sound one keeps it far longer, one at 0.05 condition keeps it exactly as a sound one does, and an unfinished one keeps nothing as before.
 - Not shown: how often a ruined container holds food in play.
 
+## 2026-12-23 — A fire does not step anyone across a blocked corner (#1930, D313)
+
+- Symptom (#1930, seed 1930): a flammable bench with granite on its four sides and open ground at its four corners; a person, a body, a kept goat and five planks at the bench all stood on a corner tile at the tick it was lit, through the two rock tiles the step cuts across. Lighting the bench first and then putting a person on it did the same on the next hazard pass.
+- Cause: `work::displace`, which both the fire's step aside (`step_off_fire`, D299) and the builder's rescue use, took any of the eight neighbours that could be walked and had no wall designed on it, and did not check the two tiles a diagonal cuts across as ordinary movement does (`nav::step::neighbours`).
+- Fix: with the pocket rescue off, a diagonal neighbour is taken only if both cardinal tiles it cuts across can be walked; the builder's rescue is unchanged.
+- Tests (`tests/fire_blocked_corner.rs`, 6; two fail on the old code): a tile open only at its corners keeps the person, the body, the goat and the planks when the bench catches, and keeps someone who comes to it burning; controls: the staged corners can be walked and cannot be reached from the cell, a tile open on one side still steps them out that way, a tile open on one side does not send them to the corner behind a shut side, and the builder's rescue still puts someone out of the same pocket.
+- Not shown: a step across levels; whether someone who stays in a shut cell takes the fire there (D299).
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

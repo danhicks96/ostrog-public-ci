@@ -2862,6 +2862,7 @@ pub fn displace_from(w: &mut World, pos: crate::ids::TilePos) {
 /// A fire starting on `pos`, or still burning there, moves whoever and whatever stands on it to a
 /// tile beside it, but never by the pocket rescue above: with every neighbour shut, nobody is
 /// carried to open ground across rock or a floor, and what lay there stays where it is (#1606).
+/// A diagonal step is taken only round a corner that can be walked (#1930).
 pub fn step_off_fire(w: &mut World, pos: crate::ids::TilePos) {
     displace(w, pos, false);
 }
@@ -2880,7 +2881,16 @@ fn displace(w: &mut World, pos: crate::ids::TilePos, rescue: bool) {
     .iter()
     .map(|(dx, dy)| pos.offset(*dx, *dy, 0))
     .filter(|q| {
-        w.grid.walkable(*q)
+        // A fire's step aside obeys the corner rule of ordinary movement (#1930): a diagonal
+        // is taken only if both tiles it cuts across can be walked. A builder's rescue is not
+        // bound by it, as before.
+        let corner = rescue
+            || q.x == pos.x
+            || q.y == pos.y
+            || (w.grid.walkable(crate::ids::TilePos::new(q.x, pos.y, pos.z))
+                && w.grid.walkable(crate::ids::TilePos::new(pos.x, q.y, pos.z)));
+        corner
+            && w.grid.walkable(*q)
             && !w
                 .designations
                 .iter()
