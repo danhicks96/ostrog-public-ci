@@ -142,6 +142,8 @@ pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
     // Whoever of that place has waited longest for the slot, ties on the record itself, so
     // storage order alone can never starve an eligible rival (#1713). No weighting: the
     // one-rival cap, the foe and the encounter are untouched.
+    // scaffold: forces a strict turn order on who comes back, whatever each rival's boldness,
+    // grudge, wounds or meetings.
     let Some(k) = w
         .rivals
         .iter()
