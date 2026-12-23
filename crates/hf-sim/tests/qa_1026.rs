@@ -384,6 +384,11 @@ fn a_carving_is_not_taken_from_its_carver_halfway() {
     w.ensure_nav();
     let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
     let at = w.agents[i].pos.offset(2, 0, 0);
+    // A carving is cut into a standing wall (#1936).
+    w.grid.set(
+        at,
+        hf_sim::world::Tile::solid(hf_sim::world::Material::LIMESTONE),
+    );
     let d = hf_sim::systems::settlement::make(&mut w, DesignationKind::Engrave, at, 2);
     let did = d.id;
     w.designations.push(d);
