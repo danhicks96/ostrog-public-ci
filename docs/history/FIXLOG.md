@@ -733,6 +733,14 @@
 - Tests (`tests/crows_need_sight.rs`, 4, three seeds each; two fail on the old code): a person without sight first gives way to one who has it, and the one warning for the band holds after; two people without sight read nothing, use nothing up, and a person who can see arriving later still reads the same band; controls: with sight the first listed reads it as before, and one lost eye is enough.
 - Not shown: how often a person has lost both eyes and stands in range of an approaching band in play.
 
+## 2026-12-23 — A challenger for the keeping must be awake (#1651, D311)
+
+- Symptom (#1651; on the old code in the new tests, seven adults at the evening keeping pass): a rival fast asleep still challenged, taking the keeping in the winning arm and, in a losing one, being turned back and starting the cooldown; the outcome was recorded at their bed, and an awake lesser rival never got the chance.
+- Cause: `keepers::keep` picked the rival from every member who leaned toward the signs and had a stronger claim than the keeper, without asking whether they were awake.
+- Fix: a rival must be awake. A sleeper is passed over (the next awake rival with a claim beyond the keeper's challenges instead), no challenge is recorded and no cooldown is spent, and the same contest goes ahead the next evening once they are up. Voters are as before.
+- Tests (`tests/keeper_challenger_awake.rs`, 5, three seeds each; three fail on the old code): a sleeping rival who would win and one who would lose leave the keeping and the cooldown untouched and challenge the next evening once awake; an awake lesser rival challenges when the greater sleeps; controls: an awake rival wins as before, and sleeping voters change nothing.
+- Not shown: how often a challenger is asleep at the keeping pass in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
