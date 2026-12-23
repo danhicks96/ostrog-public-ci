@@ -10,7 +10,8 @@ three days, long enough for fruit to return. Eating there, or finding food there
 come, leaves nothing to skip. Baseline policy only: the enhanced policies already judge places
 by recorded experience. `two_bare_remembered_sites_do_not_draw_them_back_and_forth`
 (`tests/empty_meal_sites.rs`) counts 94 set-outs for a bare site in 6000 ticks on the old code
-and one or none now. Being told of a site by someone else does not yet clear the note.
+and one or none now. News of food at the place that is newer than the note clears it
+(`news_newer_than_the_note_clears_it_and_older_news_does_not`, in `experience.rs`).
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
