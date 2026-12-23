@@ -1253,10 +1253,13 @@ pub fn wild_cap(s: Species) -> Option<usize> {
 fn breed_and_age(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
+    // The wild count and the wild breeders are the unkept: a herd's animals are bred by its own
+    // pass (livestock.rs), and neither take up the room a wild kind is capped at nor have wild
+    // young (#1605). They still age and starve below, as every beast does.
     let counts = |w: &World, s: Species| {
         w.agents
             .iter()
-            .filter(|a| a.alive && a.species == s)
+            .filter(|a| a.alive && a.species == s && a.kept.is_none())
             .count()
     };
     let caps = WILD_CAPS;
@@ -1294,6 +1297,7 @@ fn breed_and_age(w: &mut World) {
                 // The food web (#486): too long without its food, it dies of the want.
                 deaths.push((a.id, cause));
             } else if n < cap
+                && a.kept.is_none()
                 && years >= 1.0
                 && r.gen::<f32>() < chance
                 && crate::ecology::fit_to_bear(a, tick)

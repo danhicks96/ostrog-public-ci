@@ -3762,9 +3762,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1173 | ear |
 | systems/animals.rs:1173 | flank |
 | systems/animals.rs:1221 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1290 | old age |
-| systems/animals.rs:1311 | old age |
-| systems/animals.rs:1599 | taken by a centipede |
+| systems/animals.rs:1293 | old age |
+| systems/animals.rs:1315 | old age |
+| systems/animals.rs:1603 | taken by a centipede |
 | systems/arms.rs:125 | of unknown make |
 | systems/arms.rs:181 | brought down game |
 | systems/arms.rs:182 | fed its people through a winter of hunts |
