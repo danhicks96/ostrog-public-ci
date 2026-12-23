@@ -676,6 +676,12 @@
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
+
+- Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
+- Fix: `sees_within` asks the person's reach above nothing, the same level, a distance within that reach and an unblocked line; the fixed radius is no longer a second cap. Reach is as before for blindness, a lost eye and dusk.
+- Tests (`tests/observer_sight_range.rs`, four more; two fail on the old code): a keen-eyed widow is offered a grave at twelve, thirteen and fourteen tiles, none at fifteen; a keen-eyed resident likewise for the dirt to sweep.
+- Not shown: how often the keen-eyed peoples are bereaved far from a grave in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

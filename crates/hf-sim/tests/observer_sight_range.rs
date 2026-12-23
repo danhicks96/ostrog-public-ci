@@ -369,3 +369,55 @@ fn a_sleeping_resident_is_offered_no_sweeping_even_in_sight() {
     w.agents[i].activity = Activity::Sleeping { bed: None, until };
     assert!(!sweep_offered(&mut w, i));
 }
+
+// ---- keen eyes ----
+
+/// Give person `i` the keen eyes some peoples have: they carry past the fixed twelve tiles.
+fn keen_eyed(w: &mut World, i: usize) {
+    let mut definition = w.agents[i].species_def().clone();
+    definition.senses.sight = 3;
+    w.agents[i].kind = Some(Box::leak(Box::new(definition)));
+}
+
+#[test]
+fn a_keen_eyed_widow_is_offered_a_grave_as_far_as_she_sees() {
+    for dx in [12, 13, 14] {
+        let (mut w, wid, grave) = staged_grave(2921, dx, 12, 0);
+        let i = w.agents.iter().position(|a| a.id == wid).unwrap();
+        keen_eyed(&mut w, i);
+        assert_eq!(reach(&w, i), 14);
+        assert_eq!(
+            hf_sim::mind::perception::can_see(&w.grid, w.agents[i].pos, grave),
+            dx <= 12,
+            "dx {dx}: past the fixed twelve only her own eyes reach it"
+        );
+        assert!(grave_offered(&mut w, wid), "dx {dx}");
+    }
+}
+
+#[test]
+fn a_keen_eyed_widow_is_offered_no_grave_past_her_own_reach() {
+    let (mut w, wid, _) = staged_grave(2921, 15, 12, 0);
+    let i = w.agents.iter().position(|a| a.id == wid).unwrap();
+    keen_eyed(&mut w, i);
+    assert_eq!(reach(&w, i), 14);
+    assert!(!grave_offered(&mut w, wid), "15 tiles with a reach of 14");
+}
+
+#[test]
+fn a_keen_eyed_resident_is_offered_the_sweeping_of_dirt_as_far_as_they_see() {
+    for dx in [12, 13, 14] {
+        let (mut w, i) = staged_dirt(2931, dx, 12, 0);
+        keen_eyed(&mut w, i);
+        assert_eq!(reach(&w, i), 14);
+        assert!(sweep_offered(&mut w, i), "dx {dx}");
+    }
+}
+
+#[test]
+fn a_keen_eyed_resident_is_offered_no_sweeping_of_dirt_past_their_own_reach() {
+    let (mut w, i) = staged_dirt(2931, 15, 12, 0);
+    keen_eyed(&mut w, i);
+    assert_eq!(reach(&w, i), 14);
+    assert!(!sweep_offered(&mut w, i), "15 tiles with a reach of 14");
+}

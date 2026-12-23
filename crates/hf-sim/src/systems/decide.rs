@@ -1867,10 +1867,13 @@ fn known_agent(w: &World, a: &crate::agents::Agent, me: TilePos, id: AgentId) ->
 
 /// Whether `at` is in sight from `me` for someone whose eyes carry `reach` tiles just now: on
 /// their level, in the line of sight, and no farther than their own sight allows this tick (dusk,
-/// a lost eye or blindness shorten it), and never past the fixed radius of sight itself. Someone
-/// who sees nothing sees nothing at their own feet either (#1904).
+/// a lost eye or blindness shorten it, keen eyes carry past twelve tiles, as the look about them
+/// does). Someone who sees nothing sees nothing at their own feet either (#1904).
 fn sees_within(w: &World, me: TilePos, at: TilePos, reach: i32) -> bool {
-    reach > 0 && me.dist(at) <= reach && crate::mind::perception::can_see(&w.grid, me, at)
+    reach > 0
+        && at.z == me.z
+        && me.dist(at) <= reach
+        && crate::mind::perception::line_of_sight(&w.grid, me, at)
 }
 
 /// Whether `a` knows of the grave at `at`: its marker is in sight from `me` with their own eyes
