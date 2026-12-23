@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4592 strings (click to open)</summary>
+<details><summary>4594 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1689,36 +1689,38 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:991 | learned {} from {} |
 | cooperation.rs:1205 | promised to bring food to {} |
 | cooperation.rs:1206 | asked for help and remembered a place to gather |
-| cooperation.rs:1273 | someone |
-| cooperation.rs:1277 | Promised {other} a lesson in {} |
-| cooperation.rs:1278 | {other} promised a lesson in {} |
-| cooperation.rs:1279 | Promised to bring food to {other} |
-| cooperation.rs:1280 | {other} promised to bring food |
-| cooperation.rs:1283 | {action} · due day {} |
-| cooperation.rs:1296 | missed encounter |
-| cooperation.rs:1298 | Waiting {delay} min before approaching {} again ({reason}) |
-| cooperation.rs:1311 | a lesson in {} |
-| cooperation.rs:1312 | food |
-| cooperation.rs:1315 | Remembers {} for {help} on day {} · inclined to help in return |
-| cooperation.rs:1323 | Declined {other}’s request ({}) |
-| cooperation.rs:1324 | {other} declined ({}) |
-| cooperation.rs:1325 | Taught {} to {other} |
-| cooperation.rs:1326 | Learned {} from {other} |
-| cooperation.rs:1328 | Lesson with {other} in {} lapsed |
-| cooperation.rs:1330 | Food arrangement with {other} ended |
-| cooperation.rs:1332 | Lesson with {other} in {} no longer needed |
-| cooperation.rs:1335 | Food arrangement with {other} no longer needed |
-| cooperation.rs:1337 | {other} accepted an apology |
-| cooperation.rs:1338 | {other} declined an apology |
-| cooperation.rs:1339 | Accepted an apology from {other} |
-| cooperation.rs:1340 | Declined an apology from {other} |
-| cooperation.rs:1342 | Introduced {other} to {} for {} |
-| cooperation.rs:1345 | Met {other} through {} for {} |
-| cooperation.rs:1347 | Lent record {} to {other} and got it back |
-| cooperation.rs:1349 | Studied and returned record {} to {other} |
-| cooperation.rs:1351 | Shared food with {other} |
-| cooperation.rs:1352 | Received food from {other} |
-| cooperation.rs:1355 | Day {} · {what} |
+| cooperation.rs:1266 | made way for {name} |
+| cooperation.rs:1267 | asked to, so that a wall could be finished |
+| cooperation.rs:1333 | someone |
+| cooperation.rs:1337 | Promised {other} a lesson in {} |
+| cooperation.rs:1338 | {other} promised a lesson in {} |
+| cooperation.rs:1339 | Promised to bring food to {other} |
+| cooperation.rs:1340 | {other} promised to bring food |
+| cooperation.rs:1343 | {action} · due day {} |
+| cooperation.rs:1356 | missed encounter |
+| cooperation.rs:1358 | Waiting {delay} min before approaching {} again ({reason}) |
+| cooperation.rs:1371 | a lesson in {} |
+| cooperation.rs:1372 | food |
+| cooperation.rs:1375 | Remembers {} for {help} on day {} · inclined to help in return |
+| cooperation.rs:1383 | Declined {other}’s request ({}) |
+| cooperation.rs:1384 | {other} declined ({}) |
+| cooperation.rs:1385 | Taught {} to {other} |
+| cooperation.rs:1386 | Learned {} from {other} |
+| cooperation.rs:1388 | Lesson with {other} in {} lapsed |
+| cooperation.rs:1390 | Food arrangement with {other} ended |
+| cooperation.rs:1392 | Lesson with {other} in {} no longer needed |
+| cooperation.rs:1395 | Food arrangement with {other} no longer needed |
+| cooperation.rs:1397 | {other} accepted an apology |
+| cooperation.rs:1398 | {other} declined an apology |
+| cooperation.rs:1399 | Accepted an apology from {other} |
+| cooperation.rs:1400 | Declined an apology from {other} |
+| cooperation.rs:1402 | Introduced {other} to {} for {} |
+| cooperation.rs:1405 | Met {other} through {} for {} |
+| cooperation.rs:1407 | Lent record {} to {other} and got it back |
+| cooperation.rs:1409 | Studied and returned record {} to {other} |
+| cooperation.rs:1411 | Shared food with {other} |
+| cooperation.rs:1412 | Received food from {other} |
+| cooperation.rs:1415 | Day {} · {what} |
 | creatures.rs:347 | the White Hart |
 | creatures.rs:375 | trophy |
 | creatures.rs:381 | the White Hart's hide |
@@ -4381,56 +4383,56 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:959 | effect rejected |
 | systems/work.rs:973 | building |
 | systems/work.rs:973 | digging |
-| systems/work.rs:1067 | the old region |
-| systems/work.rs:1093 | studying the {what} left at {site} |
-| systems/work.rs:1361 | cannot reach |
-| systems/work.rs:1361 | cannot reach the prey |
-| systems/work.rs:1361 | path blocked |
-| systems/work.rs:1369 | the site or need has changed |
-| systems/work.rs:1380 | failed |
-| systems/work.rs:1422 | from a boar's tusk |
-| systems/work.rs:1423 | from a wolf's bite |
-| systems/work.rs:1424 | from a bear |
-| systems/work.rs:1433 | boar |
-| systems/work.rs:1433 | wolf |
-| systems/work.rs:1433 | bear |
-| systems/work.rs:1455 | tend cycle |
-| systems/work.rs:1455 | poultice |
-| systems/work.rs:1822 | chop |
-| systems/work.rs:1872 | mine |
-| systems/work.rs:1874 | iron ore |
-| systems/work.rs:1883 | mine |
-| systems/work.rs:1885 | copper ore |
-| systems/work.rs:1888 | mine |
-| systems/work.rs:1898 | mine |
-| systems/work.rs:1900 | coal |
-| systems/work.rs:1920 | mine |
-| systems/work.rs:1928 | mine |
-| systems/work.rs:1930 | rough gems |
+| systems/work.rs:1069 | the old region |
+| systems/work.rs:1095 | studying the {what} left at {site} |
+| systems/work.rs:1363 | cannot reach |
+| systems/work.rs:1363 | cannot reach the prey |
+| systems/work.rs:1363 | path blocked |
+| systems/work.rs:1371 | the site or need has changed |
+| systems/work.rs:1382 | failed |
+| systems/work.rs:1424 | from a boar's tusk |
+| systems/work.rs:1425 | from a wolf's bite |
+| systems/work.rs:1426 | from a bear |
+| systems/work.rs:1435 | boar |
+| systems/work.rs:1435 | wolf |
+| systems/work.rs:1435 | bear |
+| systems/work.rs:1457 | tend cycle |
+| systems/work.rs:1457 | poultice |
+| systems/work.rs:1843 | chop |
+| systems/work.rs:1893 | mine |
+| systems/work.rs:1895 | iron ore |
+| systems/work.rs:1904 | mine |
+| systems/work.rs:1906 | copper ore |
+| systems/work.rs:1909 | mine |
+| systems/work.rs:1919 | mine |
+| systems/work.rs:1921 | coal |
 | systems/work.rs:1941 | mine |
-| systems/work.rs:1970 | {f} here |
-| systems/work.rs:1989 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:1991 |  around a still pool |
-| systems/work.rs:1994 | a cave |
-| systems/work.rs:2074 | dig |
-| systems/work.rs:2090 | a way down |
-| systems/work.rs:2102 | sown |
-| systems/work.rs:2129 | dig |
-| systems/work.rs:2186 | harvest |
-| systems/work.rs:2290 | beating at a fire |
-| systems/work.rs:2306 | poultice |
-| systems/work.rs:2424 | {n} {} |
-| systems/work.rs:2426 |  and  |
-| systems/work.rs:2504 | craft |
-| systems/work.rs:2513 | craft |
-| systems/work.rs:2540 | set with a {gem_name} |
-| systems/work.rs:2573 | cook |
-| systems/work.rs:2586 | cook |
-| systems/work.rs:2663 | hunted |
-| systems/work.rs:2687 | hunt |
-| systems/work.rs:2695 | hunt |
-| systems/work.rs:2857 | set about putting a lamp where they work below |
-| systems/work.rs:2858 | because it is too dark down there to see the rock |
+| systems/work.rs:1949 | mine |
+| systems/work.rs:1951 | rough gems |
+| systems/work.rs:1962 | mine |
+| systems/work.rs:1991 | {f} here |
+| systems/work.rs:2010 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:2012 |  around a still pool |
+| systems/work.rs:2015 | a cave |
+| systems/work.rs:2095 | dig |
+| systems/work.rs:2111 | a way down |
+| systems/work.rs:2123 | sown |
+| systems/work.rs:2150 | dig |
+| systems/work.rs:2207 | harvest |
+| systems/work.rs:2311 | beating at a fire |
+| systems/work.rs:2327 | poultice |
+| systems/work.rs:2445 | {n} {} |
+| systems/work.rs:2447 |  and  |
+| systems/work.rs:2525 | craft |
+| systems/work.rs:2534 | craft |
+| systems/work.rs:2561 | set with a {gem_name} |
+| systems/work.rs:2594 | cook |
+| systems/work.rs:2607 | cook |
+| systems/work.rs:2684 | hunted |
+| systems/work.rs:2708 | hunt |
+| systems/work.rs:2716 | hunt |
+| systems/work.rs:2878 | set about putting a lamp where they work below |
+| systems/work.rs:2879 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
