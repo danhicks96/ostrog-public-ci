@@ -82,6 +82,30 @@
 - #1649: `houses::room_at` and bed ranking now see an upper bedroom, and a floor with no roof,
   wall or laid floor over at least half of it is no room (`houses::room_in_plan`). Two old
   `tests/rooms.rs` houses were given roofs.
+## 2026-12-23 — A settlement no longer stops gathering wood, stone or food it can still reach (#1922, #1943, #1944, #1950, #1951)
+
+- #1951: ground logs counted as wood stock even where nobody of the settlement could walk to
+  them, which met the felling quota and left a dark hearth with reachable trees untouched. Only
+  logs a member can reach (home or any living member's position) now count.
+  `logs_nobody_can_walk_to_do_not_hold_back_felling` (`tests/wood_stone_supply.rs`) fails on the
+  old count; `logs_in_reach_still_hold_back_felling` keeps stock in reach as stock.
+- #1922: no felling order was ever posted for a tree past 40 tiles, however short of wood.
+  With no reachable tree within 40, the planner now offers those within 60; nearer trees always
+  come first and a walled-in tree is never offered. `a_tree_past_forty_is_felled_when_none_is_nearer`,
+  `a_walled_in_far_tree_is_never_offered`.
+- #1943: the quarry gallery's stone count included stone lying nearer another standing
+  community's home, so it stopped cutting. It now applies the same nearest-community rule as the
+  ordinary store count, keeping its 30-tile radius. `a_neighbours_stone_does_not_stop_the_gallery`
+  (`tests/delving.rs`) has no-stock, own-stock and neighbour-stock arms.
+- #1944: a belief that living trees must not be cut (lean at or below -0.4) vetoed felling
+  outright, even for someone freezing or parched. It is now weighed against that person's own
+  cold and thirst: a comfortable person still refuses, a desperate one takes the axe.
+  `a_firm_scruple_gives_way_to_need_but_not_to_comfort`. The waiting-list reason uses the same rule.
+- #1950, first half: under the baseline policy a remembered food plant behind rock counted as
+  food known, so a hungry person rested instead of searching. Known food now counts only when it
+  can be walked to. `a_bush_behind_rock_does_not_stop_the_search`
+  (`tests/food_search_reach.rs`). The second half (two empty remembered meal sites drawing
+  repeated walks) is left open: the baseline policy records no visits to judge freshness by.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
