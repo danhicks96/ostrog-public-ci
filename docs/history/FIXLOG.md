@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
+
+- Symptom (#1602, seed 2985): a person held still beside a pool two tiles from a cave crocodile was struck on every decision stripe, forty ticks (two game minutes) apart; presetting a four-day rest on the beast did not stop the first strike; and with a wall of granite between them, no line of sight, the strikes still came.
+- Cause: `animals::croc`, the ambusher's own turn, filtered its targets by level, distance and adjacent water only, and never read the `STRUCK_KEY` rest that `predator` reads for wolves and bears and that `strike` writes for every beast, nor whether anything solid stood between them.
+- Fix: `croc` returns without striking while its rest runs, and picks only a person it has a clear line to (`line_of_sight`). `STRUCK_KEY` is now public.
+- Tests (`tests/cave_croc_rest.rs`, 6; three fail on the old code): once in six stripes and none inside the rest, none through granite and one when the same wall is taken away, none in a rest set beforehand and one once it is over; controls: the first strike on the first visit, a second person struck after the rest, and no strike at three tiles or with no water beside the person.
+- Not shown: the full simulation's frequency of crocodile strikes, or the beast's walk away after a strike (the tests hold it where it lies).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

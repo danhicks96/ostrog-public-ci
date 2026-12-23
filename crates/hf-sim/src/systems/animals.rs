@@ -834,7 +834,7 @@ fn stretch(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
 }
 
 /// work_cooldowns key: this animal has gone for someone lately.
-const STRUCK_KEY: u32 = 0x6000_0000;
+pub const STRUCK_KEY: u32 = 0x6000_0000;
 /// work_cooldowns key: the pack has brought down a deer lately.
 const FED_KEY: u32 = 0x6000_0001;
 
@@ -1642,9 +1642,18 @@ fn nest(w: &mut World, i: usize) -> bool {
 
 /// The cave crocodile of the pools (#336): an ambusher that seizes whoever steps within
 /// reach of the water's edge. It does not hunt; it waits, and the seize is its whole turn.
+/// It strikes only someone it has a clear line to, and not again within its rest (#1602).
 /// Returns true if it struck.
 fn croc(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
     let me = w.agents[i].pos;
+    // One that has struck lies up for its rest, as every other beast does (#1602).
+    if w.agents[i]
+        .work_cooldowns
+        .get(&STRUCK_KEY)
+        .is_some_and(|t| *t > w.meta.tick)
+    {
+        return false;
+    }
     let beside_water = |p: TilePos| {
         [(1, 0), (-1, 0), (0, 1), (0, -1)]
             .iter()
@@ -1660,6 +1669,8 @@ fn croc(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
                 && o.pos.z == me.z
                 && o.pos.dist(me) <= 2
                 && beside_water(o.pos)
+                // Rock between them is no reach (#1602).
+                && crate::mind::perception::line_of_sight(&w.grid, me, o.pos)
         })
         .min_by_key(|(_, o)| (o.pos.dist(me), o.id))
     else {
