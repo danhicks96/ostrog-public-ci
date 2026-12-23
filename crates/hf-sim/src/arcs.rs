@@ -5,7 +5,9 @@
 //! hard cold, hunger, fire, people hurt. It fires nothing and changes nothing. When a new trouble
 //! starts while others are still going, the feed says so, and says why if one trouble plainly
 //! fed another (hunger after the stores were raided, fever on empty stomachs or in the cold,
-//! wounds from the fighting). When everything has been quiet for half a day after a hard
+//! wounds from the fighting). Hunger and wounds are counted settlement by settlement, and a
+//! cause between them is named only where both are felt in one settlement (#1619). When
+//! everything has been quiet for half a day after a hard
 //! stretch, the feed says it eased, how long it lasted and who did not live to see it.
 
 use crate::events::{EventKind, Severity};
@@ -165,13 +167,64 @@ fn eased(w: &mut World) {
     }
 }
 
-/// What is wrong right now, for the settlement.
-pub fn troubles(w: &World) -> Vec<Trouble> {
-    let people: Vec<&crate::agents::Agent> = w
-        .agents
+/// The people a trouble is counted over: settled, alive, not away with a band.
+fn settled(w: &World) -> Vec<&crate::agents::Agent> {
+    w.agents
         .iter()
         .filter(|a| a.alive && a.community.is_some() && a.band.is_none())
-        .collect();
+        .collect()
+}
+
+/// A sickness in the houses; a plant eaten in error (#286) is one person's bad hours, not a
+/// fever, and the feed would call it one.
+fn sick(a: &crate::agents::Agent) -> bool {
+    a.body
+        .illness
+        .is_some_and(|ill| ill.kind != crate::body::IllnessKind::Poisoned)
+}
+
+/// Whether a settlement's own people are in want: two starving, or one where there are three
+/// or fewer of them. Counted settlement by settlement (#1619): one starving person in each of
+/// two settlements is hunger in neither.
+fn in_want(members: &[&crate::agents::Agent]) -> bool {
+    let starving = members.iter().filter(|a| a.needs.hunger < 0.12).count();
+    starving >= 2 || (starving >= 1 && members.len() <= 3)
+}
+
+/// Whether a settlement has two people needing care, again counted settlement by settlement.
+fn hurt_in(members: &[&crate::agents::Agent]) -> bool {
+    members.iter().filter(|a| a.body.needs_care()).count() >= 2
+}
+
+/// The settlements a trouble is felt in right now (#1619). Strangers, cold and fire are the
+/// valley's, not a settlement's, and name none.
+fn felt_in(w: &World, t: Trouble) -> Vec<crate::ids::CommunityId> {
+    let people = settled(w);
+    let mut homes: Vec<crate::ids::CommunityId> = Vec::new();
+    for c in people.iter().filter_map(|a| a.community) {
+        if !homes.contains(&c) {
+            homes.push(c);
+        }
+    }
+    homes.retain(|c| {
+        let members: Vec<&crate::agents::Agent> = people
+            .iter()
+            .copied()
+            .filter(|a| a.community == Some(*c))
+            .collect();
+        match t {
+            Trouble::Fever => members.iter().any(|a| sick(a)),
+            Trouble::Hunger => in_want(&members),
+            Trouble::Hurt => hurt_in(&members),
+            _ => false,
+        }
+    });
+    homes
+}
+
+/// What is wrong right now, for the settlement.
+pub fn troubles(w: &World) -> Vec<Trouble> {
+    let people = settled(w);
     let mut out = Vec::new();
     if people.is_empty() {
         return out;
@@ -182,46 +235,61 @@ pub fn troubles(w: &World) -> Vec<Trouble> {
     {
         out.push(Trouble::Strangers);
     }
-    // A sickness in the houses; a plant eaten in error (#286) is one person's bad hours, not
-    // a fever, and the feed would call it one.
-    if people.iter().any(|a| {
-        a.body
-            .illness
-            .is_some_and(|ill| ill.kind != crate::body::IllnessKind::Poisoned)
-    }) {
+    if people.iter().any(|a| sick(a)) {
         out.push(Trouble::Fever);
     }
     if w.weather.temperature_c < -6.0 {
         out.push(Trouble::Cold);
     }
-    let starving = people.iter().filter(|a| a.needs.hunger < 0.12).count();
-    if starving >= 2 || (starving >= 1 && people.len() <= 3) {
+    if !felt_in(w, Trouble::Hunger).is_empty() {
         out.push(Trouble::Hunger);
     }
     if !w.fires.is_empty() {
         out.push(Trouble::Fire);
     }
-    let hurt = people.iter().filter(|a| a.body.needs_care()).count();
-    if hurt >= 2 {
+    if !felt_in(w, Trouble::Hurt).is_empty() {
         out.push(Trouble::Hurt);
     }
     out
 }
 
-/// Did one of the troubles already going plainly feed this one?
+/// Whether two troubles going on are felt in one settlement (#1619): a fever fed by hunger,
+/// hunger fed by fever, a fever from wounds gone bad all need the same people's houses.
+fn together(w: &World, a: Trouble, b: Trouble) -> bool {
+    let here = felt_in(w, a);
+    felt_in(w, b).iter().any(|c| here.contains(c))
+}
+
+/// Someone needing care carries a burn: what the fire did, which a fall or a blow does not.
+fn burned(w: &World) -> bool {
+    settled(w).iter().any(|a| {
+        a.body.needs_care()
+            && a.body
+                .wounds
+                .iter()
+                .any(|x| x.kind == crate::body::WoundKind::Burn)
+    })
+}
+
+/// Did one of the troubles already going plainly feed this one? Only where the source supports
+/// it (#1619): hunger, fever and wounds must be in one settlement's houses, and a fire is
+/// blamed for hurt people only when one of them is burned.
 fn cause(w: &World, t: Trouble, during: &[Trouble]) -> Option<&'static str> {
     let raided = w.bands.iter().any(|b| b.taken > 0 && !b.welcomed);
+    let with = |k: Trouble| during.contains(&k) && together(w, t, k);
     match t {
         Trouble::Hunger if during.contains(&Trouble::Strangers) && raided => {
             Some("the strangers took from the stores")
         }
-        Trouble::Hunger if during.contains(&Trouble::Fever) => Some("the sick cannot work"),
+        Trouble::Hunger if with(Trouble::Fever) => Some("the sick cannot work"),
         Trouble::Hunger if during.contains(&Trouble::Cold) => Some("nothing grows in the cold"),
-        Trouble::Fever if during.contains(&Trouble::Hunger) => Some("people are weak from hunger"),
+        Trouble::Fever if with(Trouble::Hunger) => Some("people are weak from hunger"),
         Trouble::Fever if during.contains(&Trouble::Cold) => Some("the cold gets into everyone"),
-        Trouble::Fever if during.contains(&Trouble::Hurt) => Some("wounds went bad"),
+        Trouble::Fever if with(Trouble::Hurt) => Some("wounds went bad"),
         Trouble::Hurt if during.contains(&Trouble::Strangers) => Some("there has been fighting"),
-        Trouble::Hurt if during.contains(&Trouble::Fire) => Some("the fire caught people"),
+        Trouble::Hurt if during.contains(&Trouble::Fire) && burned(w) => {
+            Some("the fire caught people")
+        }
         _ => None,
     }
 }

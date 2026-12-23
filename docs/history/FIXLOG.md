@@ -688,6 +688,12 @@
 - Cause: `siege::lifts` took any settlement that had not dissolved and had a closed palisade as the valley being walled.
 - Fix: it asks the settlement the host came for (`threat::target`, the first that has not dissolved, the same one every camp is placed about). The days-camped and share-taken thresholds are as before.
 - Tests (`tests/siege_ends_on_own_wall.rs`, 5, two seeds each; two fail on the old code): a distant walled neighbour does not lift the siege of an unwalled settlement, on the function and in the record of a day's stepping; with three settlements, walls beside the camp and far off do not lift it and the target's own does; controls: the settlement's own wall still lifts it, nobody walled keeps the host, and a dissolved walled neighbour counts for nothing.
+## 2026-12-23 — A hard stretch's causes name only troubles of the same settlement (#1619, D305)
+
+- Symptom (#1619, staged): two people starving in one settlement and a fed person falling sick in another gave "people are weak from hunger"; two fall wounds beside a fire 39 tiles off gave "the fire caught people"; one starving person in each of two settlements raised the hunger trouble neither met alone.
+- Cause: `arcs::troubles` counted starving and hurt people across every settlement together, and `arcs::cause` read only which kinds of trouble were going on.
+- Fix: hunger and hurt are counted per settlement; a cause between hunger, fever and wounds needs both felt in one settlement (`felt_in`); "the fire caught people" needs someone needing care with a burn. The turn and what else was going on are still recorded.
+- Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
