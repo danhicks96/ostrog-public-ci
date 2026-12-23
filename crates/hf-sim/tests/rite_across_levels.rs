@@ -32,7 +32,8 @@ fn camp(seed: u64) -> (World, [usize; 4]) {
         at(&w, ids[2]),
         at(&w, ids[3]),
     ];
-    let rite = w.agents[ix[0]].rite;
+    // They keep the burial rite, so a rite given at the body leaves a grave.
+    let rite = hf_sim::realm::culture::Rite::Bury;
     let tick = w.meta.tick;
     for &i in &ix {
         w.agents[i].rite = rite;
@@ -119,6 +120,11 @@ fn run(w: &mut World, dead: usize, hours: u64) -> Option<(bool, AgentId)> {
     None
 }
 
+/// Whether a grave was dug for `dead`.
+fn grave_of(w: &World, dead: AgentId) -> bool {
+    w.graves.iter().any(|g| g.dead == dead)
+}
+
 #[test]
 fn the_staged_flight_can_be_walked_and_a_broken_one_cannot() {
     let (w, ix) = staged(16401, false);
@@ -134,6 +140,7 @@ fn a_body_down_a_flight_is_gone_to_and_laid_to_rest_in_presence() {
     for seed in [16401, 16402, 16403] {
         let (mut w, ix) = staged(seed, false);
         let mourners: Vec<AgentId> = ix[1..].iter().map(|&i| w.agents[i].id).collect();
+        let dead = w.agents[ix[0]].id;
         let done = run(&mut w, ix[0], 5);
         let Some((in_absence, by)) = done else {
             panic!("seed {seed}: no rite in five hours");
@@ -146,6 +153,7 @@ fn a_body_down_a_flight_is_gone_to_and_laid_to_rest_in_presence() {
             mourners.contains(&by),
             "seed {seed}: by one of the mourners, got {by:?}"
         );
+        assert!(grave_of(&w, dead), "seed {seed}: a grave was dug");
     }
 }
 
@@ -179,11 +187,13 @@ fn nobody_gives_the_rite_before_they_have_come_down_to_the_body() {
 fn a_body_nobody_can_walk_to_is_still_mourned_in_absence_after_six_hours() {
     for seed in [16401, 16402, 16403] {
         let (mut w, ix) = staged(seed, true);
+        let dead = w.agents[ix[0]].id;
         let done = run(&mut w, ix[0], 8);
         let Some((in_absence, _)) = done else {
             panic!("seed {seed}: no rite in eight hours");
         };
         assert!(in_absence, "seed {seed}: no way down, so in absence");
+        assert!(!grave_of(&w, dead), "seed {seed}: and no grave");
         // And nobody was sent.
         assert!(
             w.rites_due.iter().all(|r| r.doer.is_none()),
@@ -234,10 +244,12 @@ fn a_mourner_on_the_bodys_own_level_still_goes_to_it() {
             w.agents[i].from = q;
         }
         w.ensure_nav();
+        let dead = w.agents[ix[0]].id;
         let done = run(&mut w, ix[0], 5);
         let Some((in_absence, _)) = done else {
             panic!("seed {seed}: no rite in five hours");
         };
         assert!(!in_absence, "seed {seed}");
+        assert!(grave_of(&w, dead), "seed {seed}: a grave was dug");
     }
 }
