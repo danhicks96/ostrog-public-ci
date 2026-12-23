@@ -669,8 +669,14 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
     let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
     w.agents[ri].pos = settler.1;
     w.agents[ri].from = settler.1;
-    w.agents[ri].path.clear();
-    w.agents[ri].activity = hf_sim::mind::Activity::Idle;
+    // Both are standing there, or whatever the settler was at when the band set out takes the two
+    // apart before the band's next step can bring them to it.
+    w.reservations.release_all(settler.0);
+    for id in [raider, settler.0] {
+        let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+        a.path.clear();
+        a.activity = hf_sim::mind::Activity::Loitering { ticks_left: 600 };
+    }
     // Fed, so hunger does not end them first: a band from a starving place can take long
     // enough to set out that its people starve on the road (seen since M3 changed the path).
     w.agents[ri].needs.hunger = 1.0;
