@@ -762,6 +762,13 @@
 - Fix: the lookup chains `w.overworld.away` after `w.agents`.
 - Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
 - Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
+## 2026-12-23 — Depth alone does not dry a body faster (#1638, D317)
+
+- Symptom (#1638, seed 4242, two hours of `needs::step` on an awake idle settler, 22 C valley reading, the founding site's ground as the datum): the thirst bar fell 0.50 on the surface and one level under the ground, and 1.00 six levels under (lapse 31.0 C) and fifteen under (44.5 C). In 12 C weather the deepest tile still crossed the double-loss threshold; cold weather and shallow tiles did not.
+- Cause: `needs::step` read `thermal::lapse_c` at the settler's height for the heat multiplier on thirst (half again above 25 C, twice above 30 C). The lapse adds 1.5 C a level below the founding site's ground, so depth alone read as heat, while `hazards` leaves everyone below ground out of heat discomfort.
+- Fix: the multiplier applies only above ground (`underground::below_in`, the test `underground::below` makes); below ground the rate is the plain one. The surface keeps its rule: weather heat, height and low ground read as before.
+- Tests (`tests/underground_thirst.rs`, 8; three fail on the old code): the staging reads as the issue's table (0.50 on the surface, 1.00 in a hot valley); depth alone, at 1, 6 and 15 levels under the ground, does not double the loss in 22 C weather, nor in 12 C weather; a heat wave does not reach someone below ground; a hot day on the surface still dries a body half again and twice as fast; cold weather does nothing; a low surface far under the founding site's ground (a pit floor) still reads hotter; a plateau is cooler by the lapse.
+- Not shown: a heat source underground (the thirst rule has none); how often settlers work deep in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

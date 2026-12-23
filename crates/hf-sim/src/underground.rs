@@ -328,7 +328,13 @@ pub fn rebuild_lights(w: &mut World) {
 
 /// Whether a tile is below ground (under rock, not merely under a roof).
 pub fn below(w: &World, p: TilePos) -> bool {
-    p.z <= w.grid.ground_z(p.x, p.y)
+    below_in(&w.grid, p)
+}
+
+/// `below` for a caller that holds the grid and not the world (the needs step walks the agents
+/// mutably and reads the grid beside them).
+pub fn below_in(grid: &crate::world::WorldGrid, p: TilePos) -> bool {
+    p.z <= grid.ground_z(p.x, p.y)
 }
 
 /// How much light falls on a tile below ground, 0 (dark) to 1. Above ground it is 1: the sky

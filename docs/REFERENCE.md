@@ -3092,8 +3092,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:165 | snare |
 | underground.rs:237 | under the fallen rock |
 | underground.rs:260 | buried under the fallen rock |
-| underground.rs:613 | since they touched the underworld's rock in {} |
-| underground.rs:662 | deep_caverns |
+| underground.rs:619 | since they touched the underworld's rock in {} |
+| underground.rs:668 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |

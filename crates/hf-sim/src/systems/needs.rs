@@ -57,6 +57,9 @@ pub fn step(w: &mut World) {
     let mut events = Vec::new();
     // Heat dries a body faster (#433): half as fast again above 25 C, twice above 30.
     // Reckoned where the person stands (#268): the heights run hotter than the valley floor.
+    // Not below ground (#1638): the lapse's warmth by depth is the surface reading carried
+    // down a shaft, not a place that is hot, and heat discomfort (hazards.rs) leaves everyone
+    // below ground out of it; the two rules agree.
     let valley = w.weather.temperature_c;
     let base = w
         .grid
@@ -65,9 +68,12 @@ pub fn step(w: &mut World) {
         if !a.alive || i % STRIPE as usize != stripe {
             continue;
         }
-        let heat = if crate::thermal::lapse_c(valley, base, a.pos.z) > 30.0 {
+        let air = crate::thermal::lapse_c(valley, base, a.pos.z);
+        let heat = if crate::underground::below_in(&w.grid, a.pos) {
+            1.0
+        } else if air > 30.0 {
             2.0
-        } else if crate::thermal::lapse_c(valley, base, a.pos.z) > 25.0 {
+        } else if air > 25.0 {
             1.5
         } else {
             1.0
