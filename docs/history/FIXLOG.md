@@ -748,6 +748,13 @@
 - Tests (`tests/raider_held_figure_reach.rs`, 4, three seeds each; one fails on the old code): the keeper behind stone is left alone and the telling given up; controls: the keeper in plain view a step off and the keeper at the telling are still robbed, and a keeper three tiles off in plain view is not followed. The other settlers are asleep far off in them, so nobody catches the raider.
 - Not shown: how often a keeper stands near a told tile behind stone in play.
 
+## 2026-12-23 — A bed that has burned gives no more bed rest (#1650, D316)
+
+- Symptom (#1650; its own run, seed 2851, found the intact control's comfort 1.000, wound 0.470 and `Slept(in_bed=true)` after the bed burned at +720 ticks; staged here on seeds 16501 to 16503): an injured sleeper at 21:00 in a bed that is taken down 720 ticks into the night was still counted as in a bed four hours on, and a bed removed before the sleeper arrived could still be slept in.
+- Cause: the sleeping step (`act::step`) checked that no one else was in the sleeper's bed id, never that the structure still stood; health, needs and the wake record all trusted the stored id.
+- Fix: each tick the sleeping step finds the beds its sleepers hold that are no longer in the world and puts those sleepers on the ground (`Sleeping { bed: None }`); a sleeper arriving at a gone bed has the plan fail ("the bed was gone"); `rise` counts a night as in a bed only if the bed still stands.
+- Tests (`tests/burned_bed.rs`, 6; three fail on the old code): intact bed slept in and recorded as in bed; ground sleep recorded as ground and healing and comforting less; a bed taken down mid-sleep (three seeds): not still in a bed, recorded as ground, comfort short of the intact bed's, wound between the intact and ground sleep; a bed removed before arrival cannot be slept in; a bed there on arrival is; a bed that really burns (fire lit on its tile) leaves its sleeper on the ground.
+- Not shown: waking a sleeper whose bed burns under them; a split night recorded other than as ground sleep.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

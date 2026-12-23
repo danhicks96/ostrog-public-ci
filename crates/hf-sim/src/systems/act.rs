@@ -39,6 +39,13 @@ pub fn step(w: &mut World) {
     // A sleeping person checks whether their bed is shared. Index the sleepers once instead
     // of scanning every agent for every sleeper (#428 follow-up; FIXLOG 2026-11-08).
     let mut sleeping_beds = sleeping_bed_counts(w);
+    // Which of those beds are no longer standing (burned, taken down): the sleepers in them are
+    // on the ground from here on (#1650).
+    let lost_beds: Vec<crate::ids::StructureId> = sleeping_beds
+        .keys()
+        .copied()
+        .filter(|&bid| !bed_stands(w, bid))
+        .collect();
     for i in 0..n {
         if !w.agents[i].alive {
             continue;
@@ -85,6 +92,10 @@ pub fn step(w: &mut World) {
                         && !super::decide::safe_cover(w, a.pos)
                     {
                         fail(w, i, "the shelter was no longer usable");
+                    } else if matches!(*then, Activity::Sleeping { bed: Some(bid), .. } if !bed_stands(w, bid))
+                    {
+                        // The bed they were walking to has burned or been taken down (#1650).
+                        fail(w, i, "the bed was gone");
                     } else if a.pos == to || a.pos.dist(to) <= 1 {
                         let a = &mut w.agents[i];
                         if w.policy.learning
@@ -484,6 +495,16 @@ pub fn step(w: &mut World) {
                 }
             }
             Activity::Sleeping { bed, until } => {
+                // A bed that has gone out from under the sleeper gives no more rest: they sleep
+                // on, on the ground, and what they had of it stays theirs (#1650).
+                let mut bed = bed;
+                if let Some(bid) = bed {
+                    if lost_beds.contains(&bid) {
+                        remove_sleeping_bed(&mut sleeping_beds, bid);
+                        w.agents[i].activity = Activity::Sleeping { bed: None, until };
+                        bed = None;
+                    }
+                }
                 if let Some(bid) = bed {
                     // Someone else in the bed? (first come keeps it)
                     let other = sleeping_beds
@@ -807,6 +828,12 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
     }
 }
 
+/// Whether the structure a sleeper holds as their bed is still standing (#1650): a fire
+/// removes it (hazards.rs), and so can being taken down.
+fn bed_stands(w: &World, bid: crate::ids::StructureId) -> bool {
+    w.structures.iter().any(|s| s.id == bid)
+}
+
 fn sleeping_bed_counts(w: &World) -> BTreeMap<crate::ids::StructureId, usize> {
     let mut counts = BTreeMap::new();
     for a in &w.agents {
@@ -875,6 +902,8 @@ fn ate_look_alike(
 /// `perceive::hear`). A bed they held is theirs no longer once they are up.
 pub fn rise(w: &mut World, i: usize, until: u64, bed: Option<crate::ids::StructureId>) {
     let tick = w.meta.tick;
+    // A bed that has burned since is not one they woke in (#1650): only one still standing is.
+    let bed = bed.filter(|&b| bed_stands(w, b));
     let in_bed = bed.is_some();
     let a = &mut w.agents[i];
     let hours = a.activity_ticks as f32 / TICKS_PER_HOUR as f32;
