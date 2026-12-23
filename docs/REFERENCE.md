@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4586 strings (click to open)</summary>
+<details><summary>4590 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -5884,7 +5884,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | work/planner.rs:198 | it is unfinished |
 | work/planner.rs:200 | it is ruined |
 | work/planner.rs:202 | it is under water |
-| work/planner.rs:240 | the workstation here is not usable: {why} |
+| work/planner.rs:248 | the workstation here is not usable: {why} |
+| work/planner.rs:255 | it is unfinished |
+| work/planner.rs:257 | it is ruined |
+| work/planner.rs:259 | it is under water |
+| work/planner.rs:261 | it stands in water |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

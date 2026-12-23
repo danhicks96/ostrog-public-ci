@@ -634,6 +634,13 @@
 - Fix: one helper, `sees_within(w, me, at, reach)`: reach above nothing, the tile within it, and the same line and fixed cap as before. Both admissions use it with the person's `sight_radius` for the tick (the sweep reads it once per deliberation). Remembered or told markers, placed sweep orders and the sleep guard are untouched.
 - Tests (`tests/observer_sight_range.rs`, 12; six fail on the old code): blind at twelve and at two tiles, one eye past its reach and a tile either side of it, and 22:00 either side of the dark's reach, for the grave and for the sweep; controls that pass either way: a sighted noon at twelve tiles, a blind widow who remembers the marker, a blind resident with a placed sweep order, and a sleeper in sight.
 - Not shown: how often a blind or one-eyed person is in play; a living person's place (`known_agent`) still reads the fixed radius.
+## 2026-12-22 — A split-firewood order names its bench's fault (#1903, D296)
+
+- Symptom (#1903, seed 433): one member, a known bench, two pine logs; with the bench's condition at 0, its progress at 0.5, water on its tile, or two wet levels the order made no firewood (a sound bench made four), but the block panel and the waiting reason still read "Planned: firewood (1 could take it; other work weighs more for now)".
+- Cause: `planner::workshop_fault` returned nothing for the splitting recipe, so `waiting::reason` fell through to the count of hands who could take it; the planner, the delivery and the work had each refused the bench by `splitting_bench`.
+- Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
+- Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
+- Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -220,15 +220,18 @@ fn workshop(w: &World, d: &Designation) -> Option<crate::ids::StructureId> {
         .map(|s| s.id)
 }
 
-/// Why a crafting order's station, which is there but cannot be used, cannot be used.
+/// Why a crafting order's station, which is there but cannot be used, cannot be used. A
+/// splitting bench is read by the rule splitting itself admits on (#1903).
 pub(crate) fn workshop_fault(w: &World, d: &Designation) -> Option<String> {
     let DesignationKind::Craft(recipe) = d.kind else {
         return None;
     };
-    if recipe == crate::work::recipes::SPLIT_FIREWOOD {
-        return None;
-    }
-    let kind = crate::work::recipes::recipe(recipe).station;
+    let splitting = recipe == crate::work::recipes::SPLIT_FIREWOOD;
+    let kind = if splitting {
+        StructureKind::Workbench
+    } else {
+        crate::work::recipes::recipe(recipe).station
+    };
     let mut at = w
         .structures
         .iter()
@@ -237,7 +240,28 @@ pub(crate) fn workshop_fault(w: &World, d: &Designation) -> Option<String> {
     if workshop(w, d).is_some() {
         return None;
     }
-    station_fault(w, first).map(|why| format!("the workstation here is not usable: {why}"))
+    let why = if splitting {
+        splitting_fault(w, first)
+    } else {
+        station_fault(w, first)
+    };
+    why.map(|why| format!("the workstation here is not usable: {why}"))
+}
+
+/// Why a workbench cannot be split at: the same four things `splitting_bench` asks, in the words
+/// `station_fault` uses, with standing water short of a flood told apart (#1903).
+fn splitting_fault(w: &World, s: &crate::structures::Structure) -> Option<&'static str> {
+    if s.progress < 1. {
+        Some("it is unfinished")
+    } else if s.condition <= 0. {
+        Some("it is ruined")
+    } else if w.grid.over_head(s.pos) {
+        Some("it is under water")
+    } else if w.grid.get(s.pos).is_water() {
+        Some("it stands in water")
+    } else {
+        None
+    }
 }
 
 /// A batch belongs to the workbench where it was started.
