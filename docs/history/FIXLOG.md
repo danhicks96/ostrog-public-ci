@@ -56,6 +56,16 @@
 - Fix: `fish::break_chance` gives three in a hundred from the thaw's edge to -5 C, falling to
   nothing at -12 C. Cold stands for thickness, since ice has none of its own yet.
 - Test (`tests/fishing.rs`): `thin_ice_gives_way_thick_ice_holds`, 1000 mornings at -4 C and at -25 C.
+## 2026-12-23 — A host out of food and starving withdraws instead of camping on (#1599)
+
+- Symptom (#1599, OST-1579, seed 81001): a winter siege host ran out of food on the first day and
+  stayed ten days while its members starved; hunger could not end a siege.
+- Cause: a host's camp ended only on sated, broken, tired or "the wall held".
+- Fix: `threat.rs` ends a host's camp when no ration is left to share and half or more of its living
+  members are starving; the record reads "out of food" (`Ending::Starved`). Rations and thresholds
+  are unchanged; fed hosts and summer bands are unaffected.
+- Test (`tests/siege_starved_host.rs`): `a_host_with_no_food_and_starving_members_withdraws_before_anyone_starves`
+  fails on the old code; `a_fed_host_does_not_withdraw_for_hunger` is the control.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
