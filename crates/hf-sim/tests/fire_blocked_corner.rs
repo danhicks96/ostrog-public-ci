@@ -1,8 +1,10 @@
-//! #1930: a fire moves whoever and whatever stands on its tile to a tile beside it, but by the
-//! corner rule of ordinary movement: a diagonal step is taken only round a corner that can be
-//! walked. A cell shut on all four sides but open at its four corners carried them through the
-//! rock to a diagonal, where nobody could have walked; they stay where they stand now, as in a
-//! cell shut on all eight sides (#1606). The builder's pocket rescue keeps its own behaviour.
+//! #1930: a fire moves whoever and whatever stands on its tile to a tile beside it, but never
+//! diagonally past a solid tile. A cell shut on all four sides but open at its four corners
+//! carried them through the rock to a diagonal, where nobody could have walked; they stay where
+//! they stand now, as in a cell shut on all eight sides (#1606). A side that is burning, deep
+//! water or a drop does not shut a corner (the maintainer's ruling on the issue: solid only), so
+//! someone ringed by fire still gets out across one. The builder's pocket rescue keeps its own
+//! behaviour.
 
 use hf_sim::agents::Species;
 use hf_sim::ids::{AgentId, TilePos};
@@ -10,7 +12,7 @@ use hf_sim::items::{ItemKind, ItemPlace};
 use hf_sim::structures::StructureKind;
 use hf_sim::systems::{hazards, work};
 use hf_sim::world::gen::GenParams;
-use hf_sim::world::{Material, Tile};
+use hf_sim::world::{Material, Tile, TileFlags};
 use hf_sim::World;
 
 const CELL: TilePos = TilePos::new(30, 30, 2);
@@ -135,4 +137,100 @@ fn a_builder_closing_a_wall_is_still_rescued_from_a_pocket_open_only_at_its_corn
         planks_at(&w).iter().all(|p| *p != CELL),
         "and the planks with them"
     );
+}
+
+/// The tiles beside `CELL` at the given offsets, turned into `tile`, with the rest of the cell as
+/// `cell(&[])` leaves it (solid), so the corners beyond the two named are shut by their other
+/// side and the only diagonal left is the one between them.
+fn cell_with_sides(sides: &[(i32, i32)], tile: Tile) -> World {
+    let mut w = cell(sides);
+    for (dx, dy) in sides {
+        w.grid.set(CELL.offset(*dx, *dy, 0), tile);
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    w
+}
+
+const NORTH_EAST: TilePos = TilePos::new(31, 31, 2);
+
+#[test]
+fn someone_ringed_by_fire_on_all_four_sides_steps_out_across_a_corner() {
+    // Four benches burning on the cardinals: the sides are fire, not rock, so the corners are
+    // open to a fire's step aside though no one could walk across a burning tile.
+    let mut w = cell(&[(0, 1), (1, 0), (0, -1), (-1, 0)]);
+    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+        let p = CELL.offset(dx, dy, 0);
+        w.place_structure(StructureKind::Workbench, p, Material::WOOD, false);
+        assert!(w.ignite(p, "test"), "the bench beside it burns");
+        assert!(w.grid.get(p).flags.has(TileFlags::FIRE), "ringed by fire");
+        assert!(!w.grid.walkable(p) && !w.grid.get(p).is_solid());
+    }
+    let (person, body, goat) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    for (who, what) in [(person, "person"), (body, "body"), (goat, "goat")] {
+        let to = at(&w, who);
+        assert_ne!(to, CELL, "the {what} steps out");
+        assert_eq!(to.dist(CELL), 1, "the {what} to a tile beside it, {to:?}");
+        assert_ne!(to.x, CELL.x, "the {what} on a corner, {to:?}");
+        assert_ne!(to.y, CELL.y, "the {what} on a corner, {to:?}");
+    }
+}
+
+#[test]
+fn a_corner_whose_sides_are_deep_water_is_open_to_a_fire_s_step_aside() {
+    let deep = Tile {
+        material: Material::WATER,
+        shape: hf_sim::world::Shape::Open,
+        flags: TileFlags(TileFlags::WATER | TileFlags::DEEP),
+    };
+    let mut w = cell_with_sides(&[(0, 1), (1, 0)], deep);
+    for (dx, dy) in [(0, 1), (1, 0)] {
+        let p = CELL.offset(dx, dy, 0);
+        assert!(
+            !w.grid.walkable(p) && !w.grid.get(p).is_solid(),
+            "deep water"
+        );
+    }
+    let (person, _, _) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, person), NORTH_EAST);
+}
+
+#[test]
+fn a_corner_whose_sides_are_a_drop_is_open_to_a_fire_s_step_aside() {
+    // The ground under the two sides is gone, so they are air with nothing to stand on.
+    let mut w = cell(&[(0, 1), (1, 0)]);
+    for (dx, dy) in [(0, 1), (1, 0)] {
+        let p = CELL.offset(dx, dy, 0);
+        w.grid.set(p.offset(0, 0, -1), Tile::AIR);
+        w.grid.set(p, Tile::AIR);
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    for (dx, dy) in [(0, 1), (1, 0)] {
+        let p = CELL.offset(dx, dy, 0);
+        assert!(!w.grid.walkable(p) && !w.grid.get(p).is_solid(), "a drop");
+    }
+    let (person, _, _) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, person), NORTH_EAST);
+}
+
+#[test]
+fn a_corner_with_one_solid_side_stays_shut_whatever_the_other_is() {
+    // North is deep water, east is rock: the north-east corner is shut by the rock.
+    let deep = Tile {
+        material: Material::WATER,
+        shape: hf_sim::world::Shape::Open,
+        flags: TileFlags(TileFlags::WATER | TileFlags::DEEP),
+    };
+    let mut w = cell(&[(0, 1)]);
+    w.grid.set(CELL.offset(0, 1, 0), deep);
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(w.grid.get(CELL.offset(1, 0, 0)).is_solid());
+    let (person, _, _) = crowd(&mut w);
+    assert!(w.ignite(CELL, "test"));
+    assert_eq!(at(&w, person), CELL, "nowhere to go but through rock");
 }
