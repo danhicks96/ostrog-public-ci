@@ -1455,6 +1455,33 @@ fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
     })
 }
 
+/// Whether a wall at `pos` would overwrite a ramp, stair or ladder, or would be the only way
+/// out of its tile for a living person standing beside it (#1946, #1929).
+fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
+    use crate::world::Shape;
+    let vertical = |p: crate::ids::TilePos| {
+        !matches!(
+            w.grid.get(p).shape,
+            Shape::Open | Shape::Floor | Shape::Wall
+        )
+    };
+    if vertical(pos) {
+        return true;
+    }
+    w.agents.iter().filter(|a| a.alive).any(|a| {
+        let at = a.pos;
+        let beside =
+            at.z == pos.z && at.dist(pos) == 1 && at.x.abs_diff(pos.x) + at.y.abs_diff(pos.y) == 1;
+        beside
+            && w.grid.walkable(at)
+            && !vertical(at)
+            && ![(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                let q = at.offset(*dx, *dy, 0);
+                q != pos && w.grid.walkable(q)
+            })
+    })
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1469,6 +1496,12 @@ fn apply_effect(
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
+    // A wall is not raised over a way up or down, nor while it is the last way out for someone
+    // beside it (#1946, #1929): the order is dropped here and the house is re-posted later,
+    // when they have moved.
+    if matches!(d.kind, DesignationKind::BuildWall(_)) && wall_would_trap(w, pos) {
+        return false;
+    }
     // Anyone standing on a tile about to become solid steps aside first.
     if matches!(
         d.kind,
@@ -3178,5 +3211,84 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+}
+
+#[cfg(test)]
+mod wall_keeps_the_way_out_tests {
+    use super::*;
+    use crate::agents::Species;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> DesignationId {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        id
+    }
+
+    /// Two people: a builder, and a neighbour standing at (31,30) with granite on their other
+    /// three sides, so the wall going up at (30,30) is their last way out.
+    fn pocket(neighbour_exit: bool) -> (World, TilePos) {
+        let mut w = World::generate(1929, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.spawn_agent(Species::Person, TilePos::new(28, 30, 2));
+        let n = w.spawn_agent(Species::Person, TilePos::new(31, 30, 2));
+        let _ = n;
+        for (x, y) in [(32, 30), (31, 29), (31, 31)] {
+            if !(neighbour_exit && (x, y) == (32, 30)) {
+                w.grid
+                    .set(TilePos::new(x, y, 2), Tile::solid(Material::GRANITE));
+            }
+        }
+        w.rebuild_caches();
+        (w, TilePos::new(30, 30, 2))
+    }
+
+    #[test]
+    fn a_wall_is_held_off_while_it_is_a_neighbours_last_way_out() {
+        let (mut w, at) = pocket(false);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert!(!w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn control_a_wall_goes_up_when_the_neighbour_has_another_way_out() {
+        let (mut w, at) = pocket(true);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(apply_effect(&mut w, builder, id, None));
+        assert!(w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn a_wall_is_not_raised_over_a_ramp() {
+        let (mut w, _) = pocket(true);
+        let ramp = TilePos::new(40, 40, 2);
+        let mut t = Tile::solid(Material::GRANITE);
+        t.shape = crate::world::Shape::RampUp;
+        w.grid.set(ramp, t);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), ramp);
+        let builder = w.agents.len() - 2;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert_eq!(w.grid.get(ramp).shape, crate::world::Shape::RampUp);
     }
 }

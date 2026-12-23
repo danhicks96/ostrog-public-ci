@@ -2953,7 +2953,10 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     } else {
                         timber += 1;
                     }
-                } else if !w.designations.iter().any(|d| !d.done && d.pos == q) {
+                } else if matches!(t.shape, Shape::Open | Shape::Floor)
+                    && !w.designations.iter().any(|d| !d.done && d.pos == q)
+                {
+                    // A natural ramp or stair in the ring stays a way through (#1946).
                     gaps.push((q, door));
                 }
             }
