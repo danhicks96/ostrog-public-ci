@@ -3051,22 +3051,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1135 | raided |
 | threat.rs:1135 | carried off |
 | threat.rs:1288 | raided |
-| threat.rs:1620 | in a fight with a stranger |
-| threat.rs:1640 | in a fight with a stranger |
-| threat.rs:1829 | here |
-| threat.rs:1833 | east |
-| threat.rs:1834 | north-east |
-| threat.rs:1835 | north |
-| threat.rs:1836 | north-west |
-| threat.rs:1837 | west |
-| threat.rs:1838 | south-west |
-| threat.rs:1839 | south |
-| threat.rs:1840 | south-east |
-| threat.rs:1851 | near |
-| threat.rs:1853 | The strangers from {} are leaving. |
-| threat.rs:1856 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1860 | , told they may eat |
-| threat.rs:1862 | , and have taken {} from the stores |
+| threat.rs:1648 | in a fight with a stranger |
+| threat.rs:1668 | in a fight with a stranger |
+| threat.rs:1857 | here |
+| threat.rs:1861 | east |
+| threat.rs:1862 | north-east |
+| threat.rs:1863 | north |
+| threat.rs:1864 | north-west |
+| threat.rs:1865 | west |
+| threat.rs:1866 | south-west |
+| threat.rs:1867 | south |
+| threat.rs:1868 | south-east |
+| threat.rs:1879 | near |
+| threat.rs:1881 | The strangers from {} are leaving. |
+| threat.rs:1884 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1888 | , told they may eat |
+| threat.rs:1890 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
