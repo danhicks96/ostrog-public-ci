@@ -47,6 +47,8 @@ pub const FLEE_STEP: u64 = 100;
 /// than this from every fire, so the tile that prompted the flight cannot also
 /// complete it. One constant for the offer in decide.rs and the judgement here,
 /// so the two cannot drift apart again.
+// scaffold: forces the same four tiles on everyone, whatever the fire's size or the
+// person's nerve, burns or knowledge of fire.
 pub(super) const FIRE_WARY: i32 = 4;
 /// Tiles from flood water at which someone awake gets out of its way (#418). A flood spreads a
 /// ring of tiles an hour (floods.rs), so this is about two hours' warning. Asleep, only water
