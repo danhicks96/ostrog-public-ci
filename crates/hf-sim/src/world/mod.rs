@@ -5,6 +5,7 @@
 //! read (solid rock below the column ground, air above) and allocated only on write.
 
 pub mod chunk;
+pub mod chunk_map;
 pub mod gen;
 pub mod grid;
 pub mod material;
