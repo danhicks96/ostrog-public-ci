@@ -1152,18 +1152,58 @@ pub fn room_at(w: &World, p: TilePos) -> Option<RoomStats> {
     for c in &w.communities {
         for o in &c.house_sites {
             let plan = plan(w, *o);
-            if !plan.floor.contains(&p) {
-                continue;
+            if let Some(stats) = room_in_plan(w, &plan, p, |k| k == K::Bed) {
+                return Some(stats);
             }
-            let beds = w
-                .structures
-                .iter()
-                .filter(|s| s.kind == K::Bed && s.progress >= 1.0 && plan.floor.contains(&s.pos))
-                .count() as u32;
-            return Some(room_stats(w, &plan, beds.max(1)));
         }
     }
     None
+}
+
+/// Whether a floor is under cover (#1649): at least half its tiles have a roof, a wall or a
+/// laid upper floor over them. A footprint whose roof and walls are gone is open ground, whatever
+/// furniture still stands on it.
+fn covered_floor(w: &World, floor: &[TilePos]) -> bool {
+    use crate::world::Shape;
+    let covered = floor
+        .iter()
+        .filter(|p| {
+            crate::building::roofed(w, **p)
+                || crate::building::walled_over(w, **p)
+                || w.grid.get(p.offset(0, 0, 1)).shape == Shape::Floor
+        })
+        .count();
+    !floor.is_empty() && covered * 2 >= floor.len()
+}
+
+/// The room stats of the level of `plan` whose floor holds `p`, the ground floor or the upper
+/// one (#1649), for as many sleepers as it has finished places `sleeps` accepts on it (at least
+/// one). None when `p` is on neither floor, or when that floor is no longer under cover.
+pub fn room_in_plan(
+    w: &World,
+    plan: &HousePlan,
+    p: TilePos,
+    sleeps: impl Fn(crate::structures::StructureKind) -> bool,
+) -> Option<RoomStats> {
+    let floor: &Vec<TilePos> = if plan.floor.contains(&p) {
+        &plan.floor
+    } else if plan.upper_floor.contains(&p) {
+        &plan.upper_floor
+    } else {
+        return None;
+    };
+    if !covered_floor(w, floor) {
+        return None;
+    }
+    let beds = w
+        .structures
+        .iter()
+        .filter(|s| s.progress >= 1.0 && sleeps(s.kind) && floor.contains(&s.pos))
+        .count() as u32;
+    let mut level = plan.clone();
+    level.floor = floor.clone();
+    level.upper_floor = Vec::new();
+    Some(room_stats(w, &level, beds.max(1)))
 }
 
 /// Where one person could put up a lean-to: the nearest tile to `home` within 12 tiles

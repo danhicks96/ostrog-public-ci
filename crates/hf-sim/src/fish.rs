@@ -15,13 +15,23 @@ pub const FULL: f32 = 24.0;
 /// What comes back to it a day.
 pub const REGROW: f32 = 0.6;
 
-fn key(p: TilePos) -> (i32, i32) {
-    (p.x / 16, p.y / 16)
+/// Added to a stretch's row for water below ground, so a cave pool and a lake above it keep
+/// their own stock (#1616). Stock saved before this is read as the surface's.
+const UNDER_ROW: i32 = 1_000_000;
+
+/// The stock a tile of water draws on: its 16-tile square, at the surface or below ground.
+pub fn key(w: &World, p: TilePos) -> (i32, i32) {
+    let under = if crate::underground::below(w, p) {
+        UNDER_ROW
+    } else {
+        0
+    };
+    (p.x / 16, p.y / 16 + under)
 }
 
 /// The fish in the stretch of water at `p` now.
 pub fn stock(w: &World, p: TilePos) -> f32 {
-    match w.fish.get(&key(p)) {
+    match w.fish.get(&key(w, p)) {
         Some(&(s, since)) => {
             let days = w.meta.tick.saturating_sub(since) as f32 / TICKS_PER_DAY as f32;
             (s + days * REGROW).min(FULL)
@@ -33,7 +43,8 @@ pub fn stock(w: &World, p: TilePos) -> f32 {
 fn take(w: &mut World, p: TilePos, n: f32) {
     let now = (stock(w, p) - n).max(0.0);
     let t = w.meta.tick;
-    w.fish.insert(key(p), (now, t));
+    let k = key(w, p);
+    w.fish.insert(k, (now, t));
 }
 
 /// Where to fish: the nearest surface water worth the going (`surface_spot`), else the pool of
@@ -115,8 +126,12 @@ fn surface_spot_where(w: &World, home: TilePos, ok: impl Fn(TilePos) -> bool) ->
             if !g.get(p).is_water() || stock(w, p) < 3.0 || !ok(p) {
                 continue;
             }
+            // A bank the settlement can walk to (#1618), as at a cavern's pool.
             let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(a, b)| {
-                g.walkable(p.offset(*a, *b, 0)) && !g.get(p.offset(*a, *b, 0)).is_water()
+                let q = p.offset(*a, *b, 0);
+                g.walkable(q)
+                    && !g.get(q).is_water()
+                    && w.nav.as_ref().is_none_or(|nav| nav.reach(home, q))
             });
             if !bank {
                 continue;
