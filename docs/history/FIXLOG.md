@@ -696,6 +696,14 @@
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
 
+## 2026-12-23 — A challenger for the keeping must be awake (#1651, D311)
+
+- Symptom (#1651; on the old code in the new tests, seven adults at the evening keeping pass): a rival fast asleep still challenged, taking the keeping in the winning arm and, in a losing one, being turned back and starting the cooldown; the outcome was recorded at their bed, and an awake lesser rival never got the chance.
+- Cause: `keepers::keep` picked the rival from every member who leaned toward the signs and had a stronger claim than the keeper, without asking whether they were awake.
+- Fix: a rival must be awake. A sleeper is passed over (the next awake rival with a claim beyond the keeper's challenges instead), no challenge is recorded and no cooldown is spent, and the same contest goes ahead the next evening once they are up. Voters are as before.
+- Tests (`tests/keeper_challenger_awake.rs`, 5, three seeds each; three fail on the old code): a sleeping rival who would win and one who would lose leave the keeping and the cooldown untouched and challenge the next evening once awake; an awake lesser rival challenges when the greater sleeps; controls: an awake rival wins as before, and sleeping voters change nothing.
+- Not shown: how often a challenger is asleep at the keeping pass in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

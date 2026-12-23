@@ -5,7 +5,7 @@
 //!
 //! One of the community who heeds the signs and has a stronger claim than the keeper (more
 //! followed in the spirit, more signs borne out and fewer belied, more who hold the signs as
-//! they taught them) challenges, at most once in ten days. Each grown member stands with one
+//! they taught them) challenges, awake, at most once in ten days. Each grown member stands with one
 //! or the other, by whom they follow in the spirit, what they think of them and a little the
 //! two's records; the side with more wins, the keeper on a tie. A claim one person can
 //! challenge on is a following the whole community gives, so a devoted few can push a
@@ -133,6 +133,9 @@ fn keep(w: &mut World, cid: CommunityId) {
         .into_iter()
         .filter(|&k| {
             w.agents[k].id != keeper
+                // One fast asleep does not take up the challenge: it is theirs to make awake
+                // (#1651). They are still a voter, and the next evening they can.
+                && !w.agents[k].activity.is_asleep()
                 && w.agents[k].beliefs.lean(Topic::DeitySigns) >= crate::observances::LEADS_AT
         })
         .map(|k| (claim(w, cid, w.agents[k].id), w.agents[k].id))
