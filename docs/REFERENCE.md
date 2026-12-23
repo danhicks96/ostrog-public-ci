@@ -1569,27 +1569,27 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | archives.rs:662 | survived into the annual record |
 | archives.rs:665 | [b]{}[/b] · region {} · {} to {end} / Science {} · Arcana {} · {} setbacks |
 | archives.rs:670 | [url=archives:{}]More societies[/url] |
-| arcs.rs:29 | strangers camped near |
-| arcs.rs:30 | fever in the houses |
-| arcs.rs:31 | a hard cold |
-| arcs.rs:32 | hunger |
-| arcs.rs:33 | fire |
-| arcs.rs:34 | people hurt |
-| arcs.rs:39 | strangers |
-| arcs.rs:40 | fever |
-| arcs.rs:41 | cold |
-| arcs.rs:42 | hunger |
-| arcs.rs:43 | fire |
-| arcs.rs:44 | wounds |
-| arcs.rs:216 | the strangers took from the stores |
-| arcs.rs:218 | the sick cannot work |
-| arcs.rs:219 | nothing grows in the cold |
-| arcs.rs:220 | people are weak from hunger |
-| arcs.rs:221 | the cold gets into everyone |
-| arcs.rs:222 | wounds went bad |
-| arcs.rs:223 | there has been fighting |
-| arcs.rs:224 | the fire caught people |
-| arcs.rs:240 | Hard times, day {days}: {}. |
+| arcs.rs:31 | strangers camped near |
+| arcs.rs:32 | fever in the houses |
+| arcs.rs:33 | a hard cold |
+| arcs.rs:34 | hunger |
+| arcs.rs:35 | fire |
+| arcs.rs:36 | people hurt |
+| arcs.rs:41 | strangers |
+| arcs.rs:42 | fever |
+| arcs.rs:43 | cold |
+| arcs.rs:44 | hunger |
+| arcs.rs:45 | fire |
+| arcs.rs:46 | wounds |
+| arcs.rs:282 | the strangers took from the stores |
+| arcs.rs:284 | the sick cannot work |
+| arcs.rs:285 | nothing grows in the cold |
+| arcs.rs:286 | people are weak from hunger |
+| arcs.rs:287 | the cold gets into everyone |
+| arcs.rs:288 | wounds went bad |
+| arcs.rs:289 | there has been fighting |
+| arcs.rs:291 | the fire caught people |
+| arcs.rs:308 | Hard times, day {days}: {}. |
 | body.rs:60 | skin |
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
