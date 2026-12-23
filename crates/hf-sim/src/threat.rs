@@ -1093,7 +1093,10 @@ fn bands_step(w: &mut World) {
                 // C76: a host lifts its siege when the wall holds and the stores stay out of
                 // reach: three days camped with less than half of what it came for.
                 let lifted = band.host && crate::siege::lifts(w, k, since);
-                if fed || broken || tired || lifted {
+                // A host with nothing left to share whose members are starving withdraws before
+                // the deaths, not after them (#1599).
+                let starved = band.host && !fed && out_of_food(w, k);
+                if fed || broken || tired || lifted || starved {
                     if w.bands[k].host {
                         // How it ended, on record (#402): sated before driven off before the
                         // wall before tired.
@@ -1107,6 +1110,8 @@ fn bands_step(w: &mut World) {
                             Ending::Dwindled
                         } else if lifted {
                             Ending::WallHeld
+                        } else if starved {
+                            Ending::Starved
                         } else {
                             Ending::Tired
                         };
@@ -1202,6 +1207,21 @@ fn bands_step(w: &mut World) {
             }
         }
     }
+}
+
+/// Whether a camped band has no ration left to share and half or more of its living members
+/// are starving (#1599).
+fn out_of_food(w: &World, k: usize) -> bool {
+    let b = &w.bands[k];
+    if b.taken > b.eaten {
+        return false;
+    }
+    let alive: Vec<&crate::agents::Agent> = b
+        .members
+        .iter()
+        .filter_map(|m| w.agents.iter().find(|a| a.id == *m && a.alive))
+        .collect();
+    !alive.is_empty() && alive.iter().filter(|a| a.needs.starving()).count() * 2 >= alive.len()
 }
 
 /// A member at the camp who is going hungry eats from what the band has taken.

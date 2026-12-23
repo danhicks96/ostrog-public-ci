@@ -394,6 +394,7 @@ pub fn ended(w: &mut World, k: usize, since: u64, why: Ending) {
         Ending::WallHeld => "the wall held",
         Ending::DrivenOff => "driven off",
         Ending::Dwindled => "lost half its number",
+        Ending::Starved => "out of food",
         _ => "tired of waiting",
     };
     w.events.push(
@@ -423,6 +424,8 @@ pub enum Ending {
     Tired,
     /// Half the host or more was lost, and not for the most part to the valley's hand (#1613).
     Dwindled,
+    /// No food left to share and half the host or more starving (#1599).
+    Starved,
 }
 
 /// Once a day: the kept are ransomed by their own people or taken in; the carried off may be let
