@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-23 — A bare remembered meal site is remembered bare (#1950, second half)
+
+A hungry person under the baseline policy who remembered eating at two places walked between
+them for ever, each arrival leaving the other as the nearest remembered meal. Now, hungry and
+within three tiles of a remembered meal place with no food or ripe fruit in sight, they note it
+bare in their own record (`Agent::empty_meal_sites`, never shared) and the search skips it for
+three days, long enough for fruit to return. Eating there, or finding food there when next they
+come, leaves nothing to skip. Baseline policy only: the enhanced policies already judge places
+by recorded experience. `two_bare_remembered_sites_do_not_draw_them_back_and_forth`
+(`tests/empty_meal_sites.rs`) counts 94 set-outs for a bare site in 6000 ticks on the old code
+and one or none now. Being told of a site by someone else does not yet clear the note.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
