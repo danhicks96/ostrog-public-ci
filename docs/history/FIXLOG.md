@@ -627,6 +627,14 @@
 - Fix: the exact cause is named only when the account was seen (`How::Saw`); told and grave-read accounts give the generic "who died here", as a mismatched one already did.
 - Tests (`tests/memorial_mood_cause.rs`): the one assertion that blessed the leak (told Sickness named fever) now expects "who died here", as the issue says; two identical told accounts give identical text whether the hidden cause was fever or a festering wound, and a told report in each coarse category (sickness, hunger, thirst, cold, wounds, beast, age) and a grave read give it too (those four fail on the old code); a death seen from two tiles still names fever or the wound.
 - Not shown: how often a told account is all a person has in play.
+## 2026-12-23 — Kept goats leave the wildlife breeding pass (#1605, D300)
+
+- Symptom (#1605, seeds 4100 + 37k, small worlds, sixty days): three kept goats and no wild one gave a wildlife-pass newborn, unkept, in every one of twelve runs (51 in all, beside 29 kept kids from the herd's pass); six or eight kept goats beside two wild ones gave none, the kept ones filling the wild cap of eight.
+- Cause: `breed_and_age` counted every living animal of a species against the cap and let any adult bear, with no regard to `kept`; the herd pass breeds the kept separately.
+- Fix: the count and the breeders are the unkept only. Kept animals stay in the pass for old age; `ecology::starving` and `fit_to_bear` already treat them as fed.
+- Tests (`tests/kept_goats_wild_pass.rs`, 4, four seeds each; two fail on the old code): a kept herd bears no unkept young and stays as it was; eight kept goats leave a wild pair free to breed and add no kept one; controls: a wild pair with no herd breeds as before, and an old kept goat still dies of age.
+- Not shown: a full colony's goat numbers over years, and the herd pass's own pair reach and newborn placement (#1604).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
