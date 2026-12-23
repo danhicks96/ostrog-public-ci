@@ -696,6 +696,14 @@
 - Tests (`tests/arc_cause_places.rs`, 10, two seeds on most; seven fail on the old code): fever beside hunger elsewhere, hunger beside a fever elsewhere, wounds gone bad elsewhere and falls beside a fire get no cause; one starving person, or one hurt person, in each of two settlements is no trouble; controls: the same-settlement causes are still named, a burn is still blamed on the fire, a settlement of three with one starving is hunger, and the turn is still recorded without its cause.
 - Not shown: how often several settlements are in one valley in play.
 
+## 2026-12-23 — Crows are read only by someone who can see (#1653, D310)
+
+- Symptom (#1653, the issue's staging): two devout people outdoors 20 and 19 tiles from a walker of a band on the road; with the first listed having lost both eyes they were still the one credited with spotting the crows, the fear was applied and the band marked foretold, so the sighted second person got no later chance; a person with no sight alone also warned the valley.
+- Cause: `omens::foretell` picked the first awake, outdoor, devout person in range without asking whether they could see at all.
+- Fix: the seer needs some sight left (the two eyes' sensory share above nothing, as other sight rules ask). The first person who can see is credited; if only people without sight are eligible nothing is read and the band is not marked foretold.
+- Tests (`tests/crows_need_sight.rs`, 4, three seeds each; two fail on the old code): a person without sight first gives way to one who has it, and the one warning for the band holds after; two people without sight read nothing, use nothing up, and a person who can see arriving later still reads the same band; controls: with sight the first listed reads it as before, and one lost eye is enough.
+- Not shown: how often a person has lost both eyes and stands in range of an approaching band in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

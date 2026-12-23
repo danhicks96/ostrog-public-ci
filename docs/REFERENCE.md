@@ -2399,13 +2399,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | observances.rs:32 | winter |
 | observances.rs:236 | nobody led it |
 | observances.rs:238 | nobody came |
-| omens.rs:76 | crows coming in over the horizon |
-| omens.rs:132 | a kind season |
-| omens.rs:133 | the host from {site} |
-| omens.rs:134 | the beast come up from the deep |
-| omens.rs:136 | a neighbour gone out in a beast's shape |
-| omens.rs:140 | the way into {cavern} |
-| omens.rs:141 | {name} come back |
+| omens.rs:80 | crows coming in over the horizon |
+| omens.rs:136 | a kind season |
+| omens.rs:137 | the host from {site} |
+| omens.rs:138 | the beast come up from the deep |
+| omens.rs:140 | a neighbour gone out in a beast's shape |
+| omens.rs:144 | the way into {cavern} |
+| omens.rs:145 | {name} come back |
 | opening.rs:163 | froze |
 | opening.rs:163 | of the cold |
 | opening.rs:164 | starvation |
