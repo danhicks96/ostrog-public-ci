@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-23 — Midwinter ice holds; new ice gives way (#168, OST-606)
+
+- Symptom (#168): a fisher went through the ice at one in a hundred on any ice, so midwinter ice
+  killed as readily as new ice (27 deaths over seeds 5-8).
+- Fix: `fish::break_chance` gives three in a hundred from the thaw's edge to -5 C, falling to
+  nothing at -12 C. Cold stands for thickness, since ice has none of its own yet.
+- Test (`tests/fishing.rs`): `thin_ice_gives_way_thick_ice_holds`, 1000 mornings at -4 C and at -25 C.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

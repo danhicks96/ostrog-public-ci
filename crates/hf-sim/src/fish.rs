@@ -137,6 +137,22 @@ pub fn is_ice(w: &World, p: TilePos) -> bool {
     w.temp_at(p) < -2.0
 }
 
+/// The chance a fisher goes through ice at `temp_c`, by a morning (#168): new or rotten ice, from
+/// the thaw's edge down to -5 C, gives way three times in a hundred; the hard cold of midwinter
+/// thickens it, the chance falling to nothing by -12 C. (Cold stands for thickness until the ice
+/// has one of its own.)
+pub fn break_chance(temp_c: f32) -> f64 {
+    const THIN: f32 = -5.0;
+    const SOLID: f32 = -12.0;
+    if temp_c >= THIN {
+        0.03
+    } else if temp_c <= SOLID {
+        0.0
+    } else {
+        0.03 * ((temp_c - SOLID) / (THIN - SOLID)) as f64
+    }
+}
+
 /// A morning's fishing at `water` by `i` is done.
 pub fn caught(w: &mut World, i: usize, water: TilePos) {
     let tick = w.meta.tick;
@@ -147,7 +163,7 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
         &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xF15A],
     );
     let ice = is_ice(w, water);
-    if ice && r.gen_bool(0.01) {
+    if ice && r.gen_bool(break_chance(w.temp_at(water))) {
         // OST-606: where the ice gave way, before the death, so the water can be pointed at.
         w.events.push(
             tick,

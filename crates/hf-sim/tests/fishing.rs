@@ -378,3 +378,44 @@ fn the_starving_are_still_ordered_onto_the_ice() {
         "an order went out onto the ice: {at:?}"
     );
 }
+
+/// #168: new ice gives way and midwinter ice holds.
+#[test]
+fn thin_ice_gives_way_thick_ice_holds() {
+    assert!((hf_sim::fish::break_chance(-3.0) - 0.03).abs() < 1e-9);
+    assert!(hf_sim::fish::break_chance(-8.0) < 0.03);
+    assert_eq!(hf_sim::fish::break_chance(-20.0), 0.0);
+    let mut found = None;
+    for seed in 0..20u64 {
+        let w = World::opening_world(seed);
+        let home = w.communities[0].home;
+        if let Some(spot) = hf_sim::fish::spot(&w, home) {
+            found = Some((w, spot));
+            break;
+        }
+    }
+    let (mut w, spot) = found.expect("water near a landing in twenty seeds");
+    let i = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    let mut deaths_at = |w: &mut World, c: f32| {
+        let mut deaths = 0;
+        for _ in 0..1000 {
+            w.weather.temperature_c = c;
+            w.agents[i].alive = true;
+            w.meta.tick += 1;
+            hf_sim::fish::caught(w, i, spot);
+            if !w.agents[i].alive {
+                deaths += 1;
+            }
+        }
+        deaths
+    };
+    w.weather.temperature_c = -3.0;
+    let thin = deaths_at(&mut w, -3.0 - 1.0);
+    let thick = deaths_at(&mut w, -25.0);
+    assert!((10..=60).contains(&thin), "{thin} deaths on thin ice");
+    assert_eq!(thick, 0, "{thick} deaths on thick ice");
+}
