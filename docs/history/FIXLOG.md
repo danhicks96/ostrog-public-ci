@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-23 — An unwelcome host does not drink the defenders' barrel (#1603)
+
+- Symptom (#1603, seed 81001): a besieging host in frost drank 158 times from the defenders' barrel, with no
+  taking on record.
+- Cause: the barrel was offered, and debited at completion, with no regard to the drinker's relation to the
+  store's settlement.
+- Fix: `water::barrel_open_to`: a member of the settlement or of a welcomed band may drink from its barrel; a
+  member of an unwelcome band may not, at the choice (`drink_choices`), at the drink (`drink`, `drink_from`)
+  or in the dry-stand check. Open water, wells and hearth melt are unchanged.
+- Not settled: whether a host with no other water in a hard winter should have a taking route (the defenders'
+  hearth melt is still open to it); needs a soak.
+- Test (`tests/hostile_barrel.rs`) fails on the old code.
+
 ## 2026-12-23 — The Chronicle names a cause only from the same settlement and the same event (#1934, #1931)
 
 - Symptom (#1934, staged): a raid on A was blamed for hunger in B; falls in B after a peaceful camp were
