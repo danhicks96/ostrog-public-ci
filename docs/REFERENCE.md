@@ -2736,11 +2736,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:151 | by the besiegers |
 | siege.rs:154 | fighting the besiegers |
 | siege.rs:248 | battered |
-| siege.rs:395 | the wall held |
-| siege.rs:396 | driven off |
-| siege.rs:397 | lost half its number |
-| siege.rs:398 | tired of waiting |
-| siege.rs:473 | a ransom |
+| siege.rs:394 | the wall held |
+| siege.rs:395 | driven off |
+| siege.rs:396 | lost half its number |
+| siege.rs:397 | tired of waiting |
+| siege.rs:472 | a ransom |
 | social.rs:320 | {name}'s family is at feud with theirs |
 | social.rs:322 | they think ill of {name} |
 | social.rs:330 | kept {} to themselves |
@@ -3044,29 +3044,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:486 | a stranger |
-| threat.rs:720 | the last of them went to {} |
-| threat.rs:730 | their family's memory in {} |
-| threat.rs:930 | bled out |
-| threat.rs:936 | fever |
-| threat.rs:1129 | raided |
-| threat.rs:1129 | carried off |
-| threat.rs:1282 | raided |
-| threat.rs:1614 | in a fight with a stranger |
-| threat.rs:1634 | in a fight with a stranger |
-| threat.rs:1823 | here |
-| threat.rs:1827 | east |
-| threat.rs:1828 | north-east |
-| threat.rs:1829 | north |
-| threat.rs:1830 | north-west |
-| threat.rs:1831 | west |
-| threat.rs:1832 | south-west |
-| threat.rs:1833 | south |
-| threat.rs:1834 | south-east |
-| threat.rs:1845 | near |
-| threat.rs:1847 | The strangers from {} are leaving. |
-| threat.rs:1850 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1854 | , told they may eat |
-| threat.rs:1856 | , and have taken {} from the stores |
+| threat.rs:726 | the last of them went to {} |
+| threat.rs:736 | their family's memory in {} |
+| threat.rs:936 | bled out |
+| threat.rs:942 | fever |
+| threat.rs:1135 | raided |
+| threat.rs:1135 | carried off |
+| threat.rs:1288 | raided |
+| threat.rs:1620 | in a fight with a stranger |
+| threat.rs:1640 | in a fight with a stranger |
+| threat.rs:1829 | here |
+| threat.rs:1833 | east |
+| threat.rs:1834 | north-east |
+| threat.rs:1835 | north |
+| threat.rs:1836 | north-west |
+| threat.rs:1837 | west |
+| threat.rs:1838 | south-west |
+| threat.rs:1839 | south |
+| threat.rs:1840 | south-east |
+| threat.rs:1851 | near |
+| threat.rs:1853 | The strangers from {} are leaving. |
+| threat.rs:1856 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1860 | , told they may eat |
+| threat.rs:1862 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |

@@ -352,14 +352,13 @@ pub fn endure(w: &mut World, k: usize) {
     }
 }
 
-/// Whether a camped host gives up: three days camped, the valley walled, and less than half of
-/// what it came for taken.
+/// Whether a camped host gives up: three days camped, the settlement it came for walled (its own
+/// closed palisade: another settlement's wall, near or far, is no wall for this one, #1617), and
+/// less than half of what it came for taken.
 pub fn lifts(w: &World, k: usize, since: u64) -> bool {
     let b = &w.bands[k];
-    let walled = w
-        .communities
-        .iter()
-        .any(|c| !c.dissolved && c.palisade.as_ref().is_some_and(|p| p.closed));
+    let walled =
+        crate::threat::target(w).is_some_and(|c| c.palisade.as_ref().is_some_and(|p| p.closed));
     w.meta.tick.saturating_sub(since) >= 3 * TICKS_PER_DAY && walled && b.taken * 2 < b.want
 }
 
