@@ -762,6 +762,13 @@
 - Fix: the lookup chains `w.overworld.away` after `w.agents`.
 - Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
 - Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
+## 2026-12-23 — Taming is revalidated when the work completes (#1938, D319)
+
+- Symptom (#1938): a settlement posts an order to tame a wild goat; before it completes the goat is kept by another settlement. The work completed, overwrote the keeper and reported the taming, crediting skill the tamer had not earned.
+- Cause: `livestock::tamed` checked only that the goat was alive and that the tamer had a community, then assigned `kept`.
+- Fix: `tamed` returns whether anything was tamed: no if the goat is gone or already kept (by anyone), or if the tamer's settlement has dissolved. The Tame completion in `systems/work.rs` marks the order done and counts the work as rejected when it did not.
+- Tests (`tests/tame_revalidated.rs`, 5; four fail on the old behaviour): a wild goat still tames and teaches the tamer; a goat another settlement keeps meanwhile stays theirs with no event, the order spent; the rejected work earns less skill than the taming; a goat this settlement keeps meanwhile is not tamed again; the call itself refuses a kept goat, a dead goat and a dissolved settlement.
+- Not shown: how often a goat is kept by another settlement while an order for it stands in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

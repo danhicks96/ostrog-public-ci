@@ -4425,11 +4425,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2521 | set with a {gem_name} |
 | systems/work.rs:2554 | cook |
 | systems/work.rs:2567 | cook |
-| systems/work.rs:2637 | hunted |
-| systems/work.rs:2661 | hunt |
-| systems/work.rs:2669 | hunt |
-| systems/work.rs:2819 | set about putting a lamp where they work below |
-| systems/work.rs:2820 | because it is too dark down there to see the rock |
+| systems/work.rs:2644 | hunted |
+| systems/work.rs:2668 | hunt |
+| systems/work.rs:2676 | hunt |
+| systems/work.rs:2826 | set about putting a lamp where they work below |
+| systems/work.rs:2827 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
