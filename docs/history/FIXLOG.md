@@ -648,6 +648,13 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
+
+- Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
+- Fix: `sees_within` asks the person's reach above nothing, the same level, a distance within that reach and an unblocked line; the fixed radius is no longer a second cap. Reach is as before for blindness, a lost eye and dusk.
+- Tests (`tests/observer_sight_range.rs`, four more; two fail on the old code): a keen-eyed widow is offered a grave at twelve, thirteen and fourteen tiles, none at fifteen; a keen-eyed resident likewise for the dirt to sweep.
+- Not shown: how often the keen-eyed peoples are bereaved far from a grave in play.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
