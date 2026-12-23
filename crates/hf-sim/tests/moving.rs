@@ -216,7 +216,7 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
     w.meta.tick += 2 * TICKS_PER_DAY;
     hf_sim::systems::moving::endings(&mut w);
     let end = hf_sim::systems::moving::ending(&w);
-    assert!(end.contains("left the region for"), "{end}");
+    assert!(end.contains(&format!("left {} for", w.land())), "{end}");
 }
 
 /// A realm with no room for them takes nobody: with nowhere to settle, a community that would
@@ -806,7 +806,7 @@ fn proposal(d: &mut Decline) -> String {
             ),
             (
                 on_day(5, 8 * TICKS_PER_HOUR),
-                "strangers from beyond the region took from the store".to_string(),
+                format!("strangers from beyond {} took from the store", w.land()),
                 d.rows[2]
             ),
             (
@@ -852,8 +852,9 @@ fn proposal(d: &mut Decline) -> String {
     // Four hard things, the three latest named, the earliest (the first death) left out of the
     // sentence: `moving::consider` names at most three, newest first.
     let because = format!(
-        "the rock came down; strangers from beyond the region took from the store; \
-         {n2} was bled out: four hard things in two seasons"
+        "the rock came down; strangers from beyond {} took from the store; \
+         {n2} was bled out: four hard things in two seasons",
+        w.land()
     );
     let p_name = name(w, d.p);
     // (The planner's other proposals of the morning, a shelter and a well, are not this one.)
@@ -862,7 +863,7 @@ fn proposal(d: &mut Decline) -> String {
             agent,
             what,
             because,
-        } if what.starts_with("to move camp") || what.starts_with("to leave the region") => {
+        } if what.starts_with("to move camp") || what.starts_with("to leave the ") => {
             Some((*agent, what.clone(), because.clone()))
         }
         _ => None,
@@ -871,7 +872,7 @@ fn proposal(d: &mut Decline) -> String {
         proposed,
         vec![(
             d.p,
-            "to move camp to a better place in the region".to_string(),
+            format!("to move camp to a better place {}", w.within_land()),
             because.clone()
         )],
         "{p_name} proposes it"

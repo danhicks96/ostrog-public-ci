@@ -55,8 +55,13 @@ impl Character {
         p.character.unwrap_or_else(|| Character::of_seed(seed))
     }
 
-    /// A few plain words: "a wet, cold, stony region".
+    /// A few plain words with no landform to name: "a wet, cold, stony territory".
     pub fn label(&self) -> String {
+        self.label_of("territory")
+    }
+
+    /// The same with what the ground is: "a wet, cold, stony marsh".
+    pub fn label_of(&self, ground: &str) -> String {
         let mut words = Vec::new();
         if self.wetness > 0.4 {
             words.push("wet");
@@ -74,9 +79,9 @@ impl Character {
             words.push("soft-soiled");
         }
         if words.is_empty() {
-            "a temperate region".to_string()
+            format!("a temperate {ground}")
         } else {
-            format!("a {} region", words.join(", "))
+            format!("a {} {ground}", words.join(", "))
         }
     }
 }
@@ -785,7 +790,7 @@ pub fn describe(
         ch.wetness,
         ch.warmth,
         ch.stoniness,
-        ch.label(),
+        ch.label_of(p.landform.noun()),
         if p.character.is_some() {
             ", set by parameter"
         } else {
@@ -858,7 +863,7 @@ pub fn describe(
             ));
         } else if present == ["grassland"] && patch.is_some() {
             out.push(format!(
-                "  {:<13}     0  absent: none of {} here, and grassland takes it only when the region leans most to {}; this is {}",
+                "  {:<13}     0  absent: none of {} here, and grassland takes it only when the territory leans most to {}; this is {}",
                 fam,
                 names
                     .iter()
@@ -867,7 +872,7 @@ pub fn describe(
                     .collect::<Vec<_>>()
                     .join(", "),
                 patch.unwrap_or(""),
-                ch.label()
+                ch.label_of(p.landform.noun())
             ));
         } else {
             out.push(format!(

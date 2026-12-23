@@ -207,9 +207,13 @@ fn watch(w: &mut World, tick: u64) {
             w.faith.relics.retain(|x| x.item != r.item);
             continue;
         };
+        let taken_away;
         let (why, by) = match place {
             None => match r.held_by {
-                Some(by) => ("it was carried out of the region", Some(by)),
+                Some(by) => {
+                    taken_away = format!("it was carried away from {}", w.land());
+                    (taken_away.as_str(), Some(by))
+                }
                 None => ("it is gone", None),
             },
             Some(ItemPlace::Ground(p)) => {

@@ -339,8 +339,10 @@ impl Crossing {
             .iter()
             .all(|t| self.known(t.id) == self.missing.len())
         {
-            out.push_str(
-                "All three learned what became of the seven. Their lives in the region continue.\n",
+            let _ = writeln!(
+                out,
+                "All three learned what became of the seven. Their lives {} continue.",
+                w.within_land()
             );
         }
         let away = |id| w.overworld.away.iter().find(|a| a.id == id);

@@ -3,6 +3,8 @@ extends RefCounted
 ## opens its record in place (again to close it); "earlier" and "later" turn its pages. The
 ## filter links choose what to read that year for (OST-143). The native host supplies the lines.
 
+const Rules := preload("res://scripts/rules.gd")
+
 const EMPTY_YEAR := "Nothing notable is recorded for this year."
 const EMPTY_GROUP := "Nothing notable is recorded in this group for this year."
 const GROUPS := {"all": "All", "lives": "Lives", "troubles": "Troubles", "customs": "Customs",
@@ -72,7 +74,7 @@ func text(d: Dictionary, sim: Object) -> String:
 		for c in d["customs"]:
 			s += c + "\n"
 	if d["valley"].size() > 0:
-		s += "\n[b]The region before the portal[/b]\n"
+		s += "\n[b]%s before the portal[/b]\n" % Rules.sentence_start(sim.land_name())
 		for e in d["valley"]:
 			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
 	if d["world"].size() > 0:

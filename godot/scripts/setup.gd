@@ -351,13 +351,13 @@ func _deity_page() -> void:
 	var choose_opening := func(index: int):
 		premise = "missing_seven" if index == 0 else "classic"
 		heading.text = opening.get_item_text(index)
-		story.text = "Ten stepped through the portal. Three reached the stone together. What happened to the other seven? Each survivor decides when to search and whom to believe." if index==0 else "Three travellers reach the stone together. The others are scattered across the region. A chance meeting or a rumour may bring them back together."
+		story.text = "Ten stepped through the portal. Three reached the stone together. What happened to the other seven? Each survivor decides when to search and whom to believe." if index==0 else "Three travellers reach the stone together. The others are scattered across the land. A chance meeting or a rumour may bring them back together."
 	opening.item_selected.connect(choose_opening)
 	choose_opening.call(opening.selected)
 	opening.mouse_entered.connect(func(): category.add_theme_color_override("font_color",Color("ffdc94")))
 	opening.mouse_exited.connect(func(): category.add_theme_color_override("font_color",Color("a7dedd")))
 	body.add_child(_para("Who watches this world?", Color("ffe3ad"),22))
-	body.add_child(_para("The watcher shapes the region's history and weather. The people make their own decisions.",Color("b6cfd1"),16))
+	body.add_child(_para("The watcher shapes the territory's history and weather. The people make their own decisions.",Color("b6cfd1"),16))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	body.add_child(row)
@@ -372,7 +372,7 @@ func _deity_page() -> void:
 		n.text = "%s, %s" % [d["name"], d["title"]]
 		n.add_theme_font_size_override("font_size", 18)
 		col.add_child(n)
-		var a := _para(String(d["about"]).replace("Valleys under", "Regions under"), Color("c2d4da"), 15)
+		var a := _para(String(d["about"]), Color("c2d4da"), 15)
 		a.custom_minimum_size = Vector2(276, 0)
 		a.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(a)
@@ -411,7 +411,7 @@ func _valley_page() -> void:
 	seed_row.add_child(another)
 
 	var own := CheckBox.new()
-	own.text = "Shape the region myself"
+	own.text = "Shape the land myself"
 	own.button_pressed = use_character
 	own.toggled.connect(func(on): _shape_myself(on))
 	left.add_child(own)
@@ -445,7 +445,7 @@ func _valley_page() -> void:
 		hi.text = axes[k][1]
 		r.add_child(hi)
 
-	left.add_child(_para("How deep the region's past runs", Color(0.9, 0.9, 0.92), 14))
+	left.add_child(_para("How deep the territory's past runs", Color(0.9, 0.9, 0.92), 14))
 	var depth_row := HBoxContainer.new()
 	left.add_child(depth_row)
 	var group := ButtonGroup.new()
@@ -666,7 +666,7 @@ func _refresh_preview() -> void:
 	if sim.valley_preview_begin(seed_v, _chosen_character(), region_v):
 		_collect_preview()
 		return
-	preview_lines.text = "Drawing the region..."
+	preview_lines.text = "Drawing the land..."
 	set_process(true)
 
 func _process(_d: float) -> void:
@@ -828,7 +828,7 @@ func _held_page() -> void:
 # --- The peoples ------------------------------------------------------------------------------
 
 func _peoples_page() -> void:
-	body.add_child(_para("The world beyond the region is lived in by peoples of several kinds. " \
+	body.add_child(_para("The world beyond the territory is lived in by peoples of several kinds. " \
 		+ "Choose which kinds there can be and how rare each is. Rarity sets how a kind starts, not " \
 		+ "how it ends: a rare people has no land of its own and lives as households among others; " \
 		+ "a legendary one's land fails it over the centuries. The world's history decides the rest."))
@@ -955,7 +955,7 @@ func _summary_page() -> void:
 			line.custom_minimum_size.x = 180
 			details.add_child(line)
 	body.add_child(_para("Shared beliefs    /    "+("Each brings their own" if common.is_empty() else ", ".join(common)),Color("c2d8dd"),15))
-	body.add_child(_para("LIFE IN THE REGION",Color("a5dad4"),15))
+	body.add_child(_para("LIFE IN THE TERRITORY",Color("a5dad4"),15))
 	var initiative := CheckBox.new()
 	initiative.text = "Enhanced decisions (experimental)"
 	initiative.button_pressed = enhanced

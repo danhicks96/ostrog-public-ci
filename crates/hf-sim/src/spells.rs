@@ -31,15 +31,18 @@ impl SpellKind {
             SpellKind::GoodYear => "a kind season",
         }
     }
-    fn onset(self) -> &'static str {
+    fn onset(self, land: &str) -> String {
         match self {
             SpellKind::HeatWave => "The air turned hot and stayed so: a heat wave.",
-            SpellKind::ColdSnap => "A hard cold came down over the region.",
+            SpellKind::ColdSnap => return format!("A hard cold came down over {land}."),
             SpellKind::Drought => "The rain stopped coming; the ground began to crack.",
             SpellKind::DarkSky => "A haze closed over the sun and the days went dim.",
-            SpellKind::IllWind => "A sour wind came across the region, and people began to cough.",
+            SpellKind::IllWind => {
+                return format!("A sour wind came across {land}, and people began to cough.")
+            }
             SpellKind::GoodYear => "Everything that grew seemed to grow faster.",
         }
+        .to_string()
     }
 }
 
@@ -108,7 +111,7 @@ pub fn step(w: &mut World) {
         Severity::Major,
         EventKind::SpellBegan {
             what: kind.name().to_string(),
-            how: kind.onset().to_string(),
+            how: kind.onset(w.land()),
         },
     );
 }

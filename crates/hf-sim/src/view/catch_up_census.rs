@@ -228,7 +228,9 @@ fn line_matches_kind(line: &str, kind: &str) -> bool {
         "born" => line.contains("was born"),
         "paired" => line.contains("became partners"),
         "arrived" => line.contains("arrived."),
-        "left" => line.contains("left the region"),
+        "left" => crate::world::gen::Landform::ALL
+            .iter()
+            .any(|l| line.contains(&format!("left {}", l.place()))),
         _ => false,
     }
 }

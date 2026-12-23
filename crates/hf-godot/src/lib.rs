@@ -647,7 +647,7 @@ fn preview_dict(p: &hf_sim::setup::Preview) -> VarDictionary {
     );
     v.set("region", p.region as i64);
     let c = p.character;
-    v.set("label", c.label().as_str());
+    v.set("label", c.label_of(p.landform.noun()).as_str());
     v.set(
         "character",
         &PackedFloat32Array::from([c.wetness, c.warmth, c.stoniness].as_slice()),
@@ -3083,6 +3083,25 @@ impl SimHost {
         GString::from(self.world().map(|w| w.meta.name.as_str()).unwrap_or(""))
     }
 
+    /// What on-screen text calls the settlers' home area: its landform ("the coast"), or "the
+    /// territory" with no world open.
+    #[func]
+    fn land_name(&self) -> GString {
+        GString::from(
+            self.world()
+                .map_or(hf_sim::world::gen::TERRITORY, |w| w.land()),
+        )
+    }
+
+    /// Where its people live: "on the coast", or "in the territory" with no world open.
+    #[func]
+    fn land_within(&self) -> GString {
+        match self.world() {
+            Some(w) => GString::from(w.within_land()),
+            None => GString::from(format!("in {}", hf_sim::world::gen::TERRITORY).as_str()),
+        }
+    }
+
     /// Ten survivors to choose from. `rerolls` are this session's per-slot counters, so a card
     /// changes only when its own slot is rerolled. This is what the setup screen shows.
     #[func]
@@ -3293,8 +3312,9 @@ impl SimHost {
         let region = (region >= 0).then_some(region as usize);
         let c = character_arg(&character)
             .unwrap_or_else(|| hf_sim::setup::region_character(seed as u64, &m, region));
+        let land = hf_sim::setup::region_landform(seed as u64, &m, region);
         let mut v = VarDictionary::new();
-        v.set("label", c.label().as_str());
+        v.set("label", c.label_of(land.noun()).as_str());
         v.set(
             "character",
             &PackedFloat32Array::from([c.wetness, c.warmth, c.stoniness].as_slice()),
@@ -4579,12 +4599,15 @@ fn person_row(w: &World, aid: hf_sim::ids::AgentId) -> Option<VarDictionary> {
             .unwrap_or_else(|| "wanderer".into());
         row.set("community", &GString::from(comm.as_str()));
         let where_str = if let Some((_, where_to, _)) = &a.journey {
-            format!("beyond the region ({where_to})")
+            format!("beyond {} ({where_to})", w.land())
         } else {
             "away on an expedition".to_string()
         };
         row.set("where", &GString::from(where_str.as_str()));
-        row.set("activity", &GString::from("travelling beyond the region"));
+        row.set(
+            "activity",
+            &GString::from(format!("travelling beyond {}", w.land()).as_str()),
+        );
         row.set("why", &GString::new());
         row.set("feeling", &GString::new());
         return Some(row);

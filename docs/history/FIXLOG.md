@@ -1,5 +1,23 @@
 # Fix log
 
+## 2026-12-23 — On-screen text names the home area by its landform
+
+- Symptom: the feed, history, Legends, panels and menus called the settlers' home area "the
+  region", and a parted couple's page "the valley", on a coast or a marsh as much as in a valley.
+  The arrival line called every ground "a mild region".
+- Cause: the words were fixed in each string. The generator already records the landform
+  (`GenParams::landform`, #352), and only the arrival line read it, from the seed's own ground
+  rather than the ground of the region landed in.
+- Fix: `Landform::place`, `within` and `into_place` give the words ("the coast", "on the coast",
+  "onto the coast"), and `World::land` and `World::within_land` read them for the open world.
+  Text with no world to ask (menus, tooltips, the new-game screen, a tale's wording) says "the
+  territory". The client asks the bridge (`land_name`, `land_within`). "Region" stays where it
+  means a numbered place on the world map. No save field or enum changes; words already
+  recorded in an old save stay as they were written.
+- Tests: `on_screen_text_names_the_home_area_by_its_landform` and
+  `the_arrival_is_described_by_the_landform_the_world_has` (`tests/landforms.rs`), and
+  `test_the_home_area_is_named_by_its_landform` (`tools/gd_test.gd`).
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

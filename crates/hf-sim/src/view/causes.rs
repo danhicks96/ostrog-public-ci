@@ -107,12 +107,13 @@ pub fn page(w: &World, c: &Chronicle, history_id: i64) -> String {
             crate::view::history::when(w, *tick)
         );
     }
+    let untold = format!("  and before that, nothing {} knows.\n", w.land());
     s += match (end, rest.is_empty()) {
         (End::Root, true) => "The record names no cause for it.\n",
         (End::Root, false) => "",
         (End::Limit, _) => "  and it goes back further than this page follows.\n",
         (End::Missing, _) => "  and the record of what caused that is missing.\n",
-        (End::Untold, _) => "  and before that, nothing the region knows.\n",
+        (End::Untold, _) => untold.as_str(),
     };
     s
 }

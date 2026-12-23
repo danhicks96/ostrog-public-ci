@@ -292,7 +292,7 @@ fn hearth_evening(w: &mut World) {
         let teller = w.agents[t].id;
         let tname = w.agents[t].name.clone();
         let what = if let Some((_, _, dead_id, dom, _)) = dead {
-            let said = dead_words(dom);
+            let said = dead_words(w, dom);
             let dname = w
                 .agents
                 .iter()
@@ -1244,13 +1244,14 @@ fn share_drink(
 pub const DEAD_TALE_REST: u64 = 20 * crate::time::TICKS_PER_DAY;
 
 /// The words for what someone was known for, by justice domain.
-fn dead_words(dom: u8) -> &'static str {
+fn dead_words(w: &World, dom: u8) -> String {
     match dom {
-        0 => "kept the region fed",
+        0 => return format!("kept {} fed", w.land()),
         1 => "stood against strangers",
         2 => "saw the dead laid to rest",
         _ => "stood by the hurt and the lonely",
     }
+    .to_string()
 }
 
 /// The best telling of a dead member's deed among those sitting: (score, teller index, the

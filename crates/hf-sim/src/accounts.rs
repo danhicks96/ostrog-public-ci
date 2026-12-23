@@ -187,7 +187,7 @@ pub struct Grave {
 /// (#1201's fuller reputation record does not exist yet; this is the simple stand-in the
 /// issue asked for). `None` below a skill's practice floor, so an untrained person still just
 /// gets their name.
-fn known_for(w: &World, dead: AgentId) -> Option<&'static str> {
+fn known_for(w: &World, dead: AgentId) -> Option<String> {
     let d = w.agents.iter().find(|a| a.id == dead)?;
     let best = crate::mind::skills::ALL
         .iter()
@@ -198,8 +198,8 @@ fn known_for(w: &World, dead: AgentId) -> Option<&'static str> {
         return None;
     }
     use crate::mind::skills::Skill::*;
-    Some(match best.0 {
-        Foraging => "who gathered the region's food",
+    let words = match best.0 {
+        Foraging => return Some(format!("who gathered {}'s food", w.land())),
         Farming => "who tended the fields",
         Cooking => "who fed the table",
         Construction => "who raised the walls",
@@ -208,7 +208,8 @@ fn known_for(w: &World, dead: AgentId) -> Option<&'static str> {
         Social => "who kept the people together",
         Hauling => "who carried the load",
         Animals => "who minded the animals",
-    })
+    };
+    Some(words.to_string())
 }
 
 fn name(w: &World, id: AgentId) -> String {

@@ -141,9 +141,10 @@ fn a_captive_where_the_valley_has_never_been_has_no_place_on_the_map() {
     assert_eq!(r.place, "");
     assert_eq!(r.region, None, "not on the map");
     assert!(
-        r.line.starts_with(
-            "held captive at a place the region does not know, carried off 3 days ago"
-        ),
+        r.line.starts_with(&format!(
+            "held captive at a place {} does not know, carried off 3 days ago",
+            w.land()
+        )),
         "{}",
         r.line
     );

@@ -168,7 +168,8 @@ impl WorldSetup {
         let ch = self
             .character
             .unwrap_or_else(|| Character::of_seed(self.seed))
-            .label();
+            // By the lie of the land the world was made with (#352).
+            .label_of(w.meta.params.landform.noun());
         // Read after "held in common that": "A", "A and that B", "A, that B and that C".
         let words: Vec<String> = self
             .ideology
@@ -179,14 +180,6 @@ impl WorldSetup {
             None => String::new(),
             Some((last, [])) => last.clone(),
             Some((last, rest)) => format!("{} and that {last}", rest.join(", that ")),
-        };
-        let _ = w;
-        // The lie of the land, when it is not a valley (#352).
-        let lf = self.landform();
-        let ch = if lf == crate::world::gen::Landform::Valley {
-            ch
-        } else {
-            format!("{ch}, on {}", lf.name())
         };
         (ch, held)
     }
@@ -332,6 +325,8 @@ pub struct Preview {
     pub founding: crate::ids::TilePos,
     /// The character used: the one given, or the region's.
     pub character: Character,
+    /// The lie of its land, which names it on screen.
+    pub landform: crate::world::gen::Landform,
     /// The region of the world the valley is.
     pub region: usize,
 }
@@ -346,6 +341,15 @@ pub fn preview(seed: u64, character: Option<Character>, region: Option<usize>) -
 /// The character a region's valley has unless one is chosen, without generating it.
 pub fn region_character(seed: u64, m: &crate::realm::RealmMap, region: Option<usize>) -> Character {
     crate::realm::embark::character_of(m, resolve_region(seed, m, region))
+}
+
+/// The lie of a region's land unless one is chosen, without generating it.
+pub fn region_landform(
+    seed: u64,
+    m: &crate::realm::RealmMap,
+    region: Option<usize>,
+) -> crate::world::gen::Landform {
+    valley_params(seed, m, resolve_region(seed, m, region), None, None).landform
 }
 
 /// `preview` on a world map already made (the wizard keeps one per seed).
@@ -414,6 +418,7 @@ pub fn preview_in(
         plants,
         founding: g.founding_site,
         character: Character::resolve(seed, &p),
+        landform: p.landform,
         region,
     }
 }

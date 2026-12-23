@@ -2196,10 +2196,23 @@ func test_marker_rules() -> void:
 	var long := Rules.marker_label("Halowick drowned crossing the river below Ashcross in the flood")
 	check(long.ends_with("…") and long.length() <= 33 and not long.contains("  "), "a long line is cut at a word: %s" % long)
 
+# The home area is named by its landform on screen, and "the territory" with no world to ask.
+func test_the_home_area_is_named_by_its_landform() -> void:
+	check(Rules.sentence_start("the coast") == "The coast", "a place opening a sentence")
+	check(Rules.format_block({}, "the marsh") == "[b]Outside the marsh[/b]", "outside a marsh")
+	check(Rules.load_question(-1, 0, "the ridge") == "Load the ridge as you saved it?", "loading a ridge")
+	check(Rules.people_title([], "on the coast").begins_with("People: 0 on the coast"), "people on a coast")
+	check(AwayMap.lines([{"name": "Ada", "reaction": "working", "line": "trading"}], "the plain").begins_with("[b]Away from the plain[/b]"), "away from a plain")
+	var sim := SimHost.new()
+	check(sim.land_name() == "the territory" and sim.land_within() == "in the territory", "no world: the territory")
+	sim.generate(1, false)
+	check(sim.land_name() == "the valley" and sim.land_within() == "in the valley", "a world made as a valley is one: %s" % sim.land_name())
+	sim.free()
+
 func test_people_panel_title_counts_here_and_away() -> void:
-	check(Rules.people_title([]).begins_with("People: 0 in the region"), "empty valley")
+	check(Rules.people_title([]).begins_with("People: 0 in the territory"), "nobody home")
 	var t := Rules.people_title([{"away": false}, {"away": false}, {"away": true}])
-	check(t.begins_with("People: 2 in the region, 1 away"), "two here, one away: %s" % t)
+	check(t.begins_with("People: 2 in the territory, 1 away"), "two here, one away: %s" % t)
 	check(not Rules.people_title([{"away": false}]).contains("away"), "nobody away: no away count")
 	var with_p := 0
 	for b in Rules.BAR_ITEMS:
@@ -2398,7 +2411,7 @@ func test_load_says_what_is_lost_and_when_nothing_is_saved() -> void:
 	check(Rules.load_question(base, base + 100).ends_with("(less than a day) is lost."), "less than a day")
 	check(Rules.load_question(base, base + 28800 + 5).ends_with("The day since then is lost."), "one day")
 	check(Rules.load_question(base, base + 3 * 28800).ends_with("The 3 days since then are lost."), "three days")
-	check(Rules.load_question(-1, base) == "Load the region as you saved it?", "an unknown save time: just the question")
+	check(Rules.load_question(-1, base) == "Load the territory as you saved it?", "an unknown save time: just the question")
 
 # #1485, FIXLOG 2026-11-14: a feed line stays for game time by severity, clamped to 30-180 real
 # seconds, instead of a fixed 45 s.

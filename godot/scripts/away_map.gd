@@ -34,10 +34,10 @@ static func draw(img: Image, rows: Array) -> void:
 		Setup.mark_place(img, int(region) % n, int(region) / n, colour_of(String(at[region])))
 
 ## The lines under the map, as BBCode: a line per person, coloured by how it goes for them.
-static func lines(rows: Array) -> String:
+static func lines(rows: Array, land := "the territory") -> String:
 	if rows.is_empty():
 		return ""
-	var s := "[b]Away from the region[/b]\n"
+	var s := "[b]Away from %s[/b]\n" % land
 	for r in rows:
 		var c: Color = colour_of(String(r.get("reaction", "")))
 		s += "[color=#%s]%s[/color] (%s): %s\n" % [c.to_html(false), r.get("name", "?"), r.get("reaction", ""), r.get("line", "")]

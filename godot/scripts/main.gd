@@ -468,7 +468,7 @@ func _ready() -> void:
 			_note("None of your autosaves could be read. Existing files are untouched and automatic saving is off.", 20.0)
 			print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 		elif not headless and stage == "":
-			_note("A new region. Watch, or press H for history and O for settings.", 20.0)
+			_note("A new land. Watch, or press H for history and O for settings.", 20.0)
 	if explicit_start and not review_start and save_at_end == "" and (load_arg == "" or loaded_explicitly):
 		_prepare_new_autosaves()
 	if hungry_arg:
@@ -497,7 +497,7 @@ func _show_setup(seed: int) -> void:
 	setup_panel.start(sim, seed)
 	if persist.recovery_needed:
 		setup_panel.show_warning("None of your autosaves could be read. Closing keeps the existing files untouched. "
-			+ "If you begin a new region, it gets its own autosaves.")
+			+ "If you begin a new game, it gets its own autosaves.")
 		print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 	setup_panel.confirmed.connect(_on_setup_chosen)
 	if wizard_shot_path != "":
@@ -1187,7 +1187,7 @@ func _build_ui() -> void:
 	fav_list_box.add_theme_constant_override("separation", 6)
 	fav_scroll.add_child(fav_list_box)
 	fav_empty_label = Label.new()
-	fav_empty_label.text = "No favourites yet. Click anyone in the region and press '☆ Favourite' on their panel to keep track of them here."
+	fav_empty_label.text = "No favourites yet. Click anyone in view and press '☆ Favourite' on their panel to keep track of them here."
 	fav_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_text(fav_empty_label, 13)
 	fav_list_box.add_child(fav_empty_label)
@@ -1229,7 +1229,7 @@ func _build_ui() -> void:
 	people_list_box.add_theme_constant_override("separation", 6)
 	ppl_scroll.add_child(people_list_box)
 	people_empty_label = Label.new()
-	people_empty_label.text = "Nobody lives in the region."
+	people_empty_label.text = "Nobody lives in the territory."
 	_style_text(people_empty_label, 13)
 	people_list_box.add_child(people_empty_label)
 	layer.add_child(people_panel)
@@ -1599,7 +1599,7 @@ func _build_watch_strip(layer: CanvasLayer) -> void:
 		["pause","Pause","Pause or resume  [Space]"],
 		["spd1","1×","Normal speed  [1]"], ["spd2","3×","Triple speed  [2]"],
 		["spd3","10×","Fast forward  [3]"], ["people","People","People and trades  [P]"],
-		["colonies","Colonies","Watch the settlements in this region  [Q]"],
+		["colonies","Colonies","Watch the settlements of the territory  [Q]"],
 		["feedlog","Events","Read recent events  [E]"],
 		["arrivals","Arrivals","Show or hide the travellers at the crossing"],
 		["details","Details  ▴","Show the full interface  [B]"],
@@ -1766,11 +1766,11 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	lp_btns.alignment = BoxContainer.ALIGNMENT_END
 	lp_btns.add_theme_constant_override("separation", 10)
 	lp_vbox.add_child(lp_btns)
-	lp_btns.add_child(_make_btn("Keep playing [Esc]", "Keep the region as it is", func():
+	lp_btns.add_child(_make_btn("Keep playing [Esc]", "Keep the territory as it is", func():
 		load_popup.visible = false
 		_fx("ui_click")
 	))
-	lp_btns.add_child(_make_btn("Load", "Load the saved region", _do_load_manual))
+	lp_btns.add_child(_make_btn("Load", "Load the saved territory", _do_load_manual))
 	layer.add_child(load_popup)
 
 	# A failed close save must leave a recovery path, never an automatic loss of the valley.
@@ -2074,7 +2074,7 @@ func _inspect_block(p: Vector3i) -> void:
 	hint_inspected_block = true
 	_record_hint_progress()
 	var d: Dictionary = sim.inspect_block(p.x, p.y, p.z)
-	block_box.text = Rules.format_block(d)
+	block_box.text = Rules.format_block(d, sim.land_name())
 	panels.open(&"block")
 
 func _show_favourites() -> void:
@@ -2342,7 +2342,7 @@ func _refresh_people() -> void:
 	trade_toggle.text = "All activity" if trades else "Trades"
 	trade_previous.visible = trades and list.size() > TRADE_PAGE
 	trade_next.visible = trade_previous.visible
-	people_title.text = Rules.people_title(list)
+	people_title.text = Rules.people_title(list, sim.land_within())
 	if trades:
 		# Inspect only this page, on request. Never poll a whole region for skill records.
 		trade_page = mini(trade_page, maxi(0, (list.size() - 1) / TRADE_PAGE))
@@ -3065,7 +3065,7 @@ func _on_legends_year(v: float) -> void:
 		legends_map.markers = null
 		legends_away.text = ""
 		legends_survey.text = ""
-		legends_year_label.text = "This world has no map beyond the region."
+		legends_year_label.text = "This world has no map beyond %s." % sim.land_name()
 		return
 	var side := int(chart["size"])
 	legends_map.show()
@@ -3075,7 +3075,7 @@ func _on_legends_year(v: float) -> void:
 	var away: Array = sim.away_list() if int(v) >= sim.realm_year() else []
 	AwayMap.draw(img, away)
 	legends_map.markers = ImageTexture.create_from_image(img)
-	legends_away.text = AwayMap.lines(away)
+	legends_away.text = AwayMap.lines(away, sim.land_name())
 	var back: int = sim.realm_year() - int(v) + 1
 	var when := "the year before the portal" if back == 1 else "%d years before the portal" % back
 	if back <= 1 and sim.realm_year() > 0:
@@ -3409,7 +3409,7 @@ func _process(d: float) -> void:
 		if end != "":
 			ending_shown = true
 			_set_world_only(false)
-			summary_box.text = "[b]The region's story has ended.[/b]\n\n%s\n\nThe region goes on without them. [Esc] to close." % end
+			summary_box.text = "[b]The story of %s has ended.[/b]\n\n%s\n\n%s goes on without them. [Esc] to close." % [sim.land_name(), end, Rules.sentence_start(sim.land_name())]
 			panels.open(&"summary")
 	refresh_accum += d
 	if refresh_accum > 0.05:
@@ -3450,7 +3450,7 @@ func _check_sim_failure() -> void:
 	sim_failure_shown = true
 	speed_idx = 0
 	_set_world_only(false)
-	summary_box.text = "[b]The simulation has stopped.[/b]\n\nWhat happened: %s. Nothing more will happen in this region, and it cannot be saved. Press F9 to load your manual save, or quit and reopen to return to your last autosave. [Esc] to close." % why.replace("[", "[lb]")
+	summary_box.text = "[b]The simulation has stopped.[/b]\n\nWhat happened: %s. Nothing more will happen here, and it cannot be saved. Press F9 to load your manual save, or quit and reopen to return to your last autosave. [Esc] to close." % why.replace("[", "[lb]")
 	panels.open(&"summary")
 	printerr("SIM_STOPPED %s" % why)
 
@@ -3539,7 +3539,7 @@ func _load_manual(ask_first: bool) -> void:
 		_fx("ui_click")
 		return
 	if ask_first:
-		load_question_label.text = Rules.load_question(sim.save_slot_tick(persist.manual_path()), sim.tick())
+		load_question_label.text = Rules.load_question(sim.save_slot_tick(persist.manual_path()), sim.tick(), sim.land_name())
 		load_popup.visible = true
 		_fx("ui_click")
 		return
@@ -3935,7 +3935,7 @@ func _add_release_check() -> void:
 	settings_box.add_child(release_check_button)
 	release_check_status = Label.new()
 	release_check_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	release_check_status.text = "Checks do not pause the region or install updates."
+	release_check_status.text = "Checks do not pause the game or install updates."
 	settings_box.add_child(release_check_status)
 	release_check_timer = Timer.new()
 	release_check_timer.one_shot = true

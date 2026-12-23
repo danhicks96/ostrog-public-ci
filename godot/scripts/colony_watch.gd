@@ -102,9 +102,9 @@ func refresh(sim: SimHost, known: bool, bounds: Vector2, frame: Rect2, force := 
 		if data.size() == 128*128*3:
 			atlas.texture = ImageTexture.create_from_image(Image.create_from_data(128,128,false,Image.FORMAT_RGB8,data))
 		next_image = now + 4000
-	_update_rows(sim.colony_watch(known))
+	_update_rows(sim.colony_watch(known), sim.land_name())
 
-func _update_rows(current: Array) -> void:
+func _update_rows(current: Array, land: String) -> void:
 	var latest := {}
 	for row in current:
 		latest[row.id] = row
@@ -148,7 +148,7 @@ func _update_rows(current: Array) -> void:
 		var count := "%d visible" % row.people.size() if discovery else "%d local" % row.people.size()
 		if row.away: count += "    %d away" % row.away
 		var activity := "    ·    ".join(row.activity.slice(0,2))
-		if activity.is_empty(): activity = "Away from the region"
+		if activity.is_empty(): activity = "Away from " + land
 		b.text = "%s   %s    ·    %s\n%s" % [id + 1, row.name, count, activity]
 		b.tooltip_text = "%s  ·  %s\n%s\nZoom to this camp" % [row.name, row.home, "   ·   ".join(row.activity)]
 		pins[id].tooltip_text = b.tooltip_text

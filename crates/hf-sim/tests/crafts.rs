@@ -413,7 +413,7 @@ fn a_craft_gone_with_a_split_is_said_once_and_rightly() {
             said += 1;
             let line = hf_sim::view::narrate::line(&w, e);
             assert!(line.contains("gone to"), "{line}");
-            assert!(!line.contains("from the region"), "{line}");
+            assert!(!line.contains(w.land()), "{line}");
         }
     }
     assert_eq!(said, 1, "said once");

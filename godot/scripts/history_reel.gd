@@ -200,7 +200,7 @@ func _end() -> void:
 	done = true
 	year_l.text = "The world as it stands in the year before the portal: %d settlements, %d in ruins" % [living, ruins]
 	hint_l.text = "The portal is opening. You can revisit this history in Legends [L]."
-	skip.text = "Enter the region"
+	skip.text = "Enter the new land"
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:

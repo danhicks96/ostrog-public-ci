@@ -192,7 +192,7 @@ fn the_world_turns_back_to_the_valley() {
                         e.tick >= settled + 5 * TICKS_PER_DAY || trigger != "a long quiet",
                         "the old chapter's long quiet answered on the new party's first days"
                     );
-                    if place == "the region" {
+                    if place == w.land() {
                         deity_of_the_valley = true;
                     }
                 }

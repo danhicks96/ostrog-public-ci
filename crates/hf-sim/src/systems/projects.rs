@@ -781,12 +781,13 @@ fn journey(w: &mut World, cid: CommunityId) {
     if !led {
         return;
     }
+    let what = format!("to lead a party beyond {}", w.land());
     propose(
         w,
         i,
         cid,
         ProjectKind::Journey(purpose),
-        "to lead a party out of the region".into(),
+        what,
         because,
         source,
     );
@@ -1042,7 +1043,7 @@ fn wall(w: &mut World, cid: CommunityId) {
             c.identity
                 .iter()
                 .any(|l| l.contains("strangers are a danger"))
-                .then(|| "beyond the region".to_string())
+                .then(|| format!("beyond {}", w.land()))
         })
     else {
         return;

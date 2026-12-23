@@ -256,7 +256,7 @@ pub fn step(w: &mut World) {
                     {
                         format!("gone to {}", other.name)
                     } else {
-                        "gone from the region".to_string()
+                        format!("gone from {}", w.land())
                     }
                 })
                 .unwrap_or_else(|| "gone".to_string());

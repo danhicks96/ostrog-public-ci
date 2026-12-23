@@ -258,6 +258,16 @@ pub struct World {
 }
 
 impl World {
+    /// The settlers' home area as on-screen text names it, by its landform: "the coast".
+    pub fn land(&self) -> &'static str {
+        self.meta.params.landform.place()
+    }
+
+    /// "in the valley", "on the coast": where the people here live, as on-screen text says it.
+    pub fn within_land(&self) -> &'static str {
+        self.meta.params.landform.within()
+    }
+
     /// The air temperature at `p` (#268): the valley reading lapsed by height above (or
     /// warmth by depth below) the founding site's ground — heights frost earlier and
     /// drain warmth faster, dug cellars keep warmer than the surface reading.

@@ -188,8 +188,9 @@ pub fn line(w: &World, e: &Event) -> String {
                 .map(|p| w.kind(p).plural.clone())
                 .unwrap_or_else(|| "strangers".into());
             format!(
-                "{} saw {kind} camped at the edge of the region, {size} of them.",
-                named_as(w, e.tick, *agent)
+                "{} saw {kind} camped at the edge of {}, {size} of them.",
+                named_as(w, e.tick, *agent),
+                w.land()
             )
         }
         Raided {
@@ -363,8 +364,9 @@ pub fn line(w: &World, e: &Event) -> String {
         DucksLeft { .. } => "The ducks flew south.".to_string(),
         DucksReturned { .. } => "The ducks came back to the water.".to_string(),
         CameOver { agent } => format!(
-            "{} came over the hills into the region, where there was food for it again.",
-            beast(w, e.tick, *agent)
+            "{} came over the hills {}, where there was food for it again.",
+            beast(w, e.tick, *agent),
+            w.meta.params.landform.into_place()
         ),
         BeastSlain { agent, beast: b, hurt } => match hurt {
             0 => format!("{} brought down {b}.", named_as(w, e.tick, *agent)),
@@ -435,7 +437,7 @@ pub fn line(w: &World, e: &Event) -> String {
             };
             let past = match history_years {
                 0 => "no past to find".to_string(),
-                n => format!("{n} years of the region's past behind it"),
+                n => format!("{n} years of {}'s past behind it", w.land()),
             };
             let world = if peoples.is_empty() {
                 String::new()
@@ -728,14 +730,15 @@ pub fn line(w: &World, e: &Event) -> String {
             to,
             cause,
         } => format!(
-            "{} left the region, {} of them led by {}, to settle at {}: {}.",
+            "{} left {}, {} of them led by {}, to settle at {}: {}.",
             cname(w, *community),
+            w.land(),
             people,
             named_as(w, e.tick, *leader),
             to,
             cause
         ),
-        CommunityEnded { name: n, how, .. } => format!("{n} is no more in the region: they {how}."),
+        CommunityEnded { name: n, how, .. } => format!("{n} is no more {}: they {how}.", w.within_land()),
         Traded {
             from,
             to,
@@ -769,7 +772,7 @@ pub fn line(w: &World, e: &Event) -> String {
             because,
         } => format!("{} {}, {}.", named_as(w, e.tick, *agent), what, because),
         RoleTaken { agent, role } => format!("{} took up {} work.", named_as(w, e.tick, *agent), role),
-        Left { agent } => format!("{} left the region.", named_as(w, e.tick, *agent)),
+        Left { agent } => format!("{} left {}.", named_as(w, e.tick, *agent), w.land()),
         Paired { a, b } => format!("{} and {} became partners.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
         CustomFormed {
             community,
@@ -983,7 +986,7 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *by),
             named_as(w, e.tick, *of)
         ),
-        ValleyFallow { .. } => "The region lies empty.".to_string(),
+        ValleyFallow { .. } => format!("{} lies empty.", upper_first(w.land())),
         WentThroughIce { agent, .. } => {
             format!("{} went through the ice.", named_as(w, e.tick, *agent))
         }
@@ -1079,9 +1082,10 @@ pub fn line(w: &World, e: &Event) -> String {
         CaravanLeft {
             leader, members, ..
         } => format!(
-            "{}'s party of {} walks out past the edge of the region.",
+            "{}'s party of {} walks out past the edge of {}.",
             named_as(w, e.tick, *leader),
-            members
+            members,
+            w.land()
         ),
         CaravanReturned {
             leader,
@@ -1305,22 +1309,23 @@ pub fn line(w: &World, e: &Event) -> String {
             }
         }
         GrudgeSetAside { site } => {
-            format!("{site} has had enough of the region's spears, for now.")
+            format!("{site} has had enough of {}'s spears, for now.", w.land())
         }
         Shifted { agent } => format!(
             "Under the full moon {} went out in a beast's shape.",
             named_as(w, e.tick, *agent)
         ),
         SpellBegan { how, .. } => how.clone(),
-        SpellLifted { what, days } => format!("After {}, {what} lifted from the region.", count_days(*days)),
+        SpellLifted { what, days } => format!("After {}, {what} lifted from {}.", count_days(*days), w.land()),
         Faring {
             community,
             now,
             why,
         } => format!("{community} is {now}: {why}."),
         LastOne { agent, community } => format!(
-            "{} is the last of {community} left in the region.",
-            named_as(w, e.tick, *agent)
+            "{} is the last of {community} left {}.",
+            named_as(w, e.tick, *agent),
+            w.within_land()
         ),
         WentAway { agent, to, why } => {
             format!("{} set out alone for {to}, {why}.", named_as(w, e.tick, *agent))
@@ -1437,8 +1442,9 @@ pub fn line(w: &World, e: &Event) -> String {
             cname(w, *community)
         ),
         ReachedDeep { community, rock } => format!(
-            "{}'s shaft came down into the {rock}, the deep under the region.",
-            cname(w, *community)
+            "{}'s shaft came down into the {rock}, the deep under {}.",
+            cname(w, *community),
+            w.land()
         ),
         LeftUnrested { agent, why } => {
             format!("{} was given no rite: {why}.", named_as(w, e.tick, *agent))
@@ -1551,8 +1557,9 @@ pub fn line(w: &World, e: &Event) -> String {
             }
         ),
         NewStone { agent, stone } => format!(
-            "{} cut {stone}, harder than any stone the region has worked.",
-            named_as(w, e.tick, *agent)
+            "{} cut {stone}, harder than any stone {} has worked.",
+            named_as(w, e.tick, *agent),
+            w.land()
         ),
         SocietyFormed { against, members } => format!(
             "{members} who have no love for {} have begun to meet by night, apart.",
@@ -1568,8 +1575,9 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent), count_tiles(*tiles)
         ),
         FirstWord { community, people } => format!(
-            "{} know now that there are people of {people} beyond the region; where they live, nobody knows.",
-            cname(w, *community)
+            "{} know now that there are people of {people} beyond {}; where they live, nobody knows.",
+            cname(w, *community),
+            w.land()
         ),
         Torn { agent, with, and } => format!(
             "{} went with {}, but their kin stayed with {}.",
@@ -1664,7 +1672,8 @@ pub fn line(w: &World, e: &Event) -> String {
             format!("{} came up out of the deep through {cavern}.", beast(w, e.tick, *b))
         }
         Besieged { site, size } => format!(
-            "{size} from {site}, come over a grudge, camped and laid siege to the region."
+            "{size} from {site}, come over a grudge, camped and laid siege to {}.",
+            w.land()
         ),
         SiegeLifted {
             site,
@@ -1676,8 +1685,8 @@ pub fn line(w: &World, e: &Event) -> String {
             let took = match (taken, captives) {
                 (0, 0) => "with nothing".to_string(),
                 (t, 0) => food_taken(*t),
-                (0, c) => format!("with {c} of the region's people"),
-                (t, c) => format!("{} and {c} of the region's people", food_taken(*t)),
+                (0, c) => format!("with {c} of {}'s people", w.land()),
+                (t, c) => format!("{} and {c} of {}'s people", food_taken(*t), w.land()),
             };
             // Why it was lifted (#402); older records have none.
             let why = match why.as_str() {
@@ -1698,8 +1707,8 @@ pub fn line(w: &World, e: &Event) -> String {
             let took = match (taken, captives) {
                 (0, 0) => "with nothing".to_string(),
                 (t, 0) => food_taken(*t),
-                (0, c) => format!("with {c} of the region's people"),
-                (t, c) => format!("{} and {c} of the region's people", food_taken(*t)),
+                (0, c) => format!("with {c} of {}'s people", w.land()),
+                (t, c) => format!("{} and {c} of {}'s people", food_taken(*t), w.land()),
             };
             format!(
                 "After {} the host from {site} had what it came for and went home {took}.",
@@ -1718,13 +1727,14 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *agent)
         ),
         TookIn { agent } => format!(
-            "Nobody came for {}, and the region took them in as one of its own.",
-            named_as(w, e.tick, *agent)
+            "Nobody came for {}, and {} took them in as one of its own.",
+            named_as(w, e.tick, *agent),
+            w.land()
         ),
         Returned { agent, site } => {
             format!("{} came home, let go by {site}.", named_as(w, e.tick, *agent))
         }
-        Followed { agent, domain } => format!("The region looked to {} {domain}.", named_as(w, e.tick, *agent)),
+        Followed { agent, domain } => format!("{} looked to {} {domain}.", upper_first(w.land()), named_as(w, e.tick, *agent)),
         Accused { by, of, what } => {
             format!("{} accused {} of {what}.", named_as(w, e.tick, *by), named_as(w, e.tick, *of))
         }
@@ -1751,8 +1761,9 @@ pub fn line(w: &World, e: &Event) -> String {
             }
         }
         Exiled { agent, to } => format!(
-            "{} was sent out of the region, and went to {to}.",
-            named_as(w, e.tick, *agent)
+            "{} was sent away from {}, and went to {to}.",
+            named_as(w, e.tick, *agent),
+            w.land()
         ),
         Feud { a, b } => format!(
             "The families of {} and {} are in a feud now.",
@@ -1821,8 +1832,9 @@ pub fn line(w: &World, e: &Event) -> String {
             members,
             from,
         } => format!(
-            "It came out that {members} had met by night against {} and bargained with {from}; the region turned from them.",
-            named_as(w, e.tick, *against)
+            "It came out that {members} had met by night against {} and bargained with {from}; {} turned from them.",
+            named_as(w, e.tick, *against),
+            w.land()
         ),
         LetIn {
             by, from, against, ..
@@ -2106,7 +2118,7 @@ pub fn a_thing(kind: crate::items::ItemKind, material: crate::world::Material) -
 }
 
 /// "some clothes" -> "Some clothes", to open a line.
-fn upper_first(s: &str) -> String {
+pub(crate) fn upper_first(s: &str) -> String {
     let mut c = s.chars();
     match c.next() {
         Some(f) => f.to_uppercase().chain(c).collect(),

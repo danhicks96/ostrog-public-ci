@@ -103,7 +103,7 @@ fn band_name(w: &World, band: u32) -> String {
         .iter()
         .find(|b| b.id == band)
         .map(|b| b.site_name.clone())
-        .unwrap_or_else(|| "beyond the region".into())
+        .unwrap_or_else(|| format!("beyond {}", w.land()))
 }
 
 fn nearest_community(w: &World, p: TilePos, radius: i32) -> Option<CommunityId> {
@@ -313,9 +313,9 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         EventKind::Proposed {
             agent: lead_id,
             what: if to.is_some() {
-                "to move camp to a better place in the region".into()
+                format!("to move camp to a better place {}", w.within_land())
             } else {
-                "to leave the region".into()
+                format!("to leave {}", w.land())
             },
             because: because.clone(),
         },
@@ -613,7 +613,7 @@ pub fn endings(w: &mut World) {
             .find(|c| c.id == cid)
             .and_then(|c| c.left_for.clone())
         {
-            Some(to) => format!("left the region for {to}"),
+            Some(to) => format!("left {} for {to}", w.land()),
             // #353: and what killed them.
             None => {
                 let d = w

@@ -63,7 +63,13 @@ fn a_wall_with_no_stone_anywhere_says_so() {
         }],
     );
     let r = reason(&w, ix);
-    assert_eq!(r, "waiting for 3 stone; none lies anywhere in the region");
+    assert_eq!(
+        r,
+        format!(
+            "waiting for 3 stone; none lies anywhere {}",
+            w.within_land()
+        )
+    );
     // The block panel line carries it, not the debug name of the kind.
     let line = hf_sim::view::waiting::line(&w, &w.designations[ix]);
     assert_eq!(line, format!("Planned: wall ({r})"));
@@ -90,7 +96,10 @@ fn a_single_missing_bed_frame_is_singular() {
     let r = reason(&w, ix);
     assert_eq!(
         r,
-        "waiting for 1 bed frame; none lies anywhere in the region"
+        format!(
+            "waiting for 1 bed frame; none lies anywhere {}",
+            w.within_land()
+        )
     );
 }
 

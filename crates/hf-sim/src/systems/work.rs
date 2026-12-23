@@ -1045,7 +1045,7 @@ pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
         .iter()
         .find(|x| s.origin.contains(&x.name))
         .map(|x| x.name.clone())
-        .unwrap_or_else(|| "the old region".to_string());
+        .unwrap_or_else(|| format!("an old place {}", w.within_land()));
     let what = crate::legend::noun(it.kind, it.material);
     if w.agents[i].techniques.knows(t) {
         return;

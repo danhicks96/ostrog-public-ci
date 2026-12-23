@@ -980,7 +980,9 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Chop => "felling a tree".into(),
             DesignationKind::ClearRoof => "clearing snow off the roof".into(),
             DesignationKind::Uproot => "clearing the field".into(),
-            DesignationKind::Study(_) => "studying something from the old region".into(),
+            DesignationKind::Study(_) => {
+                format!("studying something from {}'s past", w.land())
+            }
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Mend(_) => "mending".into(),
             DesignationKind::Sweep(_) => "sweeping the floor".into(),

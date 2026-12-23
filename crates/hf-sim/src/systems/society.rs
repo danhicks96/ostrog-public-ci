@@ -311,7 +311,7 @@ fn leavers(w: &mut World) {
                         Severity::Minor,
                         EventKind::Chose {
                             agent: id,
-                            what: "stay in the region".into(),
+                            what: format!("stay {}", w.within_land()),
                             because: "no parent is leaving with them".into(),
                         },
                     );
@@ -349,7 +349,7 @@ fn leavers(w: &mut World) {
                         Severity::Minor,
                         EventKind::Chose {
                             agent: id,
-                            what: "stay in the region".into(),
+                            what: format!("stay {}", w.within_land()),
                             because: "found no way out".into(),
                         },
                     );

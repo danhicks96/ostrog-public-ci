@@ -123,7 +123,7 @@ pub fn list(w: &World) -> Vec<Away> {
             .strongest()
             .is_some_and(|f| f.kind == FeelingKind::Grief && f.strength >= 0.2);
         let there = if place.is_empty() {
-            "a place the region does not know".to_string()
+            format!("a place {} does not know", w.land())
         } else {
             place.clone()
         };
@@ -177,13 +177,13 @@ pub fn list(w: &World) -> Vec<Away> {
             let back = until.saturating_sub(tick).div_ceil(TICKS_PER_DAY);
             let mut l = format!("at {} {why}", s.name);
             let r = if s.grudge > 0 {
-                l += "; they hold a grudge against the region";
+                l += &format!("; they hold a grudge against {}", w.land());
                 Reaction::Threatened
             } else if s.people == 0 {
                 l += "; nobody lives there now";
                 Reaction::Among
             } else if !s.trades.is_empty() {
-                l += "; they trade with the region";
+                l += &format!("; they trade with {}", w.land());
                 Reaction::Welcomed
             } else if why.contains("trade") {
                 Reaction::Working

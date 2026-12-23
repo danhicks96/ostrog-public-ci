@@ -120,7 +120,10 @@ fn the_keepers_tool_becomes_a_relic_kept_at_the_shrine_and_its_theft_is_felt() {
     });
     assert_eq!(
         lost,
-        Some(("it was carried out of the region".to_string(), Some(ids[1])))
+        Some((
+            format!("it was carried away from {}", w.land()),
+            Some(ids[1])
+        ))
     );
     assert!(!hf_sim::relics::is_relic(&w, tool));
     let k = idx(&w, ids[2]);
@@ -341,7 +344,7 @@ fn lose_relic(w: &mut World, cid: CommunityId, keeper: AgentId) {
         cid,
         tool,
         "a hammer",
-        "it was carried out of the region",
+        "it was carried away from the valley",
         None,
     );
 }

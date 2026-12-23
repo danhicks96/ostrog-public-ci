@@ -44,6 +44,10 @@ pub struct GenParams {
     pub place: u64,
 }
 
+/// What on-screen text calls the settlers' home area where no world is there to name its
+/// landform (menus, the new-game screen before a place is drawn).
+pub const TERRITORY: &str = "the territory";
+
 /// The lie of the land at the landing (#352).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Landform {
@@ -62,6 +66,14 @@ pub enum Landform {
 }
 
 impl Landform {
+    pub const ALL: [Landform; 6] = [
+        Landform::Valley,
+        Landform::Plain,
+        Landform::Plateau,
+        Landform::Ridge,
+        Landform::Coast,
+        Landform::Marsh,
+    ];
     pub fn name(self) -> &'static str {
         match self {
             Landform::Valley => "a valley",
@@ -70,6 +82,44 @@ impl Landform {
             Landform::Ridge => "a ridge",
             Landform::Coast => "a coast",
             Landform::Marsh => "a marsh",
+        }
+    }
+    /// The bare word for it: "valley", "coast".
+    pub fn noun(self) -> &'static str {
+        self.name().trim_start_matches("a ")
+    }
+    /// What on-screen text calls the settlers' home area when its landform is known: "the
+    /// coast". Text with no world to ask says "the territory" ([`TERRITORY`]).
+    pub fn place(self) -> &'static str {
+        match self {
+            Landform::Valley => "the valley",
+            Landform::Plain => "the plain",
+            Landform::Plateau => "the plateau",
+            Landform::Ridge => "the ridge",
+            Landform::Coast => "the coast",
+            Landform::Marsh => "the marsh",
+        }
+    }
+    /// Where someone living there is: "in the valley", "on the coast".
+    pub fn within(self) -> &'static str {
+        match self {
+            Landform::Valley => "in the valley",
+            Landform::Plain => "on the plain",
+            Landform::Plateau => "on the plateau",
+            Landform::Ridge => "on the ridge",
+            Landform::Coast => "on the coast",
+            Landform::Marsh => "in the marsh",
+        }
+    }
+    /// Where someone coming there arrives: "into the valley", "onto the coast".
+    pub fn into_place(self) -> &'static str {
+        match self {
+            Landform::Valley => "into the valley",
+            Landform::Plain => "onto the plain",
+            Landform::Plateau => "onto the plateau",
+            Landform::Ridge => "onto the ridge",
+            Landform::Coast => "onto the coast",
+            Landform::Marsh => "into the marsh",
         }
     }
     /// Drawn from the seed: a valley half the time, each other a tenth.

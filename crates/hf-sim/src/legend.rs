@@ -484,6 +484,9 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
     let who = w.agents[i].id;
     let at = w.agents[i].pos;
     let mut news: Vec<EventKind> = Vec::new();
+    let half_the_walls = format!("raised half the walls {}", w.within_land());
+    let most_roofs = format!("roofed most of {}", w.land());
+    let tools_of_the_land = format!("made {}'s tools", w.land());
     {
         let Some(it) = w.items.iter_mut().find(|it| it.id == id) else {
             w.agents[i].tool = None;
@@ -509,7 +512,7 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
                     [
                         "raised the walls of a house",
                         "raised the walls of three houses",
-                        "raised half the walls in the region",
+                        &half_the_walls,
                     ],
                 )
             }
@@ -518,11 +521,7 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
                 deed(
                     s.roofs,
                     [20, 60, 140],
-                    [
-                        "roofed a house",
-                        "roofed three houses",
-                        "roofed most of the region",
-                    ],
+                    ["roofed a house", "roofed three houses", &most_roofs],
                 )
             }
             K::Chop => {
@@ -561,7 +560,7 @@ pub fn used(w: &mut World, i: usize, kind: crate::work::DesignationKind) {
                     [10, 40, 100],
                     [
                         "made a store of goods",
-                        "made the region's tools",
+                        &tools_of_the_land,
                         "made more than anyone remembers",
                     ],
                 )

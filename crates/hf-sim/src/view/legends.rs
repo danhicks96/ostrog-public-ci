@@ -124,7 +124,10 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
         if w.meta.lives.is_some() {
             return crate::archives::page(w, "archives:0");
         }
-        return "[b]Legends[/b]\n\nThis region's world has no recorded history beyond it.".into();
+        return format!(
+            "[b]Legends[/b]\n\nThe world beyond {} has no recorded history.",
+            w.land()
+        );
     }
     let (kind, id) = target.split_once(':').unwrap_or((target, "0"));
     let id: u32 = id.parse().unwrap_or(0);
@@ -370,7 +373,7 @@ fn valley_section(w: &World) -> String {
     if w.communities.is_empty() {
         return String::new();
     }
-    let mut s = String::from("[b]The region[/b]\n");
+    let mut s = format!("[b]{}[/b]\n", super::narrate::upper_first(w.land()));
     for c in &w.communities {
         let years = w.meta.tick.saturating_sub(c.founded) / crate::time::TICKS_PER_YEAR;
         let state = match &c.ended {
@@ -457,14 +460,15 @@ fn person_link(w: &World, id: crate::ids::AgentId) -> Option<String> {
 }
 
 /// How a pairing ended, as a page says it (OST-425).
-fn parted_word(how: crate::agents::Parted) -> &'static str {
+fn parted_word(w: &World, how: crate::agents::Parted) -> String {
     use crate::agents::Parted;
     match how {
         Parted::Died => "died",
-        Parted::Left => "left the valley",
+        Parted::Left => return format!("left {}", w.land()),
         Parted::Exiled => "sent away",
         Parted::Separated => "parted",
     }
+    .to_string()
 }
 
 /// OST-145: one colonist's page. Who they were and where they lived, the kin the world still
@@ -501,7 +505,7 @@ fn person_page(w: &World, c: &Chronicle, id: u32) -> String {
         }
         if let Some(l) = person_link(w, *p) {
             seen.push(*p);
-            former.push(format!("{l} ({})", parted_word(*how)));
+            former.push(format!("{l} ({})", parted_word(w, *how)));
         }
     }
     let kin: Vec<(&str, Vec<String>)> = vec![
@@ -571,7 +575,11 @@ fn world_page(w: &World) -> String {
     let mut s = format!(
         "{}\n\n{}[b]The world[/b]\n{} remembered before the portal. {} peoples, {} \
          ({} still lived in), {} named figures, {} realms.\n\n[b]Peoples[/b]\n",
-        link("known", 0, "What the region knows (not the world as it is)"),
+        link(
+            "known",
+            0,
+            &format!("What {} knows (not the world as it is)", w.land())
+        ),
         valley_section(w),
         super::narrate::count(r.arrived + 1, "year", "years"),
         r.peoples.len(),
@@ -639,7 +647,11 @@ fn world_page(w: &World) -> String {
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|x| x.region) {
         if let Some(p) = r.nearest_people(region) {
-            s += &format!("\nThe region lies among the {}.\n", people_link(r, p.id));
+            s += &format!(
+                "\n{} lies among the {}.\n",
+                super::narrate::upper_first(w.land()),
+                people_link(r, p.id)
+            );
         }
     }
     s
@@ -807,7 +819,8 @@ fn site_page(w: &World, c: &Chronicle, id: u32) -> String {
                     .join(", ")
             };
             s += &format!(
-                "A caravan from the region traded {} for {} ({}).\n",
+                "A caravan from {} traded {} for {} ({}).\n",
+                w.land(),
                 side(&t.gave),
                 if t.got.is_empty() {
                     "nothing".to_string()

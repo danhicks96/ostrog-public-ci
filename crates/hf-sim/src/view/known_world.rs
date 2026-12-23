@@ -39,13 +39,14 @@ fn how_many(n: u32) -> &'static str {
 /// The page, as the Legends browser's BBCode.
 pub fn page(w: &World) -> String {
     let ow = &w.overworld;
-    let mut s = String::from(
-        "[b]What the region knows[/b]\nNot the world as it is: what the people of the region \
-         have seen, heard and been told.\n\n[b]Places beyond the region[/b]\n",
+    let land = w.land();
+    let mut s = format!(
+        "[b]What {land} knows[/b]\nNot the world as it is: what the people of {land} \
+         have seen, heard and been told.\n\n[b]Places beyond {land}[/b]\n",
     );
     let known: Vec<_> = ow.sites.iter().filter(|x| !x.known_by.is_empty()).collect();
     if known.is_empty() {
-        s += "None. Nobody here has been past the region's edge or met anyone who has.\n";
+        s += &format!("None. Nobody here has been past {land}'s edge or met anyone who has.\n");
     }
     for site in &known {
         let who: Vec<String> = site

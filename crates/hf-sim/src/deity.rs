@@ -170,7 +170,7 @@ pub fn about(engine: Engine) -> &'static str {
     match engine {
         Engine::Steady => {
             "Notices a place grown fat, or one stuck in a long hard stretch, and leans its \
-             harvest the other way. Valleys under Aun even out over the years."
+             harvest the other way. Lands under Aun even out over the years."
         }
         Engine::Relentless => {
             "Notices whoever is doing well, a place well peopled or long untroubled, and \
@@ -406,7 +406,7 @@ fn answer(
     let tick = w.meta.tick;
     for (lever, scope, strength, days) in acts {
         let place = match scope {
-            Scope::Valley => "the region".to_string(),
+            Scope::Valley => w.land().to_string(),
             Scope::Site(id) => w
                 .overworld
                 .sites
