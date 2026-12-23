@@ -655,6 +655,13 @@
 - Fix: `croc` returns without striking while its rest runs, and picks only a person it has a clear line to (`line_of_sight`). `STRUCK_KEY` is now public.
 - Tests (`tests/cave_croc_rest.rs`, 6; three fail on the old code): once in six stripes and none inside the rest, none through granite and one when the same wall is taken away, none in a rest set beforehand and one once it is over; controls: the first strike on the first visit, a second person struck after the rest, and no strike at three tiles or with no water beside the person.
 - Not shown: the full simulation's frequency of crocodile strikes, or the beast's walk away after a strike (the tests hold it where it lies).
+## 2026-12-23 — A fire does not carry people or goods through rock (#1606, D299)
+
+- Symptom (#1606, seed 2851): a flammable bench in a one-tile stone cell with no walkable neighbour and open ground within three tiles; a person, a body and five planks at the bench all appeared outside the wall at the tick it was lit. A kept goat did the same, and an open-ground control moved a person one tile.
+- Cause: igniting a tile, and the pass that burns whoever stands on a burning one, both moved them off by `work::displace_from`, the builder's helper, whose fallback for a tile with no open neighbour (a pocket being walled in) is the nearest open tile within three, across rock or a floor.
+- Fix: `work::step_off_fire`, the same move with no fallback, at the two fire sites; the builder's pocket rescue is unchanged.
+- Tests (`tests/fire_in_a_sealed_cell.rs`, 5; two fail on the old code): a sealed cell keeps the person, the body and the planks when the bench catches, and keeps someone who comes to it burning; controls: with a door they step out to it, and the builder's rescue still puts someone out of a pocket.
+- Not shown: what a fire does to stock on open ground (it still moves it to the next tile); the diagonal step past a wall corner.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
