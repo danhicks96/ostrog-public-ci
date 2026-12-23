@@ -1619,23 +1619,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:578 | {} scar{} |
 | body.rs:580 | s |
 | body.rs:588 | sound |
-| building.rs:228 | lean-to struck |
-| building.rs:267 | with nothing left to hold it |
-| building.rs:269 | under the weight of the snow |
-| building.rs:345 | when the roof came down |
-| building.rs:361 | roof fell |
-| building.rs:492 | when the upper room came down |
-| building.rs:504 | when its lower support gave way |
-| building.rs:581 | stone |
-| building.rs:581 | timber |
-| building.rs:583 | An |
-| building.rs:588 | {a} {built} house |
-| building.rs:589 | {a} {built} house with thatch |
-| building.rs:590 | {a} {built} house with shingles |
-| building.rs:593 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:597 | {kind}: walls up, roof {} of {}. |
-| building.rs:606 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:610 | {kind}, roofed. |
+| building.rs:235 | lean-to struck |
+| building.rs:274 | with nothing left to hold it |
+| building.rs:276 | under the weight of the snow |
+| building.rs:352 | when the roof came down |
+| building.rs:368 | roof fell |
+| building.rs:499 | when the upper room came down |
+| building.rs:511 | when its lower support gave way |
+| building.rs:588 | stone |
+| building.rs:588 | timber |
+| building.rs:590 | An |
+| building.rs:595 | {a} {built} house |
+| building.rs:596 | {a} {built} house with thatch |
+| building.rs:597 | {a} {built} house with shingles |
+| building.rs:600 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:604 | {kind}: walls up, roof {} of {}. |
+| building.rs:613 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:617 | {kind}, roofed. |
 | cascade.rs:140 | {n} {} |
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |
@@ -4287,8 +4287,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:885 | {back} {} |
 | systems/society.rs:913 | {moved} {} |
 | systems/society.rs:978 | trade |
-| systems/spoil.rs:92 | rotted |
-| systems/spoil.rs:104 | {n} {k} |
+| systems/spoil.rs:98 | rotted |
+| systems/spoil.rs:110 | {n} {k} |
 | systems/strain.rs:491 | hunger |
 | systems/strain.rs:492 | thirst |
 | systems/strain.rs:493 | weariness |

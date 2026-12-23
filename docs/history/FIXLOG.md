@@ -702,6 +702,13 @@
 - Fix: a roof whose tile above is a floor gains no snow and keeps none it had, so a floor built over a snowy roof, or a stacked structure restored from an older save, does not fall in its first hour. Roofs with nothing above, and the exposed roof, gain, melt and fail as before.
 - Tests (`tests/roof_under_a_floor.rs`, 5, two seeds each; two fail on the old code): the stacked house over thirty snowy hours (no fall, no snow below, the exposed roof loaded, nobody hurt, still roofed) and a floor over a roof already under a thousand hours of snow; controls: a low roof with nothing over it still falls and hurts its occupant, an exposed low roof over a floor still falls while the lower roof stands, and clear weather melts the exposed roof as before.
 - Not shown: how often a floor is built over a roof in play.
+## 2026-12-23 — Surface rain does not rot food under rock or carried there (#1631, D307)
+
+- Symptom (#1631, held at 15 C over 48 hourly steps): food under a verified rock ceiling two levels up and food carried by someone standing there rotted to 0.600 in surface rain against 0.400 in clear weather, the same as open ground; a one-level cellar stayed at 0.140 in both.
+- Cause: `systems::spoil` multiplied the rate by 1.5 for any unprotected stack whenever the world was raining, and carried stacks had no position to look at.
+- Fix: new `building::walled_over(w, p)` (a wall or rock anywhere above the tile in its column). The rain rate applies only where it is false, read at the ground tile or the carrier's tile. Nothing else in the rate changed. A first version also lifted the rain from food carried under a built roof; that moved the opening world enough to fail the existing `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`, and the issue does not ask for it, so it was left out (carried food under a roof record still takes the rain rate).
+- Tests (`tests/rain_under_rock.rs`, 6, two seeds each; two fail on the old code): tall-cavern ground food and food carried there rot the same in rain as dry (and as open ground does dry); controls: open ground and a surface carrier rot 1.5 times faster in rain, dry carried food ages as open ground does, a one-level cellar rots the same in both weathers and slower than open ground, and a shaft with rock over its neighbours but not itself still takes the rain, on the ground and carried.
+- Not shown: how often food is carried or stored under rock in play.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
