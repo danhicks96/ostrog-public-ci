@@ -1485,44 +1485,44 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | aims.rs:87 | active |
 | aims.rs:88 | met |
 | aims.rs:89 | expired |
-| aims.rs:422 | {} nights on the ground |
-| aims.rs:450 | a wrong they have not forgiven |
-| aims.rs:479 | they think the world of them |
-| aims.rs:491 | they are good at it |
-| aims.rs:529 | they saw that their child needed care |
-| aims.rs:540 | they agreed to teach a lesson |
-| aims.rs:547 | less than a day of food in store |
-| aims.rs:560 | they had fallen out with someone familiar |
-| aims.rs:566 | they were lonely |
-| aims.rs:586 | they had seen a piece of unfamiliar craft |
-| aims.rs:604 | unfinished work nearby had stood for a day |
-| aims.rs:622 | practice had given them a grounding in the work |
-| aims.rs:641 | they wanted to sleep near their partner |
-| aims.rs:649 | they wanted their own place under a roof |
-| aims.rs:666 | there was no hearth at home to gather round |
-| aims.rs:678 | a wall was waiting to be carved |
-| aims.rs:685 | they had begun to contribute regularly |
-| aims.rs:702 | they remembered the camp they left |
-| aims.rs:715 | someone |
-| aims.rs:718 | a bed of their own |
-| aims.rs:719 | to win {} |
-| aims.rs:720 | to get even with {} |
-| aims.rs:721 | to make something fine ({s:?}) |
-| aims.rs:722 | two days of food in store |
-| aims.rs:723 | to make a friend |
-| aims.rs:724 | to look after {} |
-| aims.rs:725 | to make peace with {} |
-| aims.rs:726 | to pass on a craft |
-| aims.rs:727 | to become proficient in {s:?} |
-| aims.rs:728 | to finish work #{} |
-| aims.rs:738 | studying the {} |
-| aims.rs:740 | studying an unfamiliar object |
-| aims.rs:743 | a sleeping place near family at {at} |
-| aims.rs:744 | a place of their own under a roof |
-| aims.rs:745 | a hearth where people can gather |
-| aims.rs:746 | to revisit their former camp at {at} |
-| aims.rs:747 | to carve something beautiful |
-| aims.rs:748 | to earn a role in the community |
+| aims.rs:437 | {} nights on the ground |
+| aims.rs:465 | a wrong they have not forgiven |
+| aims.rs:494 | they think the world of them |
+| aims.rs:506 | they are good at it |
+| aims.rs:544 | they saw that their child needed care |
+| aims.rs:555 | they agreed to teach a lesson |
+| aims.rs:562 | less than a day of food in store |
+| aims.rs:575 | they had fallen out with someone familiar |
+| aims.rs:581 | they were lonely |
+| aims.rs:601 | they had seen a piece of unfamiliar craft |
+| aims.rs:619 | unfinished work nearby had stood for a day |
+| aims.rs:637 | practice had given them a grounding in the work |
+| aims.rs:656 | they wanted to sleep near their partner |
+| aims.rs:664 | they wanted their own place under a roof |
+| aims.rs:681 | there was no hearth at home to gather round |
+| aims.rs:693 | a wall was waiting to be carved |
+| aims.rs:700 | they had begun to contribute regularly |
+| aims.rs:717 | they remembered the camp they left |
+| aims.rs:730 | someone |
+| aims.rs:733 | a bed of their own |
+| aims.rs:734 | to win {} |
+| aims.rs:735 | to get even with {} |
+| aims.rs:736 | to make something fine ({s:?}) |
+| aims.rs:737 | two days of food in store |
+| aims.rs:738 | to make a friend |
+| aims.rs:739 | to look after {} |
+| aims.rs:740 | to make peace with {} |
+| aims.rs:741 | to pass on a craft |
+| aims.rs:742 | to become proficient in {s:?} |
+| aims.rs:743 | to finish work #{} |
+| aims.rs:753 | studying the {} |
+| aims.rs:755 | studying an unfamiliar object |
+| aims.rs:758 | a sleeping place near family at {at} |
+| aims.rs:759 | a place of their own under a roof |
+| aims.rs:760 | a hearth where people can gather |
+| aims.rs:761 | to revisit their former camp at {at} |
+| aims.rs:762 | to carve something beautiful |
+| aims.rs:763 | to earn a role in the community |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | archives.rs:30 | bound book |
