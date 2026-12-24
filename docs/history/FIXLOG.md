@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-24 — Beasts feel severe cold (#1608)
+
+- Symptom (#1608, staged at seed 2851): at -41.5 C a goat, deer, bear, duck, crow and newborn hare in
+  the open all stayed at warmth 1.0 with no wound for two weeks, while an exposed person was frostbitten
+  on the first day and froze on the second.
+- Cause: `hazards::cold_step` skipped every agent that was not a person.
+- Fix: `beast_cold_step`, after the person loop. Each kind has a cold limit in one table
+  (`BEAST_COLD_LIMIT_C`, severe cold only, well under a person's comfort). Below it, in the open or an
+  unheated room, a beast loses warmth slowly, faster the further below; the same shelter reading as
+  people (roof, hearth) applies and ground below the surface is no cold. Frostbite when warmth is gone,
+  death only after eight hours frozen with it set in. A denned animal is left alone, and no human
+  threshold is copied to beasts.
+- Tests (`tests/beast_cold.rs`): severe cold frostbites each kind in the open and spares one underground
+  (fails on the old code); mild air and an ordinary winter at -8 C touch none.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

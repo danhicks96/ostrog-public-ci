@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4593 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4062,12 +4062,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:1061 | drowned in the flooded workings |
 | systems/hazards.rs:1398 | from the cold |
 | systems/hazards.rs:1406 | froze |
-| systems/hazards.rs:1414 | below ground |
-| systems/hazards.rs:1417 | hearth |
-| systems/hazards.rs:1418 | roofed, no hearth |
-| systems/hazards.rs:1419 | roofed, open side |
-| systems/hazards.rs:1427 | tent/nest |
-| systems/hazards.rs:1429 | open |
+| systems/hazards.rs:1484 | from the cold |
+| systems/hazards.rs:1490 | froze |
+| systems/hazards.rs:1498 | below ground |
+| systems/hazards.rs:1501 | hearth |
+| systems/hazards.rs:1502 | roofed, no hearth |
+| systems/hazards.rs:1503 | roofed, open side |
+| systems/hazards.rs:1511 | tent/nest |
+| systems/hazards.rs:1513 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |

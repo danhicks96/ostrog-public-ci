@@ -1405,6 +1405,90 @@ pub fn cold_step(w: &mut World) {
     for id in dead {
         crate::systems::life::die(w, id, "froze".into());
     }
+    beast_cold_step(w, &mut heat);
+}
+
+/// The air temperature, in degrees C, below which a beast of this kind begins to lose warmth
+/// (#1608). One table to tune; these are severe-cold limits, well under a person's comfort, so
+/// an ordinary winter does not touch them. A kind not listed (the cavern kinds, rats) is never
+/// chilled here.
+pub const BEAST_COLD_LIMIT_C: [(Species, f32); 9] = [
+    (Species::Goat, -20.0),
+    (Species::Deer, -25.0),
+    (Species::Boar, -20.0),
+    (Species::Hare, -30.0),
+    (Species::Wolf, -35.0),
+    (Species::Fox, -30.0),
+    (Species::Crow, -15.0),
+    (Species::Bear, -30.0),
+    (Species::Duck, -10.0),
+];
+
+/// The cold limit for `s`, if the kind has one.
+pub fn beast_cold_limit(s: Species) -> Option<f32> {
+    BEAST_COLD_LIMIT_C
+        .iter()
+        .find(|(k, _)| *k == s)
+        .map(|(_, c)| *c)
+}
+
+/// The warmth a beast loses an hour just below its limit (more, the further below).
+const BEAST_COLD_LOSS: f32 = 0.02;
+
+/// Beasts in severe cold (#1608): below its kind's limit, in the open air or a room with no
+/// heat, a beast slowly loses warmth, faster the further below; a roof or a hearth shelters it
+/// as it does a person, and ground below the surface is no cold at all. Frostbite when warmth
+/// is gone, death only after hours frozen with it set in. A denned animal sleeps it out.
+fn beast_cold_step(w: &mut World, heat: &mut Heat) {
+    let mut dead = Vec::new();
+    for i in 0..w.agents.len() {
+        let a = &w.agents[i];
+        if !a.alive || a.denned {
+            continue;
+        }
+        let Some(limit) = beast_cold_limit(a.species) else {
+            continue;
+        };
+        let p = a.pos;
+        let below = crate::underground::below(w, p);
+        let air = heat.at(w, p, below);
+        let a = &mut w.agents[i];
+        if !below && air.loses_warmth(limit) {
+            let deg = limit - air.temperature;
+            let loss = BEAST_COLD_LOSS * (1.0 + deg / 10.0) * a.heat_loss();
+            a.needs.warmth = (a.needs.warmth - loss).max(0.0);
+        } else {
+            a.needs.warmth = (a.needs.warmth + 0.2).min(1.0);
+        }
+        let frozen_for = a.frozen_ticks as u64;
+        if a.needs.warmth >= 1.0 {
+            a.frozen_ticks = 0;
+        } else if a.needs.warmth < 0.1 {
+            a.frozen_ticks = a.frozen_ticks.saturating_add(TICKS_PER_HOUR as u32);
+        }
+        let frostbitten = a
+            .body
+            .wounds
+            .iter()
+            .any(|wd| wd.kind == WoundKind::Frostbite);
+        if frostbitten && a.needs.warmth <= 0.0 && frozen_for >= TICKS_PER_HOUR * 8 {
+            dead.push(a.id);
+        } else if !frostbitten && a.needs.warmth < 0.1 {
+            crate::systems::health::wound(
+                w,
+                i,
+                Part::TORSO,
+                WoundKind::Frostbite,
+                0.3,
+                0.0,
+                "from the cold",
+                None,
+            );
+        }
+    }
+    for id in dead {
+        crate::systems::life::die(w, id, "froze".into());
+    }
 }
 
 /// Use the same physical enclosure and active heat sources as `cold_step`
