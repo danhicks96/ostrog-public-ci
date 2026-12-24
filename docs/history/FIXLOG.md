@@ -18405,3 +18405,13 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — Legends names the living neighbours, not a nearer ruin's people (#1669)
+
+The present-tense Legends line "The region lies among the ..." used the people of
+the nearest site even if it had long burned, so a ruin of one people could
+stand in for the living neighbours of another. It now uses the nearest site that
+still lives (`Realm::nearest_living_people`); with no living settlement it says
+"The region lies where the ... once lived". `nearest_people` is unchanged for
+the local-history caller in `deep.rs`, and the ruin stays findable as a
+historical place. Guard: `the_living_neighbours_are_not_a_nearer_ruins_people`.

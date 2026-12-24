@@ -817,7 +817,22 @@ pub fn run_with(
 
 impl Realm {
     /// The people whose settlement lies nearest a region (the valley's neighbours), if any.
+    /// Ruins count: this is the history of the place, not who lives around it now (see
+    /// `nearest_living_people`).
     pub fn nearest_people(&self, region: usize) -> Option<&super::peoples::People> {
+        self.nearest_people_where(region, |_| true)
+    }
+
+    /// The people whose nearest settlement still lives (#1669): the valley's neighbours today.
+    pub fn nearest_living_people(&self, region: usize) -> Option<&super::peoples::People> {
+        self.nearest_people_where(region, |s| s.alive())
+    }
+
+    fn nearest_people_where(
+        &self,
+        region: usize,
+        keep: impl Fn(&RSite) -> bool,
+    ) -> Option<&super::peoples::People> {
         if self.map_size == 0 {
             return None;
         }
@@ -825,7 +840,7 @@ impl Realm {
         let (vx, vy) = ((region % n) as i64, (region / n) as i64);
         self.sites
             .iter()
-            .filter(|s| !s.deep)
+            .filter(|s| !s.deep && keep(s))
             .min_by_key(|s| {
                 let (x, y) = ((s.region % n) as i64, (s.region / n) as i64);
                 ((x - vx).pow(2) + (y - vy).pow(2), s.id)

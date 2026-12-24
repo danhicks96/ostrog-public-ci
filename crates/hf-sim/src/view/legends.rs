@@ -638,8 +638,15 @@ fn world_page(w: &World) -> String {
         }
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|x| x.region) {
-        if let Some(p) = r.nearest_people(region) {
+        // Who lives around it now; with no living settlement anywhere, the nearest ruin's
+        // people, said in the past tense (#1669).
+        if let Some(p) = r.nearest_living_people(region) {
             s += &format!("\nThe region lies among the {}.\n", people_link(r, p.id));
+        } else if let Some(p) = r.nearest_people(region) {
+            s += &format!(
+                "\nThe region lies where the {} once lived.\n",
+                people_link(r, p.id)
+            );
         }
     }
     s

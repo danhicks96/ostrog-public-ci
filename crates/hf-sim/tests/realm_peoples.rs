@@ -159,3 +159,30 @@ fn a_thousand_years_is_quick() {
         t.elapsed()
     );
 }
+
+/// #1669: the valley's neighbours today are the people of the nearest settlement that still
+/// lives; a nearer ruin of another people must not stand in for them.
+#[test]
+fn the_living_neighbours_are_not_a_nearer_ruins_people() {
+    let n_regions = |r: &hf_sim::realm::sites::Realm| r.map_size * r.map_size;
+    let mut checked = 0;
+    for seed in 1..5u64 {
+        let m = realm::generate(seed, &RealmParams::default());
+        let (r, _) = sites::run(seed, &m, 600);
+        for region in 0..n_regions(&r) {
+            let any = r.nearest_people(region).map(|p| p.id);
+            let live = r.nearest_living_people(region).map(|p| p.id);
+            if let (Some(any), Some(live)) = (any, live) {
+                if any != live {
+                    checked += 1;
+                    // The living neighbour is a people that has a living settlement.
+                    assert!(r.sites.iter().any(|s| s.alive() && s.people == live));
+                }
+            }
+        }
+    }
+    assert!(
+        checked > 0,
+        "no region found where a ruin and the living differ"
+    );
+}
