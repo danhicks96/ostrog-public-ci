@@ -390,7 +390,66 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
         .is_none_or(|(kind, _, want)| find_known_item(w, a.id, a.pos, kind, want, true).is_some())
 }
 
+/// Why an order to harvest, dig earth or mend has nothing left to act on (#1940): no plant there
+/// that gives anything when cut, or a field crop not yet ripe; no clay, mud or sand below the
+/// tile; or the thing to be mended is gone. `None` while the order's target stands. Planning
+/// asks it, the work asks it again before it makes any progress, and the sweep lets go of an
+/// order nobody holds for which it says so.
+pub(crate) fn target_gone(w: &World, d: &Designation) -> Option<&'static str> {
+    match d.kind {
+        DesignationKind::Harvest if harvest_target(w, d.pos).is_none() => {
+            Some("nothing there is ready to cut")
+        }
+        DesignationKind::DigEarth if earth_at(w, d.pos).is_none() => {
+            Some("there is no clay or sand to dig here")
+        }
+        DesignationKind::Mend(sid) if !w.structures.iter().any(|s| s.id == sid) => {
+            Some("the thing to mend is gone")
+        }
+        _ => None,
+    }
+}
+
+/// The plant a Harvest order at `pos` would cut: a living plant there that gives something when
+/// cut, and, if it is a field crop, one that is ripe (#1940; settlement posts a crop's harvest
+/// only then). A wild plant is cut at any growth here: what it yields is a separate matter.
+pub(crate) fn harvest_target(w: &World, pos: TilePos) -> Option<usize> {
+    use crate::plants::Gives;
+    w.plants.iter().position(|p| {
+        p.pos == pos
+            && p.alive
+            && if p.kind.is_crop() {
+                p.mature()
+            } else {
+                matches!(
+                    p.kind.lore().gives,
+                    Gives::Fibre(_) | Gives::Dye(_) | Gives::Medicine
+                )
+            }
+    })
+}
+
+/// What a DigEarth order digs from the ground below `pos`, if that ground is still clay, wet
+/// soil, mud or sand (#1940; C34).
+pub(crate) fn earth_at(
+    w: &World,
+    pos: TilePos,
+) -> Option<(crate::items::ItemKind, crate::world::Material)> {
+    use crate::items::ItemKind;
+    use crate::world::Material;
+    match w.grid.get(pos.offset(0, 0, -1)).material {
+        Material::WET_SOIL | Material::MUD | Material::CLAY => {
+            Some((ItemKind::Clay, Material::CLAY))
+        }
+        Material::SAND => Some((ItemKind::Sand, Material::SAND)),
+        _ => None,
+    }
+}
+
 fn supported(w: &World, d: &Designation) -> bool {
+    if target_gone(w, d).is_some() {
+        return false;
+    }
     // A roof is laid out from the walls: a tile nothing would hold yet waits its turn.
     if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, d.pos) {
         return false;
