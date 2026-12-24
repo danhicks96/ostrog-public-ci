@@ -3827,9 +3827,9 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
     let here = Here::of(w, cid, c.home);
     // Looked up through sets, not by scanning every agent for every member and every item
     // for every member: a community of hundreds made this the quadratic part of a decision.
-    let alive: std::collections::HashSet<crate::ids::AgentId> =
+    let alive: std::collections::BTreeSet<crate::ids::AgentId> =
         w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
-    let members: std::collections::HashSet<crate::ids::AgentId> =
+    let members: std::collections::BTreeSet<crate::ids::AgentId> =
         c.members.iter().copied().collect();
     let people = c
         .members
