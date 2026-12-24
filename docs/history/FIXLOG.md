@@ -648,6 +648,14 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D324)
+
+- Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
+- Cause: wall completion looked only at the target tile (and, since D322, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Fix:  walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
+- Tests (, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
+- Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
+
 ## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D322)
 
 - Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
