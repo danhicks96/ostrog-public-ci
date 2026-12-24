@@ -769,6 +769,13 @@
 - Fix: the level test is dropped from the reach closure; the navigation's reach decides, from any level.
 - Tests (`tests/rite_across_levels.rs`, 6; two fail on the old code): with the mourners up the flight (keeping the burial rite), one is named, the rite is given at the body within five hours and a grave is dug, and none is given before they have come down; controls: the staging is reachable with the flight and not with its top step missing, a body with no way down is still mourned in absence after six hours with nobody sent and no grave, a body recorded away is still mourned at home, and a mourner on the body's own level still goes to it and a grave is dug.
 - Not shown: a flight that is blocked after the mourner is sent; a choice between a mourner on the body's level and a nearer one on another.
+## 2026-12-23 — A haul is set down only where the stockpile still takes it (#1917, D320)
+
+- Symptom (#1917): a porter with a lot in hand set it down on the stockpile tile, credited and recorded as hauled, even if the tile had flooded, the stockpile had been taken down or was unfinished, or the tile had been filled or taken by another kind since the lot was picked up.
+- Cause: the arrival step for a stockpile haul (a drop with no building site) did not ask again what the planner had asked before the pickup. The bench delivery beside it already failed cleanly when its site took none of the load.
+- Fix: `work::planner::stockpile_takes` is the planner's rule (`stockpile_slot`'s room check is shared with it as `fits_on`) asked of the tile on arrival; asked only of a porter the planner sent (it holds the lease on the tile; a plan put together by hand, as the chest-stowage and legacy-plan tests make, holds none and drops as before); when it says no the haul fails with no credit and no Hauled event, and the lot is set down as any put-down is on the tile if it is dry (a storied lot still never joins a stack), else on dry ground beside the porter.
+- Tests (`tests/stockpile_arrival.rs`, 8; five fail on the old code): a stockpile flooded, taken down, unfinished, filled to the stack and taken by another kind on the walk takes nothing; an intact stockpile, and one holding part of a same-kind stack, still take the lot and credit the porter; a hand-made plan with no lease drops on a tile that is no stockpile as before.
+- Not shown: how often a stockpile changes under a porter in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
