@@ -795,20 +795,57 @@ fn critical(a: &crate::agents::Agent) -> bool {
 /// until the case is judged, whatever the hour or the tiredness: #204). The accuser, who has a
 /// choice, must also have food and shelter in hand.
 fn can_attend(w: &World, k: usize, accuser: bool, days: f32) -> bool {
+    !at_a_meal(&w.agents[k]) && could_come(w, k, accuser, days)
+}
+
+/// Eating or drinking: a reason to come a little later, not to be passed over.
+fn at_a_meal(a: &crate::agents::Agent) -> bool {
+    matches!(
+        a.activity,
+        crate::mind::Activity::Eating { .. } | crate::mind::Activity::Drinking { .. }
+    )
+}
+
+/// Whether `a` is at something a summons does not outrank: sheltering from a fire or the
+/// flood, keeping watch, standing against someone, or tending a patient or dousing a fire.
+fn on_duty(w: &World, a: &crate::agents::Agent) -> bool {
+    use crate::mind::{Activity, Stay};
+    match &a.activity {
+        Activity::Staying { why, .. } => matches!(
+            why,
+            Stay::Sheltering
+                | Stay::HigherGround
+                | Stay::KeepingWatch
+                | Stay::TakingCover
+                | Stay::Confronting
+        ),
+        Activity::Working { plan } => w.designations.iter().any(|d| {
+            d.id == plan.designation
+                && matches!(
+                    d.kind,
+                    crate::work::DesignationKind::Tend(_) | crate::work::DesignationKind::Douse
+                )
+        }),
+        _ => false,
+    }
+}
+
+/// `can_attend` without the meal (true when nothing keeps them): the reasons that keep someone from the hearing for the
+/// evening (hurt, away, in critical need, or at their post). A child can be accused and
+/// called; only an adult can accuse.
+fn could_come(w: &World, k: usize, accuser: bool, days: f32) -> bool {
     let a = &w.agents[k];
     let tick = w.meta.tick;
     a.alive
         && a.band.is_none()
         && a.caravan.is_none()
         && !a.leaving
-        && !a.is_child(tick)
-        && !matches!(
-            a.activity,
-            crate::mind::Activity::Eating { .. } | crate::mind::Activity::Drinking { .. }
-        )
+        && !on_duty(w, a)
         && !critical(a)
         && if accuser {
-            !a.activity.is_asleep() && crate::systems::decide::secured(w, a, Some(days)).all()
+            !a.is_child(tick)
+                && !a.activity.is_asleep()
+                && crate::systems::decide::secured(w, a, Some(days)).all()
         } else {
             !a.body.needs_care()
         }
@@ -854,6 +891,9 @@ fn hearing_gather(w: &mut World) {
         called.sort();
         called.dedup();
         for (n, (k, accuser)) in called.into_iter().enumerate() {
+            // scaffold: the judge and the accused are woken and sent to the hearth whatever they
+            // are like or want (D140). It forces attendance, not a verdict; whether to come at all
+            // is a choice for a later decision row.
             // A summons rouses a sleeper, as a cry does: it outranks the night's rest but not a
             // body that cannot do without it (`critical`).
             if !accuser && !critical(&w.agents[k]) {
@@ -881,6 +921,9 @@ fn hearing_gather(w: &mut World) {
             {
                 continue;
             }
+            // Whatever they were at is put down properly: loose loads laid down, the job's
+            // reservation let go, so another can take it.
+            crate::systems::decide::leave_work(w, k);
             let (dx, dy) = [
                 (0, 2),
                 (2, 0),
@@ -967,19 +1010,27 @@ fn judge_all(w: &mut World, last: bool) {
             let hearth = hearing_place(w, cid).unwrap_or(w.agents[oi].pos);
             let accused_there = standing_at(w, oi, hearth);
             let mut ji = ji;
-            if accused_there
-                && !standing_at(w, ji, hearth)
-                && (last || !can_attend(w, ji, false, 0.0))
+            // A judge who is also the accuser, or at their supper, is not simply replaced: the
+            // first sits aside, the second is waited for (until the evening's end).
+            let judge_is_accuser = w.agents[ji].id == acc.by;
+            let judge_at_meal = at_a_meal(&w.agents[ji]) && !last;
+            if judge_is_accuser
+                || (accused_there
+                    && !standing_at(w, ji, hearth)
+                    && !judge_at_meal
+                    && (last || !could_come(w, ji, false, 0.0)))
             {
-                // The judge cannot come (hurt, away, in need) or has not by the evening's end:
-                // the eldest adult at the hearth sits in their place, and the accused who came
-                // is not held to account for it.
+                // The judge cannot come (hurt, away, in need, at their post), is the one
+                // accusing, or has not by the evening's end: the eldest adult at the hearth who
+                // is neither the accused nor the accuser sits in their place, and the accused
+                // who came is not held to account for it.
                 let tick = w.meta.tick;
                 let stand_in = (0..w.agents.len())
                     .filter(|&k| {
                         let a = &w.agents[k];
                         k != ji
                             && a.id != acc.of
+                            && a.id != acc.by
                             && a.community == Some(cid)
                             && !a.is_child(tick)
                             && standing_at(w, k, hearth)

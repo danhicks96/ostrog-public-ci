@@ -29,6 +29,7 @@
 - A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
 - If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
 - An accused who cannot come (hurt, in critical need, away, a child) is never judged in absence: the case is kept, no evening is counted and no absence is held against them (`justice.rs::a_hurt_accused_is_not_judged_in_absence`).
+- Review follow-ups: a summons does not outrank a post (sheltering from fire, waiting on high ground, keeping watch, standing against someone, tending a patient, dousing a fire); one who is called puts down their work properly (`decide::leave_work`: loads laid down, the job's reservation released); a judge at their meal is waited for, not replaced; a stand-in is never the accuser, and an accuser is never their own judge; an accused child is called like anyone (only an adult can accuse). The wake-and-send is tagged `// scaffold:` at its site.
 The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
 failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
 Traced: on both builds the same band sets out at the same tick with the same members. The test then
@@ -40,6 +41,19 @@ and hurt. That is a shift in the run, not a change in how a hurt raider is treat
 puts the settler beside the raider where the band left them, so the confrontation no longer
 depends on the run; it checks the same thing (a hurt raider leaves the valley and is never judged
 a newcomer) and passes on both main and this change.
+## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
+  were `WorldGrid::get` searching a `BTreeMap` for the chunk of every tile a look, a path step or a
+  line of sight read.
+- Change: `WorldGrid::chunks` is now a `ChunkMap` (`world/chunk_map.rs`): the chunks in a vector, a
+  flat index over their bounding box for lookups, and the ordered key map kept for iteration. It
+  iterates in ascending key order and serializes as the same map, so saves and digests are unchanged.
+- Result: the digest and `world.bin` of the same runs match the old build byte for byte (seeds 1, 2,
+  3, 5 and 7, with and without `--opening`); a 6,000-tick 500-person run took about 10 to 20 percent
+  less wall time.
+- Tests (`world/chunk_map.rs`): reads, keys and iteration order match a `BTreeMap` through
+  out-of-order and negative inserts; the serialized bytes equal the `BTreeMap`'s and round-trip.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
@@ -866,6 +880,20 @@ a newcomer) and passes on both main and this change.
 - Fix: `work::planner::site_fault` names a roof no standing wall holds, a wall, door or structure site under water, a site with a structure already standing on it, and a structure site shut in rock. `planner::supported` turns such an order away; the work asks again at the site before any progress and as it completes, before anyone is moved off the tile or plants cleared, and rejects the build with nothing made, recorded or credited. A structure order is spent and the sweep (`stale_site`) lets go of one nobody holds, giving back what was delivered; a wall, door or roof order stays on the board with its materials.
 - Tests (`tests/construction_needs_a_site.rs`, 16; ten fail on the old code): a roof a wall holds, a wall on open ground, a door in a built wall and a bed on dry ground are built and credited; a roof whose wall goes, a wall across a new hearth, a wall or door into water, a bed into water and a bench over a hearth or in rock are not built, credit nobody and, for a structure, give back its planks when swept; orders on such sites are given no job; a structure order on a flooded site nobody holds is let go, a wall order is kept.
 - Not shown: how often a site changes under a builder in play; the floor and stair arms were already checked and are not touched.
+## 2026-12-24 — A wall that falls with the weather is not recorded as a fire (#1632, D327)
+
+- Symptom (#1632): the daily decay of an abandoned camp's walls recorded each fallen wall as `Burned` ("a wall of the old camp, fallen with the weather"). The feed read "The a wall of the old camp, fallen with the weather burned."; the fold of repeated news and History read it as a fire; and an awake person standing by the wall took the lesson a burning teaches (a fire lean of about 0.095) although nothing had burned.
+- Cause: `left_sites::decay` had no kind of its own for weathering and borrowed `Burned`, whose consumers (`beliefs::observe`, the narrator, the fold key, the History grouping) all read it as a fire.
+- Fix: a new kind, `EventKind::FellToWeather { at, what }`, appended at the end of the enum (minor, `fell_to_weather`); `left_sites::decay` records it with `what` "wall of the old camp"; the narrator says "The wall of the old camp fell with the weather."; the fold key is `fell_to_weather:{what}`; History groups it with the world's rows. `beliefs::observe` still reads only `Burned` and `Doused`, so a real burning teaches what it did and a weathered wall teaches nothing.
+- Tests (`tests/weathering_is_not_fire.rs`, 6; four fail on the old code, two controls pass on both): the first wall to fall is recorded as `FellToWeather` at a wall of the old camp, with no `Burned` row; the narrator's line says it fell with the weather and does not say burned; the fold key is not a fire's and a burning with the same words keeps its own key; an awake watcher where the wall fell takes no fire lean from it; control: the same watcher at a real `Burned` row takes one and a sleeper takes none; control: a house burning is still told as "The house burned."
+- Not shown: whether anyone in play stood by a weathering wall; the other rows recorded as `Burned` are all from fires (`systems/hazards.rs`).
+## 2026-12-24 — A parent is relieved only by news that the child is well (#1661, D328)
+
+- Symptom (#1661): a parent's want to look after a sick child was formed from a recent sighting, but closed as met by the first morning look after the child's body read well, whether or not the parent had seen the child, been told, or even knew where they were (a child who moved out of the community, or was tended elsewhere out of sight, closed it the same way).
+- Cause: `aims::progress` for `CareFor` read only the child's true body (alive and not needing care) and nothing of what the parent knew.
+- Fix: the same reading plus the parent's own news: a sighting of the child newer than the want and no older than an hour (the span a sighting counted for when the want was formed). A sighting passed on by someone who had one carries the teller's own sighting time and counts the same, so a child tended by another and told of is a relief too. Nothing is stored; no save changes.
+- Tests (`tests/care_needs_news.rs`, 7; three fail on the old code, four controls pass on both): a parent who has just seen the child well is relieved, and the morning look closes the want; a child well where the parent has not looked since the want was taken up, or whom they have never laid eyes on, leaves it open; a sighting from the day before is not news of this morning; a sighting of a child still sick leaves it open; word from someone who saw the child well relieves them; a child who has died does not.
+- Not shown: how often a parent is in sight of a recovered child at the morning look in play, so how many wants now run out instead of being met; the time the child stopped needing care is not recorded.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

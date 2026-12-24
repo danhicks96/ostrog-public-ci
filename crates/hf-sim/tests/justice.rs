@@ -887,3 +887,122 @@ fn a_hurt_accused_is_not_judged_in_absence() {
     }
     assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
 }
+
+/// A case against `p[2]` by `p[1]`, everyone else and the hearth set up for an evening pass.
+fn case(seed: u64) -> (World, Vec<usize>, hf_sim::ids::CommunityId, TilePos) {
+    let (mut w, p) = meadow(seed, 6);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    (w, p, cid, hearth)
+}
+
+/// Review of #1991: a summons does not outrank a post: one sheltering from a fire, waiting on
+/// high ground, keeping watch or standing against someone stays where they are.
+#[test]
+fn a_summons_does_not_pull_people_off_their_posts() {
+    use hf_sim::mind::{Activity, Stay};
+    for why in [
+        Stay::Sheltering,
+        Stay::HigherGround,
+        Stay::KeepingWatch,
+        Stay::Confronting,
+    ] {
+        let (mut w, p, _cid, hearth) = case(2051);
+        let far = w.grid.surface(hearth.x + 20, hearth.y);
+        w.agents[p[2]].pos = far;
+        w.agents[p[2]].activity = Activity::Staying {
+            why,
+            ticks_left: 3000,
+        };
+        w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        assert!(
+            matches!(w.agents[p[2]].activity, Activity::Staying { why: x, .. } if x == why),
+            "{why:?}: {}",
+            w.agents[p[2]].activity.describe()
+        );
+    }
+}
+
+/// Review of #1991: a judge at their supper at the first call keeps their seat; no stand-in
+/// sits while they eat.
+#[test]
+fn a_judge_at_supper_keeps_their_seat() {
+    let (mut w, p, cid, hearth) = case(2052);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    // Someone else brings the case, so the judge is not the accuser.
+    let by = w.agents[p
+        .iter()
+        .copied()
+        .find(|&k| k != ji && w.agents[k].id != of)
+        .unwrap()]
+    .id;
+    w.communities[0].accused.clear();
+    let at = w.agents[p[0]].pos;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.agents[ji].pos = w.grid.surface(hearth.x + 15, hearth.y);
+    w.agents[ji].activity = hf_sim::mind::Activity::Drinking {
+        ticks_left: 600,
+        back: None,
+        source: None,
+    };
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+}
+
+/// Review of #1991: the one who accuses does not sit as judge in the same case.
+#[test]
+fn the_accuser_does_not_judge_their_own_case() {
+    let (mut w, p, cid, hearth) = case(2053);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    // The judge brings the case themselves.
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    let judges: Vec<_> = w
+        .events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Judged { judge, .. } => Some(*judge),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(judges.len(), 1, "{judges:?}");
+    assert_ne!(judges[0], judge_id, "they judged their own case");
+}
+
+/// Review of #1991: a child who is accused is called to the hearing like anyone, and judged.
+#[test]
+fn an_accused_child_is_called_and_judged() {
+    let (mut w, p, _cid, hearth) = case(2054);
+    let k = p[2];
+    w.agents[k].born = w.meta.tick as i64 - 4 * hf_sim::time::TICKS_PER_YEAR as i64;
+    assert!(w.agents[k].is_child(w.meta.tick));
+    w.agents[k].pos = w.grid.surface(hearth.x + 12, hearth.y);
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w);
+    assert!(
+        matches!(w.agents[k].activity, hf_sim::mind::Activity::Going { .. }),
+        "called: {}",
+        w.agents[k].activity.describe()
+    );
+}
