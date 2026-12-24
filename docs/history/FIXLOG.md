@@ -50,7 +50,7 @@
 - Fix: it reads `fish::stock`, the same lazily regrown value fishing uses; wording cutoffs, the
   visibility gates upstream and the read-only inspector are unchanged. View only.
 - Test: `the_block_panel_reads_the_fish_that_are_there` (`tests/fishing.rs`) fails on the old code.
-## 2026-12-24 — A camp that moves plans a hearth at its new home (#1927, D330)
+## 2026-12-24 — A camp that moves plans a hearth at its new home (#1927, D336)
 
 - Symptom (#1927, seed 16): a settlement moved 34 tiles on day 120, still had no new hearth on day 140, and four froze on days 137 to 140.
 - Cause: `Here::holds` counts anything within 45 tiles of home, and a move is 25 to 45 tiles, so the old hearth and old beds still counted as the new home's.
@@ -58,7 +58,7 @@
 - Tests (`tests/camp_move_hearth.rs`, 2; one fails on the old code): a camp moved 30 tiles from its hearth posts a hearth order; control: one still beside its hearth posts none.
 - Not shown: that the new hearth is built in time; `old_camps` forgets a camp after 100 days and only when the next move happens.
 
-## 2026-12-24 — A sealed follower does not keep the observance (#1926, D331)
+## 2026-12-24 — A sealed follower does not keep the observance (#1926, D337)
 
 - Symptom (#1926, seed 2853): a follower ringed by granite, with neither path nor sight to the shrine, was counted as attending the noon observance and gained belief (.36 to .38); a sealed leader still conducted it.
 - Cause: participation was counted by level, distance and wakefulness only.
@@ -99,7 +99,7 @@
   `a_sleeping_healer_is_posted_no_unbinding`; the true-dream case posts the order and does not
   lift at a distance. The old lift-at-the-pass test fails on the new code and the new ones fail on
   the old.
-## 2026-12-24 — Field orders do not hold the goods on their plot (#1921, D332)
+## 2026-12-24 — Field orders do not hold the goods on their plot (#1921, D338)
 
 - Symptom (#1921, seed 1907): surplus crop stacks on a plot with a Sow or Uproot order could not be planned for Cook, Craft(ALE) or sale, and loose goods on an Uproot plot were never given a Haul order, though the same goods on a Sow plot were.
 - Cause: `planner::locked_by_work` exempted Sow and Uproot only when the goods were wanted as an input (#1907), but `on_work_site` (used by `spare_seed`) asked with the flag off; `settlement::site_tile` listed Sow and Harvest as free kinds but not Uproot.
@@ -139,7 +139,7 @@
   participant's community, else the settlement's centre (`director::home_of`); the bridge passes it.
   `observe` is unchanged. Not a sim change.
 - Test: `word_of_a_death_on_the_road_draws_the_camera_home` (`tests/director.rs`) fails on the old code.
-## 2026-12-24 — A material switch is judged on known stock and keeps its order (#1445, #1446, D333)
+## 2026-12-24 — A material switch is judged on known stock and keeps its order (#1445, #1446, D339)
 
 - Symptom (source findings): a settler could rewrite a community wall, floor or roof order to another material on stock it had never perceived (#1445), and the rewrite gave the order a new id and reset its failure count and creation time, orphaning what was keyed to the old id (#1446).
 - Cause: `initiative::alternative`'s last gate summed `Board::ground`, world truth; the replacement `*old = d` kept only priority.
@@ -147,7 +147,7 @@
 - Tests (`tests/autonomy_projects.rs`, 2 new; both fail on the old code): with the planks lying unseen, a settler who knows only of the block switches; a switched order keeps its id and four failures.
 - Not shown: work already done or materials delivered are not an issue because only untouched orders are switched (`d.work_left == d.work_total`, nothing delivered).
 
-## 2026-12-24 — An order with ten failures is still weighed (#1920, D334)
+## 2026-12-24 — An order with ten failures is still weighed (#1920, D340)
 
 - Symptom (#1920): orders with 10 to 12 failures were admitted, kept and reported as takeable, but silently scored zero or negative (`weighs nothing now`) until failures decayed one per four hours.
 - Cause: the work score was multiplied by `1 - 0.1 * failures`, which is 0 at ten.
@@ -803,7 +803,7 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
-## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D325)
+## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D327)
 
 - Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
 - Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
@@ -968,6 +968,27 @@
 - Fix: `work::planner::target_gone` asks whether the order's target stands (`harvest_target`: a ripe field crop, or a wild plant that gives fibre, dye or medicine; `earth_at`: wet soil, mud, clay or sand below; the structure to mend). The planner turns away an order that fails it; the work asks again before it makes any progress and again when it completes; where nothing is there the order is spent with no yield, no Harvested record and no credit, and the job fails. The hourly sweep lets go of such an order nobody holds, which gives back what was delivered to it (the plank of a mend).
 - Tests (`tests/finish_needs_target.rs`, 11; eight fail on the old code): a ripe crop is cut, credited and recorded; a seedling gets no job; a crop cut back to a seedling or removed once the work has begun yields nothing and credits nobody; an unripe harvest nobody holds is let go by the sweep; a bench still standing is mended with its plank and credited; a bench gone after the plank came, or under the work, is not credited and the plank is back after the sweep; clay is dug from a clay bank and credited; ground with no clay gets no job; ground covered once the work has begun yields no clay and credits nobody.
 - Not shown: how often a target changes under a settler in play; roof clearing, mining, stair digging, sweeping and hunting are not touched here.
+## 2026-12-24 — A carving, a snare and a ditch tile are finished only where the tile still takes them (#1936, D323)
+
+- Symptom (#1936): a carving planned on a wall was cut into open air once the wall was taken down; a snare was set on a tile that had become a wall or already held a snare, making two on a wall; a ditch tile covered with a wall and a hearth was marked cut. Each was credited as done.
+- Cause: the work step called `engrave::carve`, `traps::set` and `channels::dug` and ended the order as a success whatever they found; the checks that had picked the wall, the spot and the free tile were made only when the order was posted.
+- Fix: the three questions are asked again when the work is done: `engrave::carvable` (a timber or block wall with no carving, the rule the planner picks a wall by), `traps::site_ok` (ground to stand on, not under water, no snare there; the posting of a snare asks it too) and `channels::still_open` (a tile of a cut that is still open and free as the planner requires). Where the answer is no the order is spent with no carving, no snare, no cut, no record and no credit; the planning hour that follows ends a cut whose tile is blocked.
+- Tests (`tests/finish_on_valid_tile.rs`, 11; eight fail on the old code): a wall is carved and credited; a wall taken down or carved by another hand since is not carved; a snare is set on dry free ground and credited; a snare is not set in a wall put up, on a tile flooded or on a tile that holds a snare, and is not posted where a hare stands in water; a ditch tile is cut and credited; a ditch tile built over or of a cut that has ended is not marked cut, and the planner then gives up the cut.
+- Not shown: how often a wall, a snare spot or a ditch tile changes under a settler in play; a carver with nothing to carve still ends with no carving, as before.
+## 2026-12-24 — A quarry, a stair, a roof clearing and a sweep finish only on something there to act on (#1940, D325)
+
+- Symptom (#1940): a quarry order on a face of rock cut away after the work began, a stair cut where the rock was gone, a roof clearing with no snow lying within reach and a sweep of a floor already swept clean each ended the order as done and credited the trade (miner, shaft digger, snow clearer, steward) with nothing made.
+- Cause: the completion step of each kind did its effect only inside a check for something to act on, but ended the order as done and went on to credit the trade either way.
+- Fix: `work::planner::target_gone` also says so for a quarry or stair where the tile is no longer rock, a roof order with no snowed roof within three tiles at the same height (`planner::snow_in_reach`) and a sweep of a floor with no dirt (`houses::dirty`). The planner turns away such an order; the work asks again at the site and at completion, where the order ends with no effect, no credit and a failed job; the hourly sweep lets go of one nobody holds.
+- Tests (`tests/finish_on_something_to_act_on.rs`, 16; twelve fail on the old code): rock is quarried, credited and recorded; rock cut away under the job gives no stone and no credit; a quarry on open ground gets no job and is let go by the sweep; the same four for a stair cut, a roof with snow and a dirty floor, with controls that still work and snow out of reach not counting.
+- Not shown: how often a target changes under a settler in play; hunting ends with no credit where the prey is gone and is not touched.
+## 2026-12-24 — A wall, a door, a roof and a structure are built only where the site still takes them (#1935, D326)
+
+- Symptom (#1935): with the wall under a planned roof taken away the roof was laid with nothing to hold it; a bed site flooded after the order was made had the bed built in the water; a hearth set on a bench site left the bench standing on the hearth; a hearth set on a pending wall site had the wall built across it; a flooded door site had the door overwrite the water. Each was credited.
+- Cause: the completion step set the tile or pushed the structure without asking the site again. The planner asked after a roof's support only when planning, and a personal project was the one build that was rechecked at its site.
+- Fix: `work::planner::site_fault` names a roof no standing wall holds, a wall, door or structure site under water, a site with a structure already standing on it, and a structure site shut in rock. `planner::supported` turns such an order away; the work asks again at the site before any progress and as it completes, before anyone is moved off the tile or plants cleared, and rejects the build with nothing made, recorded or credited. A structure order is spent and the sweep (`stale_site`) lets go of one nobody holds, giving back what was delivered; a wall, door or roof order stays on the board with its materials.
+- Tests (`tests/construction_needs_a_site.rs`, 16; ten fail on the old code): a roof a wall holds, a wall on open ground, a door in a built wall and a bed on dry ground are built and credited; a roof whose wall goes, a wall across a new hearth, a wall or door into water, a bed into water and a bench over a hearth or in rock are not built, credit nobody and, for a structure, give back its planks when swept; orders on such sites are given no job; a structure order on a flooded site nobody holds is let go, a wall order is kept.
+- Not shown: how often a site changes under a builder in play; the floor and stair arms were already checked and are not touched.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
