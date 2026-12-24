@@ -2274,6 +2274,17 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
     None
 }
 
+/// TRIAL: how much more a person with nothing pressing weighs open work by day.
+pub(crate) const WORK_LIFT: f32 = 1.3;
+pub(crate) const WORK_LIFT_BELOW: f32 = 0.3;
+fn work_lift_for(w: &World, free: bool) -> f32 {
+    if free && w.policy.version >= 4 && w.policy.learning {
+        WORK_LIFT
+    } else {
+        1.0
+    }
+}
+
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
@@ -4340,6 +4351,12 @@ fn choose(
             job.set(None);
         }
     }
+    // TRIAL (OST-457, held for a decision): by day, a rested and fed person weighs the colony's
+    // open work a little more, since in the played setup it loses to a wander or a rest.
+    let work_lift = work_lift_for(
+        w,
+        !night && !child && !unsecured && pressing < WORK_LIFT_BELOW,
+    );
     if !child && ((at_work && (ordinary_hours || extra_shift)) || (ordinary_hours && starving)) {
         for d in &w.designations {
             if matches!(d.kind, DesignationKind::TakeUp(_)) {
@@ -4513,7 +4530,8 @@ fn choose(
                 * belief
                 * (1.0 - d.failures as f32 * 0.1)
                 * schedule
-                * travel;
+                * travel
+                * work_lift;
             job.set(Some(d));
             consider(score, Goal::Work(d.id));
             job.set(None);
