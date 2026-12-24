@@ -122,6 +122,12 @@ const POSE_TALK: i32 = 10;
 const POSE_EAT: i32 = 11;
 /// #485: drinking (Activity::Drinking only): bent to the water, cupped hands to the mouth.
 const POSE_DRINK: i32 = 12;
+/// OST-812: standing still for a reason. Sat (hearth, prayer, rite, withdrawn), looking round
+/// (searching), dazed or sulking, and warming at a fire. Presentation only.
+const POSE_SIT: i32 = 13;
+const POSE_LOOK: i32 = 14;
+const POSE_DAZED: i32 = 15;
+const POSE_WARM: i32 = 16;
 /// #485: the work-sound code of a Tend order; the client draws the tending cycle for it. It has
 /// no sound or work accent of its own (sound.gd and effects.gd take codes 1 to 7).
 const WORK_TEND: i32 = 8;
@@ -171,6 +177,24 @@ fn person_pose(w: &World, a: &hf_sim::agents::Agent, carrying: bool, body: Optio
                 if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
             {
                 POSE_DRINK
+            }
+            hf_sim::mind::Activity::Staying { why, .. }
+                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
+            {
+                use hf_sim::mind::Stay;
+                match why {
+                    Stay::AtHearth
+                    | Stay::Withdrawn
+                    | Stay::Praying
+                    | Stay::StudyingThin
+                    | Stay::CatchingBreath
+                    | Stay::AtObservance => POSE_SIT,
+                    Stay::Searching | Stay::LookingAbout => POSE_LOOK,
+                    Stay::Dazed | Stay::Sulking => POSE_DAZED,
+                    Stay::Warming => POSE_WARM,
+                    Stay::Parleying => POSE_TALK,
+                    _ => 0,
+                }
             }
             hf_sim::mind::Activity::Working { plan } => match plan.current() {
                 Some(hf_sim::work::Step::Work { .. }) => 2,
@@ -3885,7 +3909,8 @@ impl SimHost {
     /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking),
     /// strongest thought (ThoughtKind + 1 by absolute weight, 0 below 0.25 or no living person).
     /// Poses are 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
-    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating.
+    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating, 12 drinking, 13 sitting, 14 looking
+    /// about, 15 dazed, 16 warming.
     #[func]
     fn agents(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
@@ -4879,6 +4904,62 @@ mod tests {
         assert_eq!(person_pose(&w, &w.agents[0], false, None), 1);
         assert_eq!(person_pose(&w, &w.agents[0], true, None), 3);
         assert_eq!(person_pose(&w, &w.agents[0], false, Some(9)), 9);
+    }
+
+    #[test]
+    fn staying_reasons_have_their_poses_without_changing_priority() {
+        use hf_sim::mind::Stay;
+        let mut w = World::opening_world(812);
+        {
+            let a = &mut w.agents[0];
+            a.path.clear();
+            a.from = a.pos;
+            a.move_ticks = 0;
+            a.move_total = 0;
+            a.fought_at = 0;
+            a.body.wounds.clear();
+        }
+        let cases = [
+            (Stay::AtHearth, POSE_SIT),
+            (Stay::Withdrawn, POSE_SIT),
+            (Stay::Praying, POSE_SIT),
+            (Stay::StudyingThin, POSE_SIT),
+            (Stay::CatchingBreath, POSE_SIT),
+            (Stay::AtObservance, POSE_SIT),
+            (Stay::Searching, POSE_LOOK),
+            (Stay::LookingAbout, POSE_LOOK),
+            (Stay::Dazed, POSE_DAZED),
+            (Stay::Sulking, POSE_DAZED),
+            (Stay::Warming, POSE_WARM),
+            (Stay::Parleying, POSE_TALK),
+            (Stay::KeepingWatch, 0),
+            (Stay::Confronting, 0),
+        ];
+        for (why, pose) in cases {
+            w.agents[0].activity = Activity::Staying {
+                ticks_left: 20,
+                why,
+            };
+            assert_eq!(person_pose(&w, &w.agents[0], false, None), pose, "{why:?}");
+        }
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::Warming,
+        };
+        w.agents[0].species = hf_sim::agents::Species::Deer;
+        assert_eq!(
+            person_pose(&w, &w.agents[0], false, None),
+            0,
+            "animals keep idle"
+        );
+        w.agents[0].species = hf_sim::agents::Species::Person;
+        w.agents[0].fought_at = w.meta.tick.max(1);
+        assert_eq!(person_pose(&w, &w.agents[0], false, None), 6);
+        w.agents[0].fought_at = 0;
+        let pos = w.agents[0].pos;
+        w.agents[0].path.push(pos.offset(1, 0, 0));
+        w.agents[0].move_total = 1;
+        assert_eq!(person_pose(&w, &w.agents[0], false, None), 1);
     }
 
     /// #485: drinking and tending have rows of their own, only for the real activity and

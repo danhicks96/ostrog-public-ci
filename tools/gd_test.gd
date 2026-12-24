@@ -1148,6 +1148,25 @@ func test_everyday_poses_use_three_distinct_frames() -> void:
 	for pose in [0, 5, 8, 9]:
 		check(Rules.everyday_frame(pose, 1.0) == -1, "pose %d has no social/eating gesture" % pose)
 
+# OST-813: people standing still for a reason use existing frames; a seated circle is company.
+func test_staying_poses_use_sit_glance_and_still_frames() -> void:
+	check(Rules.stay_frame(13, 1.0, 1, 0, 3, 27) == 27, "13 sits")
+	check(Rules.stay_frame(16, 1.0, 1, 0, 3, 27) == 27, "16 sits to warm")
+	check(Rules.stay_frame(15, 1.0, 1, 0, 3, 27) == 0, "15 holds the first idle frame")
+	var seen := {}
+	for k in 40:
+		seen[Rules.stay_frame(14, k * 0.5, 1, 0, 3, 27)] = true
+	check(seen.has(3), "14 holds the glance")
+	for pose in [0, 5, 10, 12]:
+		check(Rules.stay_frame(pose, 1.0, 1, 0, 3, 27) == -1, "pose %d is not a staying pose" % pose)
+
+func test_a_seated_hearth_circle_is_a_gathering() -> void:
+	var a := PackedInt32Array()
+	for k in 3:
+		var row := _row(k + 1, 0, 0, 0, 0, 0, 1000, 13)
+		a.append_array(row)
+	check(Rules.music_activity(a, WorldView.AGENT_STRIDE)["gathering"], "three seated people are together")
+
 # #485: sleep breathes and now and then stirs, staggered per sleeper; tending and drinking run
 # their own three held frames; the sheets carry the columns the client asks for.
 func test_sleep_tend_and_drink_cycles() -> void:

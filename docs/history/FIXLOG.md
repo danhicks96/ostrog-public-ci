@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — A person standing still for a reason is drawn as that reason (OST-811 slices OST-812, OST-813, OST-814)
+
+- Symptom: people at the hearth, warming, praying, searching or dazed all stood in the one idle loop.
+- Cause: `person_pose` (`crates/hf-godot/src/lib.rs`) sent every `Staying` reason to pose 0.
+- Fix: poses 13 sit, 14 look about, 15 dazed, 16 warm, from `Stay` (Parleying uses talking; the
+  rest stay 0; movement, fights and fresh wounds still win; rendered animals keep idle). The client
+  draws them from existing frames (`Rules.stay_frame`), and a seated or warming person counts as
+  together for the music. No new art; a hands-out frame and a hunched frame are still missing
+  (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
+  `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
