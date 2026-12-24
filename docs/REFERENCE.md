@@ -2208,16 +2208,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:461 | setting a fire |
 | justice.rs:465 | a killing |
 | justice.rs:467 | maiming |
-| justice.rs:927 | fight |
-| justice.rs:932 | exiled |
-| justice.rs:934 | pardoned |
-| justice.rs:936 | to make amends |
-| justice.rs:941 | {verdict} (did not come) |
-| justice.rs:983 | to make amends |
-| justice.rs:990 | exiled |
-| justice.rs:1019 | pardoned |
-| justice.rs:1031 | exiled |
-| justice.rs:1100 | the wilds |
+| justice.rs:965 | fight |
+| justice.rs:970 | exiled |
+| justice.rs:972 | pardoned |
+| justice.rs:974 | to make amends |
+| justice.rs:979 | {verdict} (did not come) |
+| justice.rs:1021 | to make amends |
+| justice.rs:1028 | exiled |
+| justice.rs:1057 | pardoned |
+| justice.rs:1069 | exiled |
+| justice.rs:1138 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
