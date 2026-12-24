@@ -4102,6 +4102,8 @@ It keeps the camp's look honest, and the logs and hides go back to the store. Tr
 
 The prodigal's return, welcomed or turned away, closes an exile's story; it also tests reputation and loyalty. Tracking issue: [#125](https://github.com/danhicks96/ostrog-public-ci/issues/125).
 
+**Foundation landed:** the daily return (5 percent a year, only if someone still loves them, distrusted on return) is in `systems/society.rs::exiles_return` with `tests/exile_return.rs` (D337). What remains is the judging of a returner by their record (OST-574).
+
 **Acceptance:** Test `crates/hf-sim/tests/justice.rs::an_exile_may_return_and_be_judged`: with forced rolls, an exile returns after 2 years and is taken in when their former partner and two friends still hold them above +0.5, and turned away when nobody does. Done when the test passes.
 
 ### OST-606 · A fisher who drowns through the ice leaves no record of where the ice gave way
