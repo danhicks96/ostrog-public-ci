@@ -1,6 +1,6 @@
 # Fix log
 
-## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954, held)
+## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954)
 
 Food carried by someone standing under an intact built roof took the rainy rate (half as fast
 again), while food lying under the same roof took the slow roofed rate, and a carrier under rock
@@ -9,11 +9,17 @@ as in clear weather; carried food in the open still rots faster in rain, and the
 rate stays for food that lies on the tile. `rain_does_not_rot_food_carried_under_a_built_roof_faster`
 (`tests/rain_under_rock.rs`, two seeds) fails on the old code.
 
-Held: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer` fails
-("out of the band", `threats.rs:713`) where it passes on main, as D307 recorded for the wider
-first attempt. The test runs a 20-day world (`hungry_neighbour(7)`) until a band sets out, so any
-change to how food rots moves when and how the band forms; the cause of the first divergence has
-not been traced. Do not merge until that is decided.
+The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
+failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
+Traced: on both builds the same band sets out at the same tick with the same members. The test then
+put the raider on the settler's tile; the band walks its members on before the settler's chase is
+read, so the settler must follow an unseen raider on what they last knew, and whether they did
+depended on where the run's settlers stood. On main they followed, fought and the hurt raider
+left; with food rotting a little differently they did not, and the raider stayed in its band, alive
+and hurt. That is a shift in the run, not a change in how a hurt raider is treated. The test now
+puts the settler beside the raider where the band left them, so the confrontation no longer
+depends on the run; it checks the same thing (a hurt raider leaves the valley and is never judged
+a newcomer) and passes on both main and this change.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
