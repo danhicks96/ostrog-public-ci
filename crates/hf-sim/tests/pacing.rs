@@ -703,3 +703,99 @@ fn aun_answers_a_recovery_with_relief() {
         "the hungry neighbour's harvest is eased"
     );
 }
+
+/// Two people of one community, partners, one dead with a grave `laid_days_ago` days old at
+/// `grave_at` (an offset from the survivor).
+fn grave_of_a_partner(seed: u64, laid_days_ago: u64, offset: i32) -> (World, hf_sim::ids::AgentId) {
+    let mut w = opened(seed, Engine::Steady);
+    let mut sink = Vec::new();
+    run(&mut w, 3, &mut sink);
+    let ids: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive)
+        .map(|a| a.id)
+        .take(2)
+        .collect();
+    let (dead, kin) = (ids[0], ids[1]);
+    let at = w
+        .agents
+        .iter()
+        .find(|a| a.id == kin)
+        .unwrap()
+        .pos
+        .offset(offset, 0, 0);
+    for a in w.agents.iter_mut() {
+        if a.id == dead {
+            a.alive = false;
+            a.partner = Some(kin);
+        }
+        if a.id == kin {
+            a.partner = Some(dead);
+        }
+    }
+    let ev = w.events.push(
+        w.meta.tick,
+        None,
+        Severity::Major,
+        EventKind::Died {
+            agent: dead,
+            cause: "fever".into(),
+        },
+    );
+    w.graves.push(hf_sim::accounts::Grave {
+        pos: at,
+        dead,
+        death: ev,
+        rite: ev,
+        laid: w.meta.tick.saturating_sub(laid_days_ago * TICKS_PER_DAY),
+        words: None,
+    });
+    (w, dead)
+}
+
+fn untended_answers(ev: &[Event]) -> usize {
+    ev.iter()
+        .filter(|e| matches!(&e.kind, EventKind::DeityAnswered { trigger, .. } if trigger == "a grave untended"))
+        .count()
+}
+
+#[test]
+fn an_untended_grave_is_noticed_after_a_year() {
+    // #85: a grave going to weeds beside living kin was never noticed.
+    let (mut w, _) = grave_of_a_partner(8, 21, 15);
+    let mut ev = Vec::new();
+    run(&mut w, 2, &mut ev);
+    assert_eq!(untended_answers(&ev), 1, "noticed once");
+    // Visited on day 15 (the kin stood by it): none.
+    let (mut w, dead) = grave_of_a_partner(8, 21, 15);
+    let t = w.meta.tick - 6 * TICKS_PER_DAY;
+    w.deity_watch.tended.push((dead, t));
+    let mut ev = Vec::new();
+    run(&mut w, 2, &mut ev);
+    assert_eq!(
+        untended_answers(&ev),
+        0,
+        "a visit six days ago keeps it tended"
+    );
+}
+
+#[test]
+fn a_grave_the_kin_pass_is_tended_and_a_stranger_does_not_tend_it() {
+    let (mut w, dead) = grave_of_a_partner(8, 21, 0);
+    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_HOUR + 5;
+    for _ in 0..4 {
+        w.step();
+    }
+    assert!(
+        w.deity_watch.tended.iter().any(|t| t.0 == dead),
+        "the partner stood at the grave"
+    );
+    // A stranger at the grave: nobody of the dead's kin there.
+    let (mut w, dead) = grave_of_a_partner(8, 21, 30);
+    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_HOUR + 5;
+    for _ in 0..4 {
+        w.step();
+    }
+    assert!(!w.deity_watch.tended.iter().any(|t| t.0 == dead));
+}

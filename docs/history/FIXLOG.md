@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-24 — The deity notices a grave left untended (#85)
+
+- Nothing recorded whether a grave's own people ever came to it. `Trigger::UntendedGrave` ("a grave
+  untended", appended) is raised once per grave when twenty days (a year) pass since it was laid or
+  last stood by, while kin of the dead live within forty tiles. Tending is noted hourly in
+  `deity::record_tending`: kin of the dead (`accounts::kin_of`) within two tiles; a stranger does
+  not count. Kept in `deity::Watch` (`tended`, `untended_seen`), not on `accounts::Grave` as the issue
+  proposed, so no saved grave or test literal changes. Only Aun answers (cold leaned -2 for 3
+  days): the issue names "a deity whose domain includes the dead", and no deity has a domain yet, so
+  which deity answers is a design call for the maintainer. Guards in `tests/pacing.rs`:
+  `an_untended_grave_is_noticed_after_a_year` and
+  `a_grave_the_kin_pass_is_tended_and_a_stranger_does_not_tend_it`. Not measured at 700 days.
+
 ## 2026-12-24 — The deity notices a valley picking itself up (#43)
 
 - The deities noticed plenty, hardship, killing and quiet, never a valley recovering. `Trigger::Recovery`

@@ -3616,6 +3616,8 @@ Story engine. This is the link a related item asked for: what people do for the 
 
 Story engine. Care for the dead is the oldest religious act, and a grave going to weeds while the dead's family lives next door is a story a watcher can see. Noticed by a deity whose domain is the dead, it gives that deity a reason that people can learn. Tracking issue: [#85](https://github.com/danhicks96/ostrog-public-ci/issues/85).
 
+Built 24 December (stacked on the recovery trigger, #43): `Trigger::UntendedGrave`; state kept in `deity::Watch`; Aun answers.
+
 **Acceptance:** Test `crates/hf-sim/tests/accounts.rs::a_grave_the_kin_pass_is_tended`: the dead's partner walks within 2 tiles: `tended` is set; a stranger walking past leaves it unchanged. Test `crates/hf-sim/tests/pacing.rs::an_untended_grave_is_noticed_after_a_year`: Steady, a grave of a living community never visited for 20 days: one `DeityAnswered` with trigger "a grave untended"; visited on day 15: none. Measured: probe seeds 1-5 at 700 days, untended-grave answers per seed. `tools/enum_order.py` passes. docs/history/FIXLOG.md entry.
 
 ### OST-171 · Oakfolk took up a rest day for Aeleiric, who died unseen off the map, because a rule turns any death into one

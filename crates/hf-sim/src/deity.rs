@@ -47,6 +47,8 @@ pub enum Trigger {
     SiteFat,
     /// Appended (#43): the valley has come through a crisis and is picking itself up.
     Recovery,
+    /// Appended (#85): a grave of a living community's dead has gone a year unvisited by its own.
+    UntendedGrave,
 }
 
 impl Trigger {
@@ -59,6 +61,7 @@ impl Trigger {
             Trigger::SiteHunger => "hunger",
             Trigger::SiteFat => "full stores",
             Trigger::Recovery => "a recovery",
+            Trigger::UntendedGrave => "a grave untended",
         }
     }
 }
@@ -139,6 +142,12 @@ pub struct Watch {
     /// Appended (#43): the crisis end already answered as a recovery.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub recovery_seen: u64,
+    /// Appended (#85): each grave's dead and the tick their own people last stood by it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tended: Vec<(crate::ids::AgentId, u64)>,
+    /// Appended (#85): graves already noticed as untended.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub untended_seen: Vec<crate::ids::AgentId>,
 }
 
 fn is_zero(t: &u64) -> bool {
@@ -230,6 +239,9 @@ pub fn step(w: &mut World) {
             }
         }
     }
+    if tick % TICKS_PER_HOUR == 7 {
+        record_tending(w);
+    }
     if tick % TICKS_PER_DAY != 4 * TICKS_PER_HOUR + 11 || w.since_party() < TICKS_PER_DAY {
         return;
     }
@@ -246,6 +258,37 @@ pub fn step(w: &mut World) {
 }
 
 /// What is true today that a deity might answer.
+/// (#85) Note each grave whose own people (kin of the dead) stand within two tiles of it now.
+/// A stranger's reading does not count.
+fn record_tending(w: &mut World) {
+    if w.graves.is_empty() {
+        return;
+    }
+    let tick = w.meta.tick;
+    let mut seen: Vec<crate::ids::AgentId> = Vec::new();
+    for g in &w.graves {
+        let Some(d) = w.agents.iter().find(|a| a.id == g.dead) else {
+            continue;
+        };
+        let near = w.agents.iter().any(|k| {
+            k.alive
+                && k.id != g.dead
+                && k.pos.z == g.pos.z
+                && k.pos.dist(g.pos) <= 2
+                && crate::accounts::kin_of(d, k)
+        });
+        if near {
+            seen.push(g.dead);
+        }
+    }
+    for id in seen {
+        match w.deity_watch.tended.iter_mut().find(|t| t.0 == id) {
+            Some(t) => t.1 = tick,
+            None => w.deity_watch.tended.push((id, tick)),
+        }
+    }
+}
+
 fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
     let tick = w.meta.tick;
     let mut out = Vec::new();
@@ -271,6 +314,35 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
             && starving * 10 <= people.len()
             && sick == 0;
         let hard = t > 0.5 || starving * 4 >= people.len() || sick * 3 >= people.len();
+        // (#85) A grave unvisited by its own for twenty days (a year) while the dead's kin live
+        // within forty tiles: noticed once per grave.
+        let unseen: Vec<crate::ids::AgentId> = w
+            .graves
+            .iter()
+            .filter(|g| !w.deity_watch.untended_seen.contains(&g.dead))
+            .filter(|g| {
+                let last = w
+                    .deity_watch
+                    .tended
+                    .iter()
+                    .find(|t| t.0 == g.dead)
+                    .map_or(g.laid, |t| t.1.max(g.laid));
+                tick.saturating_sub(last) >= 20 * TICKS_PER_DAY
+            })
+            .filter(|g| {
+                let d = w.agents.iter().find(|a| a.id == g.dead);
+                w.agents.iter().any(|k| {
+                    k.alive
+                        && k.pos.dist(g.pos) <= 40
+                        && d.is_some_and(|d| crate::accounts::kin_of(d, k))
+                })
+            })
+            .map(|g| g.dead)
+            .collect();
+        if let Some(first) = unseen.first() {
+            w.deity_watch.untended_seen.push(*first);
+            out.push((Trigger::UntendedGrave, Scope::Valley));
+        }
         let wt = &mut w.deity_watch;
         wt.plenty_days = if plenty { wt.plenty_days + 1 } else { 0 };
         wt.hard_days = if hard { wt.hard_days + 1 } else { 0 };
@@ -324,6 +396,7 @@ fn answering(w: &World, trigger: Trigger, scope: Scope) -> bool {
             | Trigger::Killing
             | Trigger::LongQuiet
             | Trigger::Recovery
+            | Trigger::UntendedGrave
     );
     w.deity_answers.iter().any(|a| {
         a.trigger == trigger && (valley || a.scope == scope) && now < a.until + 3 * TICKS_PER_DAY
@@ -416,6 +489,11 @@ fn answer(
             for id in hungry {
                 acts.push((Lever::Harvest, Scope::Site(id), 1.5, 10));
             }
+        }
+        // (#85) The dead's own people let a grave go to weeds. Aun, who keeps the balance, leans
+        // the cold on the valley a few days; the others let it be.
+        (Motive::Balance, Trigger::UntendedGrave) => {
+            acts.push((Lever::Cold, Scope::Valley, -2.0, 3))
         }
         (Motive::Test, Trigger::Recovery) => acts.push((Lever::Sickness, Scope::Valley, 0.7, 5)),
         (Motive::Amusement, Trigger::Recovery) => {
