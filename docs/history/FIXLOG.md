@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — A low person keeps to themselves (#374)
+
+- Withdrawal existed only as a breakdown; a sad person stood among the others. `Goal::Withdraw(TilePos)`
+  (private to `decide.rs`, leisure-gated) is now chosen when mood is below -0.3 (`low` = how far
+  below, to 1 at -1.0): by day, nothing pressing, not hungry, a dry reachable tile at least six
+  tiles from every awake person, the farthest of four tries around the camp, weighted
+  `0.4 * low * (1.2 - sociability) * 2`. It becomes an hour as `Stay::Withdrawn` ("keeping to
+  themselves"). Guard: `low_mood_withdraws_from_the_crowd` (`tests/autonomy.rs`) fails without
+  it; at mood +0.5 nobody withdraws. The issue's "at least 6 from everyone" is enforced in the
+  choice, not asserted, because the others move; the memory-of-place preference is not built.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

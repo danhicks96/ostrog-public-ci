@@ -4408,6 +4408,8 @@ Inner life. In The Sims, a happy person is more sociable and more giving. A cont
 
 Inner life. The Sims and RimWorld both show low mood as a person keeping apart before anything breaks. A watcher should see the sad one at the edge of camp, not standing among the others. Tracking issue: [#374](https://github.com/danhicks96/ostrog-public-ci/issues/374).
 
+Built 24 December: `Goal::Withdraw` into `Stay::Withdrawn`; the remembered-place preference is not built.
+
 **Acceptance:** Test: `tests/autonomy.rs::low_mood_withdraws_from_the_crowd`. Mood -0.8, secured, five others at the hearth: within 6 hours the person chooses `Withdraw`, and the tile is at least 6 from everyone. At mood +0.5 they never choose it. At hunger 0.3 (unsecured) they never choose it. Done when it passes.
 
 ### OST-247 · Low spirits hit every temperament the same: the cheerful carry on no better and the warm do not turn to friends

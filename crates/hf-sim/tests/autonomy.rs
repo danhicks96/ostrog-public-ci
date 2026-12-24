@@ -390,3 +390,45 @@ fn the_hot_go_to_the_shade() {
         ));
     }
 }
+
+/// Whether `a`'s activity is keeping to themselves, walking to or at the spot.
+fn withdrawing(a: &Activity) -> bool {
+    use hf_sim::mind::Stay;
+    match a {
+        Activity::Staying { why, .. } => *why == Stay::Withdrawn,
+        Activity::Going { then, .. } => withdrawing(then),
+        _ => false,
+    }
+}
+
+#[test]
+fn low_mood_withdraws_from_the_crowd() {
+    // #374: withdrawal existed only as a breakdown; a sad person stood among the others.
+    let run = |mood: f32| -> bool {
+        let mut w = meadow(31, 6);
+        w.meta.tick = 9 * hf_sim::time::TICKS_PER_HOUR;
+        w.meta.autoplan = false;
+        let mut went = false;
+        for _ in 0..6 * hf_sim::time::TICKS_PER_HOUR {
+            for a in w.agents.iter_mut() {
+                a.needs.hunger = 1.0;
+                a.needs.thirst = 1.0;
+                a.needs.rest = 1.0;
+                a.needs.warmth = 1.0;
+            }
+            w.agents[0].mood = mood;
+            w.step();
+            w.agents[0].mood = mood;
+            if withdrawing(&w.agents[0].activity) {
+                went = true;
+                break;
+            }
+        }
+        went
+    };
+    assert!(
+        run(-0.8),
+        "a low person keeps to themselves within six hours"
+    );
+    assert!(!run(0.5), "a person in good spirits never does");
+}

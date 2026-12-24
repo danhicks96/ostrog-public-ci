@@ -115,6 +115,8 @@ enum Goal {
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
     Shade(TilePos),
+    /// Appended (#374): a low person keeps to themselves, away from the crowd.
+    Withdraw(TilePos),
 }
 
 impl Goal {
@@ -131,6 +133,7 @@ impl Goal {
             | Goal::VisitGrave(..)
             | Goal::StudyThin(_)
             | Goal::Chore(..)
+            | Goal::Withdraw(_)
             | Goal::Study(..) => true,
             Goal::Search(..)
             | Goal::EatItem(..)
@@ -244,6 +247,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             ("work", format!("work: {what}"))
         }
         Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
+        Goal::Withdraw(at) => ("withdraw", format!("keep to themselves at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
@@ -1072,6 +1076,7 @@ pub fn step(w: &mut World) {
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
             Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
+            Some(Goal::Withdraw(to)) => pause(to, 60 * TICKS_PER_MINUTE as u32, Stay::Withdrawn),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -2771,6 +2776,7 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::Shade(t)
+            | Goal::Withdraw(t)
             | Goal::Warm(t)
             | Goal::Flee(t)
             | Goal::Confront(_, t)
@@ -2974,6 +2980,7 @@ fn choose(
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
             | Goal::Shade(t)
+            | Goal::Withdraw(t)
             | Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
@@ -4640,6 +4647,35 @@ fn choose(
             }
         }
     }
+    // A low person keeps apart, at the edge of camp, before anything breaks (#374): a quiet
+    // place six to twelve tiles from the nearest awake person, the farthest of four tries.
+    let low = ((-0.3 - a.mood) / 0.7).clamp(0.0, 1.0);
+    if low > 0.0 && !night && pressing < 0.6 && hunger_p < 0.4 {
+        let soc = a.current_dispositions().unwrap_or_default().sociability;
+        let others: Vec<TilePos> = w
+            .agents
+            .iter()
+            .enumerate()
+            .filter(|(j, o)| *j != i && o.alive && !o.activity.is_asleep() && o.pos.z == me.z)
+            .map(|(_, o)| o.pos)
+            .collect();
+        let nearest = |p: TilePos| others.iter().map(|o| p.dist(*o)).min().unwrap_or(99);
+        let (cx, cy) = camp.map_or((me.x, me.y), |c| (c.x, c.y));
+        let mut best: Option<(i32, TilePos)> = None;
+        for _ in 0..4 {
+            let cand = TilePos::new(cx + r.gen_range(-14..=14), cy + r.gen_range(-14..=14), me.z);
+            if !w.grid.in_bounds(cand) || !w.grid.walkable(cand) || wet(w, cand) {
+                continue;
+            }
+            let far = nearest(cand);
+            if far >= 6 && nav.reach(me, cand) && best.is_none_or(|(b, _)| far > b) {
+                best = Some((far, cand));
+            }
+        }
+        if let Some((_, spot)) = best {
+            consider(0.4 * low * (1.2 - soc).max(0.1) * 2.0, Goal::Withdraw(spot));
+        }
+    }
     consider(if night { 0.5 } else { w.policy.loiter }, Goal::Loiter);
     let _ = Need::Comfort;
     ranking.pick(w, i);
@@ -4844,6 +4880,7 @@ mod tests {
             Goal::Work(crate::work::DesignationId(1)),
             Goal::Warm(at),
             Goal::Shade(at),
+            Goal::Withdraw(at),
             Goal::Respond(at, crate::mind::Technique::BeatFlames),
             Goal::Flee(at),
             Goal::Tend(AgentId(1), at),
