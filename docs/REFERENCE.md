@@ -537,6 +537,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | VerminBite | vermin_bite | Major | {agent} was bitten in the night by vermin. |
 | Festered | festered | Notable | {agent}'s bite festered. |
 | Exhausted | exhausted | (computed at the push site) | {agent} collapsed from exhaustion. |
+| Changed | changed | Notable | {agent} has grown {word}. / {agent} has changed. |
 | SurvivalOrder | survival_order | Minor | {community} put out an order for {what} after six hours without a volunteer. |
 | StoresFailed | stores_failed | Major | {community}'s stores ran short with the cold months on them. |
 | Weakened | weakened | Notable | {agent} grew weak from hunger. |
@@ -1396,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4608 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1457,12 +1458,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:743 | someone |
 | accounts.rs:753 | {} and {} more |
 | accounts.rs:757 |  Said: {words} ({by}). |
-| agents.rs:125 | crate::mind::leisure::Leisure::is_default |
-| agents.rs:165 | crate::experience::Experience::is_empty |
-| agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:613 | fur |
-| agents.rs:614 | feathers |
-| agents.rs:615 | scales |
+| agents.rs:128 | crate::mind::leisure::Leisure::is_default |
+| agents.rs:168 | crate::experience::Experience::is_empty |
+| agents.rs:173 | crate::cooperation::Cooperation::is_empty |
+| agents.rs:616 | fur |
+| agents.rs:617 | feathers |
+| agents.rs:618 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -2429,24 +2430,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:274 | {name}, who had come through the portal alone and lived |
 | opening.rs:285 | something |
 | opening.rs:293 | where {name} had died, alone, {} |
-| opening.rs:625 | {name} is already back with the others |
-| opening.rs:626 | what became of {name} is already known |
-| opening.rs:638 | no sign of {who} here |
-| opening.rs:649 | {who} was alive, and is coming back |
-| opening.rs:656 | something |
-| opening.rs:660 | {who} had died there, of {cause} |
-| opening.rs:841 | coming through the portal |
-| opening.rs:999 | the herb-woman |
-| opening.rs:1002 | apprenticed to {master} |
-| opening.rs:1011 | the carpenter |
-| opening.rs:1012 | apprenticed to {master} |
-| opening.rs:1021 | the smith |
-| opening.rs:1022 | apprenticed to {master} |
-| opening.rs:1038 | the quarry |
-| opening.rs:1039 | apprenticed to {master} |
-| opening.rs:1043 | the baker |
-| opening.rs:1044 | apprenticed to {master} |
-| opening.rs:1156 | brought through the portal |
+| opening.rs:626 | {name} is already back with the others |
+| opening.rs:627 | what became of {name} is already known |
+| opening.rs:639 | no sign of {who} here |
+| opening.rs:650 | {who} was alive, and is coming back |
+| opening.rs:657 | something |
+| opening.rs:661 | {who} had died there, of {cause} |
+| opening.rs:842 | coming through the portal |
+| opening.rs:1000 | the herb-woman |
+| opening.rs:1003 | apprenticed to {master} |
+| opening.rs:1012 | the carpenter |
+| opening.rs:1013 | apprenticed to {master} |
+| opening.rs:1022 | the smith |
+| opening.rs:1023 | apprenticed to {master} |
+| opening.rs:1039 | the quarry |
+| opening.rs:1040 | apprenticed to {master} |
+| opening.rs:1044 | the baker |
+| opening.rs:1045 | apprenticed to {master} |
+| opening.rs:1157 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2693,14 +2694,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:525 | scenario |
-| scenario.rs:566 | brought by the founders |
-| scenario.rs:947 | scenario |
-| scenario.rs:954 | scenario |
-| scenario.rs:962 | scenario |
-| scenario.rs:981 | scenario |
-| scenario.rs:1001 | scenario |
-| scenario.rs:1171 | scenario |
+| scenario.rs:527 | scenario |
+| scenario.rs:568 | brought by the founders |
+| scenario.rs:949 | scenario |
+| scenario.rs:956 | scenario |
+| scenario.rs:964 | scenario |
+| scenario.rs:983 | scenario |
+| scenario.rs:1003 | scenario |
+| scenario.rs:1173 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -3250,6 +3251,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/conscience.rs:54 | hurt |
 | mind/conscience.rs:55 | sick |
 | mind/conscience.rs:56 | grieving |
+| mind/core_shift.rs:35 | more sociable |
+| mind/core_shift.rs:35 | quieter |
+| mind/core_shift.rs:36 | more industrious |
+| mind/core_shift.rs:36 | more easygoing |
+| mind/core_shift.rs:37 | more curious |
+| mind/core_shift.rs:37 | more settled |
+| mind/core_shift.rs:38 | warier |
+| mind/core_shift.rs:38 | bolder |
+| mind/core_shift.rs:39 | warmer |
+| mind/core_shift.rs:39 | more reserved |
+| mind/core_shift.rs:40 | more cheerful |
+| mind/core_shift.rs:40 | more downcast |
+| mind/core_shift.rs:41 | more orderly |
+| mind/core_shift.rs:41 | more flexible |
+| mind/core_shift.rs:42 | more self-reliant |
+| mind/core_shift.rs:42 | more dependent on others |
 | mind/dispositions.rs:97 | sociable |
 | mind/dispositions.rs:97 | solitary |
 | mind/dispositions.rs:98 | industrious |
@@ -4289,25 +4306,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:978 | trade |
 | systems/spoil.rs:101 | rotted |
 | systems/spoil.rs:113 | {n} {k} |
-| systems/strain.rs:491 | hunger |
-| systems/strain.rs:492 | thirst |
-| systems/strain.rs:493 | weariness |
-| systems/strain.rs:494 | cold |
-| systems/strain.rs:495 | loneliness |
-| systems/strain.rs:496 | discomfort |
-| systems/strain.rs:711 | hunger |
-| systems/strain.rs:749 | from {} |
-| systems/strain.rs:753 | because they were {} |
-| systems/strain.rs:757 | from {n} |
-| systems/strain.rs:836 | eaten in a binge |
-| systems/strain.rs:909 | set by {name} in a rage |
-| systems/strain.rs:1006 | wondered where {who} is |
-| systems/strain.rs:1007 | the rest of the party is not here |
-| systems/strain.rs:1030 | starting a fight |
-| systems/strain.rs:1079 | in a fight |
-| systems/strain.rs:1104 | in a fight |
-| systems/strain.rs:1174 | {}'s {} |
-| systems/strain.rs:1216 | breaking the {label} |
+| systems/strain.rs:500 | hunger |
+| systems/strain.rs:501 | thirst |
+| systems/strain.rs:502 | weariness |
+| systems/strain.rs:503 | cold |
+| systems/strain.rs:504 | loneliness |
+| systems/strain.rs:505 | discomfort |
+| systems/strain.rs:720 | hunger |
+| systems/strain.rs:758 | from {} |
+| systems/strain.rs:762 | because they were {} |
+| systems/strain.rs:766 | from {n} |
+| systems/strain.rs:845 | eaten in a binge |
+| systems/strain.rs:918 | set by {name} in a rage |
+| systems/strain.rs:1015 | wondered where {who} is |
+| systems/strain.rs:1016 | the rest of the party is not here |
+| systems/strain.rs:1039 | starting a fight |
+| systems/strain.rs:1088 | in a fight |
+| systems/strain.rs:1113 | in a fight |
+| systems/strain.rs:1183 | {}'s {} |
+| systems/strain.rs:1225 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -5134,6 +5151,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:204 | role_left |
 | view/history.rs:204 | chose |
 | view/history.rs:204 | aim_taken |
+| view/history.rs:204 | changed |
 | view/history.rs:205 | raided |
 | view/history.rs:206 | attacked |
 | view/history.rs:207 | band_set_out |
@@ -5746,29 +5764,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2054 | It was over {}. |
-| view/narrate.rs:2060 | because they were  |
-| view/narrate.rs:2061 | the missing |
-| view/narrate.rs:2062 | They were worried about the people still missing. |
-| view/narrate.rs:2064 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2065 | They broke down {cause}. |
-| view/narrate.rs:2068 | No one could name the cause. |
-| view/narrate.rs:2100 | some {} |
-| view/narrate.rs:2101 | a torch |
-| view/narrate.rs:2102 | a sheaf of grain |
-| view/narrate.rs:2103 | a stone block |
-| view/narrate.rs:2119 | clothes |
-| view/narrate.rs:2120 | a set of clothes |
-| view/narrate.rs:2125 | aeiouAEIOU |
-| view/narrate.rs:2126 | {} {what} |
-| view/narrate.rs:2126 | an |
-| view/narrate.rs:2126 | a |
-| view/narrate.rs:2132 | first |
-| view/narrate.rs:2133 | second |
-| view/narrate.rs:2134 | third |
-| view/narrate.rs:2135 | fourth |
-| view/narrate.rs:2136 | fifth |
-| view/narrate.rs:2137 | {n}th |
+| view/narrate.rs:2066 | It was over {}. |
+| view/narrate.rs:2072 | because they were  |
+| view/narrate.rs:2073 | the missing |
+| view/narrate.rs:2074 | They were worried about the people still missing. |
+| view/narrate.rs:2076 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2077 | They broke down {cause}. |
+| view/narrate.rs:2080 | No one could name the cause. |
+| view/narrate.rs:2112 | some {} |
+| view/narrate.rs:2113 | a torch |
+| view/narrate.rs:2114 | a sheaf of grain |
+| view/narrate.rs:2115 | a stone block |
+| view/narrate.rs:2131 | clothes |
+| view/narrate.rs:2132 | a set of clothes |
+| view/narrate.rs:2137 | aeiouAEIOU |
+| view/narrate.rs:2138 | {} {what} |
+| view/narrate.rs:2138 | an |
+| view/narrate.rs:2138 | a |
+| view/narrate.rs:2144 | first |
+| view/narrate.rs:2145 | second |
+| view/narrate.rs:2146 | third |
+| view/narrate.rs:2147 | fourth |
+| view/narrate.rs:2148 | fifth |
+| view/narrate.rs:2149 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |

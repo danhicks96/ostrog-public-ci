@@ -482,6 +482,7 @@ impl Identity {
             needs: self.needs,
             traits: self.traits,
             dispositions: Some(self.dispositions),
+            core_shifts: Vec::new(),
             rhythm: Some(self.genome.rhythm()),
             skills: self.skills,
             knowledge: Default::default(),

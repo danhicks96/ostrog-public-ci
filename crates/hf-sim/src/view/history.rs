@@ -201,7 +201,7 @@ impl RecordGroup {
             | "sought_kin" | "rival_made" | "rival_met" | "rival_returned" | "rival_fell"
             | "made_up" | "repaid" | "grudge_set_aside" | "gave_ring" | "recognised"
             | "recovered" | "healed" | "tended" | "limb_made" | "new_clothes" | "role"
-            | "role_left" | "chose" | "aim_taken" => RecordGroup::Lives,
+            | "role_left" | "chose" | "aim_taken" | "changed" => RecordGroup::Lives,
             "raided"
             | "attacked"
             | "band_set_out"

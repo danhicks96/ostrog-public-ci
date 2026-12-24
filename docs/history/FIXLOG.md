@@ -18405,3 +18405,13 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — a lasting change of the core is kept and announced (OST-805, #201)
+
+Nothing could change a person's core for good, and nothing could say so. A small record of
+lasting changes now sits on the person (`mind::core_shift`): the axis, how far it moved, the
+event behind it and when, capped at 0.15 per axis over a life. Each change pushes a `Changed`
+event, narrated as "X has grown quieter". The first cause is a loss: a partner, parent or child
+dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
+these records are the work of #201, #163 and #219 and come next.
+

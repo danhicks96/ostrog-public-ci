@@ -108,6 +108,9 @@ pub struct Agent {
     /// Persistent dimensional dispositions (#488). `None` in an old save keeps its legacy traits.
     #[serde(default)]
     pub dispositions: Option<crate::mind::Dispositions>,
+    /// Lasting changes to the core above, newest last (OST-805, `mind::core_shift`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub core_shifts: Vec<crate::mind::core_shift::CoreShift>,
     /// Set when a new person enters the world. Older residents keep their
     /// original rest schedule and their saved representation.
     #[serde(default, skip_serializing_if = "Option::is_none")]

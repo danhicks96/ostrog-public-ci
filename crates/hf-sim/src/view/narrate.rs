@@ -608,6 +608,18 @@ pub fn line(w: &World, e: &Event) -> String {
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
         Exhausted { agent } => format!("{} collapsed from exhaustion.", named_as(w, e.tick, *agent)),
+        Changed {
+            agent, axis, rose, ..
+        } => {
+            // The word pair is the disposition's own (mind/core_shift.rs); an axis this build
+            // does not know is told plainly.
+            let word = crate::mind::core_shift::Axis::from_name(axis)
+                .map(|x| if *rose { x.words().0 } else { x.words().1 });
+            match word {
+                Some(word) => format!("{} has grown {word}.", named_as(w, e.tick, *agent)),
+                None => format!("{} has changed.", named_as(w, e.tick, *agent)),
+            }
+        }
         SurvivalOrder { community, what, .. } => format!(
             "{} put out an order for {what} after six hours without a volunteer.",
             cname(w, *community)

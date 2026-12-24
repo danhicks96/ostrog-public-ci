@@ -272,6 +272,15 @@ fn mourn(w: &mut World, i: usize, dead: AgentId, tie: Tie, death: EventId) {
         1.0,
         src,
     );
+    // Losing one's own is a change that lasts: a little quieter, for good, within the cap
+    // (OST-805; `mind::core_shift`).
+    crate::mind::core_shift::drift(
+        w,
+        i,
+        crate::mind::core_shift::Axis::Sociability,
+        crate::mind::core_shift::GRIEF_SOCIABILITY,
+        src,
+    );
 }
 
 /// OST-227: those back on the map grieve for the kin who died while they were away. One stage
