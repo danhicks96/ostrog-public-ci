@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-23 — The food count of a community no longer scans every agent for every member (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): `food_days` was about 14 percent
+  of all instructions. It looked each member up by scanning the whole roster, and each carried item
+  by scanning the member list, so a community of hundreds cost hundreds of thousands of steps a call.
+- Change: the living and the members are put in sets once per call; the items are summed in the same
+  order, so the float result is bit for bit the same.
+- Result: digests of the same runs (seeds 1, 2, 3 and 7, with and without `--opening`) match the old
+  build; the run took about 10 percent fewer instructions on top of the chunk lookup.
+- Tests: the existing tests that read food days (`tests/suggestions.rs`, `fishing.rs`, `fears.rs`) pass unchanged; no
+  new behaviour to guard.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
