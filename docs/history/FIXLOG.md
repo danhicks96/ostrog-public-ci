@@ -798,6 +798,15 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D323)
+
+- Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
+- Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
+- Fix: `water::plan_store` zeroes the store when no finished barrel stands by home; the fetch effect now needs a barrel to pour into, water in reach of it and a vessel held at home (`water::fetch_can_complete`), else the order fails and makes nothing.
+- Tests (`tests/water_store_accounting.rs`, 2, and `fetch_water_tests`, 2 in `work.rs`; the two that remove the barrel fail on the old code): the store goes with the last barrel and a new barrel starts empty; a fetch after barrel and vessel are gone makes none; controls: one of two barrels lost keeps the store, a fetch with barrel, well and bucket still pours a vessel.
+- A camp that moves is the same case (#1972): the new home has no barrel, so the store is zeroed and a new barrel starts empty (`a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel`; fails on the old code). Whether the old barrel keeps its water for anyone who returns is not modelled.
+- Not shown: where the lost water goes in the fiction; ruined (not destroyed) barrels, which still count as finished; water already carried when its source dries.
+
 ## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
 
 - Symptom (#1602, seed 2985): a person held still beside a pool two tiles from a cave crocodile was struck on every decision stripe, forty ticks (two game minutes) apart; presetting a four-day rest on the beast did not stop the first strike; and with a wall of granite between them, no line of sight, the strikes still came.
