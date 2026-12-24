@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-23 — The food count of a community no longer scans every agent for every member (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): `food_days` was about 14 percent
+  of all instructions. It looked each member up by scanning the whole roster, and each carried item
+  by scanning the member list, so a community of hundreds cost hundreds of thousands of steps a call.
+- Change: the living and the members are put in ordered sets (BTreeSet, per D7) once per call; the items are summed in the same
+  order, so the float result is bit for bit the same.
+- Result: digests of the same runs (seeds 1, 2, 3 and 7, with and without `--opening`) match the old
+  build; the 1,500-tick 500-person run took about 7 percent fewer instructions (11.54 to 10.71 billion).
+- Tests: the existing tests that read food days (`tests/suggestions.rs`, `fishing.rs`, `fears.rs`) pass unchanged; no
+  new behaviour to guard.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions

@@ -3852,10 +3852,16 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
         return 0.0;
     };
     let here = Here::of(w, cid, c.home);
+    // Looked up through sets, not by scanning every agent for every member and every item
+    // for every member: a community of hundreds made this the quadratic part of a decision.
+    let alive: std::collections::BTreeSet<crate::ids::AgentId> =
+        w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
+    let members: std::collections::BTreeSet<crate::ids::AgentId> =
+        c.members.iter().copied().collect();
     let people = c
         .members
         .iter()
-        .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
+        .filter(|m| alive.contains(m))
         .count()
         .max(1) as f32;
     let hours: f32 = w
@@ -3863,7 +3869,7 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
         .iter()
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
-            ItemPlace::Carried(id) => c.members.contains(&id),
+            ItemPlace::Carried(id) => members.contains(&id),
             _ => here.holds_item(it),
         })
         .map(|it| it.count as f32 * it.kind.nutrition_hours())
