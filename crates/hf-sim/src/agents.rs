@@ -219,7 +219,10 @@ pub struct Agent {
     #[serde(default)]
     pub exiled: bool,
     /// Appended (OST-538): how this person's own night has moved with their life.
-    #[serde(default, skip_serializing_if = "crate::mind::night_drift::NightDrift::is_default")]
+    #[serde(
+        default,
+        skip_serializing_if = "crate::mind::night_drift::NightDrift::is_default"
+    )]
     pub night: crate::mind::night_drift::NightDrift,
     #[serde(default)]
     pub children: Vec<AgentId>,

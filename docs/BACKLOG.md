@@ -3908,6 +3908,8 @@ Story engine and inner life. A commemoration is people who were there going back
 
 Inner life. People's sleep moves with their lives: the one who sat up three nights with a sick child, or stood the night watch for a week (OST-539), keeps later hours for a while; the one worn out by harvest goes to bed early. A rhythm that answers to what happened is one the watcher can explain; a birth constant only says who someone is, not what they have been through. Tracking issue: [#529](https://github.com/danhicks96/ostrog-public-ci/issues/529).
 
+**Landed:** `mind::night_drift` and `tests/night_drift.rs` (D338); the census and TIME.md note remain.
+
 **Acceptance:** Test `crates/hf-sim/tests/night_sleep.rs::a_week_of_late_work_shifts_the_night_later`: a staged adult with `offset_h` 0 kept working until 01:00 for 6 nights: `drift_h` is 1.5 and on night 7 they lie down later than a twin left alone; after 10 quiet nights the drift is back to 0.5 or less. Test `crates/hf-sim/tests/night_sleep.rs::exhaustion_brings_bedtime_earlier`: an adult who falls into bed at rest 0.1 at 19:00 for 4 nights has `drift_h` −1.0. Measured: a related item's census on seeds 1-5 at 700 days: share of wakings in the busiest 5-minute window and the spread of bedtimes, before and after the related changes land. Record the change in the development history and the drift in the `TIME.md` table.
 
 ### OST-540 · People forage on through the midday heat until their comfort is gone: let the hot go to a roof or a tree's shade and rest out the worst of it

@@ -54,7 +54,10 @@ fn a_week_of_late_work_shifts_the_night_later_and_quiet_nights_ease_it_back() {
         w.agents[t].activity = asleep();
     }
     let drift = w.agents[ix(&w, late)].night.drift_h;
-    assert!((drift - LIMIT_H).abs() < 1e-5, "six nights up reach the limit: {drift}");
+    assert!(
+        (drift - LIMIT_H).abs() < 1e-5,
+        "six nights up reach the limit: {drift}"
+    );
     assert_eq!(w.agents[ix(&w, twin)].night.drift_h, 0.0);
     // Their night now opens later than the twin's: 22:30 is bedtime for one, not the other.
     let tick = 7 * TICKS_PER_DAY + 22 * TICKS_PER_HOUR + 600;

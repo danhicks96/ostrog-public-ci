@@ -63,11 +63,12 @@ pub const PIPELINE: &[Stage] = &[
     ("settlement", settlement::step),
     ("rescue", rescue::step), // a way dug down to someone cut off below (#439)
     ("society", society::step),
-    ("societies", crate::societies::step), // secret societies, and betrayal (#322)
-    ("social", crate::social::step),       // good turns repaid (#295)
-    ("crafts", crafts::step),              // crafts as personal knowledge: loss, lessons (C70)
+    ("night_drift", crate::mind::night_drift::hourly), // a person's own night moves with their life (OST-538)
+    ("societies", crate::societies::step),             // secret societies, and betrayal (#322)
+    ("social", crate::social::step),                   // good turns repaid (#295)
+    ("crafts", crafts::step), // crafts as personal knowledge: loss, lessons (C70)
     ("fostering", crate::fostering::step), // orphans taken in (#341)
-    ("ties", crate::ties::step),           // visits across a divided loyalty (#348)
+    ("ties", crate::ties::step), // visits across a divided loyalty (#348)
     ("expedition", expedition::step),
     ("journeys", crate::journeys::step), // away on their own and back, still one of them (#347)
     ("threats", crate::threat::step),    // hungry places beyond the valley, and the bands they send

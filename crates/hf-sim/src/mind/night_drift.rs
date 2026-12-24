@@ -75,7 +75,7 @@ pub fn hourly(w: &mut World) {
             && !in_night
             && !a.rest_time_at(tick + TICKS_PER_HOUR)
             && (a.activity_ticks as u64) <= TICKS_PER_HOUR
-            && a.needs.rest < 0.3
+            && a.needs.rest < 0.2
         {
             a.night.early = true;
         }

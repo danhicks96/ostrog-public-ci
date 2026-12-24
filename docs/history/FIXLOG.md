@@ -18426,3 +18426,14 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — a person's night moves with their life (OST-538, #529)
+
+Each person's night was fixed at birth. It now answers to what they live through, in the person
+(`mind::night_drift`): every hour spent awake inside their own night (on watch, working,
+tending someone) is counted, and at midday the night just past is weighed. Two or more hours
+up moves the night later by a quarter hour; going to bed worn out (rest under 0.2) well before
+it opened moves it earlier by a quarter hour; otherwise it settles back a tenth of an hour.
+The most it moves is an hour and a half either way, and the existing rest window still clamps
+the result. No rng. A person whose night never moved saves nothing.
+
