@@ -34,8 +34,7 @@ pub struct RiteDue {
 pub const RITE_WAIT: u64 = crate::time::TICKS_PER_DAY;
 /// A body nobody can reach (lost on the road, beyond the valley's ways) is mourned at home
 /// after this long.
-// scaffold: forces the same six hours on everyone, with no weighing of whether someone may yet
-// get through.
+// scaffold: forces six hours on everyone, never weighing whether someone may yet get through.
 pub const MOURN_AFTER: u64 = 6 * crate::time::TICKS_PER_HOUR;
 
 /// The rite the community gives: the dead's own if anyone left keeps it, else the one most of
