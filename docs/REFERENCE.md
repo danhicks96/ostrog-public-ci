@@ -2010,15 +2010,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | expedition.rs:328 | the forest |
 | expedition.rs:333 | lake |
 | expedition.rs:334 | the lake |
-| expedition.rs:436 | robbed on the road |
-| expedition.rs:437 | waylaid |
-| expedition.rs:438 | a fall on bad ground |
-| expedition.rs:439 | lost the way in fog |
-| expedition.rs:440 | was lost on the road |
-| expedition.rs:441 | found wild berries |
-| expedition.rs:442 | gathered |
-| expedition.rs:443 | found the road again |
-| expedition.rs:444 | nothing more was heard |
+| expedition.rs:446 | robbed on the road |
+| expedition.rs:447 | waylaid |
+| expedition.rs:448 | a fall on bad ground |
+| expedition.rs:449 | lost the way in fog |
+| expedition.rs:450 | was lost on the road |
+| expedition.rs:451 | found wild berries |
+| expedition.rs:452 | gathered |
+| expedition.rs:453 | found the road again |
+| expedition.rs:454 | nothing more was heard |
 | experience.rs:35 | could not reach |
 | experience.rs:36 | found no food at |
 | experience.rs:37 | could not drink at |

@@ -482,3 +482,22 @@ fn a_summer_forest_road_feeds_the_party() {
     }
     assert!(gathered, "no summer forest road gathered anything");
 }
+
+#[test]
+fn road_roughness_is_one_table() {
+    // #81: `Site::new` takes each kind's danger from the one table, so a tuned value is changed
+    // in one place and a kind missing from it gets the plain-road default.
+    use hf_sim::expedition::{road_roughness, Edge, Site, SiteKind, ROAD_ROUGHNESS};
+    for (kind, want) in [
+        (SiteKind::Ruin, 0.25),
+        (SiteKind::Mine, 0.12),
+        (SiteKind::Village, 0.06),
+        (SiteKind::Forest, 0.06),
+        (SiteKind::Lakeshore, 0.06),
+    ] {
+        let site = Site::new(1, "x".into(), kind, Edge::North, 3, 0);
+        assert_eq!(site.danger, want, "{kind:?}");
+        assert_eq!(road_roughness(kind), want, "{kind:?}");
+    }
+    assert!(ROAD_ROUGHNESS.iter().all(|(_, d)| *d > 0.06));
+}

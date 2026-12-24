@@ -18537,3 +18537,11 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — The roughness of each road is one table (#81)
+
+`Site::new` chose a road's danger inside a `match`, with values picked when danger also stood for
+robbers, fog and losses, which are now separate causes. The values are unchanged (ruin 0.25, mine
+0.12, anything else 0.06) but now live in `ROAD_ROUGHNESS` and `road_roughness`, so they can be tuned
+against the road census in one place. A test checks each kind's danger against the table. The census
+comparison and any tuning that follows it are not part of this change.
