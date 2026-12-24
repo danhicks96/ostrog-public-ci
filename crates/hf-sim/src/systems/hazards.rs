@@ -68,6 +68,7 @@ pub(super) fn can_locate_flame(w: &World, a: &crate::agents::Agent, at: TilePos)
     }
     let sight = a.body.sensory_share([Part::EYE_L, Part::EYE_R]);
     sight > 0.0
+        && crate::mind::perception::has_sight(a)
         && distance <= (18.0 * sight).round() as i32
         && crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
 }

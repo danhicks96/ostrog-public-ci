@@ -68,6 +68,7 @@ pub fn witnesses(w: &crate::World, at: TilePos, r: i32, grown_only: bool) -> Vec
             a.alive
                 && a.species == crate::agents::Species::Person
                 && !a.activity.is_asleep()
+                && has_sight(a)
                 // An ordinary rise on this tick also records sleep. Only
                 // the people roused by the cry missed the event.
                 && !(w.cry_wakes.0 == tick && w.cry_wakes.1.contains(&a.id))
@@ -77,6 +78,13 @@ pub fn witnesses(w: &crate::World, at: TilePos, r: i32, grown_only: bool) -> Vec
                 && line_of_sight(&w.grid, a.pos, at)
         })
         .collect()
+}
+
+/// Whether `a` has any sight at all (#1970): a people that sees, with at least one eye left.
+/// Only such a person can be an eyewitness; what they remember, are told or hear is unaffected.
+pub fn has_sight(a: &crate::agents::Agent) -> bool {
+    use crate::body::Part;
+    a.species_def().sight_radius(1.0) > 0 && a.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
 }
 
 pub fn can_see(grid: &WorldGrid, from: TilePos, to: TilePos) -> bool {

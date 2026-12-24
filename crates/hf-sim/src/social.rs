@@ -185,6 +185,39 @@ fn owe(w: &mut World, who: AgentId, to: AgentId, tick: u64) {
     }
 }
 
+/// #1953: how far a teller's account of someone must move before it counts again.
+pub const RETOLD_MOVE: f32 = 0.25;
+
+/// Whether what `teller` says of `of` (`kind` 0 an opinion, 1 a suspicion; `level` how strongly)
+/// is news to the listener `li`: the first time, or when it has moved by `RETOLD_MOVE` since
+/// the last. The same word again is hearsay repeated, not a new witness. Records what was said.
+fn is_new_word(
+    w: &mut World,
+    li: usize,
+    teller: AgentId,
+    of: AgentId,
+    kind: u8,
+    level: f32,
+) -> bool {
+    let q = (level * 100.0).round() as i16;
+    let said = &mut w.agents[li].heard_said;
+    if let Some(e) = said
+        .iter_mut()
+        .find(|e| e.0 == teller && e.1 == of && e.2 == kind)
+    {
+        if (f32::from(q - e.3) / 100.0).abs() < RETOLD_MOVE {
+            return false;
+        }
+        e.3 = q;
+        return true;
+    }
+    said.push((teller, of, kind, q));
+    if said.len() > 16 {
+        said.remove(0);
+    }
+    true
+}
+
 /// `a` tells `b` what they think of the one they feel most strongly about.
 fn gossip(w: &mut World, a: AgentId, b: AgentId) {
     let tick = w.meta.tick;
@@ -203,6 +236,11 @@ fn gossip(w: &mut World, a: AgentId, b: AgentId) {
         })
         .map(|(x, r)| (*x, r.opinion));
     if let Some((of, op)) = said {
+        if !is_new_word(w, bi, a, of, 0, op) {
+            // Still heard of, so still stamped (last heard of), but no new evidence.
+            w.agents[bi].relate(of, 0.0, 0.0, tick);
+            return;
+        }
         // The listener leans toward it, more the more they think of the teller.
         let trust = (0.5 + w.agents[bi].opinion_of(a)).clamp(0.0, 1.5);
         w.agents[bi].relate(of, 0.12 * op * trust, 0.02, tick);
@@ -228,6 +266,9 @@ fn tell_suspicion(w: &mut World, a: AgentId, b: AgentId) {
         return;
     };
     if crate::societies::in_it_together(w, b, of) {
+        return;
+    }
+    if !is_new_word(w, bi, a, of, 1, sure) {
         return;
     }
     let trust = (0.5 + w.agents[bi].opinion_of(a)).clamp(0.0, 1.5);

@@ -329,3 +329,41 @@ fn a_fire_that_burned_a_house_teaches_only_those_who_can_see_it() {
     assert_eq!(remote, 0.0, "thirty tiles off saw nothing");
     assert_eq!(upstairs, 0.0, "another level saw nothing");
 }
+
+/// #1941: one trusted voice repeating itself cannot raise a belief to certainty, and certainty
+/// never shuts out credible contrary testimony.
+#[test]
+fn an_echo_from_one_teller_does_not_make_a_belief_certain() {
+    use hf_sim::ids::AgentId;
+    let mut b = Beliefs::default();
+    let teller = AgentId(1);
+    for k in 0..60 {
+        b.hear(Topic::CutLivingTree, -0.9, teller, 1.0, k);
+    }
+    let conf = b.get(Topic::CutLivingTree).unwrap().confidence;
+    assert!(
+        conf < 0.5,
+        "one teller repeating cannot make them sure: {conf}"
+    );
+    // Different tellers each count: independent testimony still builds certainty.
+    let mut c = Beliefs::default();
+    for k in 0..30u32 {
+        c.hear(
+            Topic::CutLivingTree,
+            -0.9,
+            AgentId(100 + k),
+            1.0,
+            u64::from(k),
+        );
+    }
+    assert!(c.get(Topic::CutLivingTree).unwrap().confidence > conf + 0.3);
+    // Even a certain belief moves under trusted contrary speech.
+    let mut s = Beliefs::default();
+    s.hold(Topic::CutLivingTree, -0.9, 1.0, Source::Culture(0), 0);
+    let before = s.lean(Topic::CutLivingTree);
+    s.hear(Topic::CutLivingTree, 0.9, AgentId(7), 1.0, 5);
+    assert!(
+        s.lean(Topic::CutLivingTree) > before,
+        "contrary testimony moves a certain belief"
+    );
+}
