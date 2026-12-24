@@ -654,6 +654,7 @@
 - Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
 - Fix: `water::plan_store` zeroes the store when no finished barrel stands by home; the fetch effect now needs a barrel to pour into, water in reach of it and a vessel held at home (`water::fetch_can_complete`), else the order fails and makes nothing.
 - Tests (`tests/water_store_accounting.rs`, 2, and `fetch_water_tests`, 2 in `work.rs`; the two that remove the barrel fail on the old code): the store goes with the last barrel and a new barrel starts empty; a fetch after barrel and vessel are gone makes none; controls: one of two barrels lost keeps the store, a fetch with barrel, well and bucket still pours a vessel.
+- A camp that moves is the same case (#1972): the new home has no barrel, so the store is zeroed and a new barrel starts empty (`a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel`; fails on the old code). Whether the old barrel keeps its water for anyone who returns is not modelled.
 - Not shown: where the lost water goes in the fiction; ruined (not destroyed) barrels, which still count as finished; water already carried when its source dries.
 
 ## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)

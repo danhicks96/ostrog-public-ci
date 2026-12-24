@@ -66,3 +66,17 @@ fn control_one_of_two_barrels_lost_keeps_the_store() {
     hf_sim::water::plan_store(&mut w, cid, HOME);
     assert_eq!(store(&w, cid), 54);
 }
+
+/// #1972: a camp that moves leaves its barrel and the water in it behind; a barrel built at the
+/// new home starts empty, with nothing carried.
+#[test]
+fn a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel() {
+    let (mut w, cid) = stocked(1);
+    let new_home = HOME.offset(30, 0, 0);
+    w.communities.iter_mut().find(|c| c.id == cid).unwrap().home = new_home;
+    hf_sim::water::plan_store(&mut w, cid, new_home);
+    assert_eq!(store(&w, cid), 0, "the old barrel's water stays with it");
+    w.structures.push(barrel_at(960, new_home.offset(1, 0, 0)));
+    hf_sim::water::plan_store(&mut w, cid, new_home);
+    assert_eq!(store(&w, cid), 0, "a new barrel starts empty");
+}
