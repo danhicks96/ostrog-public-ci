@@ -18605,3 +18605,11 @@ The culture log keeps the newest 200 Major events. Once 200 later ones were reco
 behind a restless dead's haunting fell out of it, so the engraving chooser could no longer find
 it and the haunting was never laid by a carving. The log now keeps the death behind any
 unrested condition until that condition ends, and ages out everything else as before.
+## 2026-12-23 — Off-map barter forces no unit out for an offer worth less than one (#1610)
+
+Between settlements beyond the valley, the seller's units were rounded and then forced up to at least
+one, so an offer worth a fraction of a unit still took a unit of leather worth 12 for sheaves worth a
+tenth each. It happened only when the poor, small place was listed first, so reversing the pair
+changed the result. An offer that pays for less than one unit now makes no exchange, in either
+order. Payment otherwise rounds as before, and player-region caravans are untouched. A test stages
+the pair in both orders and checks both stores and both exchange records stay as they were.
