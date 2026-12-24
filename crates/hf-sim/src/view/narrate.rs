@@ -1147,6 +1147,11 @@ pub fn line(w: &World, e: &Event) -> String {
             what,
             because,
         } => format!("{} wants {what}: {because}.", named_as(w, e.tick, *agent)),
+        TookUp {
+            agent,
+            what,
+            because,
+        } => format!("{} took up {what}: {because}.", named_as(w, e.tick, *agent)),
         LaidToRest {
             agent,
             rite,

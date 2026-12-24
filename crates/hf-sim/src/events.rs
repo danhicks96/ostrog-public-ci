@@ -1662,6 +1662,13 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#21): the person who wanted a piece of work saw it begun, and why.
+    TookUp {
+        agent: AgentId,
+        /// "building a carpenter's bench".
+        what: String,
+        because: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1721,6 +1728,7 @@ impl Event {
             | TookUpArms { agent, .. }
             | Engraved { agent, .. }
             | Proposed { agent, .. }
+            | TookUp { agent, .. }
             | TreeFelled { agent, .. }
             | Possessed { agent, .. }
             | NewClothes { agent, .. }
@@ -2090,6 +2098,7 @@ impl Event {
             GaveRing { .. } => "gave_ring",
             Engraved { .. } => "engraved",
             Proposed { .. } => "proposed",
+            TookUp { .. } => "took_up",
             LaidToRest { .. } => "laid_to_rest",
             TreeFelled { .. } => "tree_felled",
             Possessed { .. } => "possessed",

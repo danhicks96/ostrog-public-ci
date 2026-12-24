@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — The feed says who took up a piece of work (#21)
+
+- The feed said a house was marked out or a bench stood, never who wanted it. `EventKind::TookUp
+  { agent, what, because }` (appended) is now pushed once, when the planner first posts the work
+  for a person's project (`project::took_up`: carving, workshops, spears, a home's site), Notable
+  for a home and Minor otherwise, told as "Rossa took up building a carpenter's bench: learned the
+  craft from Brannoc." Guard: `taking_up_a_suggestion_is_told_with_its_reason`
+  (`tests/c67_followups.rs`, not `narrate_aims.rs`, which has no community staging); it fails
+  without the hook. Shelter, wall, shrine, well and channel projects post their work elsewhere
+  and still tell only the earlier "wants" line.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

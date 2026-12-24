@@ -1542,6 +1542,8 @@ Under D47 a siege wall is knocked down by the calendar at noon once the host has
 
 The feed says a house was marked out and its walls went up, but never who decided to build it. Append `EventKind::TookUp { agent, what, because }` where a suggestion is adopted (`systems/projects.rs`), Notable for homes and Minor otherwise, with a line in `view/narrate.rs` such as "Rossa took up building a table for the house: tired of eating on the ground." Tracking issue: [#21](https://github.com/danhicks96/ostrog-public-ci/issues/21).
 
+Built 24 December: `EventKind::TookUp` via `project::took_up`, for carving, workshops, spears and homes; the guard test sits in `tests/c67_followups.rs`.
+
 **Dependencies:** planner suggestions that a person can adopt. The existing `Proposed` event already narrates every project at Notable ("X wants <what>: <because>"), so `TookUp` would duplicate it or have nowhere to fire until suggestions with adopters exist.
 
 **Acceptance:** `crates/hf-sim/tests/narrate_aims.rs::taking_up_a_suggestion_is_told_with_its_reason` passes. `tools/enum_order.py` passes (the variant is appended).

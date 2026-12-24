@@ -1,5 +1,6 @@
 //! C69: the C67 follow-ups the tester filed (#239 to #243).
 
+use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::structures::StructureKind;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
@@ -553,4 +554,58 @@ fn a_roof_begun_in_thatch_goes_on_in_planks_when_there_is_no_thatch() {
         roofs.iter().all(|m| *m != Material::THATCH),
         "in planks, not thatch there is none of: {roofs:?}"
     );
+}
+
+#[test]
+fn taking_up_a_suggestion_is_told_with_its_reason() {
+    // #21: the feed said a bench stood, never who wanted it or why.
+    use hf_sim::project::ProjectKind;
+    use hf_sim::view::narrate;
+    use hf_sim::work::DesignationKind;
+    use hf_sim::world::Material;
+
+    let (mut w, cid) = meadow(24203, 10);
+    w.meta.autoplan = true;
+    let by = w.communities[0].members[0];
+    let tick = w.meta.tick;
+    let project_id = w.next_project_id;
+    w.next_project_id += 1;
+    w.projects.push(hf_sim::project::Project {
+        id: project_id,
+        by,
+        community: cid,
+        kind: ProjectKind::Workshop(StructureKind::CarpenterBench),
+        because: "learned the craft from Brannoc, the smith".into(),
+        source: None,
+        proposed: tick,
+        work: None,
+        done: false,
+        site: None,
+    });
+    w.meta.planning_for = Some(cid);
+    let pos = w.communities[0].home.offset(3, 0, 0);
+    let d = hf_sim::systems::settlement::make(
+        &mut w,
+        DesignationKind::BuildStructure(StructureKind::CarpenterBench, Material::WOOD),
+        pos,
+        5,
+    );
+    w.designations.push(d);
+    w.rebuild_caches();
+    w.ensure_nav();
+    hf_sim::systems::settlement::step(&mut w);
+
+    let told: Vec<_> = w
+        .events
+        .drain()
+        .into_iter()
+        .filter(|e| matches!(e.kind, EventKind::TookUp { .. }))
+        .collect();
+    assert_eq!(told.len(), 1, "said once, when the work is posted");
+    let line = narrate::line(&w, &told[0]);
+    assert!(
+        line.contains("took up building a carpenter's bench"),
+        "{line}"
+    );
+    assert!(line.contains("learned the craft from Brannoc"), "{line}");
 }

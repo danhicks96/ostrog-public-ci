@@ -596,13 +596,17 @@ fn arms(w: &mut World, cid: CommunityId) {
         first.get_or_insert(d.id);
         w.designations.push(d);
     }
-    if let Some(p) = w
+    let pid = w
         .projects
         .iter_mut()
         .rev()
         .find(|p| p.community == cid && p.kind == ProjectKind::Arms && !p.done)
-    {
-        p.work = first;
+        .map(|p| {
+            p.work = first;
+            p.id
+        });
+    if let (Some(pid), Some(_)) = (pid, first) {
+        crate::project::took_up(w, pid);
     }
 }
 

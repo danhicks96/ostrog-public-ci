@@ -1690,10 +1690,14 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             let d = make(w, DesignationKind::Engrave, p, 2);
             let id = d.id;
             w.designations.push(d);
-            if let Some(p) =
+            let pid =
                 crate::project::open_of_mut(w, cid, |k| *k == crate::project::ProjectKind::Carve)
-            {
-                p.work = Some(id);
+                    .map(|p| {
+                        p.work = Some(id);
+                        p.id
+                    });
+            if let Some(pid) = pid {
+                crate::project::took_up(w, pid);
             }
         }
     }
@@ -1766,10 +1770,15 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     })
                     .map(|d| d.id)
                 {
-                    if let Some(p) = crate::project::open_of_mut(w, cid, |k| {
+                    let pid = crate::project::open_of_mut(w, cid, |k| {
                         *k == crate::project::ProjectKind::Workshop(kind)
-                    }) {
+                    })
+                    .map(|p| {
                         p.work = Some(id);
+                        p.id
+                    });
+                    if let Some(pid) = pid {
+                        crate::project::took_up(w, pid);
                     }
                     continue;
                 }
@@ -1801,10 +1810,15 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     let d = make(w, DesignationKind::BuildStructure(kind, mat), spot, 5);
                     let id = d.id;
                     w.designations.push(d);
-                    if let Some(p) = crate::project::open_of_mut(w, cid, |k| {
+                    let pid = crate::project::open_of_mut(w, cid, |k| {
                         *k == crate::project::ProjectKind::Workshop(kind)
-                    }) {
+                    })
+                    .map(|p| {
                         p.work = Some(id);
+                        p.id
+                    });
+                    if let Some(pid) = pid {
+                        crate::project::took_up(w, pid);
                     }
                 } else {
                     // No place for it: said once, and not wanted again for a season.
@@ -4361,8 +4375,12 @@ pub fn nearest_rock_face(w: &World, near: TilePos, radius: i32) -> Option<TilePo
 
 /// The home a proposal asked for has its place (C57).
 fn set_home_site(w: &mut World, pid: u32, site: TilePos) {
+    let first = w.projects.iter().any(|p| p.id == pid && p.site.is_none());
     if let Some(p) = w.projects.iter_mut().find(|p| p.id == pid) {
         p.site = Some(site);
+    }
+    if first {
+        crate::project::took_up(w, pid);
     }
 }
 

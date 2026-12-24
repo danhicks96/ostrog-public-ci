@@ -137,3 +137,56 @@ pub fn note(w: &World, at: crate::ids::TilePos) -> Option<String> {
     let who = w.agents.iter().find(|a| a.id == p.by)?.name.clone();
     Some(format!("{who}'s wish: {}", p.because))
 }
+
+/// What a project is, in the words of the feed's "took up ..." line (#21).
+fn took_up_words(k: &ProjectKind) -> String {
+    match k {
+        ProjectKind::Carve => "carving a remembered thing into a house wall".into(),
+        ProjectKind::Brew => "brewing".into(),
+        ProjectKind::Workshop(sk) => format!(
+            "building {}",
+            match sk {
+                StructureKind::CarpenterBench => "a carpenter's bench",
+                StructureKind::Loom => "a loom",
+                StructureKind::Smelter => "a smelter",
+                StructureKind::Anvil => "an anvil",
+                StructureKind::Kiln => "a kiln",
+                _ => "a workshop",
+            }
+        ),
+        ProjectKind::Journey(_) => "a journey".into(),
+        ProjectKind::Arms => "making spears".into(),
+        ProjectKind::Home(f) => format!("building {}", f.name()),
+        ProjectKind::Shelter => "digging a shelter".into(),
+        ProjectKind::Wall => "raising a wall round the houses".into(),
+        ProjectKind::Move { .. } => "moving camp".into(),
+        ProjectKind::Shrine => "raising a shrine".into(),
+        ProjectKind::Well => "digging a well".into(),
+        ProjectKind::Channel => "cutting a ditch".into(),
+    }
+}
+
+/// The feed says who decided: pushed once, when the planner first posts the work for project
+/// `pid` (Notable for a home, Minor otherwise) (#21).
+pub fn took_up(w: &mut World, pid: u32) {
+    let Some(p) = w.projects.iter().find(|p| p.id == pid) else {
+        return;
+    };
+    let (agent, what, because) = (p.by, took_up_words(&p.kind), p.because.clone());
+    let sev = if matches!(p.kind, ProjectKind::Home(_)) {
+        crate::events::Severity::Notable
+    } else {
+        crate::events::Severity::Minor
+    };
+    let at = w.agents.iter().find(|a| a.id == agent).map(|a| a.pos);
+    w.events.push(
+        w.meta.tick,
+        at,
+        sev,
+        crate::events::EventKind::TookUp {
+            agent,
+            what,
+            because,
+        },
+    );
+}
