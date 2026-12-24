@@ -988,10 +988,10 @@ fn publish(
     let told = |e: &hf_sim::events::Event| e.tick >= epoch && hf_sim::view::known::told(w, e);
     let for_director = |e: &hf_sim::events::Event| told(e) && !wild_death(w, e);
     if events.iter().all(for_director) {
-        director.observe(tick, events);
+        director.observe_with_home(tick, events, |e| hf_sim::view::director::home_of(w, e));
     } else {
         let now: Vec<_> = events.iter().filter(|e| for_director(e)).cloned().collect();
-        director.observe(tick, &now);
+        director.observe_with_home(tick, &now, |e| hf_sim::view::director::home_of(w, e));
     }
     for e in events {
         if e.severity >= Severity::Minor && told(e) {
