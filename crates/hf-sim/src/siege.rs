@@ -50,7 +50,16 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
         .iter()
         .find(|c| c.id == cid)
         .is_some_and(|c| !c.house_sites.is_empty() || c.palisade.is_some());
-    if !roof || !r.gen_bool(0.5) {
+    if !roof
+        || !crate::check::check(
+            w,
+            "siege.rouses_on_roof",
+            None,
+            r,
+            crate::check::Mode::Bool(0.5),
+        )
+        .passed
+    {
         return false;
     }
     let tick = w.meta.tick;
@@ -140,7 +149,15 @@ pub fn besiege(w: &mut World, k: usize, since: u64) {
         if w.agents[j].body.needs_care() {
             // Down already: taken, not struck (#402).
             let mut rc = stream(w.meta.seed, &[purpose::THREATS, 0xCA9E, m.0 as u64, tick]);
-            if rc.gen_bool(0.5) {
+            if crate::check::check(
+                w,
+                "siege.carries_off_the_down",
+                Some(w.agents[j].id),
+                &mut rc,
+                crate::check::Mode::Bool(0.5),
+            )
+            .passed
+            {
                 carry_off(w, k, j);
             }
             continue;
@@ -166,7 +183,14 @@ pub fn besiege(w: &mut World, k: usize, since: u64) {
         let mut rc = stream(w.meta.seed, &[purpose::THREATS, 0xCA9E, m.0 as u64, tick]);
         if w.agents[j].body.needs_care()
             && w.bands[k].captives.len() < days.min(2)
-            && rc.gen_bool(0.5)
+            && crate::check::check(
+                w,
+                "siege.carries_off_one",
+                Some(w.agents[j].id),
+                &mut rc,
+                crate::check::Mode::Bool(0.5),
+            )
+            .passed
         {
             carry_off(w, k, j);
         }
@@ -501,11 +525,21 @@ pub fn daily(w: &mut World) {
     // The carried off.
     let seed = w.meta.seed;
     let mut home_again: Vec<(AgentId, u64, u32)> = Vec::new();
-    for s in w.overworld.sites.iter_mut() {
+    let mut sites = std::mem::take(&mut w.overworld.sites);
+    for s in sites.iter_mut() {
         let mut keep = Vec::new();
         for (who, since) in std::mem::take(&mut s.captives) {
             let mut r = stream(seed, &[purpose::THREATS, 0xCA97, who.0 as u64, day]);
-            if tick.saturating_sub(since) >= 8 * TICKS_PER_DAY && r.gen_bool(0.25) {
+            if tick.saturating_sub(since) >= 8 * TICKS_PER_DAY
+                && crate::check::check(
+                    w,
+                    "siege.captive_comes_home",
+                    Some(who),
+                    &mut r,
+                    crate::check::Mode::Bool(0.25),
+                )
+                .passed
+            {
                 home_again.push((who, since, s.id));
             } else {
                 keep.push((who, since));
@@ -513,6 +547,7 @@ pub fn daily(w: &mut World) {
         }
         s.captives = keep;
     }
+    w.overworld.sites = sites;
     for (who, since, site) in home_again {
         // A captive let go is let go only once the road is open (#2002): if the way home is shut
         // today (no home, or no edge tile of the place they are held that anyone from home can
