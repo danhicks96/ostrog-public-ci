@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-24 — A want met or given up is told in the feed, once (#19)
+
+- Symptom (#19): the feed said when someone set their mind on something (`AimTaken`) but never that they
+  got it or gave it up.
+- Fix: a new appended event `AimEnded { agent, what, met, held }`, pushed by the daily look at wants
+  (`aims::step`) when a want is met or runs out its time, narrated as "has done what they set their mind
+  on, ... after N days" or "has given up on ..., after N days". A want given up that the same person gave
+  up the same way within ten days is kept on the record (`Aims.done`) but not pushed to the feed again.
+- Tests (`tests/aims.rs`): `each_aim_end_has_a_line_naming_its_cause`,
+  `the_same_want_given_up_twice_in_ten_days_is_told_once` (neither compiles on the old code, the event is new).
+- Not done: a want met by walking back to a place (`intent.rs`) pushes no event; `AimThwarted` and
+  `LetItGo` have no mechanism on main; the issue's "aims lines at most 5% of Notable lines" was not measured.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

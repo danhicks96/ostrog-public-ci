@@ -321,3 +321,71 @@ fn the_same_world_forms_the_same_aims_at_1_and_6_threads() {
     );
     assert_eq!(one, six, "wants or digests differ between 1 and 6 threads");
 }
+
+/// The Ended events of one look, told as the feed tells them.
+fn ended_lines(w: &mut World) -> Vec<String> {
+    let evs = w.events.drain();
+    evs.iter()
+        .filter(|e| matches!(e.kind, EventKind::AimEnded { .. }))
+        .map(|e| hf_sim::view::narrate::line(w, e))
+        .collect()
+}
+
+/// #19: a want met and a want given up each have a line that names what it was.
+#[test]
+fn each_aim_end_has_a_line_naming_its_cause() {
+    let (mut w, ids) = party();
+    let i = idx(&w, ids[0]);
+    w.agents[i].rough_nights = 2;
+    look(&mut w, 40);
+    w.events.drain();
+    w.agents[i].rough_nights = 0;
+    look(&mut w, 41);
+    let met = ended_lines(&mut w);
+    assert_eq!(met.len(), 1, "{met:?}");
+    assert!(
+        met[0].contains("done what they set their mind on"),
+        "{met:?}"
+    );
+    w.agents[i].rough_nights = 3;
+    look(&mut w, 42);
+    w.events.drain();
+    look(&mut w, 42 + 11);
+    let gave = ended_lines(&mut w);
+    assert_eq!(gave.len(), 1, "{gave:?}");
+    assert!(gave[0].contains("given up on"), "{gave:?}");
+}
+
+/// #19: the same want given up twice within ten days is told once; the record keeps both.
+#[test]
+fn the_same_want_given_up_twice_in_ten_days_is_told_once() {
+    let (mut w, ids) = party();
+    let i = idx(&w, ids[0]);
+    let mut told = 0;
+    for (n, day) in [(0u64, 50u64), (1, 53)] {
+        let _ = n;
+        let now = day * TICKS_PER_DAY;
+        w.agents[i].aims.take(AimKind::Win(ids[1]), now, 2);
+        w.meta.tick = (day + 3) * TICKS_PER_DAY + aims::AT;
+        w.events.drain();
+        aims::step(&mut w);
+        let me = w.agents[i].id;
+        told += w
+            .events
+            .drain()
+            .iter()
+            .filter(|e| matches!(&e.kind, EventKind::AimEnded { agent, .. } if *agent == me))
+            .count();
+    }
+    assert_eq!(told, 1, "told once");
+    assert_eq!(
+        w.agents[i]
+            .aims
+            .done
+            .iter()
+            .filter(|x| x.state == AimState::Expired)
+            .count(),
+        2,
+        "both are on the record"
+    );
+}

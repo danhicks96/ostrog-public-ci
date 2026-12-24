@@ -1014,6 +1014,28 @@ pub fn line(w: &World, e: &Event) -> String {
             };
             format!("{} has set their mind on {goal}: {because}.", named_as(w, e.tick, *agent))
         }
+        AimEnded {
+            agent,
+            what,
+            met,
+            held,
+        } => {
+            let goal = if what.starts_with("to learn from item #") {
+                "studying an unfamiliar object"
+            } else {
+                what.as_str()
+            };
+            let who = named_as(w, e.tick, *agent);
+            let days = match *held {
+                0 | 1 => "a day".to_string(),
+                n => format!("{n} days"),
+            };
+            if *met {
+                format!("{who} has done what they set their mind on, {goal}, after {days}.")
+            } else {
+                format!("{who} has given up on {goal}, after {days}.")
+            }
+        }
         RaisedAlarm { by, what, .. } => format!(
             "{} was keeping watch and called out: {what} at the stores.",
             named_as(w, e.tick, *by)

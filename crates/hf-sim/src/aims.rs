@@ -360,10 +360,39 @@ pub fn step(w: &mut World) {
         let mut k = 0;
         while k < w.agents[i].aims.wants.len() {
             let aim = w.agents[i].aims.wants[k];
-            if progress(w, i, &aim) >= 1.0 {
-                w.agents[i].aims.end(k, AimState::Met);
-            } else if tick >= aim.deadline {
-                w.agents[i].aims.end(k, AimState::Expired);
+            let met = progress(w, i, &aim) >= 1.0;
+            if met || tick >= aim.deadline {
+                let what = describe(w, i, aim.kind);
+                w.agents[i].aims.end(
+                    k,
+                    if met {
+                        AimState::Met
+                    } else {
+                        AimState::Expired
+                    },
+                );
+                // Told once: a want given up that this person gave up the same way within the
+                // last ten days is on the record but not in the feed again (#19).
+                let again = !met
+                    && w.agents[i].aims.done.iter().rev().skip(1).any(|x| {
+                        x.kind == aim.kind
+                            && x.state == AimState::Expired
+                            && tick.saturating_sub(x.deadline) < 10 * TICKS_PER_DAY
+                    });
+                if !again {
+                    let who = w.agents[i].id;
+                    w.events.push(
+                        tick,
+                        Some(w.agents[i].pos),
+                        Severity::Minor,
+                        EventKind::AimEnded {
+                            agent: who,
+                            what,
+                            met,
+                            held: (tick.saturating_sub(aim.since) / TICKS_PER_DAY) as u32,
+                        },
+                    );
+                }
             } else {
                 k += 1;
             }

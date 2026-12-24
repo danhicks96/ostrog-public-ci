@@ -1662,6 +1662,14 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#19): a want ended: met (`met`) or given up when its time ran out. `held` is the
+    /// days they held it.
+    AimEnded {
+        agent: AgentId,
+        what: String,
+        met: bool,
+        held: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1912,7 +1920,7 @@ impl Event {
             WidelySuspected { of, .. } => vec![*of],
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
-            AimTaken { agent, .. } => vec![*agent],
+            AimTaken { agent, .. } | AimEnded { agent, .. } => vec![*agent],
             WentThroughIce { agent, .. } => vec![*agent],
             CameToFear { agent, of } => match of {
                 crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
@@ -2062,6 +2070,7 @@ impl Event {
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
+            AimEnded { .. } => "aim_ended",
             WentThroughIce { .. } => "through_ice",
             CameToFear { .. } => "came_to_fear",
             GaveFood { .. } => "gave_food",

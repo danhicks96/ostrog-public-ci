@@ -596,6 +596,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | CameToFear | came_to_fear | Minor | {agent} has come to fear {what}. / the place where it happened / it |
 | GaveFood | gave_food | (computed at the push site) | {by} brought {to} something to eat. |
 | AimTaken | aim_taken | Minor | {agent} has set their mind on {goal}: {because}. / to learn from item # / studying an unfamiliar object |
+| AimEnded | aim_ended | Minor | {n} days / {who} has done what they set their mind on, {goal}, after {days}. / {who} has given up on {goal}, after {days}. / to learn from item # / studying an unfamiliar object / a day |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
 | Breached | breached | Major | {agent} broke through into {cavern}, a cavern of the deep. |
@@ -1396,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4592 strings (click to open)</summary>
+<details><summary>4593 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1484,44 +1485,44 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | aims.rs:87 | active |
 | aims.rs:88 | met |
 | aims.rs:89 | expired |
-| aims.rs:422 | {} nights on the ground |
-| aims.rs:450 | a wrong they have not forgiven |
-| aims.rs:479 | they think the world of them |
-| aims.rs:491 | they are good at it |
-| aims.rs:529 | they saw that their child needed care |
-| aims.rs:540 | they agreed to teach a lesson |
-| aims.rs:547 | less than a day of food in store |
-| aims.rs:560 | they had fallen out with someone familiar |
-| aims.rs:566 | they were lonely |
-| aims.rs:586 | they had seen a piece of unfamiliar craft |
-| aims.rs:604 | unfinished work nearby had stood for a day |
-| aims.rs:622 | practice had given them a grounding in the work |
-| aims.rs:641 | they wanted to sleep near their partner |
-| aims.rs:649 | they wanted their own place under a roof |
-| aims.rs:666 | there was no hearth at home to gather round |
-| aims.rs:678 | a wall was waiting to be carved |
-| aims.rs:685 | they had begun to contribute regularly |
-| aims.rs:702 | they remembered the camp they left |
-| aims.rs:715 | someone |
-| aims.rs:718 | a bed of their own |
-| aims.rs:719 | to win {} |
-| aims.rs:720 | to get even with {} |
-| aims.rs:721 | to make something fine ({s:?}) |
-| aims.rs:722 | two days of food in store |
-| aims.rs:723 | to make a friend |
-| aims.rs:724 | to look after {} |
-| aims.rs:725 | to make peace with {} |
-| aims.rs:726 | to pass on a craft |
-| aims.rs:727 | to become proficient in {s:?} |
-| aims.rs:728 | to finish work #{} |
-| aims.rs:738 | studying the {} |
-| aims.rs:740 | studying an unfamiliar object |
-| aims.rs:743 | a sleeping place near family at {at} |
-| aims.rs:744 | a place of their own under a roof |
-| aims.rs:745 | a hearth where people can gather |
-| aims.rs:746 | to revisit their former camp at {at} |
-| aims.rs:747 | to carve something beautiful |
-| aims.rs:748 | to earn a role in the community |
+| aims.rs:451 | {} nights on the ground |
+| aims.rs:479 | a wrong they have not forgiven |
+| aims.rs:508 | they think the world of them |
+| aims.rs:520 | they are good at it |
+| aims.rs:558 | they saw that their child needed care |
+| aims.rs:569 | they agreed to teach a lesson |
+| aims.rs:576 | less than a day of food in store |
+| aims.rs:589 | they had fallen out with someone familiar |
+| aims.rs:595 | they were lonely |
+| aims.rs:615 | they had seen a piece of unfamiliar craft |
+| aims.rs:633 | unfinished work nearby had stood for a day |
+| aims.rs:651 | practice had given them a grounding in the work |
+| aims.rs:670 | they wanted to sleep near their partner |
+| aims.rs:678 | they wanted their own place under a roof |
+| aims.rs:695 | there was no hearth at home to gather round |
+| aims.rs:707 | a wall was waiting to be carved |
+| aims.rs:714 | they had begun to contribute regularly |
+| aims.rs:731 | they remembered the camp they left |
+| aims.rs:744 | someone |
+| aims.rs:747 | a bed of their own |
+| aims.rs:748 | to win {} |
+| aims.rs:749 | to get even with {} |
+| aims.rs:750 | to make something fine ({s:?}) |
+| aims.rs:751 | two days of food in store |
+| aims.rs:752 | to make a friend |
+| aims.rs:753 | to look after {} |
+| aims.rs:754 | to make peace with {} |
+| aims.rs:755 | to pass on a craft |
+| aims.rs:756 | to become proficient in {s:?} |
+| aims.rs:757 | to finish work #{} |
+| aims.rs:767 | studying the {} |
+| aims.rs:769 | studying an unfamiliar object |
+| aims.rs:772 | a sleeping place near family at {at} |
+| aims.rs:773 | a place of their own under a roof |
+| aims.rs:774 | a hearth where people can gather |
+| aims.rs:775 | to revisit their former camp at {at} |
+| aims.rs:776 | to carve something beautiful |
+| aims.rs:777 | to earn a role in the community |
 | aquifer.rs:224 | left a cut alone |
 | aquifer.rs:225 | the stone was damp, with water close behind it |
 | archives.rs:30 | bound book |
@@ -5135,6 +5136,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:204 | role_left |
 | view/history.rs:204 | chose |
 | view/history.rs:204 | aim_taken |
+| view/history.rs:204 | aim_ended |
 | view/history.rs:205 | raided |
 | view/history.rs:206 | attacked |
 | view/history.rs:207 | band_set_out |
@@ -5747,29 +5749,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2054 | It was over {}. |
-| view/narrate.rs:2060 | because they were  |
-| view/narrate.rs:2061 | the missing |
-| view/narrate.rs:2062 | They were worried about the people still missing. |
-| view/narrate.rs:2064 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2065 | They broke down {cause}. |
-| view/narrate.rs:2068 | No one could name the cause. |
-| view/narrate.rs:2100 | some {} |
-| view/narrate.rs:2101 | a torch |
-| view/narrate.rs:2102 | a sheaf of grain |
-| view/narrate.rs:2103 | a stone block |
-| view/narrate.rs:2119 | clothes |
-| view/narrate.rs:2120 | a set of clothes |
-| view/narrate.rs:2125 | aeiouAEIOU |
-| view/narrate.rs:2126 | {} {what} |
-| view/narrate.rs:2126 | an |
-| view/narrate.rs:2126 | a |
-| view/narrate.rs:2132 | first |
-| view/narrate.rs:2133 | second |
-| view/narrate.rs:2134 | third |
-| view/narrate.rs:2135 | fourth |
-| view/narrate.rs:2136 | fifth |
-| view/narrate.rs:2137 | {n}th |
+| view/narrate.rs:2076 | It was over {}. |
+| view/narrate.rs:2082 | because they were  |
+| view/narrate.rs:2083 | the missing |
+| view/narrate.rs:2084 | They were worried about the people still missing. |
+| view/narrate.rs:2086 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2087 | They broke down {cause}. |
+| view/narrate.rs:2090 | No one could name the cause. |
+| view/narrate.rs:2122 | some {} |
+| view/narrate.rs:2123 | a torch |
+| view/narrate.rs:2124 | a sheaf of grain |
+| view/narrate.rs:2125 | a stone block |
+| view/narrate.rs:2141 | clothes |
+| view/narrate.rs:2142 | a set of clothes |
+| view/narrate.rs:2147 | aeiouAEIOU |
+| view/narrate.rs:2148 | {} {what} |
+| view/narrate.rs:2148 | an |
+| view/narrate.rs:2148 | a |
+| view/narrate.rs:2154 | first |
+| view/narrate.rs:2155 | second |
+| view/narrate.rs:2156 | third |
+| view/narrate.rs:2157 | fourth |
+| view/narrate.rs:2158 | fifth |
+| view/narrate.rs:2159 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |
