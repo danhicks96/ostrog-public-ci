@@ -446,12 +446,42 @@ pub(crate) fn earth_at(
     }
 }
 
+/// Why a wall, door, roof or structure cannot be finished at its tile as things stand (#1935):
+/// a roof that no standing wall holds, a tile that is under water, and, for a structure, ground
+/// that is shut in rock. Another structure already standing there bars a wall, a door or a
+/// structure alike. `None` while the site takes the build. The planner turns such an order away,
+/// the work asks again at the site and when it completes, and a structure order nobody holds is
+/// let go by the sweep. A roof that waits for its wall and a wall or door whose site is wet or
+/// taken stay on the board, as an order for a roof laid out from walls not yet built always has.
+pub(crate) fn site_fault(w: &World, d: &Designation) -> Option<&'static str> {
+    match d.kind {
+        // A roof is laid out from the walls: a tile nothing would hold yet waits its turn.
+        DesignationKind::BuildRoof(_) => {
+            (!crate::building::supported(w, d.pos)).then_some("no wall holds the roof")
+        }
+        DesignationKind::BuildWall(_)
+        | DesignationKind::BuildDoor
+        | DesignationKind::BuildStructure(..) => {
+            if w.grid.get(d.pos).is_water() || crate::systems::hazards::under_water(w, d.pos) {
+                return Some("the site is under water");
+            }
+            if matches!(d.kind, DesignationKind::BuildStructure(..)) && !w.grid.walkable(d.pos) {
+                return Some("the site is shut in");
+            }
+            w.structures
+                .iter()
+                .any(|s| s.pos == d.pos)
+                .then_some("something already stands there")
+        }
+        _ => None,
+    }
+}
+
 fn supported(w: &World, d: &Designation) -> bool {
     if target_gone(w, d).is_some() {
         return false;
     }
-    // A roof is laid out from the walls: a tile nothing would hold yet waits its turn.
-    if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, d.pos) {
+    if site_fault(w, d).is_some() {
         return false;
     }
     if matches!(d.kind, DesignationKind::BuildFloor(_)) {

@@ -749,6 +749,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 w.designations[dix].done = true;
                 return abort(w, i, why);
             }
+            // A site that no longer takes the build (a roof its wall no longer holds, water over
+            // the tile, something standing there) makes no progress, and nothing is built
+            // (#1935). A structure order is spent, so what was delivered is given back when it is
+            // swept; a wall, door or roof order waits on the board.
+            if let Some(why) = crate::work::planner::site_fault(w, &w.designations[dix]) {
+                if matches!(
+                    w.designations[dix].kind,
+                    DesignationKind::BuildStructure(..)
+                ) {
+                    w.designations[dix].done = true;
+                }
+                return abort(w, i, why);
+            }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
             if w.designations[dix].kind == DesignationKind::Cook {
@@ -1496,6 +1509,16 @@ fn apply_effect(
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
+    // The site is asked again as the build completes, before anyone is moved off it or the
+    // plants on it are cleared (#1935): the work rejects what the site no longer takes, with no
+    // building made and nobody credited. A structure order is spent and its delivered materials
+    // are given back by the sweep; a wall, door or roof order waits for the site to take it.
+    if crate::work::planner::site_fault(w, &d).is_some() {
+        if matches!(d.kind, DesignationKind::BuildStructure(..)) {
+            w.designations[dix].done = true;
+        }
+        return false;
+    }
     // Anyone standing on a tile about to become solid steps aside first.
     if matches!(
         d.kind,
