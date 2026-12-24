@@ -244,11 +244,14 @@ fn a_fire_in_sight_stops_a_long_talk() {
     );
 }
 
-/// #440 probe: of the people with a fire in plain sight within 18 tiles, how many have gone to it (taken up beating it out or dousing it) within ten game minutes (200 ticks). Prints the
-/// share; the issue asks for 80%.
+/// #440 probe: of the busy people with a fire in plain sight within 18 tiles, how each met it in
+/// the ten game minutes (200 ticks) after: took it up (beat it out or doused it), got away
+/// (`Stay::Sheltering`), stepped back to look on (`Stay::LookingAbout`), or carried on. Prints the
+/// split.
 #[test]
 fn probe_fire_in_sight_is_answered_within_ten_minutes() {
-    let (mut seen, mut answered) = (0u32, 0u32);
+    use hf_sim::mind::{Activity, Stay};
+    let (mut seen, mut fought, mut fled, mut looked) = (0u32, 0u32, 0u32, 0u32);
     for seed in 2101..2109u64 {
         let mut w = grass_meadow(seed);
         w.found_party(8);
@@ -261,7 +264,7 @@ fn probe_fire_in_sight_is_answered_within_ten_minutes() {
         if !w.ignite(fire, "in a test") {
             continue;
         }
-        let before: Vec<(usize, String)> = w
+        let busy: Vec<usize> = w
             .agents
             .iter()
             .enumerate()
@@ -270,31 +273,230 @@ fn probe_fire_in_sight_is_answered_within_ten_minutes() {
                     && a.pos.z == fire.z
                     && a.pos.dist(fire) <= 18
                     && !a.activity.is_asleep()
-                    && !matches!(a.activity, hf_sim::mind::Activity::Idle)
+                    && !matches!(a.activity, Activity::Idle)
             })
-            .map(|(i, a)| (i, format!("{:?}", std::mem::discriminant(&a.activity))))
+            .map(|(i, _)| i)
             .collect();
-        let mut changed = std::collections::BTreeSet::new();
+        let mut sets = [(); 3].map(|_| std::collections::BTreeSet::new());
         for _ in 0..200 {
             w.step();
-            for (i, d) in &before {
-                let a = &w.agents[*i];
-                let now = format!("{:?}", std::mem::discriminant(&a.activity));
-                let owns = w.designations.iter().any(|x| {
+            for &i in &busy {
+                let a = &w.agents[i];
+                let why = |act: &Activity| match act {
+                    Activity::Staying { why, .. } => Some(*why),
+                    Activity::Going { then, .. } => match &**then {
+                        Activity::Staying { why, .. } => Some(*why),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if w.designations.iter().any(|x| {
                     x.owner == Some(a.id)
                         && matches!(x.kind, DesignationKind::BeatOut | DesignationKind::Douse)
-                });
-                let _ = (&now, d);
-                if owns {
-                    changed.insert(*i);
+                }) {
+                    sets[0].insert(i);
+                }
+                match why(&a.activity) {
+                    Some(Stay::Sheltering) => {
+                        sets[1].insert(i);
+                    }
+                    Some(Stay::LookingAbout) => {
+                        sets[2].insert(i);
+                    }
+                    _ => {}
                 }
             }
         }
-        seen += before.len() as u32;
-        answered += changed.len() as u32;
+        seen += busy.len() as u32;
+        fought += sets[0].len() as u32;
+        fled += sets[1].difference(&sets[0]).count() as u32;
+        looked += sets[2]
+            .iter()
+            .filter(|i| !sets[0].contains(i) && !sets[1].contains(i))
+            .count() as u32;
     }
-    eprintln!(
-        "PROBE fire in sight: {answered} of {seen} who were busy took the fire up within 200 ticks"
-    );
+    let carried = seen - fought - fled - looked;
+    eprintln!("PROBE busy with a fire in sight: {seen}; fought {fought}, got away {fled}, looked on {looked}, carried on {carried}");
     assert!(seen > 0);
+}
+
+/// #440: those who will not fight a fire in sight still do not carry on as if it were not there,
+/// and each meets it by temperament: the wary get away, the rest step back and look on, and the
+/// diligent keep at it. Run with the default policy.
+#[test]
+fn those_who_will_not_fight_a_fire_get_away_or_look_on_by_temperament() {
+    use hf_sim::mind::{Activity, Dispositions, Stay};
+    let mut w = grass_meadow(2101);
+    let ids = w.found_party(4);
+    w.meta.autoplan = true;
+    w.ensure_nav();
+    let spots = [(27, 28), (27, 31), (27, 34), (27, 25)];
+    let temper = [
+        (0.9f32, 0.2f32, false),
+        (0.1, 0.9, false),
+        (0.1, 0.9, true),
+        (0.9, 0.2, true),
+    ];
+    for (k, (&(x, y), &(caution, curiosity, diligent))) in spots.iter().zip(&temper).enumerate() {
+        let at = TilePos::new(x, y, 2);
+        let a = &mut w.agents[k];
+        a.pos = at;
+        a.from = at;
+        a.path.clear();
+        a.techniques = Techniques::default();
+        a.traits
+            .list
+            .retain(|t| *t != Trait::Curious && *t != Trait::Industrious);
+        if diligent {
+            a.traits.list.push(Trait::Industrious);
+        }
+        a.dispositions = Some(Dispositions {
+            caution,
+            curiosity,
+            ..Default::default()
+        });
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.activity = Activity::Talking {
+            with: ids[(k + 1) % 4],
+            ticks_left: 900,
+        };
+    }
+    assert!(w.ignite(TilePos::new(36, 30, 2), "in a test"));
+    let mut seen = [None; 4];
+    for _ in 0..200 {
+        w.step();
+        for (k, s) in seen.iter_mut().enumerate() {
+            let why = match &w.agents[k].activity {
+                Activity::Staying { why, .. } => Some(*why),
+                Activity::Going { then, .. } => match &**then {
+                    Activity::Staying { why, .. } => Some(*why),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if s.is_none() && matches!(why, Some(Stay::Sheltering | Stay::LookingAbout)) {
+                *s = why;
+            }
+        }
+    }
+    assert_eq!(seen[0], Some(Stay::Sheltering), "the wary one got away");
+    assert_eq!(seen[1], Some(Stay::LookingAbout), "the bold one looked on");
+}
+
+/// #444: with the default policy (learning off, so the fight's sound offers no look), someone
+/// who sees two people come to blows still turns: the bold step back and look on, the wary get
+/// away, the diligent keep at it, and the two fighting are not among them.
+#[test]
+fn a_fight_in_sight_turns_heads_under_the_default_policy() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::mind::{Activity, Dispositions, Stay};
+    let mut w = grass_meadow(2101);
+    let ids = w.found_party(5);
+    assert!(!w.policy.learning, "the default policy has learning off");
+    w.meta.autoplan = true;
+    w.ensure_nav();
+    let spots = [(27, 28), (27, 31), (27, 34), (30, 30), (30, 33)];
+    let temper = [(0.9f32, 0.2f32, false), (0.1, 0.9, false), (0.1, 0.9, true)];
+    for (k, &(x, y)) in spots.iter().enumerate() {
+        let at = TilePos::new(x, y, 2);
+        let a = &mut w.agents[k];
+        a.pos = at;
+        a.from = at;
+        a.path.clear();
+        a.techniques = Techniques::default();
+        a.traits.list.retain(|t| *t != Trait::Industrious);
+        let (caution, curiosity, diligent) = temper.get(k).copied().unwrap_or((0.1, 0.9, false));
+        if diligent {
+            a.traits.list.push(Trait::Industrious);
+        }
+        a.dispositions = Some(Dispositions {
+            caution,
+            curiosity,
+            ..Default::default()
+        });
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.activity = Activity::Talking {
+            with: ids[(k + 1) % 5],
+            ticks_left: 900,
+        };
+    }
+    let blow = TilePos::new(36, 31, 2);
+    let (f1, f2) = (ids[3], ids[4]);
+    let mut seen = [None; 5];
+    for _ in 0..60 {
+        w.events.push(
+            w.meta.tick,
+            Some(blow),
+            Severity::Notable,
+            EventKind::Fought { a: f1, b: f2 },
+        );
+        w.step();
+        for (k, s) in seen.iter_mut().enumerate() {
+            let why = match &w.agents[k].activity {
+                Activity::Staying { why, .. } => Some(*why),
+                Activity::Going { then, .. } => match &**then {
+                    Activity::Staying { why, .. } => Some(*why),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if s.is_none() && matches!(why, Some(Stay::Sheltering | Stay::LookingAbout)) {
+                *s = why;
+            }
+        }
+    }
+    assert_eq!(seen[0], Some(Stay::Sheltering), "the wary one got away");
+    assert_eq!(seen[1], Some(Stay::LookingAbout), "the bold one looked on");
+    assert_eq!(seen[2], None, "the diligent one kept at it");
+    assert_eq!(seen[3], None, "a fighter is no onlooker");
+    assert_eq!(seen[4], None, "a fighter is no onlooker");
+}
+
+/// #444 probe (run by hand: `-- --ignored --nocapture`): on a default-policy opening world, how
+/// many blows were struck in 60 days and how many onlookers within 12 tiles turned to look on or
+/// get away within 20 ticks of one.
+#[test]
+#[ignore]
+fn probe_fights_turn_heads_in_an_ordinary_run() {
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::{Activity, Stay};
+    let seed: u64 = std::env::var("PROBE_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(3);
+    let mut w = World::opening_world(seed);
+    assert!(!w.policy.learning);
+    let (mut blows, mut turned, mut prev_staying) = (0u32, 0u32, vec![false; 0]);
+    let mut recent: Vec<(u64, TilePos)> = Vec::new();
+    for _ in 0..60 * TICKS_PER_DAY {
+        w.step();
+        let now = w.meta.tick;
+        for e in &w.last_events {
+            if let (EventKind::Fought { .. }, Some(at)) = (&e.kind, e.at) {
+                blows += 1;
+                recent.push((now, at));
+            }
+        }
+        recent.retain(|(t, _)| now - t <= 20);
+        prev_staying.resize(w.agents.len(), false);
+        for (k, a) in w.agents.iter().enumerate() {
+            let staying = matches!(
+                &a.activity,
+                Activity::Staying {
+                    why: Stay::LookingAbout | Stay::Sheltering,
+                    ..
+                }
+            ) || matches!(&a.activity, Activity::Going { then, .. }
+                if matches!(**then, Activity::Staying { why: Stay::LookingAbout | Stay::Sheltering, .. }));
+            if staying && !prev_staying[k] && recent.iter().any(|(_, p)| p.dist(a.pos) <= 12) {
+                turned += 1;
+            }
+            prev_staying[k] = staying;
+        }
+    }
+    eprintln!("PROBE seed {seed}: {blows} blows in 60 days, {turned} onlookers turned to look or get away");
 }

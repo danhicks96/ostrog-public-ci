@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — A fight in sight turns heads under the default policy (#444)
+
+- Found by the fight-sound thread: the look a fight's sound offers exists only with learning on, and
+  the default policy has it off, so in an ordinary run nobody was offered a look.
+- Fix: the fight trigger falls back to the same by-temperament stand-off as a fire (`stand_off`): the
+  wary get away, the diligent carry on, the rest step back and look on; the learning-mode look is
+  still preferred when there is one. The two fighters are never onlookers.
+- Test: `a_fight_in_sight_turns_heads_under_the_default_policy` (`tests/techniques.rs`, learning off).
+
 ## 2026-12-24 — A fight in sight stops someone at a task (#444)
 
 - Symptom: two people came to blows ten tiles off and nobody who was busy looked up; the sound a
@@ -10,6 +19,16 @@
   weighs curiosity, caution and the sound) they go to look, whatever else scored higher;
   otherwise they carry on with what they were doing. Fleeing a fight still wins.
 - Test: `a_fight_in_sight_stops_a_curious_talker_only` (`tests/autonomy_learning.rs`).
+## 2026-12-24 — Those who will not fight a fire get away or look on (#440)
+
+- Symptom: of 98 busy people with a fire in plain sight, 13 took it up and the rest, who neither
+  knew how nor were the sort to try, carried on with their chores in plain view of it.
+- Fix: when a fire stops someone (`Interrupt::Fire`) and they do not take it up or flee it, they meet
+  it by temperament (`decide::fire_reaction`): caution 0.5 or more gets well away (12 tiles), the
+  diligent (Industrious) carry on, and the rest step back to about nine tiles and look on for
+  three minutes. Nobody is ordered. Default policy, no new saved state.
+- Test: `those_who_will_not_fight_a_fire_get_away_or_look_on_by_temperament` (`tests/techniques.rs`)
+  fails without it; the probe `probe_fire_in_sight_is_answered_within_ten_minutes` prints the split.
 ## 2026-12-24 — A fire in sight stops someone at a task (#440 slice 3)
 
 - Symptom: only an idle person re-decided, so someone talking, hauling or sitting at the hearth

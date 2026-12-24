@@ -724,11 +724,16 @@ pub fn step(w: &mut World) {
             continue;
         }
         // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
-        // Someone who saw the blow and is the sort to look takes the look over carrying on: the
-        // sound of a fight alone scores too low to win against whatever else they might do.
+        // Someone who saw the blow turns to look, or gets away, by temperament: the look the sound
+        // of a fight offers (`investigation`, only with learning on) if they have one, else the
+        // same stand-off as for a fire. Whatever else scored higher loses to it.
         if watching && !matches!(goal, Some(Goal::Flee(_))) {
             if let Some((at, _, reason)) = crate::experience::investigation(w, i) {
                 goal = Some(Goal::Investigate(at, reason));
+            } else if let Some(g) =
+                nearest_blow(&w.agents[i], &blows).and_then(|b| stand_off(w, i, b))
+            {
+                goal = Some(g);
             }
         }
         if (alarmed || watching) && !idle && !pressed && !work_break && !greeting && !crying {
@@ -740,13 +745,23 @@ pub fn step(w: &mut World) {
             w.agents[i]
                 .work_cooldowns
                 .insert(key, tick + TICKS_PER_HOUR);
-            let answers = match goal {
+            let answers = |g: &Option<Goal>| match g {
                 Some(Goal::Flee(_)) => true,
                 Some(Goal::Respond(..)) => alarmed,
                 Some(Goal::Investigate(..)) => watching,
                 _ => false,
             };
-            if !answers {
+            // They will not fight a fire, but they do not carry on as if it were not there: by
+            // temperament the wary get away and the rest step back and look on (nobody is
+            // ordered, #440). The diligent carry on.
+            let mut reacted = false;
+            if alarmed && !answers(&goal) {
+                if let Some(g) = fire_reaction(w, i) {
+                    goal = Some(g);
+                    reacted = true;
+                }
+            }
+            if !reacted && !answers(&goal) {
                 continue;
             }
         }
@@ -1472,6 +1487,61 @@ pub fn opportunity(greeting: bool, fire: bool, fight: bool) -> Option<Interrupt>
         Some(Interrupt::Fight)
     } else {
         greeting.then_some(Interrupt::Arrival)
+    }
+}
+
+/// How someone who will not fight the fire in sight meets it, by temperament (#440): the wary
+/// (caution 0.5 or more) get well away from it (`Goal::Flee`), the diligent carry on (None), and
+/// the rest step back to about nine tiles and look on (`Goal::Investigate` with `Observe`). Either walk must be reachable.
+fn fire_reaction(w: &World, i: usize) -> Option<Goal> {
+    let a = &w.agents[i];
+    let fire = w
+        .fires
+        .iter()
+        .map(|f| f.pos)
+        .filter(|&p| super::hazards::can_locate_flame(w, a, p))
+        .min_by_key(|p| p.dist(a.pos))?;
+    stand_off(w, i, fire)
+}
+
+/// The nearest blow struck this tick, to `a`.
+fn nearest_blow(
+    a: &crate::agents::Agent,
+    blows: &[(TilePos, [crate::ids::AgentId; 2])],
+) -> Option<TilePos> {
+    blows.iter().map(|b| b.0).min_by_key(|p| p.dist(a.pos))
+}
+
+/// Meet something dangerous to watch at `at` by temperament (a fire, a fight): the wary (caution
+/// 0.5 or more) get well away from it, the diligent (Industrious) carry on (None), and the rest
+/// step back to about nine tiles and look on. Either walk must be reachable.
+fn stand_off(w: &World, i: usize, at: TilePos) -> Option<Goal> {
+    let a = &w.agents[i];
+    let nav = w.nav.as_ref()?;
+    let fire = at;
+    let d = a.current_dispositions().unwrap_or_default();
+    let me = a.pos;
+    let (dx, dy) = ((me.x - fire.x).signum(), (me.y - fire.y).signum());
+    let (dx, dy) = if dx == 0 && dy == 0 { (1, 0) } else { (dx, dy) };
+    let go = |far: i32| {
+        let to = w.grid.surface(
+            (me.x + dx * far).clamp(1, w.grid.width - 2),
+            (me.y + dy * far).clamp(1, w.grid.height - 2),
+        );
+        (w.grid.walkable(to) && nav.reach(me, to)).then_some(to)
+    };
+    if d.caution >= 0.5 {
+        go(12).map(Goal::Flee)
+    } else if a.traits.has(crate::mind::Trait::Industrious) {
+        // The diligent keep at their work.
+        None
+    } else {
+        let back = (9 - fire.dist(me)).max(0);
+        if back == 0 {
+            Some(Goal::Investigate(me, crate::experience::Response::Observe))
+        } else {
+            go(back).map(|to| Goal::Investigate(to, crate::experience::Response::Observe))
+        }
     }
 }
 

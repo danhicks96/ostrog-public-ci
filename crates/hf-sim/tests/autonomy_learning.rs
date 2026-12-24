@@ -296,7 +296,8 @@ fn a_fight_nearby_draws_eyes() {
 }
 
 /// #444: a fight in sight stops someone in the middle of a long talk, once an hour at most. The
-/// curious, bold one goes to look; the cautious one carries on talking.
+/// curious, bold one goes to look (with learning on, by the fight's sound); the cautious one gets
+/// away rather than carrying on.
 #[test]
 fn a_fight_in_sight_stops_a_curious_talker_only() {
     use hf_sim::events::{EventKind, Severity};
@@ -343,8 +344,11 @@ fn a_fight_in_sight_stops_a_curious_talker_only() {
         w.agents[a].activity
     );
     assert!(
-        matches!(w.agents[b].activity, Activity::Talking { .. }),
-        "the cautious one carried on: {:?}",
+        matches!(
+            &w.agents[b].activity,
+            Activity::Going { then, .. } if matches!(**then, Activity::Staying { why: hf_sim::mind::Stay::Sheltering, .. })
+        ),
+        "the cautious one got away: {:?}",
         w.agents[b].activity
     );
 }
