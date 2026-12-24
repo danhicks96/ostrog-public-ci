@@ -72,6 +72,7 @@ impl World {
                 Default::default()
             },
             dispositions: human.then_some(genome.dispositions()),
+            core_shifts: Vec::new(),
             rhythm: human.then(|| genome.rhythm()),
             skills: if human {
                 let mut sk = genome.aptitudes();
@@ -280,6 +281,7 @@ impl World {
             needs: crate::mind::Needs::default(),
             traits: genome.traits(),
             dispositions: Some(genome.dispositions()),
+            core_shifts: Vec::new(),
             rhythm: Some(genome.rhythm()),
             skills: genome.aptitudes(),
             knowledge: Default::default(),

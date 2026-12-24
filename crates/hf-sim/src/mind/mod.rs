@@ -7,6 +7,7 @@ pub mod attention;
 pub mod beliefs;
 pub mod bereavement;
 pub mod conscience;
+pub mod core_shift;
 pub mod dispositions;
 pub mod fears;
 pub mod feelings;

@@ -1669,6 +1669,14 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// OST-805. A lasting change to `agent`'s core: `axis` (a disposition's name, lower case)
+    /// rose or fell, caused by the recorded event `cause` if there is one (`mind::core_shift`).
+    Changed {
+        agent: AgentId,
+        axis: String,
+        rose: bool,
+        cause: Option<EventId>,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1686,6 +1694,7 @@ impl Event {
         use EventKind::*;
         match &self.kind {
             Arrived { agent, .. }
+            | Changed { agent, .. }
             | Ate { agent, .. }
             | Slept { agent, .. }
             | Foraged { agent, .. }
@@ -2217,6 +2226,7 @@ impl Event {
             CameOver { .. } => "came_over",
             StoresFailed { .. } => "stores_failed",
             SurvivalOrder { .. } => "survival_order",
+            Changed { .. } => "changed",
             Weakened { .. } => "weakened",
             SickenedWeak { .. } => "sickened_weak",
             RainSpoiled { .. } => "rain_spoiled",
