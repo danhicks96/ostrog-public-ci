@@ -741,6 +741,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
             {
                 return abort(w, i, "the field or seed has changed");
             }
+            // A harvest with nothing ripe to cut, earth to dig where the ground is no longer
+            // clay or sand, or a mend of a thing that is gone is not done (#1940): the work
+            // makes no progress and earns nothing, and the order is spent, so what was
+            // delivered to it is given back when it is swept.
+            if let Some(why) = crate::work::planner::target_gone(w, &w.designations[dix]) {
+                w.designations[dix].done = true;
+                return abort(w, i, why);
+            }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
             if w.designations[dix].kind == DesignationKind::Cook {
@@ -1766,6 +1774,10 @@ fn apply_effect(
             // The plank is worked in and the thing is sound again (OST-308).
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
                 s.condition = 1.0;
+            } else {
+                // Gone since the plank was brought: nothing mended, and the plank is not used.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Sweep(heart) => {
@@ -2116,14 +2128,7 @@ fn apply_effect(
         }
         DesignationKind::DigEarth => {
             // Clay from a wet bank, sand from sand (C34); the ground is left as it was.
-            let ground = w.grid.get(pos.offset(0, 0, -1)).material;
-            let got = match ground {
-                Material::WET_SOIL | Material::MUD | Material::CLAY => {
-                    Some((ItemKind::Clay, Material::CLAY))
-                }
-                Material::SAND => Some((ItemKind::Sand, Material::SAND)),
-                _ => None,
-            };
+            let got = crate::work::planner::earth_at(w, pos);
             if let Some((kind, m)) = got {
                 let drop = w.agents[i].pos;
                 let id = w.create_item_of(kind, m, 3, ItemPlace::Ground(drop), 0.6, "dig");
@@ -2134,6 +2139,10 @@ fn apply_effect(
                     kind as u16,
                 );
                 w.agents[i].skills.practise(Skill::Mining, 0.2);
+            } else {
+                // Nothing to dig: not a success with no clay in it.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::DigChannel => {
@@ -2146,17 +2155,7 @@ fn apply_effect(
             // nettles and flax fibre for the loom, dye plants dyestuff, healing herbs a
             // poultice in the hands of one who knows herb lore (roots-and-herbs otherwise),
             // and a field crop its harvest.
-            if let Some(px) = w.plants.iter().position(|p| {
-                p.pos == pos
-                    && p.alive
-                    && (p.kind.is_crop()
-                        || matches!(
-                            p.kind.lore().gives,
-                            crate::plants::Gives::Fibre(_)
-                                | crate::plants::Gives::Dye(_)
-                                | crate::plants::Gives::Medicine
-                        ))
-            }) {
+            if let Some(px) = crate::work::planner::harvest_target(w, pos) {
                 let kind = w.plants[px].kind;
                 let lore = kind.lore();
                 // A crop is harvested grown (settlement.rs posts it then); a wild plant is cut.
@@ -2204,6 +2203,10 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                // Nothing ripe stands there: no cut is made, recorded or credited.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Douse => {

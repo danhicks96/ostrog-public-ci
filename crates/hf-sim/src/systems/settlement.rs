@@ -136,11 +136,20 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Plant(d.pos))
                 .is_none();
+        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, or a
+        // mend of something gone that no worker holds is let go, and what was delivered to it
+        // comes back (#1940). One a worker holds ends by their own check at the site.
+        let stale_target = !d.done
+            && crate::work::planner::target_gone(w, d).is_some()
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
         !d.done
             && (d.failures <= 12 || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
+            && !stale_target
     });
     w.designations = ds;
     w.give_back(gone);
