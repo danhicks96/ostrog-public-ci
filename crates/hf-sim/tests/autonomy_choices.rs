@@ -311,6 +311,9 @@ fn an_exceptional_patient_survives_the_eight_place_shortlist() {
     child.father = Some(healer);
     child.born = w.meta.tick as i64 - (8 * TICKS_PER_YEAR) as i64;
     let expected = format!("tend {}", child.name);
+    let (child_id, now) = (child.id, w.meta.tick);
+    // #148: a father knows his child is ill by having been in touch since it began.
+    w.agents[0].relate(child_id, 0.4, 0.3, now);
     w.agents[0].community = Some(home);
     for p in &mut w.agents[1..] {
         p.community = Some(home);
