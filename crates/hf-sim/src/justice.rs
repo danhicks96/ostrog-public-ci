@@ -761,7 +761,11 @@ fn judge_all(w: &mut World) {
                         .count()
                 })
                 .unwrap_or(0);
-            let liked = w.agents[ji].opinion_of(acc.of) >= 0.0;
+            // OST-109: the judge's own regard counts for half, what the valley holds of the accused
+            // for the other half (those who know them; no one knowing them counts as 0).
+            let liked = 0.5 * w.agents[ji].opinion_of(acc.of)
+                + 0.5 * crate::social::standing(w, acc.of, cid, judge)
+                >= 0.0;
             // Exile is for one who keeps starting fights and whom the judge does not like (C77
             // soaks: 17 to 28 exiles a run when any third offence was enough).
             let violent = acc.what.contains("fight");

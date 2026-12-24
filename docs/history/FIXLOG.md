@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — Exile weighs what the valley holds of the accused (#26, OST-109)
+
+- A verdict on a repeat offender turned on whether the judge alone liked them. It is now half the
+  judge's regard and half the mean regard of the community's other living members who know the
+  accused (`social::standing`, 0 when none do): `liked = 0.5 * judge + 0.5 * standing >= 0`.
+  A third fight is still the earliest exile. Guards in `tests/justice.rs`:
+  `a_known_healer_is_judged_more_kindly` (judge cool, valley warm: no exile) and
+  `a_known_brawler_is_exiled_though_the_judge_likes_them` (judge neutral, valley hostile: exile);
+  both fail on the judge-only rule. Not done: the deeds term of the issue (opinion already moves
+  with deeds seen) and the census of verdicts differing on seeds 3 and 4.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

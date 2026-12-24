@@ -17,6 +17,28 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
+/// What the members of one community think of `of`, apart from `of` and the judge: the mean
+/// opinion of those who know them, 0 when nobody does (OST-109). The judge's own opinion is
+/// weighed separately beside it, so the judge is left out here.
+pub fn standing(w: &World, of: AgentId, among: crate::ids::CommunityId, judge: AgentId) -> f32 {
+    let (mut sum, mut n) = (0.0, 0.0);
+    for a in w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.id != of && a.id != judge && a.community == Some(among))
+    {
+        if let Some(r) = a.relationships.get(&of) {
+            sum += r.opinion;
+            n += 1.0;
+        }
+    }
+    if n > 0.0 {
+        sum / n
+    } else {
+        0.0
+    }
+}
+
 /// What a community thinks of `of`: the mean opinion of those who know them. Read by the
 /// census only (`reputation_quartiles`) until OST-109 lets it steer anything.
 pub fn reputation(w: &World, of: AgentId) -> f32 {

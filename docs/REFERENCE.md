@@ -2207,15 +2207,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:454 | setting a fire |
 | justice.rs:458 | a killing |
 | justice.rs:460 | maiming |
-| justice.rs:767 | fight |
-| justice.rs:772 | exiled |
-| justice.rs:774 | pardoned |
-| justice.rs:776 | to make amends |
-| justice.rs:796 | to make amends |
-| justice.rs:803 | exiled |
-| justice.rs:832 | pardoned |
-| justice.rs:844 | exiled |
-| justice.rs:870 | the wilds |
+| justice.rs:771 | fight |
+| justice.rs:776 | exiled |
+| justice.rs:778 | pardoned |
+| justice.rs:780 | to make amends |
+| justice.rs:800 | to make amends |
+| justice.rs:807 | exiled |
+| justice.rs:836 | pardoned |
+| justice.rs:848 | exiled |
+| justice.rs:874 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
@@ -2741,9 +2741,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:342 | {name}'s family is at feud with theirs |
+| social.rs:344 | they think ill of {name} |
+| social.rs:352 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |

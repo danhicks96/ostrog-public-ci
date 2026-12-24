@@ -628,3 +628,61 @@ mod arson_eyes {
         assert_eq!((acc[0].by, acc[0].of), (wid, o));
     }
 }
+
+/// Three starting-a-fight offences by `p[0]`, judged by `p[1]` (made the social leader); the
+/// judge holds `judge_view` of them and everyone else `valley_view`. Returns the verdicts.
+fn third_fight(judge_view: f32, valley_view: f32) -> Vec<String> {
+    let (mut w, p) = meadow(7709, 5);
+    let (off, judge) = (p[0], p[1]);
+    let who = w.agents[off].id;
+    let jid = w.agents[judge].id;
+    let victim = w.agents[p[2]].id;
+    let tick0 = w.meta.tick;
+    for &k in &p {
+        if k != off {
+            let v = if k == judge { judge_view } else { valley_view };
+            w.agents[k].relate(who, v, 0.5, tick0);
+        }
+    }
+    for c in w.communities.iter_mut() {
+        c.leaders[Domain::Social as usize] = Some(jid);
+    }
+    let mut verdicts = Vec::new();
+    for d in 1..=3u64 {
+        w.meta.tick = d * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+        let at = w.agents[off].pos;
+        justice::offence(&mut w, off, Some(victim), "starting a fight", at);
+        at_hour(&mut w, d, 18);
+        for e in &w.events.pending {
+            if let EventKind::Judged { of, verdict, .. } = &e.kind {
+                if *of == who {
+                    verdicts.push(verdict.clone());
+                }
+            }
+        }
+        w.events.pending.clear();
+        for &k in &p {
+            if k != off {
+                let v = if k == judge { judge_view } else { valley_view };
+                let now = w.agents[k].opinion_of(who);
+                let t = w.meta.tick;
+                w.agents[k].relate(who, v - now, 0.0, t);
+            }
+        }
+    }
+    verdicts
+}
+
+#[test]
+fn a_known_healer_is_judged_more_kindly() {
+    // The judge is cool on them, the valley warm: amends, not exile.
+    let v = third_fight(-0.1, 0.9);
+    assert!(!v.contains(&"exiled".to_string()), "{v:?}");
+}
+
+#[test]
+fn a_known_brawler_is_exiled_though_the_judge_likes_them() {
+    // The judge is neutral on them, the valley hostile: exile on the third.
+    let v = third_fight(0.0, -0.9);
+    assert!(v.contains(&"exiled".to_string()), "{v:?}");
+}
