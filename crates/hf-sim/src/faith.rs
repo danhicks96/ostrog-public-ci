@@ -216,7 +216,6 @@ fn settle_signs(w: &mut World) {
 
 fn settle(w: &mut World, s: &SignRead, dead: Option<AgentId>) {
     let tick = w.meta.tick;
-    w.faith.heard.retain(|(e, _)| *e != s.event);
     // Toward heeding when a warning is borne out or a blessing kept.
     let heed = s.good == dead.is_none();
     let force = match (dead.is_some(), s.good) {
@@ -224,14 +223,20 @@ fn settle(w: &mut World, s: &SignRead, dead: Option<AgentId>) {
         (true, false) => 0.2,
         (false, _) => 0.06,
     };
+    // Only those who heard the reading take its outcome (#1942): a member out of earshot or asleep
+    // when it was read has no sign to see borne out or belied, whatever has reached them since.
+    // The hearing is read before its record is cleared; a sign with none on record is taken as
+    // heard by all of its community, as `Faith::heard` has it.
     let members: Vec<usize> = (0..w.agents.len())
         .filter(|&k| {
             let a = &w.agents[k];
             a.alive
                 && a.species == crate::agents::Species::Person
                 && a.community == Some(s.community)
+                && w.faith.heard(s.event, a.id)
         })
         .collect();
+    w.faith.heard.retain(|(e, _)| *e != s.event);
     for &k in &members {
         w.agents[k].beliefs.experience(
             Topic::DeitySigns,

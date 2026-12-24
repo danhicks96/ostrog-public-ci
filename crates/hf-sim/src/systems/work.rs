@@ -542,6 +542,25 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
                 None => {
+                    // The stockpile is asked again on arrival (#1917): flooded, taken down or
+                    // filled on the walk, it takes nothing, and the haul fails with no porter
+                    // credit and no Hauled event. The lot is set down as any put-down is (into a
+                    // stack it fits, never into a story's, else beside it) on a dry tile, and
+                    // beside the porter if that tile is under water. Only a haul the planner
+                    // sent is asked: it holds the lease on its tile (decide.rs takes the plan's
+                    // keys); a plan put together by hand, or from before leases were kept,
+                    // drops where it says as ever.
+                    let storied = w.items[ix].story.is_some();
+                    let sent = w.reservations.holder(ResKey::Tile(to)) == Some(who);
+                    if sent && !crate::work::planner::stockpile_takes(w, to, kind, storied) {
+                        if w.grid.get(to).is_water() {
+                            let spot = dry_spot(w, w.agents[i].pos);
+                            put_down(w, ix, spot);
+                        } else {
+                            put_down(w, ix, to);
+                        }
+                        return finish_failure(w, i, "the stockpile can no longer take this load");
+                    }
                     // Set down in a house where the household's chest stands, it is stowed
                     // there and is the household's (OST-378); anywhere else, nobody's.
                     w.items[ix].kept_by = crate::houses::chest_house_at(w, to)
@@ -716,11 +735,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
-                    || !crate::plants::takes_root(w.grid.get(dpos.offset(0, 0, -1)).material)
+                    || !crate::plants::sowable(w, dpos)
                     || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
                     || carried_seed(w, i, dpos).is_none())
             {
                 return abort(w, i, "the field or seed has changed");
+            }
+            // A harvest with nothing ripe to cut, earth to dig where the ground is no longer
+            // clay or sand, or a mend of a thing that is gone is not done (#1940): the work
+            // makes no progress and earns nothing, and the order is spent, so what was
+            // delivered to it is given back when it is swept.
+            if let Some(why) = crate::work::planner::target_gone(w, &w.designations[dix]) {
+                w.designations[dix].done = true;
+                return abort(w, i, why);
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
@@ -1747,6 +1774,10 @@ fn apply_effect(
             // The plank is worked in and the thing is sound again (OST-308).
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
                 s.condition = 1.0;
+            } else {
+                // Gone since the plank was brought: nothing mended, and the plank is not used.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Sweep(heart) => {
@@ -2079,7 +2110,7 @@ fn apply_effect(
                 return false;
             };
             if w.plants.iter().any(|p| p.pos == pos && p.alive)
-                || !crate::plants::takes_root(w.grid.get(pos.offset(0, 0, -1)).material)
+                || !crate::plants::sowable(w, pos)
                 || !w.consume_item(w.items[seed].id, 1, "sown")
             {
                 return false;
@@ -2097,14 +2128,7 @@ fn apply_effect(
         }
         DesignationKind::DigEarth => {
             // Clay from a wet bank, sand from sand (C34); the ground is left as it was.
-            let ground = w.grid.get(pos.offset(0, 0, -1)).material;
-            let got = match ground {
-                Material::WET_SOIL | Material::MUD | Material::CLAY => {
-                    Some((ItemKind::Clay, Material::CLAY))
-                }
-                Material::SAND => Some((ItemKind::Sand, Material::SAND)),
-                _ => None,
-            };
+            let got = crate::work::planner::earth_at(w, pos);
             if let Some((kind, m)) = got {
                 let drop = w.agents[i].pos;
                 let id = w.create_item_of(kind, m, 3, ItemPlace::Ground(drop), 0.6, "dig");
@@ -2115,6 +2139,10 @@ fn apply_effect(
                     kind as u16,
                 );
                 w.agents[i].skills.practise(Skill::Mining, 0.2);
+            } else {
+                // Nothing to dig: not a success with no clay in it.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::DigChannel => {
@@ -2127,17 +2155,7 @@ fn apply_effect(
             // nettles and flax fibre for the loom, dye plants dyestuff, healing herbs a
             // poultice in the hands of one who knows herb lore (roots-and-herbs otherwise),
             // and a field crop its harvest.
-            if let Some(px) = w.plants.iter().position(|p| {
-                p.pos == pos
-                    && p.alive
-                    && (p.kind.is_crop()
-                        || matches!(
-                            p.kind.lore().gives,
-                            crate::plants::Gives::Fibre(_)
-                                | crate::plants::Gives::Dye(_)
-                                | crate::plants::Gives::Medicine
-                        ))
-            }) {
+            if let Some(px) = crate::work::planner::harvest_target(w, pos) {
                 let kind = w.plants[px].kind;
                 let lore = kind.lore();
                 // A crop is harvested grown (settlement.rs posts it then); a wild plant is cut.
@@ -2185,6 +2203,10 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                // Nothing ripe stands there: no cut is made, recorded or credited.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Douse => {
@@ -2590,7 +2612,14 @@ fn apply_effect(
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),
-        DesignationKind::Tame(beast) => crate::livestock::tamed(w, i, beast),
+        DesignationKind::Tame(beast) => {
+            // A goat that has since been kept, or has died, is not tamed (#1938): the order is
+            // spent and earns the tamer nothing.
+            if !crate::livestock::tamed(w, i, beast) {
+                w.designations[dix].done = true;
+                return false;
+            }
+        }
         DesignationKind::Hunt(prey) => {
             // A body that is not a skeleton is not taken at a stroke (#423): only when the
             // hunter's blows leave too little of it to live; else it gets away.
@@ -2709,6 +2738,18 @@ fn apply_effect(
     }
     w.designations[dix].done = true;
     achieved
+}
+
+/// `at` if it is dry, else the first dry walkable tile beside it, else `at`: where a lot that
+/// cannot be delivered is set down, never into standing water.
+fn dry_spot(w: &World, at: crate::ids::TilePos) -> crate::ids::TilePos {
+    if !w.grid.get(at).is_water() {
+        return at;
+    }
+    (-1..=1)
+        .flat_map(|dy| (-1..=1).map(move |dx| at.offset(dx, dy, 0)))
+        .find(|&p| w.grid.walkable(p) && !w.grid.get(p).is_water())
+        .unwrap_or(at)
 }
 
 /// Set the stack at `ix` down at `to`: into a stack there of the same kind and material while
