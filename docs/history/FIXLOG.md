@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — A death on the road draws the camera home (#443)
+
+- Symptom: a death far off the map is recorded with no place, so the camera's director dropped it and
+  the watcher never saw the loss or the news arriving at home (28 such Major rows over five 700-day runs).
+- Cause: `Director::observe` kept an event only when it had a place.
+- Fix: `Director::observe_with_home` keeps a placeless Major event at the home of its first
+  participant's community, else the settlement's centre (`director::home_of`); the bridge passes it.
+  `observe` is unchanged. Not a sim change.
+- Test: `word_of_a_death_on_the_road_draws_the_camera_home` (`tests/director.rs`) fails on the old code.
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

@@ -116,6 +116,20 @@ pub fn watching(kind: &str) -> &'static str {
     }
 }
 
+/// Where word of a placeless Major event lands (#443): the home of the first participant's
+/// community (a dead person keeps the field), else the settlement's centre.
+pub fn home_of(w: &World, e: &Event) -> Option<TilePos> {
+    let community = e
+        .participants()
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id))
+        .find_map(|a| a.community);
+    community
+        .and_then(|c| w.communities.iter().find(|x| x.id == c))
+        .map(|c| c.home)
+        .or_else(|| Some(settlement_centre(w)))
+}
+
 /// (score, representative position, kind name, event count)
 type CellScore = (f32, TilePos, &'static str, u32);
 
@@ -146,9 +160,28 @@ const KEEP_TICKS: u64 = 20 * 60 * 5; // five game-minutes... no: 5 real minutes 
 
 impl Director {
     pub fn observe(&mut self, tick: u64, events: &[Event]) {
+        self.observe_with_home(tick, events, |_| None);
+    }
+
+    /// Like `observe`, but a Major event with no place of its own (a death on the road has
+    /// `at: None` by design) is kept at the place `home_of` names for it, so the camera can
+    /// show the news arriving at home instead of dropping the loss altogether (#443).
+    pub fn observe_with_home(
+        &mut self,
+        tick: u64,
+        events: &[Event],
+        home_of: impl Fn(&Event) -> Option<TilePos>,
+    ) {
         for e in events {
             if e.severity >= Severity::Minor {
-                if let Some(p) = e.at {
+                let at = e.at.or_else(|| {
+                    if e.severity == Severity::Major {
+                        home_of(e)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(p) = at {
                     self.recent.push((e.tick, p, e.severity, e.kind_name()));
                 }
             }
