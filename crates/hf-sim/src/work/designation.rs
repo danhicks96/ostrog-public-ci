@@ -86,6 +86,8 @@ pub enum DesignationKind {
     FuelLamp(crate::ids::StructureId),
     /// A personal trip to the last known location of a set of clothes (OST-525).
     TakeUp(crate::ids::ItemId),
+    /// Appended (#413, OST-528): walk to the one suspected of a curse and lift it at their side.
+    Unbind(crate::ids::AgentId),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -269,6 +271,7 @@ impl Designation {
             DesignationKind::MendTool(_) => "mending a tool".into(),
             DesignationKind::Sweep(_) => "sweeping".into(),
             DesignationKind::TakeLimb(_) => "taking a limb".into(),
+            DesignationKind::Unbind(_) => "lifting a curse".into(),
             DesignationKind::TakeUp(_) => "a change of clothes".into(),
         }
     }
@@ -311,6 +314,8 @@ pub mod times {
     pub const SWEEP: u32 = 30 * TICKS_PER_MINUTE as u32;
     /// Taking a limb gone bad at the patient's side (#407).
     pub const TAKE_LIMB: u32 = 120 * TICKS_PER_MINUTE as u32;
+    /// Lifting a curse at the cursed one\'s side (#413).
+    pub const UNBIND: u32 = 60 * TICKS_PER_MINUTE as u32;
     pub const BEAT: u32 = TICKS_PER_MINUTE as u32;
     pub fn structure(kind: crate::structures::StructureKind) -> u32 {
         use crate::structures::StructureKind as K;

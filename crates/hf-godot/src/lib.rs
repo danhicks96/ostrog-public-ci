@@ -294,7 +294,9 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
                             K::Craft(_) => (5, I::Saw as i32 + 1),
                             K::Cook => (6, I::Vessel as i32 + 1),
                             K::Douse => (7, I::Bucket as i32 + 1),
-                            K::Tend(_) | K::TakeLimb(_) => (WORK_TEND, I::Poultice as i32 + 1),
+                            K::Tend(_) | K::TakeLimb(_) | K::Unbind(_) => {
+                                (WORK_TEND, I::Poultice as i32 + 1)
+                            }
                             K::BeatOut => (4, I::Bucket as i32 + 1),
                             K::Hunt(_) => (0, I::Weapon as i32 + 1),
                             K::Study(_) => (0, I::Record as i32 + 1),
@@ -4154,6 +4156,7 @@ impl SimHost {
                     K::Mend(_) | K::MendTool(_) => 28,
                     K::Sweep(_) => 29,
                     K::TakeLimb(_) => 30,
+                    K::Unbind(_) => 31,
                     K::TakeUp(_) => 31,
                 };
                 let progress = d

@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-24 — A curse is lifted by a healer who walks to the cursed one, awake (#413, OST-528)
+
+- Symptom (#413): at 06:00 any member of the community who knew the unbinding lifted the
+  Beast-hunger, the Thirst or the true-dream from one they suspected, asleep or across the valley,
+  in the same tick.
+- Fix: `conditions::unbinding` now posts an `Unbind` order (appended to `DesignationKind`) for
+  the nearest awake knower who can reach the suspected one, hourly by day (six to eighteen) rather
+  than once at six when most sleep. The healer walks to their side and works an hour there, as for
+  the limb (#407); the curse comes off and `Unbound` is recorded where they stand. An order whose
+  target is cured, gone or unreachable, or whose healer is gone, is closed. `conditions::cursed`
+  and `lift_curse` hold the shared pieces.
+- Tests: `the_unbinding_lifts_a_curse_from_one_suspected` (conditions.rs) now requires nothing
+  lifted at the pass and the lift only with the healer beside them;
+  `a_sleeping_healer_is_posted_no_unbinding`; the true-dream case posts the order and does not
+  lift at a distance. The old lift-at-the-pass test fails on the new code and the new ones fail on
+  the old.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

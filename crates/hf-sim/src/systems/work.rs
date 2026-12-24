@@ -92,6 +92,15 @@ fn beside_patient(w: &World, i: usize, patient: AgentId) -> Option<crate::ids::T
         .then_some(other.pos)
 }
 
+/// Whether the one an order was posted for no longer wants it: a limb no longer rotten (#407),
+/// or a curse no longer on them (#413).
+fn no_longer_needed(kind: &DesignationKind, p: &crate::agents::Agent) -> bool {
+    match kind {
+        DesignationKind::Unbind(_) => !crate::conditions::cursed(p),
+        _ => crate::systems::health::rotten_limb(p).is_none(),
+    }
+}
+
 /// Still enough for a limb to be taken at their side (#407): asleep, or standing or sitting
 /// still rather than walking. Lying hurt (`Activity::Down`, #198) joins this once that lands.
 fn patient_still(p: &crate::agents::Agent) -> bool {
@@ -204,12 +213,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return false;
                 }
             }
-            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+            if let DesignationKind::TakeLimb(patient) | DesignationKind::Unbind(patient) =
+                w.designations[dix].kind
+            {
                 let Some(p) = w.agents.iter().find(|o| o.id == patient && o.alive) else {
                     w.designations[dix].done = true;
                     return abort(w, i, "the site or need has changed");
                 };
-                if crate::systems::health::rotten_limb(p).is_none() {
+                if no_longer_needed(&w.designations[dix].kind, p) {
                     w.designations[dix].done = true;
                     return finish(w, i);
                 }
@@ -606,14 +617,16 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     return abort(w, i, "the site or need has changed");
                 }
             }
-            if let DesignationKind::TakeLimb(patient) = w.designations[dix].kind {
+            if let DesignationKind::TakeLimb(patient) | DesignationKind::Unbind(patient) =
+                w.designations[dix].kind
+            {
                 // Never cut a corpse or someone carried off (#407): close the order and let
                 // `abort` hand back every lease.
                 let Some(pidx) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
                     w.designations[dix].done = true;
                     return abort(w, i, "the site or need has changed");
                 };
-                if crate::systems::health::rotten_limb(&w.agents[pidx]).is_none() {
+                if no_longer_needed(&w.designations[dix].kind, &w.agents[pidx]) {
                     w.designations[dix].done = true;
                     return finish(w, i);
                 }
@@ -1211,7 +1224,9 @@ pub fn skill_for(kind: DesignationKind) -> Skill {
         DesignationKind::Sow | DesignationKind::Harvest => Skill::Farming,
         DesignationKind::Cook => Skill::Cooking,
         DesignationKind::Craft(id) => crate::work::recipes::recipe(id).skill,
-        DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) => Skill::Cooking,
+        DesignationKind::Tend(_) | DesignationKind::TakeLimb(_) | DesignationKind::Unbind(_) => {
+            Skill::Cooking
+        }
         DesignationKind::TakeUp(_) => Skill::Hauling,
         DesignationKind::Douse | DesignationKind::BeatOut | DesignationKind::FetchWater => {
             Skill::Hauling
@@ -2388,6 +2403,18 @@ fn apply_effect(
                 return false;
             };
             crate::systems::health::take_limb(w, j, i, part, struck_by);
+        }
+        DesignationKind::Unbind(patient) => {
+            let Some(j) = w.agents.iter().position(|o| o.id == patient && o.alive) else {
+                w.designations[dix].done = true;
+                return false;
+            };
+            if beside_patient(w, i, patient).is_none() || !patient_still(&w.agents[j]) {
+                return false;
+            }
+            if !crate::conditions::lift_curse(w, i, j) {
+                w.designations[dix].done = true;
+            }
         }
         DesignationKind::Craft(r) => {
             // Inputs were consumed as they were delivered; make the output by the station.

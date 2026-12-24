@@ -154,7 +154,6 @@ pub fn step(w: &mut World) {
     if hour == 6 {
         restless(w);
         stone(w);
-        unbinding(w);
     }
     if hour == 19 {
         sightings(w);
@@ -167,6 +166,10 @@ pub fn step(w: &mut World) {
         nights(w);
         marked(w);
         true_dreams(w);
+    }
+    // By day, hourly: a healer who is awake can take up the order (#413); at six most sleep.
+    if (6..=18).contains(&hour) {
+        unbinding(w);
     }
 }
 
@@ -845,47 +848,108 @@ fn whisper(w: &mut World, i: usize, because: &str) {
     );
 }
 
-/// A healer who knows the unbinding lifts the Beast-hunger or the Thirst from one of their
-/// community they have come to suspect.
-fn unbinding(w: &mut World) {
+/// Whether `a` carries a curse a healer who knows the unbinding can lift.
+pub fn cursed(a: &crate::agents::Agent) -> bool {
+    a.conditions.iter().any(|c| {
+        matches!(
+            c.kind,
+            ConditionKind::BeastHunger | ConditionKind::Thirst | ConditionKind::TrueDream
+        )
+    })
+}
+
+/// The unbinding itself, made by healer `i` at the side of `j` (#413): the curse comes off and
+/// the record shows it where they stand. False when there was none to lift.
+pub(crate) fn lift_curse(w: &mut World, i: usize, j: usize) -> bool {
     let tick = w.meta.tick;
-    for i in 0..w.agents.len() {
-        let a = &w.agents[i];
-        if !a.alive || !a.techniques.knows(crate::mind::Technique::Unbinding) {
+    let Some(k) = w.agents[j].conditions.iter().position(|c| {
+        matches!(
+            c.kind,
+            ConditionKind::BeastHunger | ConditionKind::Thirst | ConditionKind::TrueDream
+        )
+    }) else {
+        return false;
+    };
+    let by = w.agents[i].id;
+    let kind = w.agents[j].conditions.remove(k).kind;
+    let (agent, at) = (w.agents[j].id, w.agents[j].pos);
+    w.events.push(
+        tick,
+        Some(at),
+        Severity::Major,
+        EventKind::Unbound {
+            agent,
+            by,
+            condition: kind.label().to_string(),
+        },
+    );
+    true
+}
+
+/// A healer of a community who knows the unbinding and is awake goes to one of theirs they have
+/// come to suspect of a curse and lifts it at their side (#413, OST-528): once a day an order is
+/// posted for them, walked and worked like the taking of a limb (#407), so it is done where the
+/// two stand together, not across the valley.
+fn unbinding(w: &mut World) {
+    use crate::work::DesignationKind;
+    // An order whose one cursed is cured or gone, or whose healer is gone, is closed.
+    for d in &mut w.designations {
+        let DesignationKind::Unbind(t) = d.kind else {
+            continue;
+        };
+        if d.done {
             continue;
         }
-        let (by, cid) = (a.id, a.community);
+        let there = w.agents.iter().any(|a| a.id == t && a.alive && cursed(a));
+        let healer = d
+            .owner
+            .is_none_or(|h| w.agents.iter().any(|a| a.id == h && a.alive));
+        if !there || !healer {
+            d.done = true;
+        }
+    }
+    if !w.agents.iter().any(|a| a.alive && cursed(a)) {
+        return;
+    }
+    for i in 0..w.agents.len() {
+        let a = &w.agents[i];
+        if !a.alive
+            || a.activity.is_asleep()
+            || !a.techniques.knows(crate::mind::Technique::Unbinding)
+        {
+            continue;
+        }
+        let (me, cid, from) = (a.id, a.community, a.pos);
         let Some(cid) = cid else { continue };
-        let target = (0..w.agents.len()).find_map(|j| {
-            let t = &w.agents[j];
-            if !t.alive || t.community != Some(cid) || j == i {
-                return None;
-            }
-            let k = t.conditions.iter().position(|c| {
-                matches!(
-                    c.kind,
-                    ConditionKind::BeastHunger | ConditionKind::Thirst | ConditionKind::TrueDream
-                )
-            })?;
-            let suspected = w.agents[i]
-                .memories
-                .short
-                .iter()
-                .any(|m| m.subject == crate::mind::Subject::Person(t.id) && m.valence < 0.0);
-            suspected.then_some((j, k))
-        });
-        let Some((j, k)) = target else { continue };
-        let kind = w.agents[j].conditions.remove(k).kind;
-        let (agent, at) = (w.agents[j].id, w.agents[j].pos);
-        w.events.push(
-            tick,
-            Some(at),
-            Severity::Major,
-            EventKind::Unbound {
-                agent,
-                by,
-                condition: kind.label().to_string(),
-            },
-        );
+        if w.designations
+            .iter()
+            .any(|d| !d.done && d.owner == Some(me) && matches!(d.kind, DesignationKind::Unbind(_)))
+        {
+            continue;
+        }
+        let target =
+            (0..w.agents.len())
+                .filter(|&j| {
+                    let t = &w.agents[j];
+                    j != i
+                        && t.alive
+                        && t.community == Some(cid)
+                        && cursed(t)
+                        && !w
+                            .designations
+                            .iter()
+                            .any(|d| !d.done && d.kind == DesignationKind::Unbind(t.id))
+                        && w.agents[i].memories.short.iter().any(|m| {
+                            m.subject == crate::mind::Subject::Person(t.id) && m.valence < 0.0
+                        })
+                        && w.nav.as_ref().is_some_and(|nav| nav.reach(from, t.pos))
+                })
+                .min_by_key(|&j| (w.agents[j].pos.dist(from), j));
+        let Some(j) = target else { continue };
+        let (tid, at) = (w.agents[j].id, w.agents[j].pos);
+        let mut d = crate::systems::settlement::make(w, DesignationKind::Unbind(tid), at, 9);
+        d.owner = Some(me);
+        d.community = Some(cid);
+        w.designations.push(d);
     }
 }

@@ -334,7 +334,7 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
                     .and_then(|p| stand_tile(w, a.pos, p))
                     .is_some()
             }
-            DesignationKind::TakeLimb(id) => {
+            DesignationKind::TakeLimb(id) | DesignationKind::Unbind(id) => {
                 return w
                     .agents
                     .iter()
@@ -678,7 +678,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             });
             estimate = (from.dist(via) + via.dist(stand)) as u32 * 6 + d.work_left * 2 + 200;
         }
-        DesignationKind::TakeLimb(patient) => {
+        DesignationKind::TakeLimb(patient) | DesignationKind::Unbind(patient) => {
             let p = w.agents.iter().find(|o| o.id == patient && o.alive)?;
             let stand = stand_tile(w, from, p.pos)?;
             if !nav.reach(from, stand) {
@@ -1002,6 +1002,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             DesignationKind::Craft(_) => format!("making {}", d.label()),
             DesignationKind::Tend(_) => "tending the sick".into(),
             DesignationKind::TakeLimb(_) => "taking a limb".into(),
+            DesignationKind::Unbind(_) => "lifting a curse".into(),
             DesignationKind::BeatOut => d.label(),
             DesignationKind::BuildStructure(kind, _) => format!("building the {}", kind.noun()),
             DesignationKind::Douse => "fighting the fire".into(),
