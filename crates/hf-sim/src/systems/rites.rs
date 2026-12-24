@@ -287,11 +287,16 @@ pub(crate) fn hold_rite(
     if let Some(death) = death {
         crate::accounts::laid(w, by_id, dead, death, in_absence);
     }
+    // Only those who saw the rite take offence at it: the one who laid them to rest, and the
+    // awake within sight of it. One asleep or out of sight has seen nothing (#1667).
+    let saw =
+        crate::mind::perception::witnesses(w, at, crate::mind::perception::SIGHT_RADIUS, false);
     for &i in &living {
         let a = &mut w.agents[i];
         if a.rite != rite
             && a.beliefs.lean(Topic::Burial) >= 0.3
             && a.relationships.contains_key(&dead)
+            && (i == by || saw.contains(&i))
         {
             a.thoughts.add(ThoughtKind::RiteBroken, tick, Some(ev));
         }
