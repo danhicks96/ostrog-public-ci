@@ -541,8 +541,7 @@ pub fn step(w: &mut World) {
         // they paused there, so the edge check (every 200 ticks) never caught them.
         // Unless a need has turned critical: someone on the road who is parched, starving or
         // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
-        // six leavers died of thirst on one tile).
-        // One kept waiting at a sealed way down (taken.rs) is not walking out.
+        // six leavers died of thirst on one tile). One waiting at a sealed way isn't walking out.
         if a.leaving && a.community.is_none() && !crate::taken::waits_at_stone(w, a.id) {
             let critical = a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05;
             // An adult already at the edge can depart at the next poll. Don't send them

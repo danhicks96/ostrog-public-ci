@@ -3003,12 +3003,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | taken.rs:88 | lost |
 | taken.rs:89 | hurt |
 | taken.rs:90 | nothing found |
-| taken.rs:359 | lost in the deep |
-| taken.rs:431 | the child |
-| taken.rs:432 | hurt below, going after {child} |
-| taken.rs:667 | taken back |
-| taken.rs:668 | known, and turned back below |
-| taken.rs:669 | not known, and turned back below |
+| taken.rs:369 | lost in the deep |
+| taken.rs:441 | the child |
+| taken.rs:442 | hurt below, going after {child} |
+| taken.rs:677 | taken back |
+| taken.rs:678 | known, and turned back below |
+| taken.rs:679 | not known, and turned back below |
 | thin.rs:309 | known again by {} |
 | thin.rs:400 | the famine winter in {home} |
 | thin.rs:401 | {home} burning |

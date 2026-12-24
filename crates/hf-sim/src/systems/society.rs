@@ -293,16 +293,12 @@ fn leavers(w: &mut World) {
     for i in 0..w.agents.len() {
         let child_departure = child_departures.next_if(|(child, _)| *child == i);
         let a = &w.agents[i];
-        if !a.alive || !a.leaving || a.community.is_some() {
-            continue;
-        }
-        // One kept waiting at a sealed way down is not walking out (taken.rs).
-        if crate::taken::waits_at_stone(w, a.id) {
+        let id = a.id;
+        if !a.alive || !a.leaving || a.community.is_some() || crate::taken::waits_at_stone(w, id) {
             continue;
         }
         let p = a.pos;
         if at_edge(p) {
-            let id = a.id;
             match child_departure {
                 Some((_, ChildDeparture::Wait)) => continue,
                 Some((_, ChildDeparture::Stay)) => {
