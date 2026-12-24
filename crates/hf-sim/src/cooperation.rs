@@ -18,6 +18,11 @@ use std::collections::BTreeMap;
 const HISTORY: usize = 8;
 const RECONSIDER: u64 = 2 * TICKS_PER_HOUR;
 const PARTNERS: usize = 24;
+/// Provisions a witness keeps in mind, how far off a hand-over is seen, and how much each of
+/// the first two warms the weight of approaching that provider (OST-573, #582).
+const SEEN_PROVIDING: usize = 12;
+const SEEN_RANGE: i32 = 8;
+const PROVIDER_WARMTH: f32 = 0.15;
 const GRATITUDE: u64 = 2 * crate::time::TICKS_PER_YEAR;
 const PREPARE: u64 = 5 * TICKS_PER_MINUTE;
 
@@ -147,6 +152,10 @@ pub struct Cooperation {
     retries: Vec<Retry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     favours: Vec<Favour>,
+    /// Food hand-overs this person watched someone else give (OST-573, #582): (provider, tick).
+    /// Held by the witness, never by the giver; capped at SEEN_PROVIDING.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    provided: Vec<(AgentId, u64)>,
 }
 
 impl Cooperation {
@@ -273,6 +282,9 @@ fn helped(w: &mut World, giver: usize, taker: usize, service: Service) {
     }
     let (by, to) = (w.agents[giver].id, w.agents[taker].id);
     let now = w.meta.tick;
+    if service == Service::BringFood {
+        witness_provision(w, giver, taker);
+    }
     let giving = &mut w.agents[giver].cooperation;
     let returning = giving.gratitude(to, now) > 0.;
     giving.favours.retain(|f| f.who != to);
@@ -383,9 +395,48 @@ pub(crate) fn visit(
     Some(if w.grid.walkable(adj) { adj } else { pos })
 }
 
-pub(crate) fn familiar_help(w: &World, i: usize, who: AgentId) -> f32 {
+/// How many hand-overs of food by `who` person `i` saw and still remembers.
+pub fn provided_regard(w: &World, i: usize, who: AgentId) -> usize {
+    let now = w.meta.tick;
+    w.agents[i]
+        .cooperation
+        .provided
+        .iter()
+        .filter(|&&(p, at)| p == who && now.saturating_sub(at) < GRATITUDE)
+        .count()
+}
+
+/// Everyone awake in sight of a hand-over of food notes who gave it (OST-573, #582). Giver and
+/// taker are not witnesses; the record lives in the watcher.
+pub fn witness_provision(w: &mut World, giver: usize, taker: usize) {
+    let now = w.meta.tick;
+    let (by, pos) = (w.agents[giver].id, w.agents[giver].pos);
+    let seen: Vec<usize> = (0..w.agents.len())
+        .filter(|&k| {
+            let o = &w.agents[k];
+            k != giver
+                && k != taker
+                && o.alive
+                && o.species == crate::agents::Species::Person
+                && present(o)
+                && o.pos.z == pos.z
+                && o.pos.dist(pos) <= SEEN_RANGE
+                && line_of_sight(&w.grid, o.pos, pos)
+        })
+        .collect();
+    for k in seen {
+        let c = &mut w.agents[k].cooperation;
+        if c.provided.len() >= SEEN_PROVIDING {
+            c.provided.remove(0);
+        }
+        c.provided.push((by, now));
+    }
+}
+
+pub fn familiar_help(w: &World, i: usize, who: AgentId) -> f32 {
     if w.policy.version >= 3 && w.policy.cooperation {
         1. + 0.25 * w.agents[i].cooperation.gratitude(who, w.meta.tick)
+            + PROVIDER_WARMTH * provided_regard(w, i, who).min(2) as f32
     } else {
         1.
     }

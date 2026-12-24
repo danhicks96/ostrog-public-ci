@@ -4066,7 +4066,7 @@ Most partners will not be standing there. Being told is how a courtship under so
 
 ### OST-573 · A hungry person asks any friend for food, not the one they have watched feed others
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** None · **Public PR:** None
 
 Who people turn to in a hunger shows what the valley knows of each other. Tracking issue: [#582](https://github.com/danhicks96/ostrog-public-ci/issues/582).
 

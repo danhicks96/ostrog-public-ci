@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — A hungry person leans toward the one they saw feed others (OST-573, #582)
+
+- A hand-over of food is now noted by every awake person within sight of it, in the witness
+  (`Cooperation.provided`, capped at twelve, forgotten after two years). Each of the first two
+  remembered provisions by someone adds 0.15 to `familiar_help` for that person, which weights both
+  whom a hungry person goes to talk to and how willing a helper is. Guard:
+  `the_hungry_ask_the_one_they_saw_provide` (`tests/provided_regard.rs`): two equal helpers, the asker
+  saw one provide twice, so that one weighs more; giver, receiver and a far-off person hold nothing.
+  The record is empty by default and skipped when saved. The acceptance names an `AskForHelp`
+  reason, which does not exist; the cooperation module's own approach weight is tested instead.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
