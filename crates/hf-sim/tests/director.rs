@@ -121,3 +121,67 @@ fn a_death_alone_in_the_woods_is_shown() {
         "a lonely death should outscore one busy person, got {suggestion:?}"
     );
 }
+
+/// #79: a Major event elsewhere ends the hold on a quiet shot once the minimum hold has passed,
+/// instead of waiting out the whole dwell; a Minor one does not.
+#[test]
+fn a_death_cuts_the_hold_on_a_quiet_shot() {
+    let quiet = TilePos::new(0, 0, 0);
+    let elsewhere = TilePos::new(100, 0, 0);
+    let worker = [(quiet, true)];
+    let mut d = Director::default();
+    assert_eq!(d.suggest(100, quiet, &worker).at, quiet);
+    d.observe(
+        110,
+        &[mk(
+            1,
+            110,
+            elsewhere,
+            Severity::Minor,
+            EventKind::Hauled {
+                agent: AgentId(0),
+                item: ItemId(0),
+                to: elsewhere,
+            },
+        )],
+    );
+    assert_eq!(d.suggest(300, quiet, &worker).at, quiet);
+    d.observe(
+        320,
+        &[mk(
+            2,
+            320,
+            elsewhere,
+            Severity::Major,
+            EventKind::Died {
+                agent: AgentId(1),
+                cause: "fever".into(),
+            },
+        )],
+    );
+    // Seen only just after the shot began, a death is held back for the minimum.
+    let mut e = Director::default();
+    assert_eq!(e.suggest(100, quiet, &worker).at, quiet);
+    e.observe(
+        120,
+        &[mk(
+            3,
+            120,
+            elsewhere,
+            Severity::Major,
+            EventKind::Died {
+                agent: AgentId(1),
+                cause: "fever".into(),
+            },
+        )],
+    );
+    assert_eq!(
+        e.suggest(150, quiet, &worker).at,
+        quiet,
+        "held for the minimum"
+    );
+    let cut = e.suggest(100 + director::MIN_HOLD, quiet, &worker);
+    assert_eq!(cut.at, elsewhere, "the death cut the hold: {cut:?}");
+    // And the first director, cut by the death at 320, moves on at once.
+    assert_eq!(d.suggest(330, quiet, &worker).at, elsewhere);
+}

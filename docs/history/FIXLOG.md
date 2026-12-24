@@ -9,6 +9,13 @@
 - Test: `tests/limbs.rs::a_lost_limb_is_mourned_and_a_made_one_is_welcome` (on the old code it does not even
   compile, as `Maimed` is new). Not done: the crooked-heal (`Scarred`) case the issue also names.
 
+## 2026-12-24 — A death elsewhere cuts the camera's hold short (#79)
+
+- Symptom: the director held its shot for the whole dwell (25 to 45 s) whatever happened, though its
+  comment promised a cut for "something clearly bigger"; a death a few cells away went unseen.
+- Fix: a Major event with a place, in another cell and after the shot began, ends the hold once
+  `MIN_HOLD` (10 s at 1x) has passed. Minor events never cut. View only.
+- Test: `a_death_cuts_the_hold_on_a_quiet_shot` (`tests/director.rs`) fails on the old code.
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
