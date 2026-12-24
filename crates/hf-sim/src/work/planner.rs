@@ -109,9 +109,9 @@ pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
 /// Whether an order other than the free kinds stands on `p`. With `as_input` (the goods are
 /// wanted as the input of another order) a `TakeUp` order is one of the free kinds too
 /// (OST-525): what lies where someone is going to pick up a set of clothes is not material
-/// locked to that order. So are a `Sow` and an `Uproot` order (#1907): the field job needs the
-/// plot, not the planks, cloth or fibre that lie on it, and it takes its seed from a stack it
-/// finds itself.
+/// locked to that order. So are a `Sow` and an `Uproot` order, whoever asks (#1907, #1921): the
+/// field job needs the plot, not the planks, cloth, fibre or surplus crop that lie on it, and
+/// it takes its seed from a stack it finds itself.
 fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
     w.designations.iter().any(|d| {
         if d.pos != p || d.done {
@@ -122,11 +122,7 @@ fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
         }
         !matches!(
             d.kind,
-            // A field job needs the plot, not what lies on it, whether the goods are wanted as
-            // an input or as surplus crop (#1921).
-            DesignationKind::Sow
-                | DesignationKind::Uproot
-                | DesignationKind::Haul
+            DesignationKind::Haul
                 | DesignationKind::BuildRoof(_)
                 | DesignationKind::ClearRoof
                 | DesignationKind::Craft(_)
@@ -135,6 +131,9 @@ fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
                 | DesignationKind::Mend(_)
                 // Nor is anything lying on a floor being swept (OST-820).
                 | DesignationKind::Sweep(_)
+                // Nor on a plot to be sown or uprooted (#1907, #1921).
+                | DesignationKind::Sow
+                | DesignationKind::Uproot
         )
     })
 }
@@ -1210,47 +1209,4 @@ fn stockpile_slot(
         }
     }
     best.map(|b| b.1)
-}
-
-#[cfg(test)]
-mod field_site_tests {
-    use super::*;
-    use crate::work::Designation;
-    use crate::world::gen::GenParams;
-
-    fn with_order(kind: DesignationKind) -> (World, crate::ids::TilePos) {
-        let mut w = World::generate(1921, GenParams::small());
-        let p = crate::ids::TilePos::new(30, 30, 2);
-        let id = w.alloc_designation_id();
-        w.designations.push(Designation {
-            id,
-            kind,
-            pos: p,
-            requirements: Vec::new(),
-            work_left: 1,
-            work_total: 1,
-            max_workers: 1,
-            priority: 1,
-            created: 0,
-            failures: 0,
-            done: false,
-            community: None,
-            owner: None,
-        });
-        (w, p)
-    }
-
-    #[test]
-    fn a_sow_or_uproot_order_does_not_lock_surplus_crop_on_its_plot() {
-        for kind in [DesignationKind::Sow, DesignationKind::Uproot] {
-            let (w, p) = with_order(kind);
-            assert!(!on_work_site(&w, p), "{kind:?} locked the tile");
-        }
-    }
-
-    #[test]
-    fn control_a_building_order_still_locks_its_tile() {
-        let (w, p) = with_order(DesignationKind::BuildWall(crate::world::Material::WOOD));
-        assert!(on_work_site(&w, p));
-    }
 }

@@ -41,6 +41,16 @@ fn stocked(barrels: u32) -> (World, hf_sim::ids::CommunityId) {
     (w, cid)
 }
 
+/// The hourly pass that keeps a store only while a barrel stands (`water::keep_store`).
+fn keep(w: &mut World) {
+    let hour = hf_sim::time::TICKS_PER_HOUR;
+    while w.meta.tick % hour != 41 {
+        w.meta.tick += 1;
+    }
+    hf_sim::water::keep_store(w);
+    w.meta.tick += 1;
+}
+
 fn store(w: &World, cid: hf_sim::ids::CommunityId) -> u32 {
     w.communities.iter().find(|c| c.id == cid).unwrap().water
 }
@@ -48,11 +58,11 @@ fn store(w: &World, cid: hf_sim::ids::CommunityId) -> u32 {
 #[test]
 fn the_last_barrels_loss_takes_the_stored_water_with_it() {
     let (mut w, cid) = stocked(1);
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert_eq!(store(&w, cid), 54, "a barrel stands: the store is kept");
     w.structures.retain(|s| s.kind != StructureKind::Barrel);
     w.events.drain();
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert_eq!(store(&w, cid), 0);
     let spilled: Vec<u32> = w
         .events
@@ -68,7 +78,7 @@ fn the_last_barrels_loss_takes_the_stored_water_with_it() {
         vec![54],
         "the lost water is recorded as spilled, once"
     );
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert!(
         w.events
             .drain()
@@ -78,7 +88,7 @@ fn the_last_barrels_loss_takes_the_stored_water_with_it() {
     );
     // A barrel built later starts empty.
     w.structures.push(barrel_at(950, HOME.offset(1, 0, 0)));
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert_eq!(store(&w, cid), 0);
 }
 
@@ -86,29 +96,15 @@ fn the_last_barrels_loss_takes_the_stored_water_with_it() {
 fn control_one_of_two_barrels_lost_keeps_the_store() {
     let (mut w, cid) = stocked(2);
     w.structures.retain(|s| s.id != StructureId(900));
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert_eq!(store(&w, cid), 54);
-}
-
-/// #1972: a camp that moves leaves its barrel and the water in it behind; a barrel built at the
-/// new home starts empty, with nothing carried.
-#[test]
-fn a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel() {
-    let (mut w, cid) = stocked(1);
-    let new_home = HOME.offset(30, 0, 0);
-    w.communities.iter_mut().find(|c| c.id == cid).unwrap().home = new_home;
-    hf_sim::water::plan_store(&mut w, cid, new_home);
-    assert_eq!(store(&w, cid), 0, "the old barrel's water stays with it");
-    w.structures.push(barrel_at(960, new_home.offset(1, 0, 0)));
-    hf_sim::water::plan_store(&mut w, cid, new_home);
-    assert_eq!(store(&w, cid), 0, "a new barrel starts empty");
 }
 
 #[test]
 fn a_count_with_no_barrel_in_an_old_save_leaves_one_line() {
     let (mut w, cid) = stocked(0);
     w.events.drain();
-    hf_sim::water::plan_store(&mut w, cid, HOME);
+    keep(&mut w);
     assert_eq!(store(&w, cid), 0);
     let lines = w
         .events

@@ -1586,15 +1586,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | arcs.rs:44 | hunger |
 | arcs.rs:45 | fire |
 | arcs.rs:46 | wounds |
-| arcs.rs:282 | the strangers took from the stores |
-| arcs.rs:284 | the sick cannot work |
-| arcs.rs:285 | nothing grows in the cold |
-| arcs.rs:286 | people are weak from hunger |
-| arcs.rs:287 | the cold gets into everyone |
-| arcs.rs:288 | wounds went bad |
-| arcs.rs:289 | there has been fighting |
-| arcs.rs:291 | the fire caught people |
-| arcs.rs:308 | Hard times, day {days}: {}. |
+| arcs.rs:316 | the strangers took from the stores |
+| arcs.rs:318 | the sick cannot work |
+| arcs.rs:319 | nothing grows in the cold |
+| arcs.rs:320 | people are weak from hunger |
+| arcs.rs:321 | the cold gets into everyone |
+| arcs.rs:322 | wounds went bad |
+| arcs.rs:323 | there has been fighting |
+| arcs.rs:325 | the fire caught people |
+| arcs.rs:342 | Hard times, day {days}: {}. |
 | body.rs:60 | skin |
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
@@ -3196,7 +3196,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:103 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:524 | the flux from foul water |
+| water.rs:538 | the flux from foul water |
 | wells.rs:137 | found no place by home to dig it |
 | wells.rs:175 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:191 | dug {depth} levels down to the hard rock and found it dry |
@@ -4272,9 +4272,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3287 | west |
 | systems/settlement.rs:3288 | south |
 | systems/settlement.rs:3289 | north |
-| systems/settlement.rs:4758 | a need for another room |
-| systems/settlement.rs:4760 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4827 | We {label}, as our first house was built. |
+| systems/settlement.rs:4759 | a need for another room |
+| systems/settlement.rs:4761 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4828 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -5891,25 +5891,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:188 | the hearth is gone |
-| work/planner.rs:197 | it is unfinished |
-| work/planner.rs:199 | it is ruined |
-| work/planner.rs:201 | it is under water |
-| work/planner.rs:247 | the workstation here is not usable: {why} |
-| work/planner.rs:254 | it is unfinished |
-| work/planner.rs:256 | it is ruined |
-| work/planner.rs:258 | it is under water |
-| work/planner.rs:260 | it stands in water |
-| work/planner.rs:401 | nothing there is ready to cut |
-| work/planner.rs:404 | there is no clay or sand to dig here |
-| work/planner.rs:407 | the thing to mend is gone |
-| work/planner.rs:412 | there is no rock left to cut here |
-| work/planner.rs:415 | there is no snow left to clear |
-| work/planner.rs:418 | there is nothing to sweep |
-| work/planner.rs:479 | no wall holds the roof |
-| work/planner.rs:485 | the site is under water |
-| work/planner.rs:488 | the site is shut in |
-| work/planner.rs:493 | something already stands there |
+| work/planner.rs:187 | the hearth is gone |
+| work/planner.rs:196 | it is unfinished |
+| work/planner.rs:198 | it is ruined |
+| work/planner.rs:200 | it is under water |
+| work/planner.rs:246 | the workstation here is not usable: {why} |
+| work/planner.rs:253 | it is unfinished |
+| work/planner.rs:255 | it is ruined |
+| work/planner.rs:257 | it is under water |
+| work/planner.rs:259 | it stands in water |
+| work/planner.rs:400 | nothing there is ready to cut |
+| work/planner.rs:403 | there is no clay or sand to dig here |
+| work/planner.rs:406 | the thing to mend is gone |
+| work/planner.rs:411 | there is no rock left to cut here |
+| work/planner.rs:414 | there is no snow left to clear |
+| work/planner.rs:417 | there is nothing to sweep |
+| work/planner.rs:478 | no wall holds the roof |
+| work/planner.rs:484 | the site is under water |
+| work/planner.rs:487 | the site is shut in |
+| work/planner.rs:492 | something already stands there |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |
