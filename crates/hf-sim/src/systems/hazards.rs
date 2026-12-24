@@ -1421,7 +1421,7 @@ pub const BEAST_COLD_LIMIT_C: [(Species, f32); 9] = [
     (Species::Fox, -30.0),
     (Species::Crow, -15.0),
     (Species::Bear, -30.0),
-    (Species::Duck, -10.0),
+    (Species::Duck, -15.0),
 ];
 
 /// The cold limit for `s`, if the kind has one.
