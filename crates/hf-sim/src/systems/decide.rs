@@ -2092,7 +2092,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
 
 /// Leave completed deliveries in place and put loose inputs down before
 /// reserving anything for the next job. A snack carried for later stays put.
-fn leave_work(w: &mut World, i: usize) {
+pub(crate) fn leave_work(w: &mut World, i: usize) {
     super::midden::interrupt(w, i);
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
