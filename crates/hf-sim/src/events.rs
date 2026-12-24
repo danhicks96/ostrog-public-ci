@@ -1662,6 +1662,21 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#1632): a wall nobody keeps fell with the weather, as an abandoned camp's
+    /// walls do in time (left_sites.rs `decay`). It is not a fire: nobody learns fire from it
+    /// and the record does not say it burned.
+    FellToWeather {
+        at: TilePos,
+        what: String,
+    },
+    /// Appended (#1966): a community's last water barrel is gone and the water it held went with
+    /// it, `amount` drinks of it. Also what is written when a save made before barrels held the
+    /// water has a count and no barrel to hold it.
+    WaterSpilled {
+        community: CommunityId,
+        at: TilePos,
+        amount: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1867,9 +1882,13 @@ impl Event {
             OldFounded { .. } | OldTrouble { .. } | OldDied { .. } | OldEnded { .. } => vec![],
             OldAnswered { .. } | SetupChosen { .. } => vec![],
             HouseStage { by, .. } => by.iter().copied().collect(),
-            FireStarted { .. } | FireOut { .. } | Burned { .. } | Flooded { .. } | Receded => {
-                vec![]
-            }
+            FireStarted { .. }
+            | FireOut { .. }
+            | Burned { .. }
+            | Flooded { .. }
+            | Receded
+            | FellToWeather { .. }
+            | WaterSpilled { .. } => vec![],
             CaravanLost { .. } => vec![],
             TrueDream { agent, .. } => vec![*agent],
             Born {
@@ -2222,6 +2241,8 @@ impl Event {
             Doused { .. } => "doused",
             Flooded { .. } => "flooded",
             Receded => "receded",
+            FellToWeather { .. } => "fell_to_weather",
+            WaterSpilled { .. } => "water_spilled",
         }
     }
 }

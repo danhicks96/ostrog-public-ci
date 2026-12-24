@@ -340,7 +340,8 @@ impl RecordGroup {
             | "gate_found_open" | "grown_below" | "spell_began" | "spell_lifted" | "faring"
             | "fished" | "tamed" | "snare_set" | "snared" | "drawn" | "frosted"
             | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut" | "account_told"
-            | "grave_read" | "thinned" | "crept" | "struck_water" => RecordGroup::World,
+            | "grave_read" | "thinned" | "crept" | "struck_water" | "fell_to_weather"
+            | "water_spilled" => RecordGroup::World,
             _ => RecordGroup::World,
         }
     }

@@ -51,8 +51,31 @@ fn the_last_barrels_loss_takes_the_stored_water_with_it() {
     hf_sim::water::plan_store(&mut w, cid, HOME);
     assert_eq!(store(&w, cid), 54, "a barrel stands: the store is kept");
     w.structures.retain(|s| s.kind != StructureKind::Barrel);
+    w.events.drain();
     hf_sim::water::plan_store(&mut w, cid, HOME);
     assert_eq!(store(&w, cid), 0);
+    let spilled: Vec<u32> = w
+        .events
+        .drain()
+        .into_iter()
+        .filter_map(|e| match e.kind {
+            hf_sim::events::EventKind::WaterSpilled { amount, .. } => Some(amount),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        spilled,
+        vec![54],
+        "the lost water is recorded as spilled, once"
+    );
+    hf_sim::water::plan_store(&mut w, cid, HOME);
+    assert!(
+        w.events
+            .drain()
+            .iter()
+            .all(|e| e.kind_name() != "water_spilled"),
+        "an empty store spills nothing more"
+    );
     // A barrel built later starts empty.
     w.structures.push(barrel_at(950, HOME.offset(1, 0, 0)));
     hf_sim::water::plan_store(&mut w, cid, HOME);
@@ -79,4 +102,19 @@ fn a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel() {
     w.structures.push(barrel_at(960, new_home.offset(1, 0, 0)));
     hf_sim::water::plan_store(&mut w, cid, new_home);
     assert_eq!(store(&w, cid), 0, "a new barrel starts empty");
+}
+
+#[test]
+fn a_count_with_no_barrel_in_an_old_save_leaves_one_line() {
+    let (mut w, cid) = stocked(0);
+    w.events.drain();
+    hf_sim::water::plan_store(&mut w, cid, HOME);
+    assert_eq!(store(&w, cid), 0);
+    let lines = w
+        .events
+        .drain()
+        .iter()
+        .filter(|e| e.kind_name() == "water_spilled")
+        .count();
+    assert_eq!(lines, 1);
 }

@@ -509,9 +509,27 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
 pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
     // A store with no barrel left holds nothing: the water went with it, and a barrel built
     // later starts empty (#1966).
+    // The water is recorded as spilled, once, so a store emptied by losing its barrel (or found
+    // with a count and no barrel in a save made before barrels held it) leaves a line behind.
     if barrel(w, home).is_none() {
-        if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-            c.water = 0;
+        let tick = w.meta.tick;
+        let spilled = w
+            .communities
+            .iter_mut()
+            .find(|c| c.id == cid)
+            .map(|c| std::mem::take(&mut c.water))
+            .filter(|n| *n > 0);
+        if let Some(amount) = spilled {
+            w.events.push(
+                tick,
+                Some(home),
+                crate::events::Severity::Minor,
+                crate::events::EventKind::WaterSpilled {
+                    community: cid,
+                    at: home,
+                    amount,
+                },
+            );
         }
     }
     let Some(far) = crate::wells::water_within(w, home, 40) else {
