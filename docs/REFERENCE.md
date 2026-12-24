@@ -713,6 +713,8 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Exiled | exiled | Major | {agent} was sent out of the region, and went to {to}. |
 | Feud | feud | Notable | The families of {a} and {b} are in a feud now. |
 | FeudInherited | feud_inherited | Notable | {agent} has taken up {from}'s feud with the family of {against}. |
+| TieFormed | tie_formed | (computed at the push site) | {a} now counts {b} an enemy. / {a} and {b} became {kind}. / enemy |
+| TieEnded | tie_ended | (computed at the push site) | {a} no longer counts {b} an enemy. / {a} and {b} are {kind} no longer. / enemy |
 | FeudEnded | feud_ended | Notable |  {j} / The feud between the families of {a} and {b} is over: {how}{by}. |
 | Killing | killing | Major | {agent} died of the blows {by} struck in a fight. |
 | Maiming | maiming | Major | {agent} lost their {part} to a wound {by} gave them in a fight. |
@@ -1396,7 +1398,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4603 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2741,9 +2743,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:321 | {name}'s family is at feud with theirs |
+| social.rs:323 | they think ill of {name} |
+| social.rs:331 | kept {} to themselves |
+| social.rs:608 | close friends |
+| social.rs:608 | enemy |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3294,6 +3298,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/leisure.rs:139 | {p:?} fit weights must sum to about one |
 | mind/leisure.rs:144 | {p:?} is missing from Pastime::ALL |
 | mind/leisure.rs:152 | ../../../../data/peoples/leisure.toml |
+| mind/memory.rs:423 | friend |
+| mind/memory.rs:424 | close friend |
+| mind/memory.rs:425 | rival |
+| mind/memory.rs:426 | enemy |
+| mind/memory.rs:427 | mentor |
+| mind/memory.rs:428 | apprentice |
+| mind/memory.rs:429 | lover |
+| mind/memory.rs:430 | former partner |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
@@ -5120,17 +5132,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:201 | rival_met |
 | view/history.rs:201 | rival_returned |
 | view/history.rs:201 | rival_fell |
+| view/history.rs:202 | tie_formed |
+| view/history.rs:202 | tie_ended |
 | view/history.rs:202 | made_up |
 | view/history.rs:202 | repaid |
 | view/history.rs:202 | grudge_set_aside |
-| view/history.rs:202 | gave_ring |
-| view/history.rs:202 | recognised |
+| view/history.rs:203 | gave_ring |
+| view/history.rs:203 | recognised |
 | view/history.rs:203 | recovered |
 | view/history.rs:203 | healed |
 | view/history.rs:203 | tended |
 | view/history.rs:203 | limb_made |
-| view/history.rs:203 | new_clothes |
-| view/history.rs:203 | role |
+| view/history.rs:204 | new_clothes |
+| view/history.rs:204 | role |
 | view/history.rs:204 | role_left |
 | view/history.rs:204 | chose |
 | view/history.rs:204 | aim_taken |
@@ -5746,29 +5760,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2054 | It was over {}. |
-| view/narrate.rs:2060 | because they were  |
-| view/narrate.rs:2061 | the missing |
-| view/narrate.rs:2062 | They were worried about the people still missing. |
-| view/narrate.rs:2064 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2065 | They broke down {cause}. |
-| view/narrate.rs:2068 | No one could name the cause. |
-| view/narrate.rs:2100 | some {} |
-| view/narrate.rs:2101 | a torch |
-| view/narrate.rs:2102 | a sheaf of grain |
-| view/narrate.rs:2103 | a stone block |
-| view/narrate.rs:2119 | clothes |
-| view/narrate.rs:2120 | a set of clothes |
-| view/narrate.rs:2125 | aeiouAEIOU |
-| view/narrate.rs:2126 | {} {what} |
-| view/narrate.rs:2126 | an |
-| view/narrate.rs:2126 | a |
-| view/narrate.rs:2132 | first |
-| view/narrate.rs:2133 | second |
-| view/narrate.rs:2134 | third |
-| view/narrate.rs:2135 | fourth |
-| view/narrate.rs:2136 | fifth |
-| view/narrate.rs:2137 | {n}th |
+| view/narrate.rs:2070 | It was over {}. |
+| view/narrate.rs:2076 | because they were  |
+| view/narrate.rs:2077 | the missing |
+| view/narrate.rs:2078 | They were worried about the people still missing. |
+| view/narrate.rs:2080 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2081 | They broke down {cause}. |
+| view/narrate.rs:2084 | No one could name the cause. |
+| view/narrate.rs:2116 | some {} |
+| view/narrate.rs:2117 | a torch |
+| view/narrate.rs:2118 | a sheaf of grain |
+| view/narrate.rs:2119 | a stone block |
+| view/narrate.rs:2135 | clothes |
+| view/narrate.rs:2136 | a set of clothes |
+| view/narrate.rs:2141 | aeiouAEIOU |
+| view/narrate.rs:2142 | {} {what} |
+| view/narrate.rs:2142 | an |
+| view/narrate.rs:2142 | a |
+| view/narrate.rs:2148 | first |
+| view/narrate.rs:2149 | second |
+| view/narrate.rs:2150 | third |
+| view/narrate.rs:2151 | fourth |
+| view/narrate.rs:2152 | fifth |
+| view/narrate.rs:2153 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |
