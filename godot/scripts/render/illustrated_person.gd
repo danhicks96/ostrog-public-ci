@@ -60,10 +60,10 @@ func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, cond
 	last_frame = -1
 
 # Miserable (1) and low (2) people drop their head and shoulders while standing idle;
-# the hips and feet stay planted. Band 0 (none), 5 (near breaking) and the other poses
+# the hips and feet stay planted, idle (0) or dazed (15). Band 0 (none), 5 (near breaking) and the other poses
 # keep their own carriage.
 func slumped() -> bool:
-	return pose == 0 and mood_band in [1, 2]
+	return (pose == 0 or pose == 15) and mood_band in [1, 2]
 
 func slump_drop() -> float:
 	return SLUMP_DROP if slumped() else 0.0

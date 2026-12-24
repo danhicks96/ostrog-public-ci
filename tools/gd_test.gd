@@ -454,10 +454,13 @@ func test_slump_posture_follows_mood_band() -> void:
 	layer.animate()
 	check(not fig.slumped(), "recovery clears the slump without a rebuild")
 	v.agents[25] = 1
-	for pose in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]:
+	for pose in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]:
 		v.agents[15] = pose
 		layer.rebuild(all, false)
 		check(not fig.slumped(), "pose %d keeps its own carriage" % pose)
+	v.agents[15] = 15
+	layer.rebuild(all, false)
+	check(fig.slumped(), "a dazed, low person keeps the slump (OST-812)")
 	v.agents[15] = 0
 	layer.rebuild(all, false)
 	check(fig.slumped(), "idle misery slumps again")
