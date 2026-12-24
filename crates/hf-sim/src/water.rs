@@ -26,11 +26,18 @@ pub const STORE_BEYOND: i32 = 6;
 /// drinking.
 const FLUX_CHANCE: f32 = 0.2;
 
-/// A community's water barrel: a finished barrel within four tiles of home.
+/// A community's water barrel: a finished, sound barrel within four tiles of home. A ruined one
+/// (no condition left, as everywhere else a structure is usable) serves nothing and keeps
+/// nothing (#1966).
 pub fn barrel(w: &World, home: TilePos) -> Option<TilePos> {
     w.structures
         .iter()
-        .filter(|s| s.kind == StructureKind::Barrel && s.progress >= 1.0 && s.pos.dist(home) <= 4)
+        .filter(|s| {
+            s.kind == StructureKind::Barrel
+                && s.progress >= 1.0
+                && s.condition > 0.0
+                && s.pos.dist(home) <= 4
+        })
         .min_by_key(|s| (s.pos.dist(home), s.pos))
         .map(|s| s.pos)
 }
@@ -425,6 +432,38 @@ pub(crate) fn barrel_open_to(w: &World, i: usize, community: crate::ids::Communi
     }
 }
 
+/// The water kept for a community lasts as long as a sound barrel by home to keep it in (#1966).
+/// The count is one number for the household, not a tally per barrel, so it is read each hour
+/// against the barrel: with none left (burned, fallen, crushed, buried or ruined, or the camp
+/// moved off from it) the water went with it and the count goes to nothing. It is not left to
+/// be drunk at the next barrel, which would serve water nobody had carried to it. With a sound
+/// barrel left, whatever else was lost, the count is kept as it was.
+pub fn keep_store(w: &mut World) {
+    if w.meta.tick % crate::time::TICKS_PER_HOUR != 41 {
+        return;
+    }
+    let unkept: Vec<usize> = (0..w.communities.len())
+        .filter(|&k| w.communities[k].water > 0 && barrel(w, w.communities[k].home).is_none())
+        .collect();
+    let tick = w.meta.tick;
+    for k in unkept {
+        // Recorded once as spilled, so a store emptied by losing its barrel (or found with a
+        // count and no barrel in a save made before barrels held it) leaves a line behind.
+        let amount = std::mem::take(&mut w.communities[k].water);
+        let (id, at) = (w.communities[k].id, w.communities[k].home);
+        w.events.push(
+            tick,
+            Some(at),
+            crate::events::Severity::Minor,
+            crate::events::EventKind::WaterSpilled {
+                community: id,
+                at,
+                amount,
+            },
+        );
+    }
+}
+
 fn barrel_store_at(w: &World, i: usize, at: TilePos) -> Option<usize> {
     w.communities.iter().position(|c| {
         !c.dissolved
@@ -554,29 +593,6 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
 pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
     // A store with no barrel left holds nothing: the water went with it, and a barrel built
     // later starts empty (#1966).
-    // The water is recorded as spilled, once, so a store emptied by losing its barrel (or found
-    // with a count and no barrel in a save made before barrels held it) leaves a line behind.
-    if barrel(w, home).is_none() {
-        let tick = w.meta.tick;
-        let spilled = w
-            .communities
-            .iter_mut()
-            .find(|c| c.id == cid)
-            .map(|c| std::mem::take(&mut c.water))
-            .filter(|n| *n > 0);
-        if let Some(amount) = spilled {
-            w.events.push(
-                tick,
-                Some(home),
-                crate::events::Severity::Minor,
-                crate::events::EventKind::WaterSpilled {
-                    community: cid,
-                    at: home,
-                    amount,
-                },
-            );
-        }
-    }
     let Some(far) = crate::wells::water_within(w, home, 40) else {
         return;
     };

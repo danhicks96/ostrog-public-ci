@@ -1530,7 +1530,7 @@ fn fire_near(w: &World, p: TilePos) -> Option<TilePos> {
     }
     w.lights
         .iter()
-        .filter(|(q, _, fire)| *fire && q.z == p.z)
+        .filter(|(q, r, fire)| *fire && q.z == p.z && crate::underground::glow(w, *q, *r, p) > 0.0)
         .min_by_key(|(q, _, _)| (q.dist(p), *q))
         .map(|(q, _, _)| *q)
 }

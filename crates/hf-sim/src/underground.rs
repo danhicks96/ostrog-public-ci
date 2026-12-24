@@ -349,27 +349,25 @@ fn lit(w: &World, p: TilePos, fire_only: bool) -> f32 {
     w.lights
         .iter()
         .filter(|(q, _, fire)| q.z == p.z && (*fire || !fire_only))
-        // Light does not pass through stone (#1654): a lamp sealed in a pocket lights nothing
-        // beyond it.
-        .filter(|(q, r, _)| (q.dist(p) as f32) < *r && clear_between(w, *q, p))
-        .map(|(q, r, _)| 1.0 - q.dist(p) as f32 / r)
+        .map(|(q, r, _)| glow(w, *q, *r, p))
         .fold(0.0, f32::max)
         .max(0.0)
 }
 
-/// Whether the straight line from `from` to `to` (same level) crosses no solid tile between the
-/// two ends. Doors are not solid for light's purposes here, as everywhere else solidity is asked.
-fn clear_between(w: &World, from: TilePos, to: TilePos) -> bool {
-    let (dx, dy) = (to.x - from.x, to.y - from.y);
-    let n = dx.abs().max(dy.abs());
-    // A lamp set in a niche of the wall lights outward from the niche: its own tile and the
-    // first one on are not what stops its light.
-    let first = if w.grid.get(from).is_solid() { 2 } else { 1 };
-    (first..n).all(|k| {
-        let x = from.x + (dx * k + n / 2 * dx.signum()) / n;
-        let y = from.y + (dy * k + n / 2 * dy.signum()) / n;
-        !w.grid.get(TilePos::new(x, y, from.z)).is_solid()
-    })
+/// The light one source of radius `r` gives the tile `p` on its own level (#1654): the fall-off
+/// with distance, but only where the ray from the source to the tile is not shut off by solid
+/// rock or a wall, the rule sight follows (the two ends do not block, so a lamp in a niche
+/// lights from it). A lamp sealed in a pocket lights nothing outside it.
+pub fn glow(w: &World, src: TilePos, r: f32, p: TilePos) -> f32 {
+    let d = src.dist(p) as f32;
+    if d >= r {
+        return 0.0;
+    }
+    if src != p && !crate::mind::perception::ray_clear_by(src, p, |t| w.grid.get(t).blocks_sight())
+    {
+        return 0.0;
+    }
+    1.0 - d / r
 }
 
 /// Dark enough below that nobody can see the rock in front of them.
@@ -377,35 +375,11 @@ pub fn dark(w: &World, p: TilePos) -> bool {
     below(w, p) && light_at(w, p) < 0.15
 }
 
-/// Whether a lamp, hearth, smelter or fire has been lit or put out since the lights were last
-/// listed (#1666): the list is rebuilt then, not at the next hour. Fungus glow is left to the
-/// hourly rebuild.
-fn lamps_changed(w: &World) -> bool {
-    let live = w
-        .structures
-        .iter()
-        .filter(|s| s.kind.emits_light() && s.active_on(&w.grid))
-        .map(|s| s.pos)
-        .chain(w.fires.iter().map(|f| f.pos))
-        .filter(|p| p.z < w.grid.ground_z(p.x, p.y) + 1);
-    let mut cached = w
-        .lights
-        .iter()
-        .filter(|(_, _, fire)| *fire)
-        .map(|(p, _, _)| *p);
-    for p in live {
-        if cached.next() != Some(p) {
-            return true;
-        }
-    }
-    cached.next().is_some()
-}
-
 /// Hourly: rebuild the lights. Every ten minutes: people below ground in the dark feel it, and
 /// the bats stir when people come into their cavern. Every two hours the burrower digs on.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
-    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.lights.is_empty() || lamps_changed(w) {
+    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.lights.is_empty() {
         rebuild_lights(w);
     }
     if !tick.is_multiple_of(200) {

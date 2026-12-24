@@ -163,15 +163,6 @@ and one or none now. News of food at the place that is newer than the note clear
   A later credible report is not yet a route to the thought (left for a follow-up).
 - Test (`tests/cultures.rs`): `a_sleeper_takes_no_offence_at_a_rite_they_did_not_see` fails on
   the old code; `two_rites_two_thoughts` now stands the other-rite keeper at the body.
-## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D333)
-
-- Symptom: a lamp sealed in a granite pocket lit the gallery beyond it, with the same firelight, sight radius and Dark-thought result as an open lamp (#1654, seed 2851). A lamp lit or removed mid-hour changed nothing until the next hourly rebuild; a cave bear beside a new lamp attacked as if there were none (#1666).
-- Cause:  used same-level distance and source type only; the list of lights was rebuilt only on the hour or when empty.
-- Fix: a light counts only where the line to it crosses no solid tile;  rebuilds the list as soon as the lit lamps, hearths, smelters or fires differ from the cached ones (a pass over structures and fires per tick).
-- Tests (, 3; two fail on the old code): a sealed lamp lights nothing beyond; a lamp lit then removed mid-hour lights then darkens the gallery at once; control: the same lamp in an open gallery lights it.
-- A lamp set in a wall niche lights outward from it (its own tile and the next are not counted as stone); `the_deep` caught this.
-- Not shown: fungus glow through stone is also blocked now and was not measured; the cost of the per-tick comparison at 500 colonists.
-
 ## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D334)
 
 - Symptom: a cave slime that fled a light came back into it 1,076 to 1,697 times in seven days (#1665); 70 to 100% of a crawler's roving paths crossed lit tiles although every destination was dark (#1670). Staged with a central hearth; not an ordinary-play rate.
@@ -1118,6 +1109,28 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: the same reading plus the parent's own news: a sighting of the child newer than the want and no older than an hour (the span a sighting counted for when the want was formed). A sighting passed on by someone who had one carries the teller's own sighting time and counts the same, so a child tended by another and told of is a relief too. Nothing is stored; no save changes.
 - Tests (`tests/care_needs_news.rs`, 7; three fail on the old code, four controls pass on both): a parent who has just seen the child well is relieved, and the morning look closes the want; a child well where the parent has not looked since the want was taken up, or whom they have never laid eyes on, leaves it open; a sighting from the day before is not news of this morning; a sighting of a child still sick leaves it open; word from someone who saw the child well relieves them; a child who has died does not.
 - Not shown: how often a parent is in sight of a recovered child at the morning look in play, so how many wants now run out instead of being met; the time the child stopped needing care is not recorded.
+## 2026-12-24 — A lamp sealed behind rock lights no gallery (#1654, D329)
+
+- Symptom (#1654, staged, seed 2851): with two tiles of solid granite between a settler's pocket and a lit lamp sealed in its own, the underground light (0.333), the sight radius (4) and the missing Dark thought were the same as with the lamp three tiles off in an open gallery, though neither the path nor the sight line between them was open.
+- Cause: `underground::lit` took each source's fall-off from the same-level distance alone and never asked whether anything stood between; perception reads that light for the sight radius, so it was more than a drawing fault.
+- Fix: `underground::glow` gives a source's fall-off only along a ray not shut off by a solid tile (the rule of `line_of_sight`, traced without counting as a look); the cave slime and the centipede flee only from a fire whose light reaches them. Fuel, levels, hearth heat and the surface are unchanged.
+- Tests (`tests/sealed_lamp.rs`, 9; three fail on the old code, a fourth, the slime, fails on the old animal step, five controls pass on both): the open lamp three tiles off still gives 0.333, sight 4 and no Dark thought; the sealed lamp gives 0, the dark's sight of 3 and the Dark thought, and reads as no lamp at all; opening the gallery brings 0.333 back at the same distance; an unlit lamp and a lamp one level up give nothing; a lamp in the settler's own pocket or tile still lights it; the fall-off still dims with each tile; a cave slime creeps from the fire that lights it, not a nearer sealed one.
+- Not shown: how many lamps in play stand behind rock; a closed door counts as solid, as it does for sight.
+
+## 2026-12-24 — A household's stored water goes with its last barrel (#1966, D331)
+
+- Symptom (#1966): a household's stored water is one count, drunk only from a finished barrel by home. When the last barrel was lost (burned, fallen, crushed, buried) the count stayed, and a barrel built afterwards served it with nothing carried to it; in the seed 49 report the count read 60 with no barrel standing, then ten settlers died of thirst at day 160.
+- Cause: nothing read the count against the barrel it is kept in. The four sites that remove a structure do not touch it, and `water::barrel` counted a finished barrel whatever its condition, so a ruined one still passed for one.
+- Fix: `water::barrel` counts a barrel only with condition left, and a new hourly stage `water::keep_store` (the `water_store` stage, after the water quality step) takes the count to nothing for any household that has water stored and no sound finished barrel within four tiles of home. With a sound barrel left the count is kept. Nothing is stored per barrel; no save changes.
+- Tests (`tests/last_barrel_takes_the_store.rs`, 11; eight fail on the old code, three controls pass): the store goes with the last barrel, taken as every removal site takes a structure, and with one burned down in the fire steps; a barrel put up after serves nothing and debits nothing; a half-built one keeps nothing; a ruined one is not a barrel and is not drunk from; the pipeline itself reads the stores within two hours; each household is read by its own barrel and a count with none is empty; a saved count reads back the same. Controls: a worn barrel with a little condition left keeps and serves its store, one of two sound barrels lost leaves the store to the other, a standing barrel keeps its count hour after hour and is drunk from a drink at a time.
+- Not shown: how often a household loses its last barrel in play; the camp that moves off its barrel is read the same way (#1972 asks what should happen to its water, and this does not settle that); the loss is not recorded as an event.
+## 2026-12-24 — A quarry counts only the stone that is its community's (#1943, D332)
+
+- Symptom (#1943): a camp planted twenty tiles from a settlement, with its quarry shaft open and its gallery found, stopped posting gallery cuts when the settlement's stack of 24 rough stone lay at the settlement's home, though that stone was the settlement's and the camp had none.
+- Cause: the quarry's stop-at-24 count (`quarry_at`) took every stack within thirty tiles of the quarry's home and ignored other standing communities; the planner's own count of the community's stone (`Here`) leaves out what lies nearer another community's home. The two disagreed.
+- Fix: the quarry's count reads through `Here` with the same exclusion, keeping the quarry's thirty-tile reach (`Here::holds_within`, which `holds` calls with forty-five). The old private distance test is removed. Nothing is stored; no save changes.
+- Tests (`tests/quarry_counts_its_own_stone.rs`, 8; three fail on the old code, five controls pass; the child has a wall of stone with forty blocks still to come, so the planner keeps calling for the quarry and the quarry's own twenty-four decides): a stack of 24 at the neighbour's home, and two stacks of 12 nearer the neighbour, leave the child posting its three gallery cuts; two of its own beside a full stack at the neighbour's is two, not twenty-six. Controls: no stone cuts three; a full stack at its own home stops the gallery and 23 do not; a stack halfway between the homes counts for both; a dissolved neighbour holds nothing, so its stack is within the child's reach and counts.
+- Not shown: how often a camp stands this near a settlement's stone in play; the planner's outer count (forty-five tiles) is unchanged and decides first whether the quarry is called at all.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
