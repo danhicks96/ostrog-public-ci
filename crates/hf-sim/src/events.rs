@@ -1662,6 +1662,13 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#1632): a wall nobody keeps fell with the weather, as an abandoned camp's
+    /// walls do in time (left_sites.rs `decay`). It is not a fire: nobody learns fire from it
+    /// and the record does not say it burned.
+    FellToWeather {
+        at: TilePos,
+        what: String,
+    },
     /// OST-805. A lasting change to `agent`'s core: `axis` (a disposition's name, lower case)
     /// rose or fell, caused by the recorded event `cause` if there is one (`mind::core_shift`).
     Changed {
@@ -1876,9 +1883,12 @@ impl Event {
             OldFounded { .. } | OldTrouble { .. } | OldDied { .. } | OldEnded { .. } => vec![],
             OldAnswered { .. } | SetupChosen { .. } => vec![],
             HouseStage { by, .. } => by.iter().copied().collect(),
-            FireStarted { .. } | FireOut { .. } | Burned { .. } | Flooded { .. } | Receded => {
-                vec![]
-            }
+            FireStarted { .. }
+            | FireOut { .. }
+            | Burned { .. }
+            | Flooded { .. }
+            | Receded
+            | FellToWeather { .. } => vec![],
             CaravanLost { .. } => vec![],
             TrueDream { agent, .. } => vec![*agent],
             Born {
@@ -2232,6 +2242,7 @@ impl Event {
             Doused { .. } => "doused",
             Flooded { .. } => "flooded",
             Receded => "receded",
+            FellToWeather { .. } => "fell_to_weather",
         }
     }
 }
