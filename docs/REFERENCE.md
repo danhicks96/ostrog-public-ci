@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4609 strings (click to open)</summary>
+<details><summary>4614 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3267,6 +3267,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/core_shift.rs:41 | more flexible |
 | mind/core_shift.rs:42 | more self-reliant |
 | mind/core_shift.rs:42 | more dependent on others |
+| mind/core_shift.rs:104 | after a loss |
+| mind/core_shift.rs:105 | after being set upon by a beast |
+| mind/core_shift.rs:106 | after a bad fright |
+| mind/core_shift.rs:107 | after being held captive |
+| mind/core_shift.rs:132 | grew {word} {} |
 | mind/dispositions.rs:97 | sociable |
 | mind/dispositions.rs:97 | solitary |
 | mind/dispositions.rs:98 | industrious |
@@ -9958,21 +9963,23 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 79 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
 | 80 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
 | 81 | feel_observe | `feel::observe` | events felt by those they touch |
-| 82 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 83 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 84 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 85 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 86 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
-| 87 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 88 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 89 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 90 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 91 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 92 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 93 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 94 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 95 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 96 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 82 | core_shift_observe | `crate::mind::core_shift::observe` | attacks and captivity change a person for good (OST-805) |
+| 83 | core_shift_hourly | `crate::mind::core_shift::hourly` | frights, and slow easing back toward the start |
+| 84 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 85 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 86 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 87 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 88 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
+| 89 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 90 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 91 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 92 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 93 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 94 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 95 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 96 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 97 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 98 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 
