@@ -6185,11 +6185,13 @@ Tracking issue: [#1599](https://github.com/danhicks96/ostrog-public-ci/issues/15
 
 ### OST-1580 · Cave crocodiles ignore their attack cooldown and can strike through solid rock
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1602](https://github.com/danhicks96/ostrog-public-ci/issues/1602). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A reachable person beside water can be struck once on the first eligible visit, not again inside the cooldown. A preset cooldown suppresses the first hit. A sealed granite wall blocks the attack while the open control still fires. Keep existing range, level, target and water controls intact. Do not change other predator behavior as part of this fix.
+
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `cave_croc_rest.rs::it_does_not_strike_again_within_its_rest`, `cave_croc_rest.rs::it_strikes_again_once_its_rest_is_over` passed on the train's four required checks and on those of every train since. The issue (#1602) is closed.
 
 ### OST-1581 · An unwelcome siege host can drain defenders’ stored water as an ordinary drink
 
@@ -6201,11 +6203,13 @@ Tracking issue: [#1603](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1582 · Kept goats breed through sealed walls and spawn all kids on the first goat
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1604](https://github.com/danhicks96/ostrog-public-ci/issues/1604). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1604) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `kept_kid_needs_a_pair.rs::two_goats_with_no_way_between_them_have_no_kid`, `kept_kid_needs_a_pair.rs::two_goats_that_can_meet_still_have_kids` passed on the train's four required checks and on those of every train since. The issue (#1604) is closed.
 
 ### OST-1583 · Kept goats also breed as wild animals, producing unkept kids and filling the wild breeding limit
 
@@ -6217,19 +6221,23 @@ Tracking issue: [#1605](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1584 · Lighting a fire throws people, bodies and goods through a sealed wall to open ground outside
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1606](https://github.com/danhicks96/ostrog-public-ci/issues/1606). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1606) for its acceptance checks and prerequisites.
 
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `fire_in_a_sealed_cell.rs::a_sealed_cell_keeps_everyone_and_everything_in_it_when_the_fire_starts`, `fire_in_a_sealed_cell.rs::a_cell_with_a_door_still_steps_them_out_of_it` passed on the train's four required checks and on those of every train since. The issue (#1606) is closed.
+
 ### OST-1585 · Livestock and wildlife take no fire damage while standing on burning tiles
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1913](https://github.com/danhicks96/ostrog-public-ci/pull/1913)
 
 Tracking issue: [#1607](https://github.com/danhicks96/ostrog-public-ci/issues/1607). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1607) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 29 (#1913, `a5918e8a`), which is the pull request named above. `animals_burn.rs::beasts_standing_in_fire_are_burned`, `animals_burn.rs::the_same_beasts_on_a_tile_with_no_fire_take_nothing` passed on the train's four required checks and on those of every train since. The issue (#1607) is closed.
 
 ### OST-1586 · Kept animals ignore extreme cold, so shelter provides no thermal protection
 
@@ -6257,11 +6265,13 @@ Tracking issue: [#1610](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1589 · Finishing a sow order turns sand, peat, stone, or ore into ordinary soil
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1900](https://github.com/danhicks96/ostrog-public-ci/pull/1900)
 
 Tracking issue: [#1611](https://github.com/danhicks96/ostrog-public-ci/issues/1611). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1611) for its acceptance checks and prerequisites.
+
+**Verification:** #1900 merged in train 29 (#1913, `a5918e8a`). `sow_ground.rs::workable_ground_keeps_what_it_is_when_it_is_sown`, `sow_ground.rs::bare_rock_and_ore_are_not_sown_and_stay_as_they_are` passed on the train's four required checks and on those of every train since. The issue (#1611) is closed.
 
 ### OST-1590 · A queued fishing order can produce a catch after its water disappears
 
@@ -6273,11 +6283,13 @@ Tracking issue: [#1612](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1591 · Siege rout credits defenders for losses caused by thirst
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1913](https://github.com/danhicks96/ostrog-public-ci/pull/1913)
 
 Tracking issue: [#1613](https://github.com/danhicks96/ostrog-public-ci/issues/1613). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A staged host losing half its members exclusively to thirst can retreat without claiming the defenders fought it off or incrementing combat-victory credit. A genuine combat rout still records that cause and keeps its credit. Add a mixed/unknown-loss control with wording that does not invent a cause; report the recorded cause separately from the count. Preventing thirst deaths is desirable but does not substitute for fixing the ending and credit when noncombat losses occur.
+
+**Verification:** No pull request of its own: merged from its own branch in train 29 (#1913, `a5918e8a`), which is the pull request named above. `band_losses.rs::a_host_that_dies_of_thirst_retreats_and_the_valley_is_not_credited`, `band_losses.rs::a_host_that_is_cut_down_by_the_valley_is_still_a_rout_with_its_credit` passed on the train's four required checks and on those of every train since. The issue (#1613) is closed.
 
 ### OST-1592 · Water from an aquifer strike stops after a few tiles and never reaches the rest of a connected dry tunnel
 
@@ -6305,11 +6317,13 @@ Tracking issue: [#1616](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1595 · A distant settlement’s palisade makes an unwalled settlement’s siege end with “the wall held”
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1617](https://github.com/danhicks96/ostrog-public-ci/issues/1617). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1617) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `siege_ends_on_own_wall.rs::a_distant_neighbours_wall_is_no_wall_for_the_settlement_besieged`, `siege_ends_on_own_wall.rs::the_settlements_own_wall_still_lifts_the_siege` passed on the train's four required checks and on those of every train since. The issue (#1617) is closed.
 
 ### OST-1596 · An unreachable cliff pond prevents the settlement from ordering fishing at a reachable pond
 
@@ -6321,35 +6335,43 @@ Tracking issue: [#1618](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1597 · The Chronicle blames a fever on hunger in another settlement, and a fall on a fire far away
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1619](https://github.com/danhicks96/ostrog-public-ci/issues/1619). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1619) for its acceptance checks and prerequisites.
 
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `arc_cause_places.rs::hunger_in_one_settlement_does_not_explain_a_fever_in_another`, `arc_cause_places.rs::hunger_and_fever_in_one_settlement_still_name_the_cause` passed on the train's four required checks and on those of every train since. The issue (#1619) is closed.
+
 ### OST-1598 · A neighboring settlement’s carvings can block a village that has never carved anything
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1919](https://github.com/danhicks96/ostrog-public-ci/pull/1919)
 
 Tracking issue: [#1620](https://github.com/danhicks96/ostrog-public-ci/issues/1620). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1620) for its acceptance checks and prerequisites.
 
+**Verification:** No pull request of its own: merged from its own branch in train 33 (#1919, `cf20bce5`), which is the pull request named above. `carve_quota_own.rs::three_old_carvings_of_a_neighbour_do_not_use_up_the_quota`, `carve_quota_own.rs::three_old_carvings_of_their_own_still_use_up_the_quota` passed on the train's four required checks and on those of every train since. The issue (#1620) is closed.
+
 ### OST-1599 · An irrigation ditch keeps watering crops after its source stream dries
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1915](https://github.com/danhicks96/ostrog-public-ci/pull/1915)
 
 Tracking issue: [#1622](https://github.com/danhicks96/ostrog-public-ci/issues/1622). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1622) for its acceptance checks and prerequisites.
 
+**Verification:** No pull request of its own: merged from its own branch in train 31 (#1915, `f899cdae`), which is the pull request named above. `ditch_source_dry.rs::a_ditch_waters_nothing_once_its_stream_has_run_dry`, `ditch_source_dry.rs::a_ditch_waters_again_when_its_stream_runs_again_without_a_new_cut` passed on the train's four required checks and on those of every train since. The issue (#1622) is closed.
+
 ### OST-1600 · A nearby saltwater shore suppresses the freshwater well proposal
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1913](https://github.com/danhicks96/ostrog-public-ci/pull/1913)
 
 Tracking issue: [#1623](https://github.com/danhicks96/ostrog-public-ci/issues/1623). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1623) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 29 (#1913, `a5918e8a`), which is the pull request named above. `well_salt_shore.rs::salt_water_a_short_walk_off_does_not`, `well_salt_shore.rs::fresh_water_a_short_walk_off_suppresses_it` passed on the train's four required checks and on those of every train since. The issue (#1623) is closed.
 
 ### OST-1601 · Immature hazel retains harvestable nuts out of season while mature hazel sheds them
 
@@ -6361,11 +6383,13 @@ Tracking issue: [#1624](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1602 · Snow accumulates on a roof beneath a finished upper floor and collapses it indoors
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1945](https://github.com/danhicks96/ostrog-public-ci/pull/1945)
 
 Tracking issue: [#1625](https://github.com/danhicks96/ostrog-public-ci/issues/1625). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1625) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 34 (#1945, `f4e414a5`), which is the pull request named above. `roof_under_a_floor.rs::a_roof_under_a_finished_floor_takes_no_snow_and_does_not_fall`, `roof_under_a_floor.rs::a_roof_with_nothing_over_it_still_gives_way_under_the_same_snow` passed on the train's four required checks and on those of every train since. The issue (#1625) is closed.
 
 ### OST-1603 · A cold settler can ignore usable hearths when the nearest hearth is blocked or unlit
 
@@ -6397,11 +6421,13 @@ Tracking issue: [#1630](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1606 · Surface rain speeds food spoilage inside a sheltered cavern and while carried underground
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1945](https://github.com/danhicks96/ostrog-public-ci/pull/1945)
 
 Tracking issue: [#1631](https://github.com/danhicks96/ostrog-public-ci/issues/1631). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1631) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 34 (#1945, `f4e414a5`), which is the pull request named above. `rain_under_rock.rs::food_under_a_tall_cavern_ceiling_rots_the_same_in_rain_as_dry`, `rain_under_rock.rs::food_carried_on_the_surface_still_takes_the_rain` passed on the train's four required checks and on those of every train since. The issue (#1631) is closed.
 
 ### OST-1607 · A weathered ruin is recorded as burned and teaches nearby settlers a false fire lesson
 
@@ -6437,11 +6463,13 @@ Tracking issue: [#1638](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1611 · Burial treats a body reachable by stairs as absent if mourners start on another level
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1971](https://github.com/danhicks96/ostrog-public-ci/pull/1971)
 
 Tracking issue: [#1640](https://github.com/danhicks96/ostrog-public-ci/issues/1640). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1640) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 37 (#1971, `b0394b93`), which is the pull request named above. `rite_across_levels.rs::a_body_down_a_flight_is_gone_to_and_laid_to_rest_in_presence`, `rite_across_levels.rs::nobody_gives_the_rite_before_they_have_come_down_to_the_body` passed on the train's four required checks and on those of every train since. The issue (#1640) is closed.
 
 ### OST-1612 · A palisade counts as closed even where a walkable shallow-water ford lets people in
 
@@ -6453,11 +6481,13 @@ Tracking issue: [#1642](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1613 · A denned bear can be picked for a store raid and take food without emerging
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1915](https://github.com/danhicks96/ostrog-public-ci/pull/1915)
 
 Tracking issue: [#1643](https://github.com/danhicks96/ostrog-public-ci/issues/1643). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1643) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 31 (#1915, `f899cdae`), which is the pull request named above. `denned_bear.rs::a_denned_bear_is_never_drawn_to_the_stores`, `denned_bear.rs::an_awake_bear_is_drawn_and_eats_as_before` passed on the train's four required checks and on those of every train since. The issue (#1643) is closed.
 
 ### OST-1614 · A settler walled in behind stone 'sights' the White Hart, and real sightings then stop for ten days
 
@@ -6469,11 +6499,13 @@ Tracking issue: [#1644](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1615 · A leatherworker finishes the piece after the workbench has burned down
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1918](https://github.com/danhicks96/ostrog-public-ci/pull/1918)
 
 Tracking issue: [#1645](https://github.com/danhicks96/ostrog-public-ci/issues/1645). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** Station-dependent work should stop when the required bench is destroyed. A missing bench cannot produce a finished item or credit the work as complete.
+
+**Verification:** No pull request of its own: merged from its own branch in train 32 (#1918, `c05ed404`), which is the pull request named above. `station_gone_mid_craft.rs::a_station_burned_on_the_last_tick_finishes_nothing`, `station_gone_mid_craft.rs::a_standing_station_finishes_the_poultice` passed on the train's four required checks and on those of every train since. The issue (#1645) is closed.
 
 ### OST-1616 · An artisan in a fey mood picks a walled-off bench over a usable one, and the mood runs out unused
 
@@ -6517,11 +6549,13 @@ Tracking issue: [#1650](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1621 · A challenger wins the keeping, or uses up the challenge, while fast asleep
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1948](https://github.com/danhicks96/ostrog-public-ci/pull/1948)
 
 Tracking issue: [#1651](https://github.com/danhicks96/ostrog-public-ci/issues/1651). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A challenger who is asleep should not personally initiate a contest that immediately changes leadership or spends the challenge cooldown. This does not require treating every supporter as physically present; community sentiment can remain distinct from the challenger’s action.
+
+**Verification:** No pull request of its own: merged from its own branch in train 35 (#1948, `f2d335fe`), which is the pull request named above. `keeper_challenger_awake.rs::a_rival_fast_asleep_does_not_take_the_keeping_and_loses_no_day_of_the_challenge`, `keeper_challenger_awake.rs::an_awake_rival_who_would_win_takes_the_keeping` passed on the train's four required checks and on those of every train since. The issue (#1651) is closed.
 
 ### OST-1622 · Vermin bite a sleeper sealed behind stone and pass over one they could reach
 
@@ -6533,11 +6567,13 @@ Tracking issue: [#1652](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1623 · A settler who cannot see is credited with spotting the crows, and the band's one warning is used up
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1948](https://github.com/danhicks96/ostrog-public-ci/pull/1948)
 
 Tracking issue: [#1653](https://github.com/danhicks96/ostrog-public-ci/issues/1653). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A person with zero sight cannot be credited with seeing the crows or consume the warning for someone who can see them.
+
+**Verification:** No pull request of its own: merged from its own branch in train 35 (#1948, `f2d335fe`), which is the pull request named above. `crows_need_sight.rs::a_person_who_cannot_see_does_not_spend_the_warning_for_one_who_can`, `crows_need_sight.rs::with_sight_the_first_listed_reads_the_crows` passed on the train's four required checks and on those of every train since. The issue (#1653) is closed.
 
 ### OST-1624 · A lamp sealed behind solid granite lights the gallery on the other side
 
@@ -6549,11 +6585,13 @@ Tracking issue: [#1654](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1625 · A beast eats food stored behind intact granite while an open store stands untouched
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1898](https://github.com/danhicks96/ostrog-public-ci/pull/1898)
 
 Tracking issue: [#1655](https://github.com/danhicks96/ostrog-public-ci/issues/1655). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A beast cannot eat food across an intact granite barrier. A fully unreachable store should not monopolize the incursion while a valid target stands open.
+
+**Verification:** #1898 merged in train 28 (#1899, `1786f1bc`); its evidence tests merged in train 29 (#1913, `a5918e8a`). `store_access.rs::a_bear_at_the_open_stack_eats_it_and_leaves_what_is_behind_granite`, `store_access.rs::rats_at_the_open_stack_eat_it_and_leave_what_is_behind_granite` passed on the four required checks of train 29 and on those of every train since. The issue (#1655) is closed.
 
 ### OST-1626 · A settler takes it on themselves to finish a job behind rock that they have never seen or been told of
 
@@ -6609,11 +6647,13 @@ Tracking issue: [#1661](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1632 · A raider takes a figure from a keeper three tiles away on the far side of a wall
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1948](https://github.com/danhicks96/ostrog-public-ci/pull/1948)
 
 Tracking issue: [#1662](https://github.com/danhicks96/ostrog-public-ci/issues/1662). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** The reported location can guide a raider’s search, but it should not let them take a figure from a keeper they cannot reach.
+
+**Verification:** No pull request of its own: merged from its own branch in train 35 (#1948, `f2d335fe`), which is the pull request named above. `raider_held_figure_reach.rs::a_keeper_two_tiles_off_behind_stone_is_not_robbed`, `raider_held_figure_reach.rs::a_keeper_in_plain_view_a_step_off_is_still_robbed` passed on the train's four required checks and on those of every train since. The issue (#1662) is closed.
 
 ### OST-1633 · An envoy welcomes an empty camp and comes away familiar with people who were not there
 
@@ -6723,11 +6763,13 @@ Tracking issue: [#1675](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1646 · Saltwater irrigates crops like freshwater and cancels drought penalties
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1896](https://github.com/danhicks96/ostrog-public-ci/pull/1896)
 
 Tracking issue: [#1676](https://github.com/danhicks96/ostrog-public-ci/issues/1676). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** Direct saltshore and salt-fed ditch do not grant freshwater growth or drought relief. Freshwater and dry controls stay intact; do not simply disable unsurveyed freshwater. Leave brackish tuning, salt damage and what settlers know separate.
+
+**Verification:** #1896 merged in train 28 (#1899, `1786f1bc`); its evidence tests merged in train 29 (#1913, `a5918e8a`). `salt_irrigation.rs::a_crop_by_the_sea_is_not_watered`, `salt_irrigation.rs::a_crop_by_a_ditch_from_the_sea_grows_as_a_dry_one_does_and_one_by_a_fresh_ditch_outgrows_both` passed on the four required checks of train 29 and on those of every train since. The issue (#1676) is closed.
 
 ### OST-1647 · Unwitnessed starvation deaths instantly change every settler’s hunger beliefs
 
@@ -6751,11 +6793,13 @@ Tracking issue: [#1678](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1649 · A ruined barrel still preserves food as well as a sound barrel
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1945](https://github.com/danhicks96/ostrog-public-ci/pull/1945)
 
 Tracking issue: [#1679](https://github.com/danhicks96/ostrog-public-ci/issues/1679). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A ruined container alone supplies no spoilage reduction. An intact finished container still grants the intended reduction; open and unfinished controls are unchanged. Leave capacity and spoilage-rate tuning out of this fix.
+
+**Verification:** No pull request of its own: merged from its own branch in train 34 (#1945, `f4e414a5`), which is the pull request named above. `ruined_container_keeps_no_food.rs::a_ruined_container_keeps_nothing`, `ruined_container_keeps_no_food.rs::a_sound_container_keeps_food_far_longer_than_the_open` passed on the train's four required checks and on those of every train since. The issue (#1679) is closed.
 
 ### OST-1650 · A submerged hearth still heats its room after the game marks it unusable
 

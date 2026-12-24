@@ -2679,7 +2679,10 @@ fn apply_effect(
             crate::traps::set(w, i, d.pos)
         }
         DesignationKind::Tame(beast) => {
+            // A goat that has since been kept, or has died, is not tamed (#1938): the order is
+            // spent and earns the tamer nothing.
             if !crate::livestock::tamed(w, i, beast) {
+                w.designations[dix].done = true;
                 return false;
             }
         }
