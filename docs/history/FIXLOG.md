@@ -800,6 +800,14 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `drink_choices` drops places believed salt, and stands lately found dry, before the nearest 48 are kept (`candidates_where`). Foul water is still kept for the desperate.
 - Tests (`tests/salt_shore_shortlist.rs`, 2; one fails on the old code): fifty wells known salt do not hide a fresh well beyond them; control: a near fresh place is still chosen first.
 - Not shown: how often this happens in play.
+## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D324)
+
+- Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
+- Cause: wall completion looked only at the target tile (and, since D322, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Fix:  walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
+- Tests (, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
+- Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
+
 ## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D322)
 
 - Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
