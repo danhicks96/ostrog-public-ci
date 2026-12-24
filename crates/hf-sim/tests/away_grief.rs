@@ -156,6 +156,8 @@ fn a_partner_and_a_child_on_the_road_grieve_once_home() {
         let r = at(&mut w, x).relationships.entry(y).or_default();
         r.opinion = 0.8;
         r.familiarity = 0.8;
+        // Courted already: pairing asks for it (OST-108).
+        r.set_kind(hf_sim::mind::memory::TieKind::Lover, true);
     }
     for who in [f.partner, f.child] {
         assert_eq!(at(&mut w, who).community, Some(cid));

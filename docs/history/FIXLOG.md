@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-24 — Courting before pairing, as a tie kind (OST-108, #25)
+
+- What: the courting work from `feat/courtship` (OST-833, OST-108: `romance`, `attraction`, `Courting`,
+  `CourtshipEnded`, `Rebuffed`, pairing only after a tended courtship) brought up to current main
+  and stacked on the tie kinds: a courtship is the `Lover` tie kind on the relation, not a separate
+  flag. Appended enum variants (`EventKind::Courting`, `CourtshipEnded`, `ThoughtKind::Rebuffed`) sit
+  after main's, so saves keep their positions.
+- Behaviour change (the courtship work's own): pairing needs both sides to hold `Lover` first, so
+  pairs form through courting. A court counts as real contact (`met`). Two older tests were adjusted:
+  `tie_fade::a_traveller_away_fades_day_for_day` (the pair now has no attraction, so nothing courts)
+  and `away_grief` (the pairs start courted).
+- Guards: `tests/romance.rs` (`courting_is_announced_and_lapses_untended` and the welcome case).
+
 ## 2026-12-24 — The feed tells of a close friendship or an enmity (OST-107, #24)
 
 - What: `social::announce_ties`, after the daily labelling, pushes `TieFormed` ("close friends": both

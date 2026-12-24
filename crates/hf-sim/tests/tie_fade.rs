@@ -259,6 +259,9 @@ fn a_traveller_away_fades_day_for_day() {
         w.agents[x].met(yid, start);
         w.agents[y].relate(xid, 1.0, 0.5, start);
         w.agents[y].met(xid, start);
+        // Not courtship: a court is real contact, and this test is about time apart.
+        w.agents[x].relationships.get_mut(&yid).unwrap().attraction = Some(0.0);
+        w.agents[y].relationships.get_mut(&xid).unwrap().attraction = Some(0.0);
     }
 
     let traveller = w.agents.remove(d);
