@@ -227,11 +227,26 @@ pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
             .filter(|r| r.met > aim.since && r.opinion > 0.)
             .map(|r| (r.familiarity / 0.35).clamp(0., 1.))
             .fold(0., f32::max),
-        AimKind::CareFor(x) => f32::from(
-            w.agents
-                .iter()
-                .any(|p| p.id == x && p.alive && !p.body.needs_care()),
-        ),
+        // The child is well and their parent knows it (#1661): they have laid eyes on them since
+        // taking the want up, or been told by someone who had, within the hour (the span in which
+        // the want was formed from a sighting), so a child who got well where nobody looked, or is
+        // well somewhere out of sight, leaves the want open. The world knowing is not the parent
+        // knowing; and whoever tended the child, the parent is relieved by what they have learned.
+        AimKind::CareFor(x) => {
+            let now = w.meta.tick;
+            let news = a
+                .knowledge
+                .get(crate::mind::Known::Agent(x))
+                .is_some_and(|b| {
+                    b.seen_tick > aim.since && now.saturating_sub(b.seen_tick) < TICKS_PER_HOUR
+                });
+            f32::from(
+                news && w
+                    .agents
+                    .iter()
+                    .any(|p| p.id == x && p.alive && !p.body.needs_care()),
+            )
+        }
         AimKind::Train(count) => f32::from(a.cooperation.taught >= count),
         AimKind::Master(skill) => (a.skills.level(skill) / 8.).clamp(0., 1.),
         AimKind::Finish(id) => w.designations.iter().find(|d| d.id == id).map_or_else(
