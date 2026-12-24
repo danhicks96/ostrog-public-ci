@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-24 — A defensive wall is not laid through a house's doorstep (#1973)
+
+- Symptom (#1973, seed 3): the outline was laid through the tile outside an empty house's door, the wall
+  completed there, and the house was unreachable from the next tick.
+- Cause: `stands_on_the_line` checked structures and roofed tiles, not the outside of a door.
+- Fix: the tile beside a door of a roofed building stands on the line, so the ring goes round it as round a
+  bench. A palisade's own gate (no roof beside it) is unaffected.
+- Test (`systems::settlement::doorstep_tests`, lib) fails on the old code. Not covered: the map-edge case
+  where going round is impossible (a design choice for the maintainer, D42), and a retest in a full run.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

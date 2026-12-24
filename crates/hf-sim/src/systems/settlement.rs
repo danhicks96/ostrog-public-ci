@@ -3085,6 +3085,20 @@ fn stands_on_the_line(w: &World, q: TilePos) -> bool {
         .iter()
         .any(|s| s.pos == q && s.kind != StructureKind::Stockpile)
         || w.roofs.contains_key(&q)
+        || at_a_house_door(w, q)
+}
+
+/// The tile just outside the door of a roofed building: a wall there would shut the house in
+/// (#1973), so the line goes round it as it goes round a bench.
+fn at_a_house_door(w: &World, q: TilePos) -> bool {
+    [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+        let d = q.offset(*dx, *dy, 0);
+        w.grid.in_bounds(d)
+            && w.grid.get(d).flags.has(crate::world::TileFlags::DOOR)
+            && [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .iter()
+                .any(|(ex, ey)| w.roofs.contains_key(&d.offset(*ex, *ey, 0)))
+    })
 }
 
 /// Whether the outline tile `q` is the roofed floor of a building whose every way out (a door,
@@ -4778,5 +4792,46 @@ mod upper_storey_reason_tests {
             upper_storey_reason(true, true, true),
             Some(UpperStoreyReason::CulturalPreference)
         );
+    }
+}
+
+#[cfg(test)]
+mod doorstep_tests {
+    use super::stands_on_the_line;
+    use crate::ids::TilePos;
+    use crate::world::gen::GenParams;
+    use crate::world::{Material, TileFlags};
+    use crate::World;
+
+    /// #1973: the tile outside a house's door is on the line, so the ring goes round it and the
+    /// house is not shut in; a bare tile away from any door is not.
+    #[test]
+    fn the_doorstep_of_a_house_stands_on_the_line_and_bare_ground_does_not() {
+        let mut w = World::generate(7313, GenParams::small());
+        w.flatten(0, 0, 40, 40, 1);
+        w.build_house(10, 10, 7, 6, 1, Material::WOOD, Material::SOIL);
+        w.rebuild_caches();
+        let mut steps = Vec::new();
+        for x in 8..19 {
+            for y in 8..18 {
+                let d = TilePos::new(x, y, 2);
+                if w.grid.get(d).flags.has(TileFlags::DOOR) {
+                    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                        let q = d.offset(dx, dy, 0);
+                        if !w.roofs.contains_key(&q) && w.grid.walkable(q) {
+                            steps.push(q);
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            !steps.is_empty(),
+            "the house has a door with a step outside"
+        );
+        for q in &steps {
+            assert!(stands_on_the_line(&w, *q), "the doorstep {q:?}");
+        }
+        assert!(!stands_on_the_line(&w, TilePos::new(30, 30, 2)));
     }
 }
