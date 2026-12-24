@@ -115,3 +115,35 @@ fn subject(w: &World, a: &Agent, kind: crate::mind::ThoughtKind, now: u64) -> Op
         .map(|o| o.name.clone())
         .filter(|n| !n.is_empty())
 }
+
+/// How many lasting changes the inspect panel names.
+pub const CHANGES_SHOWN: usize = 3;
+
+/// How a person has changed, newest first, up to three lines (#201, OST-805), from the record
+/// `mind::core_shift` keeps: the word for the change, what caused it as the recorded event's own
+/// narration, and when ("quieter: Naludel lost Gooskge, spring of year 3"). A change whose cause
+/// is not on record is told by its word and date alone. The panel shows words, never core
+/// numbers (D67).
+pub fn changed(w: &World, c: &crate::chronicle::Chronicle, a: &Agent) -> Vec<String> {
+    a.core_shifts
+        .iter()
+        .rev()
+        .take(CHANGES_SHOWN)
+        .map(|s| {
+            let (up, down) = s.axis.words();
+            let word = if s.delta > 0.0 { up } else { down };
+            let when = crate::legend::when(w, s.tick);
+            let cause = s
+                .cause
+                .and_then(|id| c.row(id).ok().flatten())
+                .and_then(|(hid, tick, detail)| {
+                    crate::view::history::event_from_row(hid, tick, &detail)
+                })
+                .map(|ev| crate::view::narrate::line(w, &ev));
+            match cause {
+                Some(line) => format!("{word}: {}, {when}", line.trim_end_matches('.')),
+                None => format!("{word}, {when}"),
+            }
+        })
+        .collect()
+}

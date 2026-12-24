@@ -18422,3 +18422,10 @@ event, narrated as "X has grown quieter". The first cause is a loss: a partner, 
 dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
 these records are the work of #201, #163 and #219 and come next.
 
+## 2026-12-24 — the inspect text says how someone has changed (#201, OST-805)
+
+`view::why::changed` words up to three of a person's lasting changes, newest first: the word for
+the change, what caused it as the recorded event's own narration, and when ("quieter: ... died,
+spring of year 3"). A change with no cause on record is told by its word and date. No core
+numbers are shown (D67). The client panel section and screenshot are not done here.
+

@@ -162,3 +162,50 @@ fn because_names_who_a_thought_is_about() {
     let why = hf_sim::view::why::because(&w, &w.agents[at(&w, c)]);
     assert_eq!(why, "quarrelled", "{lost_name} is not known of yet");
 }
+
+/// #201 (OST-805): a built shift shows one line naming its cause, and nothing but words.
+#[test]
+fn inspect_says_how_they_have_changed() {
+    use hf_sim::chronicle::Chronicle;
+    use hf_sim::mind::core_shift::{drift, Axis};
+    use hf_sim::Session;
+    let mut w = World::generate(2010, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    let (me, other) = (ids[0], ids[1]);
+    let i = w.agents.iter().position(|a| a.id == me).unwrap();
+    let tick = w.meta.tick;
+    let died = w.events.push(
+        tick,
+        None,
+        Severity::Major,
+        EventKind::Died {
+            agent: other,
+            cause: "fever".into(),
+        },
+    );
+    assert!(drift(
+        &mut w,
+        i,
+        hf_sim::mind::core_shift::Axis::Sociability,
+        -0.05,
+        Some(died)
+    ));
+    assert!(drift(&mut w, i, Axis::Caution, 0.04, None));
+    let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+    s.write_pending().unwrap();
+    let lines = hf_sim::view::why::changed(&s.world, &s.chronicle, &s.world.agents[i]);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(
+        lines[0].starts_with("warier,"),
+        "newest first, no cause on record: {lines:?}"
+    );
+    assert!(lines[1].starts_with("quieter: "), "{lines:?}");
+    assert!(lines[1].contains("died"), "names its cause: {lines:?}");
+    assert!(
+        !lines.iter().any(|l| l.contains("0.0")),
+        "words only: {lines:?}"
+    );
+}
