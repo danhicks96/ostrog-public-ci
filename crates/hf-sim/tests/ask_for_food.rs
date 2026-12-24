@@ -154,3 +154,16 @@ fn nobody_asks_twice_in_a_day_or_from_far_away() {
     talk(&mut far);
     assert_eq!(carried(&far.w, far.asker), 0, "out of reach");
 }
+
+#[test]
+fn a_helper_never_gives_away_their_last_portion() {
+    let mut s = scene(0.1, 0.9, 0.5);
+    // Leave the helper exactly one portion.
+    let helper = s.helper;
+    s.w.items
+        .retain(|it| it.place != ItemPlace::Carried(helper));
+    s.w.create_item(ItemKind::Meal, 1, ItemPlace::Carried(helper), 0.6, "test");
+    talk(&mut s);
+    assert_eq!(carried(&s.w, s.asker), 0, "the last portion stays");
+    assert_eq!(carried(&s.w, s.helper), 1);
+}

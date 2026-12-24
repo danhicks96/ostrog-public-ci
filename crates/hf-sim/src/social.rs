@@ -192,10 +192,22 @@ fn carried_food(w: &World, who: AgentId) -> Option<usize> {
     })
 }
 
+/// How many food portions `who` carries in all.
+fn carried_food_units(w: &World, who: AgentId) -> u32 {
+    w.items
+        .iter()
+        .filter(|it| {
+            it.kind.is_food()
+                && matches!(it.place, crate::items::ItemPlace::Carried(id) if id == who)
+        })
+        .map(|it| it.count)
+        .sum()
+}
+
 /// #362: `asker`, hungry and with nothing to eat on them, asks `helper`, the one they are
 /// talking to, for food. Nobody is ordered: the asker acts from their own need, once a day, on
 /// someone they know and who stands within reach. The helper gives one portion they carry
-/// (a real item, moved, none made) when they are fed and neither feuding with the asker nor
+/// (a real item, moved, none made) from a surplus (never their last portion) when they are fed and neither feuding with the asker nor
 /// thinking ill of them, and either like them or owe them; the gift is a `GaveFood`, so the
 /// asker thinks better of them and owes them as for any food brought. A helper who could give
 /// and will not cools the asker's opinion a little. No rng.
@@ -219,6 +231,10 @@ fn ask_for_food(w: &mut World, asker: AgentId, helper: AgentId) {
     let Some(ix) = carried_food(w, helper) else {
         return;
     };
+    // Only from a surplus: a helper keeps at least one portion for themselves.
+    if carried_food_units(w, helper) < 2 {
+        return;
+    }
     w.agents[i]
         .work_cooldowns
         .insert(ASK_KEY, tick + TICKS_PER_DAY);
