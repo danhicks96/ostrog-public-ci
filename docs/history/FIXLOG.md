@@ -889,6 +889,13 @@
 - Fix: `arcs::step` records the settlements each of the three is felt in (`ArcState::places`, a new field that defaults to empty and is not written when empty) while it is held and drops them with it; `together` reads the houses and, for a trouble no longer in them, the recorded places. A held trouble from another settlement still explains nothing.
 - Tests (`tests/arc_retained_trouble_places.rs`, 8; four fail on the old reading, four controls pass): held hunger then a fever in the same settlement names it, held fever then hunger and held wounds then a fever likewise; hunger last felt in the second settlement is not blamed for a fever in the first; controls for the other settlement, a trouble still felt, places forgotten when the stretch lets the trouble go, and an old arc state that loads with none.
 - Not shown: how often a trouble is held over and then followed in play; stretches already told are not re-told.
+## 2026-12-24 — An order with ten to twelve failed tries is still weighed (#1920, D335)
+
+- Symptom (#1920): an order with ten, eleven or twelve failed tries was kept by the hourly cleanup and called takeable by the block panel ("1 could take it; other work weighs more for now"), yet no one took it: `decide` rejected it as "weighs nothing now". A permanently failing order could not be tried again to reach the thirteenth failure, so it bounced between nine and ten as failures wore off by the hour and was never set aside.
+- Cause: the weight on taking an order up was `1.0 - failures * 0.1`, nothing at ten and negative at eleven and twelve, while three places each held their own limit of twelve.
+- Fix: `work::failure_weight` stops falling at the ninth try (the same value as before up to nine, never nothing), and `work::SET_ASIDE_AFTER` is the one limit read by `decide`, the settlement's hourly cleanup and the block panel.
+- Tests (`tests/failed_orders_keep_a_weight.rs`, 6; three fail on the old weight, three controls pass): an order with ten to twelve failed tries is takeable and taken, the panel and the work loop agree at every count from none to thirteen, and the weight is never nothing before the order is set aside and is what it was up to nine. Controls: up to nine failed tries taken, thirteen set aside, the cleanup keeps twelve and lets thirteen go.
+- Not shown: how often orders reach ten failed tries in play; the reciprocal weight the issue names as an example was left alone (it would move every weight from one to eight).
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
