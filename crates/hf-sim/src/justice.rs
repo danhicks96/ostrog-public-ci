@@ -963,13 +963,47 @@ fn judge_all(w: &mut World, last: bool) {
             let Some(ji) = judge_of(w, cid, acc.of) else {
                 continue;
             };
-            let judge = w.agents[ji].id;
             // #204: the verdict is given where they stand, with the judge and the accused there.
             let hearth = hearing_place(w, cid).unwrap_or(w.agents[oi].pos);
-            let present = standing_at(w, ji, hearth) && standing_at(w, oi, hearth);
+            let accused_there = standing_at(w, oi, hearth);
+            let mut ji = ji;
+            if accused_there
+                && !standing_at(w, ji, hearth)
+                && (last || !can_attend(w, ji, false, 0.0))
+            {
+                // The judge cannot come (hurt, away, in need) or has not by the evening's end:
+                // the eldest adult at the hearth sits in their place, and the accused who came
+                // is not held to account for it.
+                let tick = w.meta.tick;
+                let stand_in = (0..w.agents.len())
+                    .filter(|&k| {
+                        let a = &w.agents[k];
+                        k != ji
+                            && a.id != acc.of
+                            && a.community == Some(cid)
+                            && !a.is_child(tick)
+                            && standing_at(w, k, hearth)
+                    })
+                    .max_by_key(|&k| {
+                        (
+                            w.agents[k].age_years(tick),
+                            std::cmp::Reverse(w.agents[k].id),
+                        )
+                    });
+                if let Some(k) = stand_in {
+                    ji = k;
+                }
+            }
+            let judge = w.agents[ji].id;
+            let present = standing_at(w, ji, hearth) && accused_there;
             let mut absent = false;
             if !present {
                 if !last {
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
+                if accused_there {
+                    // It is the judge who is missing: the case is kept, not charged to them.
                     keep_for_later(w, cid, acc);
                     continue;
                 }
