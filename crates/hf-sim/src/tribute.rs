@@ -1,0 +1,277 @@
+//! Tribute (#37): a place beaten three times in a year may send one of its people to the valley
+//! with a demand for food. The envoy walks in from the place's own side, speaks to the valley's
+//! keeper (else its eldest grown member), and carries the answer home. Nobody is ordered: the
+//! one spoken to decides from what they hold and what they lean toward. If they pay, the food
+//! is put into the envoy's hands and walks out of the valley with them; the demand and the
+//! answer both travel on a person, so an envoy who dies or is turned back on the road means the
+//! demand never arrives, or the answer never gets home.
+
+use crate::events::{EventKind, Severity};
+use crate::ids::AgentId;
+use crate::ids::TilePos;
+use crate::mind::beliefs::Topic;
+use crate::mind::Activity;
+use crate::threat::{go, idx, target};
+use crate::time::TICKS_PER_DAY;
+use crate::World;
+use serde::{Deserialize, Serialize};
+
+/// The `band` mark an envoy carries: not one of a band, so no camp to keep to.
+pub const HERALD: u32 = u32::MAX;
+/// Portions asked for each grown member of the valley, and the most asked.
+pub const PER_MEMBER: u32 = 4;
+pub const MOST: u32 = 40;
+/// How long a paid place lets its grudge lie: two years.
+pub const SET_ASIDE_DAYS: u64 = 2 * 365;
+/// Days an envoy keeps walking before giving the errand up.
+const PATIENCE_DAYS: u64 = 8;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Stage {
+    /// Walking in with the demand.
+    Coming,
+    /// Walking home with the answer: paid (food in hand) or refused.
+    Home { paid: bool },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Herald {
+    pub agent: AgentId,
+    pub site: u32,
+    pub site_name: String,
+    pub portions: u32,
+    pub since: u64,
+    pub stage: Stage,
+    pub edge: TilePos,
+}
+
+/// The place sets an envoy walking. False if there is no way in or no one to speak to.
+pub fn send(w: &mut World, site: u32) {
+    use crate::expedition::Edge;
+    let tick = w.meta.tick;
+    let Some(c) = target(w) else { return };
+    let (home, cid) = (c.home, c.id);
+    let Some(s) = w.overworld.sites.iter().find(|s| s.id == site).cloned() else {
+        return;
+    };
+    if w.heralds.iter().any(|h| h.site == site) {
+        return;
+    }
+    w.ensure_nav();
+    let Some(edge) = [s.edge, Edge::North, Edge::East, Edge::South, Edge::West]
+        .into_iter()
+        .find_map(|e| crate::systems::expedition::edge_tile(w, e, home))
+    else {
+        return;
+    };
+    let grown = grown_of(w, cid);
+    let portions = (grown.len() as u32 * PER_MEMBER).min(MOST);
+    let a = w.spawn_agent(crate::agents::Species::Person, edge);
+    if let Some((sp, people)) = crate::species::of_site(w, site) {
+        crate::species::give(w, a, sp, Some(people));
+    }
+    if let Some(cu) = crate::species::culture_of_site(w, site) {
+        crate::species::raise_in(w, a, cu);
+    }
+    if let Some(ag) = w.agents.iter_mut().find(|x| x.id == a) {
+        ag.band = Some(HERALD);
+        ag.needs.hunger = 0.8;
+    }
+    w.heralds.push(Herald {
+        agent: a,
+        site,
+        site_name: s.name,
+        portions,
+        since: tick,
+        stage: Stage::Coming,
+        edge,
+    });
+}
+
+fn grown_of(w: &World, cid: crate::ids::CommunityId) -> Vec<usize> {
+    let tick = w.meta.tick;
+    (0..w.agents.len())
+        .filter(|&i| {
+            let a = &w.agents[i];
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && a.community == Some(cid)
+                && a.band.is_none()
+                && !a.is_child(tick)
+        })
+        .collect()
+}
+
+/// Who an envoy speaks to: the keeper, else the eldest grown member.
+fn spokesman(w: &World, cid: crate::ids::CommunityId) -> Option<usize> {
+    crate::keepers::keeper_of(w, cid)
+        .and_then(|id| idx(w, id))
+        .or_else(|| {
+            grown_of(w, cid)
+                .into_iter()
+                .min_by_key(|&i| (w.agents[i].born, w.agents[i].id))
+        })
+}
+
+pub fn step(w: &mut World) {
+    if w.heralds.is_empty() {
+        return;
+    }
+    let tick = w.meta.tick;
+    let mut k = 0;
+    while k < w.heralds.len() {
+        let h = w.heralds[k].clone();
+        let Some(i) = idx(w, h.agent).filter(|&i| w.agents[i].alive) else {
+            // Lost on the road: the demand never arrives, or the answer never gets home.
+            w.heralds.remove(k);
+            continue;
+        };
+        let pos = w.agents[i].pos;
+        match h.stage {
+            Stage::Coming => {
+                let Some(c) = target(w) else {
+                    w.heralds.remove(k);
+                    continue;
+                };
+                let (cid, home) = (c.id, c.home);
+                let Some(l) = spokesman(w, cid) else {
+                    turn_home(w, k, i, false);
+                    k += 1;
+                    continue;
+                };
+                if tick.saturating_sub(h.since) > PATIENCE_DAYS * TICKS_PER_DAY {
+                    turn_home(w, k, i, false);
+                    k += 1;
+                    continue;
+                }
+                let lp = w.agents[l].pos;
+                if pos.dist(lp) <= 2 {
+                    speak(w, k, i, l, cid, home);
+                } else if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to.dist(lp) <= 2)
+                    && !go(w, i, lp)
+                {
+                    // No way through: they give it up.
+                    w.heralds.remove(k);
+                    crate::systems::society::leave_valley(w, i);
+                    continue;
+                }
+            }
+            Stage::Home { paid } => {
+                if pos.dist(h.edge) <= 2 {
+                    arrive_home(w, &h, paid);
+                    crate::systems::society::leave_valley(w, i);
+                    w.heralds.remove(k);
+                    continue;
+                } else if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to == h.edge)
+                    && !go(w, i, h.edge)
+                {
+                    w.heralds.remove(k);
+                    crate::systems::society::leave_valley(w, i);
+                    continue;
+                }
+            }
+        }
+        k += 1;
+    }
+}
+
+fn turn_home(w: &mut World, k: usize, _i: usize, paid: bool) {
+    w.heralds[k].stage = Stage::Home { paid };
+}
+
+/// The envoy has reached the one they came to speak to: the demand is made and answered there.
+fn speak(w: &mut World, k: usize, i: usize, l: usize, cid: crate::ids::CommunityId, home: TilePos) {
+    let tick = w.meta.tick;
+    let h = w.heralds[k].clone();
+    w.events.push(
+        tick,
+        Some(w.agents[l].pos),
+        Severity::Major,
+        EventKind::TributeDemanded {
+            site: h.site_name.clone(),
+            portions: h.portions,
+        },
+    );
+    let here = crate::systems::settlement::Here::of(w, cid, home);
+    let stock: Vec<(crate::ids::ItemId, crate::items::ItemKind, u32)> = w
+        .items
+        .iter()
+        .filter(|it| it.kind.is_food() && !matches!(it.place, crate::items::ItemPlace::Carried(_)))
+        .filter(|it| here.holds_item(it))
+        .map(|it| (it.id, it.kind, it.count))
+        .collect();
+    let held: u32 = stock.iter().map(|x| x.2).sum();
+    let peaceable = w.agents[l].beliefs.lean(Topic::Violence) < 0.0;
+    let pay = peaceable && h.portions > 0 && held >= 2 * h.portions;
+    let envoy = w.agents[i].id;
+    if pay {
+        let mut left = h.portions;
+        for (id, kind, count) in stock {
+            if left == 0 {
+                break;
+            }
+            let n = count.min(left);
+            w.consume_item(id, n, "handed to an envoy");
+            w.create_item(
+                kind,
+                n,
+                crate::items::ItemPlace::Carried(envoy),
+                0.6,
+                "tribute",
+            );
+            left -= n;
+        }
+        w.events.push(
+            tick,
+            Some(w.agents[l].pos),
+            Severity::Major,
+            EventKind::TributePaid {
+                site: h.site_name.clone(),
+                portions: h.portions,
+            },
+        );
+    } else {
+        w.events.push(
+            tick,
+            Some(w.agents[l].pos),
+            Severity::Major,
+            EventKind::TributeRefused {
+                site: h.site_name.clone(),
+                portions: h.portions,
+            },
+        );
+    }
+    // Told the usual way: those standing near when the answer is given have it first-hand, and
+    // carry it on in their own talk.
+    let at = w.agents[l].pos;
+    let (valence, salience) = if pay { (-0.2, 0.6) } else { (-0.1, 0.5) };
+    let near: Vec<usize> = grown_of(w, cid)
+        .into_iter()
+        .filter(|&m| w.agents[m].pos.dist(at) <= 12)
+        .collect();
+    for m in near {
+        w.agents[m].remember(
+            tick,
+            crate::mind::MemKind::Hardship,
+            crate::mind::Subject::Person(envoy),
+            valence,
+            salience,
+            None,
+        );
+    }
+    w.heralds[k].stage = Stage::Home { paid: pay };
+}
+
+/// The envoy is home with the answer: the place lets its grudge go, or keeps it and adds to it.
+fn arrive_home(w: &mut World, h: &Herald, paid: bool) {
+    let tick = w.meta.tick;
+    let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == h.site) else {
+        return;
+    };
+    if paid {
+        s.grudge = 0;
+        s.grudge_set_aside_until = tick + SET_ASIDE_DAYS * TICKS_PER_DAY;
+    } else {
+        s.grudge = s.grudge.saturating_add(2);
+    }
+}

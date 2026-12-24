@@ -153,6 +153,8 @@ pub struct World {
     pub bands: Vec<crate::threat::Band>,
     /// How each band's losses came about (threat.rs, #1613).
     pub band_tolls: Vec<crate::threat::Toll>,
+    /// Envoys walking with a demand for tribute, or home again with the answer (tribute.rs).
+    pub heralds: Vec<crate::tribute::Herald>,
     pub next_band_id: u32,
     /// The deity's answers, active and recently ended (deity.rs), and what it has noticed.
     pub deity_answers: Vec<crate::deity::Answer>,
@@ -393,6 +395,7 @@ impl World {
             scorched: Default::default(),
             bands: Vec::new(),
             band_tolls: Vec::new(),
+            heralds: Vec::new(),
             next_band_id: 0,
             deity_answers: Vec::new(),
             thin: Default::default(),

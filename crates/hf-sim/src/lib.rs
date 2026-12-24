@@ -109,6 +109,7 @@ pub mod time;
 pub mod trade;
 pub mod traditions;
 pub mod traps;
+pub mod tribute;
 pub mod underground;
 pub mod view;
 pub mod vocation;

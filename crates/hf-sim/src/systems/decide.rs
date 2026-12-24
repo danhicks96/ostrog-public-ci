@@ -1686,6 +1686,10 @@ fn confront_reason(a: &crate::agents::Agent) -> String {
 fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<Goal> {
     let a = &w.agents[i];
     let me = a.pos;
+    // An envoy with a demand is walked by tribute.rs, not chosen for here.
+    if a.band == Some(crate::tribute::HERALD) {
+        return Some(Goal::Loiter);
+    }
     let band = crate::threat::band_of(w, a.id)?;
     let camp = band.camp;
     let camped = matches!(band.state, crate::threat::BandState::Camped(_));

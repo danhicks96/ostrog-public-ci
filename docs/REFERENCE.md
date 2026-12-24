@@ -1399,7 +1399,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4596 strings (click to open)</summary>
+<details><summary>4597 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3070,7 +3070,6 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1896 | Strangers from {} are camped to the {dir}, {here} of them |
 | threat.rs:1900 | , told they may eat |
 | threat.rs:1902 | , and have taken {} from the stores |
-| threat.rs:1981 | tribute |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3094,6 +3093,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:128 | caught in a snare |
 | traps.rs:164 | snared |
 | traps.rs:165 | snare |
+| tribute.rs:214 | handed to an envoy |
+| tribute.rs:220 | tribute |
 | underground.rs:237 | under the fallen rock |
 | underground.rs:260 | buried under the fallen rock |
 | underground.rs:613 | since they touched the underworld's rock in {} |
@@ -3228,7 +3229,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:730 | returned |
+| world_state.rs:733 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |
@@ -3680,9 +3681,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:320 | %{b:02X} |
 | save/mod.rs:323 | ?mode=ro&immutable=1 |
 | save/mod.rs:330 | {}.{i}.hfsave |
-| save/snapshot.rs:80 | crate::policy::DecisionPolicy::is_baseline |
-| save/snapshot.rs:81 | crate::policy::deserialize |
-| save/snapshot.rs:89 | crate::storyteller::Storyteller::is_unread |
+| save/snapshot.rs:82 | crate::policy::DecisionPolicy::is_baseline |
+| save/snapshot.rs:83 | crate::policy::deserialize |
+| save/snapshot.rs:91 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:79 | path blocked |
 | systems/act.rs:87 | the shelter was no longer usable |
 | systems/act.rs:102 | did not arrive |
@@ -3960,52 +3961,52 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1569 | wet_route_rejected |
 | systems/decide.rs:1571 | no path |
 | systems/decide.rs:1680 | the stores are ours |
-| systems/decide.rs:1939 | failed |
-| systems/decide.rs:1939 | no wood source remains |
-| systems/decide.rs:1951 | work busy |
-| systems/decide.rs:1953 | work not planned |
-| systems/decide.rs:1955 | working |
-| systems/decide.rs:2015 | found |
-| systems/decide.rs:2015 | no_path |
-| systems/decide.rs:2020 | no path |
-| systems/decide.rs:2030 | started |
-| systems/decide.rs:2131 | ran toward {name}'s cry |
-| systems/decide.rs:2133 | their child cried out |
-| systems/decide.rs:2135 | someone dear to them cried out |
-| systems/decide.rs:2756 | no way there they know of |
-| systems/decide.rs:2787 | no way there they know of |
-| systems/decide.rs:2789 | in the flood's way |
-| systems/decide.rs:2795 | found no way there lately |
-| systems/decide.rs:2998 | recent failed approach |
-| systems/decide.rs:2999 | the ground there is under water |
-| systems/decide.rs:3000 | someone else is already at it |
-| systems/decide.rs:3003 | off work since they broke down |
-| systems/decide.rs:3005 | weighs nothing now |
-| systems/decide.rs:3034 | target |
-| systems/decide.rs:3034 | aim |
-| systems/decide.rs:3034 | belief |
-| systems/decide.rs:3035 | duration_ticks |
-| systems/decide.rs:3035 | risk |
-| systems/decide.rs:3035 | rejected |
-| systems/decide.rs:3036 | base |
-| systems/decide.rs:3036 | emotion |
-| systems/decide.rs:3036 | gate |
-| systems/decide.rs:3036 | learned |
-| systems/decide.rs:3036 | fear |
-| systems/decide.rs:3037 | mood |
-| systems/decide.rs:3037 | temperament |
-| systems/decide.rs:3037 | vocation |
-| systems/decide.rs:3037 | terms |
-| systems/decide.rs:3037 | recall |
-| systems/decide.rs:4656 | hunger |
-| systems/decide.rs:4661 | thirst |
-| systems/decide.rs:4666 | tiredness |
-| systems/decide.rs:4671 | days of food in store |
-| systems/decide.rs:4677 | exposed to rain |
-| systems/decide.rs:4679 | night near with no bed or roof |
-| systems/decide.rs:4685 | arrival urge |
-| systems/decide.rs:4690 | leisure weight |
-| systems/decide.rs:4699 | nothing |
+| systems/decide.rs:1943 | failed |
+| systems/decide.rs:1943 | no wood source remains |
+| systems/decide.rs:1955 | work busy |
+| systems/decide.rs:1957 | work not planned |
+| systems/decide.rs:1959 | working |
+| systems/decide.rs:2019 | found |
+| systems/decide.rs:2019 | no_path |
+| systems/decide.rs:2024 | no path |
+| systems/decide.rs:2034 | started |
+| systems/decide.rs:2135 | ran toward {name}'s cry |
+| systems/decide.rs:2137 | their child cried out |
+| systems/decide.rs:2139 | someone dear to them cried out |
+| systems/decide.rs:2760 | no way there they know of |
+| systems/decide.rs:2791 | no way there they know of |
+| systems/decide.rs:2793 | in the flood's way |
+| systems/decide.rs:2799 | found no way there lately |
+| systems/decide.rs:3002 | recent failed approach |
+| systems/decide.rs:3003 | the ground there is under water |
+| systems/decide.rs:3004 | someone else is already at it |
+| systems/decide.rs:3007 | off work since they broke down |
+| systems/decide.rs:3009 | weighs nothing now |
+| systems/decide.rs:3038 | target |
+| systems/decide.rs:3038 | aim |
+| systems/decide.rs:3038 | belief |
+| systems/decide.rs:3039 | duration_ticks |
+| systems/decide.rs:3039 | risk |
+| systems/decide.rs:3039 | rejected |
+| systems/decide.rs:3040 | base |
+| systems/decide.rs:3040 | emotion |
+| systems/decide.rs:3040 | gate |
+| systems/decide.rs:3040 | learned |
+| systems/decide.rs:3040 | fear |
+| systems/decide.rs:3041 | mood |
+| systems/decide.rs:3041 | temperament |
+| systems/decide.rs:3041 | vocation |
+| systems/decide.rs:3041 | terms |
+| systems/decide.rs:3041 | recall |
+| systems/decide.rs:4660 | hunger |
+| systems/decide.rs:4665 | thirst |
+| systems/decide.rs:4670 | tiredness |
+| systems/decide.rs:4675 | days of food in store |
+| systems/decide.rs:4681 | exposed to rain |
+| systems/decide.rs:4683 | night near with no bed or roof |
+| systems/decide.rs:4689 | arrival urge |
+| systems/decide.rs:4694 | leisure weight |
+| systems/decide.rs:4703 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -5130,302 +5131,302 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:202 | grudge_set_aside |
 | view/history.rs:202 | tribute_demanded |
 | view/history.rs:202 | tribute_paid |
-| view/history.rs:202 | tribute_refused |
-| view/history.rs:202 | gave_ring |
-| view/history.rs:202 | recognised |
+| view/history.rs:203 | tribute_refused |
+| view/history.rs:203 | gave_ring |
+| view/history.rs:203 | recognised |
 | view/history.rs:203 | recovered |
 | view/history.rs:203 | healed |
-| view/history.rs:203 | tended |
-| view/history.rs:203 | limb_made |
-| view/history.rs:203 | new_clothes |
-| view/history.rs:203 | role |
+| view/history.rs:204 | tended |
+| view/history.rs:204 | limb_made |
+| view/history.rs:204 | new_clothes |
+| view/history.rs:204 | role |
 | view/history.rs:204 | role_left |
 | view/history.rs:204 | chose |
-| view/history.rs:204 | aim_taken |
-| view/history.rs:205 | raided |
-| view/history.rs:206 | attacked |
-| view/history.rs:207 | band_set_out |
-| view/history.rs:208 | strangers_sighted |
-| view/history.rs:209 | starving |
-| view/history.rs:210 | parched |
-| view/history.rs:211 | cave_in |
-| view/history.rs:212 | collapse |
-| view/history.rs:213 | roof_fell |
-| view/history.rs:214 | upper_floor_fell |
-| view/history.rs:215 | refugees |
-| view/history.rs:216 | festered |
-| view/history.rs:217 | vermin_bite |
-| view/history.rs:218 | exhausted |
-| view/history.rs:219 | cursed |
-| view/history.rs:220 | bitten |
-| view/history.rs:221 | raised_alarm |
-| view/history.rs:222 | caravan_lost |
-| view/history.rs:223 | community_ended |
-| view/history.rs:224 | plan_failed |
-| view/history.rs:225 | breached |
-| view/history.rs:226 | restless |
-| view/history.rs:227 | suspected |
-| view/history.rs:228 | widely_suspected |
-| view/history.rs:229 | turned_away |
-| view/history.rs:230 | would_not_stay |
-| view/history.rs:231 | through_ice |
-| view/history.rs:232 | came_to_fear |
-| view/history.rs:233 | besieged |
-| view/history.rs:234 | siege_lifted |
-| view/history.rs:235 | routed |
-| view/history.rs:236 | fought |
-| view/history.rs:237 | wounded |
-| view/history.rs:238 | killing |
-| view/history.rs:239 | broke |
-| view/history.rs:240 | fire_started |
-| view/history.rs:241 | burned |
-| view/history.rs:242 | flooded |
-| view/history.rs:243 | fell_ill |
-| view/history.rs:244 | stores_failed |
-| view/history.rs:245 | taken_below |
-| view/history.rs:246 | stores_raided |
-| view/history.rs:247 | quarrelled |
-| view/history.rs:248 | vermin_drawn |
-| view/history.rs:249 | missing |
-| view/history.rs:250 | ate_dead |
-| view/history.rs:251 | turned_to_stone |
-| view/history.rs:252 | ghost_seen |
-| view/history.rs:253 | possessed |
-| view/history.rs:254 | rotted |
-| view/history.rs:255 | tool_broke |
-| view/history.rs:256 | ailing |
-| view/history.rs:257 | furniture_broken |
-| view/history.rs:258 | stood_against |
-| view/history.rs:259 | betrayed |
-| view/history.rs:260 | water_broke_in |
-| view/history.rs:261 | carried_off |
-| view/history.rs:262 | ran_dry |
-| view/history.rs:263 | high_water |
-| view/history.rs:264 | torn |
-| view/history.rs:265 | accused |
-| view/history.rs:266 | judged |
-| view/history.rs:267 | feud |
-| view/history.rs:268 | feud_inherited |
-| view/history.rs:269 | feud_ended |
-| view/history.rs:270 | maiming |
-| view/history.rs:271 | broke_in |
-| view/history.rs:272 | relic_lost |
-| view/history.rs:273 | shrine_lost |
-| view/history.rs:274 | wall_broken |
-| view/history.rs:275 | limb_taken |
-| view/history.rs:276 | came_back_unsettled |
-| view/history.rs:277 | left_unrested |
-| view/history.rs:278 | weakened |
-| view/history.rs:279 | sickened_weak |
-| view/history.rs:280 | rain_spoiled |
-| view/history.rs:281 | healer_lost |
-| view/history.rs:282 | wound_festered |
-| view/history.rs:283 | beat_out |
-| view/history.rs:284 | fire_out |
-| view/history.rs:285 | doused |
-| view/history.rs:286 | receded |
-| view/history.rs:287 | site_hungry |
-| view/history.rs:288 | took_up_arms |
-| view/history.rs:289 | went_down_after |
-| view/history.rs:290 | came_up_from_below |
-| view/history.rs:291 | custom_formed |
-| view/history.rs:292 | custom_adopted |
-| view/history.rs:293 | custom_lapsed |
-| view/history.rs:294 | identity_formed |
-| view/history.rs:295 | identity_lapsed |
-| view/history.rs:296 | rest_day |
-| view/history.rs:297 | hearth_tale |
-| view/history.rs:298 | observance |
-| view/history.rs:299 | observance_lapsed |
-| view/history.rs:300 | faith_turned |
-| view/history.rs:301 | deity_read |
-| view/history.rs:302 | scoffed |
-| view/history.rs:303 | sign_settled |
-| view/history.rs:304 | faction_formed |
-| view/history.rs:305 | faction_ended |
-| view/history.rs:306 | faction_observance |
-| view/history.rs:307 | society_formed |
-| view/history.rs:308 | society_exposed |
-| view/history.rs:309 | pilgrimage |
-| view/history.rs:310 | rite_outcome |
-| view/history.rs:311 | tale_told |
-| view/history.rs:312 | tale_brought |
-| view/history.rs:313 | band_remembered |
-| view/history.rs:314 | spoken_of |
-| view/history.rs:315 | taught |
-| view/history.rs:316 | learned_by_watching |
-| view/history.rs:317 | studied |
-| view/history.rs:318 | craft_lost |
-| view/history.rs:319 | craft_regained |
-| view/history.rs:320 | keeper_named |
-| view/history.rs:321 | keeper_challenged |
-| view/history.rs:322 | relic_made |
-| view/history.rs:323 | built |
-| view/history.rs:323 | house_stage |
-| view/history.rs:323 | survival_order |
-| view/history.rs:323 | walled |
-| view/history.rs:323 | moved_camp |
-| view/history.rs:323 | propped |
-| view/history.rs:324 | mine_sunk |
-| view/history.rs:324 | sealed |
-| view/history.rs:324 | barred |
-| view/history.rs:324 | engraved |
-| view/history.rs:324 | crafted |
-| view/history.rs:324 | item_named |
-| view/history.rs:325 | craft_tried |
-| view/history.rs:326 | world_created |
-| view/history.rs:326 | lived |
-| view/history.rs:326 | deity_answered |
-| view/history.rs:326 | arc_turn |
-| view/history.rs:326 | arc_eased |
-| view/history.rs:327 | sapling_trampled |
-| view/history.rs:327 | crows_gathered |
-| view/history.rs:327 | hart_sighted |
-| view/history.rs:327 | bear_denned |
-| view/history.rs:328 | bear_woke |
-| view/history.rs:328 | ducks_left |
-| view/history.rs:328 | ducks_returned |
-| view/history.rs:328 | beast_slain |
-| view/history.rs:328 | ruin_wondered |
-| view/history.rs:329 | old_founded |
-| view/history.rs:329 | old_trouble |
-| view/history.rs:329 | old_answered |
-| view/history.rs:329 | setup_chosen |
-| view/history.rs:329 | old_died |
-| view/history.rs:330 | old_ended |
-| view/history.rs:330 | welcomed |
-| view/history.rs:330 | band_left |
-| view/history.rs:330 | ate |
-| view/history.rs:330 | slept |
-| view/history.rs:330 | foraged |
-| view/history.rs:331 | harvested |
-| view/history.rs:331 | hauled |
-| view/history.rs:331 | mined |
-| view/history.rs:331 | cooked |
-| view/history.rs:331 | talked |
-| view/history.rs:331 | discovered |
-| view/history.rs:332 | true_dream |
-| view/history.rs:332 | drenched |
-| view/history.rs:332 | weather |
-| view/history.rs:332 | season_changed |
-| view/history.rs:332 | dreamt |
-| view/history.rs:332 | answered |
-| view/history.rs:333 | traded |
-| view/history.rs:333 | hunted |
-| view/history.rs:333 | bats_stirred |
-| view/history.rs:333 | unbound |
-| view/history.rs:333 | valley_fallow |
-| view/history.rs:333 | gave_food |
-| view/history.rs:334 | from_below |
-| view/history.rs:334 | beast_stirred |
-| view/history.rs:334 | thin_stirred |
-| view/history.rs:334 | shared_dream |
-| view/history.rs:335 | thing_from_home |
-| view/history.rs:335 | echo_seen |
-| view/history.rs:335 | wrong_weather |
-| view/history.rs:335 | thin_studied |
-| view/history.rs:336 | thin_quieted |
-| view/history.rs:336 | news_heard |
-| view/history.rs:336 | burrowed_in |
-| view/history.rs:336 | caravan_formed |
-| view/history.rs:336 | caravan_left |
-| view/history.rs:337 | caravan_returned |
-| view/history.rs:337 | drank_together |
-| view/history.rs:337 | tree_felled |
-| view/history.rs:337 | broke_the_news |
-| view/history.rs:338 | shifted |
-| view/history.rs:338 | rose |
-| view/history.rs:338 | new_stone |
-| view/history.rs:338 | omen |
-| view/history.rs:338 | pond_left |
-| view/history.rs:338 | ran_again |
-| view/history.rs:339 | host_sated |
-| view/history.rs:339 | cavern_found |
-| view/history.rs:339 | gate_opened |
-| view/history.rs:339 | deep_pact |
-| view/history.rs:339 | meeting_seen |
-| view/history.rs:340 | gate_found_open |
-| view/history.rs:340 | grown_below |
-| view/history.rs:340 | spell_began |
-| view/history.rs:340 | spell_lifted |
-| view/history.rs:340 | faring |
-| view/history.rs:341 | fished |
-| view/history.rs:341 | tamed |
-| view/history.rs:341 | snare_set |
-| view/history.rs:341 | snared |
-| view/history.rs:341 | drawn |
-| view/history.rs:341 | frosted |
-| view/history.rs:342 | reached_deep |
-| view/history.rs:342 | deep_chosen |
-| view/history.rs:342 | stir_below |
-| view/history.rs:342 | would_not_cut |
-| view/history.rs:342 | account_told |
-| view/history.rs:343 | grave_read |
-| view/history.rs:343 | thinned |
-| view/history.rs:343 | crept |
-| view/history.rs:343 | struck_water |
-| view/history.rs:455 |   [url=why:{id}]why?[/url] |
-| view/history.rs:545 | realm_ |
-| view/history.rs:561 | Up to 99 years before the portal |
-| view/history.rs:563 | {} to {} years before the portal |
-| view/history.rs:630 | born |
-| view/history.rs:630 | born |
-| view/history.rs:631 | died |
-| view/history.rs:631 | old_died |
-| view/history.rs:631 | died |
-| view/history.rs:632 | arrived |
-| view/history.rs:632 | arrived |
-| view/history.rs:633 | left |
-| view/history.rs:633 | left |
-| view/history.rs:634 | joined |
-| view/history.rs:634 | joined |
-| view/history.rs:635 | turned_away |
-| view/history.rs:635 | turned away |
-| view/history.rs:636 | built |
-| view/history.rs:636 | built |
-| view/history.rs:637 | split |
-| view/history.rs:637 | split |
-| view/history.rs:638 | traded |
-| view/history.rs:638 | trade |
-| view/history.rs:639 | custom_formed |
-| view/history.rs:639 | custom formed |
-| view/history.rs:640 | caravan_returned |
-| view/history.rs:640 | caravan returned |
-| view/history.rs:641 | caravan_lost |
-| view/history.rs:641 | caravan lost |
-| view/history.rs:642 | hunted |
-| view/history.rs:642 | hunted |
-| view/history.rs:643 | cave_in |
-| view/history.rs:643 | cave in |
-| view/history.rs:644 | collapse |
-| view/history.rs:644 | collapse |
-| view/history.rs:645 | paired |
-| view/history.rs:645 | paired |
-| view/history.rs:646 | old_founded |
-| view/history.rs:646 | founded |
-| view/history.rs:647 | old_trouble |
-| view/history.rs:647 | trouble |
-| view/history.rs:648 | old_ended |
-| view/history.rs:648 | left empty |
-| view/history.rs:649 | old_answered |
-| view/history.rs:649 | answered |
-| view/history.rs:650 | lived |
-| view/history.rs:650 | lives lived |
-| view/history.rs:653 | realm_founded |
-| view/history.rs:653 | settlements founded |
-| view/history.rs:654 | realm_ended |
-| view/history.rs:654 | settlements emptied |
-| view/history.rs:655 | realm_polity_founded |
-| view/history.rs:655 | realms rose |
-| view/history.rs:656 | realm_polity_ended |
-| view/history.rs:656 | realms fell |
-| view/history.rs:657 | realm_succeeded |
-| view/history.rs:657 | new rulers |
-| view/history.rs:658 | realm_plague |
-| view/history.rs:658 | plague |
-| view/history.rs:659 | realm_famine |
-| view/history.rs:659 | famine |
-| view/history.rs:667 | {w} {n} |
+| view/history.rs:205 | aim_taken |
+| view/history.rs:206 | raided |
+| view/history.rs:207 | attacked |
+| view/history.rs:208 | band_set_out |
+| view/history.rs:209 | strangers_sighted |
+| view/history.rs:210 | starving |
+| view/history.rs:211 | parched |
+| view/history.rs:212 | cave_in |
+| view/history.rs:213 | collapse |
+| view/history.rs:214 | roof_fell |
+| view/history.rs:215 | upper_floor_fell |
+| view/history.rs:216 | refugees |
+| view/history.rs:217 | festered |
+| view/history.rs:218 | vermin_bite |
+| view/history.rs:219 | exhausted |
+| view/history.rs:220 | cursed |
+| view/history.rs:221 | bitten |
+| view/history.rs:222 | raised_alarm |
+| view/history.rs:223 | caravan_lost |
+| view/history.rs:224 | community_ended |
+| view/history.rs:225 | plan_failed |
+| view/history.rs:226 | breached |
+| view/history.rs:227 | restless |
+| view/history.rs:228 | suspected |
+| view/history.rs:229 | widely_suspected |
+| view/history.rs:230 | turned_away |
+| view/history.rs:231 | would_not_stay |
+| view/history.rs:232 | through_ice |
+| view/history.rs:233 | came_to_fear |
+| view/history.rs:234 | besieged |
+| view/history.rs:235 | siege_lifted |
+| view/history.rs:236 | routed |
+| view/history.rs:237 | fought |
+| view/history.rs:238 | wounded |
+| view/history.rs:239 | killing |
+| view/history.rs:240 | broke |
+| view/history.rs:241 | fire_started |
+| view/history.rs:242 | burned |
+| view/history.rs:243 | flooded |
+| view/history.rs:244 | fell_ill |
+| view/history.rs:245 | stores_failed |
+| view/history.rs:246 | taken_below |
+| view/history.rs:247 | stores_raided |
+| view/history.rs:248 | quarrelled |
+| view/history.rs:249 | vermin_drawn |
+| view/history.rs:250 | missing |
+| view/history.rs:251 | ate_dead |
+| view/history.rs:252 | turned_to_stone |
+| view/history.rs:253 | ghost_seen |
+| view/history.rs:254 | possessed |
+| view/history.rs:255 | rotted |
+| view/history.rs:256 | tool_broke |
+| view/history.rs:257 | ailing |
+| view/history.rs:258 | furniture_broken |
+| view/history.rs:259 | stood_against |
+| view/history.rs:260 | betrayed |
+| view/history.rs:261 | water_broke_in |
+| view/history.rs:262 | carried_off |
+| view/history.rs:263 | ran_dry |
+| view/history.rs:264 | high_water |
+| view/history.rs:265 | torn |
+| view/history.rs:266 | accused |
+| view/history.rs:267 | judged |
+| view/history.rs:268 | feud |
+| view/history.rs:269 | feud_inherited |
+| view/history.rs:270 | feud_ended |
+| view/history.rs:271 | maiming |
+| view/history.rs:272 | broke_in |
+| view/history.rs:273 | relic_lost |
+| view/history.rs:274 | shrine_lost |
+| view/history.rs:275 | wall_broken |
+| view/history.rs:276 | limb_taken |
+| view/history.rs:277 | came_back_unsettled |
+| view/history.rs:278 | left_unrested |
+| view/history.rs:279 | weakened |
+| view/history.rs:280 | sickened_weak |
+| view/history.rs:281 | rain_spoiled |
+| view/history.rs:282 | healer_lost |
+| view/history.rs:283 | wound_festered |
+| view/history.rs:284 | beat_out |
+| view/history.rs:285 | fire_out |
+| view/history.rs:286 | doused |
+| view/history.rs:287 | receded |
+| view/history.rs:288 | site_hungry |
+| view/history.rs:289 | took_up_arms |
+| view/history.rs:290 | went_down_after |
+| view/history.rs:291 | came_up_from_below |
+| view/history.rs:292 | custom_formed |
+| view/history.rs:293 | custom_adopted |
+| view/history.rs:294 | custom_lapsed |
+| view/history.rs:295 | identity_formed |
+| view/history.rs:296 | identity_lapsed |
+| view/history.rs:297 | rest_day |
+| view/history.rs:298 | hearth_tale |
+| view/history.rs:299 | observance |
+| view/history.rs:300 | observance_lapsed |
+| view/history.rs:301 | faith_turned |
+| view/history.rs:302 | deity_read |
+| view/history.rs:303 | scoffed |
+| view/history.rs:304 | sign_settled |
+| view/history.rs:305 | faction_formed |
+| view/history.rs:306 | faction_ended |
+| view/history.rs:307 | faction_observance |
+| view/history.rs:308 | society_formed |
+| view/history.rs:309 | society_exposed |
+| view/history.rs:310 | pilgrimage |
+| view/history.rs:311 | rite_outcome |
+| view/history.rs:312 | tale_told |
+| view/history.rs:313 | tale_brought |
+| view/history.rs:314 | band_remembered |
+| view/history.rs:315 | spoken_of |
+| view/history.rs:316 | taught |
+| view/history.rs:317 | learned_by_watching |
+| view/history.rs:318 | studied |
+| view/history.rs:319 | craft_lost |
+| view/history.rs:320 | craft_regained |
+| view/history.rs:321 | keeper_named |
+| view/history.rs:322 | keeper_challenged |
+| view/history.rs:323 | relic_made |
+| view/history.rs:324 | built |
+| view/history.rs:324 | house_stage |
+| view/history.rs:324 | survival_order |
+| view/history.rs:324 | walled |
+| view/history.rs:324 | moved_camp |
+| view/history.rs:324 | propped |
+| view/history.rs:325 | mine_sunk |
+| view/history.rs:325 | sealed |
+| view/history.rs:325 | barred |
+| view/history.rs:325 | engraved |
+| view/history.rs:325 | crafted |
+| view/history.rs:325 | item_named |
+| view/history.rs:326 | craft_tried |
+| view/history.rs:327 | world_created |
+| view/history.rs:327 | lived |
+| view/history.rs:327 | deity_answered |
+| view/history.rs:327 | arc_turn |
+| view/history.rs:327 | arc_eased |
+| view/history.rs:328 | sapling_trampled |
+| view/history.rs:328 | crows_gathered |
+| view/history.rs:328 | hart_sighted |
+| view/history.rs:328 | bear_denned |
+| view/history.rs:329 | bear_woke |
+| view/history.rs:329 | ducks_left |
+| view/history.rs:329 | ducks_returned |
+| view/history.rs:329 | beast_slain |
+| view/history.rs:329 | ruin_wondered |
+| view/history.rs:330 | old_founded |
+| view/history.rs:330 | old_trouble |
+| view/history.rs:330 | old_answered |
+| view/history.rs:330 | setup_chosen |
+| view/history.rs:330 | old_died |
+| view/history.rs:331 | old_ended |
+| view/history.rs:331 | welcomed |
+| view/history.rs:331 | band_left |
+| view/history.rs:331 | ate |
+| view/history.rs:331 | slept |
+| view/history.rs:331 | foraged |
+| view/history.rs:332 | harvested |
+| view/history.rs:332 | hauled |
+| view/history.rs:332 | mined |
+| view/history.rs:332 | cooked |
+| view/history.rs:332 | talked |
+| view/history.rs:332 | discovered |
+| view/history.rs:333 | true_dream |
+| view/history.rs:333 | drenched |
+| view/history.rs:333 | weather |
+| view/history.rs:333 | season_changed |
+| view/history.rs:333 | dreamt |
+| view/history.rs:333 | answered |
+| view/history.rs:334 | traded |
+| view/history.rs:334 | hunted |
+| view/history.rs:334 | bats_stirred |
+| view/history.rs:334 | unbound |
+| view/history.rs:334 | valley_fallow |
+| view/history.rs:334 | gave_food |
+| view/history.rs:335 | from_below |
+| view/history.rs:335 | beast_stirred |
+| view/history.rs:335 | thin_stirred |
+| view/history.rs:335 | shared_dream |
+| view/history.rs:336 | thing_from_home |
+| view/history.rs:336 | echo_seen |
+| view/history.rs:336 | wrong_weather |
+| view/history.rs:336 | thin_studied |
+| view/history.rs:337 | thin_quieted |
+| view/history.rs:337 | news_heard |
+| view/history.rs:337 | burrowed_in |
+| view/history.rs:337 | caravan_formed |
+| view/history.rs:337 | caravan_left |
+| view/history.rs:338 | caravan_returned |
+| view/history.rs:338 | drank_together |
+| view/history.rs:338 | tree_felled |
+| view/history.rs:338 | broke_the_news |
+| view/history.rs:339 | shifted |
+| view/history.rs:339 | rose |
+| view/history.rs:339 | new_stone |
+| view/history.rs:339 | omen |
+| view/history.rs:339 | pond_left |
+| view/history.rs:339 | ran_again |
+| view/history.rs:340 | host_sated |
+| view/history.rs:340 | cavern_found |
+| view/history.rs:340 | gate_opened |
+| view/history.rs:340 | deep_pact |
+| view/history.rs:340 | meeting_seen |
+| view/history.rs:341 | gate_found_open |
+| view/history.rs:341 | grown_below |
+| view/history.rs:341 | spell_began |
+| view/history.rs:341 | spell_lifted |
+| view/history.rs:341 | faring |
+| view/history.rs:342 | fished |
+| view/history.rs:342 | tamed |
+| view/history.rs:342 | snare_set |
+| view/history.rs:342 | snared |
+| view/history.rs:342 | drawn |
+| view/history.rs:342 | frosted |
+| view/history.rs:343 | reached_deep |
+| view/history.rs:343 | deep_chosen |
+| view/history.rs:343 | stir_below |
+| view/history.rs:343 | would_not_cut |
+| view/history.rs:343 | account_told |
+| view/history.rs:344 | grave_read |
+| view/history.rs:344 | thinned |
+| view/history.rs:344 | crept |
+| view/history.rs:344 | struck_water |
+| view/history.rs:456 |   [url=why:{id}]why?[/url] |
+| view/history.rs:546 | realm_ |
+| view/history.rs:562 | Up to 99 years before the portal |
+| view/history.rs:564 | {} to {} years before the portal |
+| view/history.rs:631 | born |
+| view/history.rs:631 | born |
+| view/history.rs:632 | died |
+| view/history.rs:632 | old_died |
+| view/history.rs:632 | died |
+| view/history.rs:633 | arrived |
+| view/history.rs:633 | arrived |
+| view/history.rs:634 | left |
+| view/history.rs:634 | left |
+| view/history.rs:635 | joined |
+| view/history.rs:635 | joined |
+| view/history.rs:636 | turned_away |
+| view/history.rs:636 | turned away |
+| view/history.rs:637 | built |
+| view/history.rs:637 | built |
+| view/history.rs:638 | split |
+| view/history.rs:638 | split |
+| view/history.rs:639 | traded |
+| view/history.rs:639 | trade |
+| view/history.rs:640 | custom_formed |
+| view/history.rs:640 | custom formed |
+| view/history.rs:641 | caravan_returned |
+| view/history.rs:641 | caravan returned |
+| view/history.rs:642 | caravan_lost |
+| view/history.rs:642 | caravan lost |
+| view/history.rs:643 | hunted |
+| view/history.rs:643 | hunted |
+| view/history.rs:644 | cave_in |
+| view/history.rs:644 | cave in |
+| view/history.rs:645 | collapse |
+| view/history.rs:645 | collapse |
+| view/history.rs:646 | paired |
+| view/history.rs:646 | paired |
+| view/history.rs:647 | old_founded |
+| view/history.rs:647 | founded |
+| view/history.rs:648 | old_trouble |
+| view/history.rs:648 | trouble |
+| view/history.rs:649 | old_ended |
+| view/history.rs:649 | left empty |
+| view/history.rs:650 | old_answered |
+| view/history.rs:650 | answered |
+| view/history.rs:651 | lived |
+| view/history.rs:651 | lives lived |
+| view/history.rs:654 | realm_founded |
+| view/history.rs:654 | settlements founded |
+| view/history.rs:655 | realm_ended |
+| view/history.rs:655 | settlements emptied |
+| view/history.rs:656 | realm_polity_founded |
+| view/history.rs:656 | realms rose |
+| view/history.rs:657 | realm_polity_ended |
+| view/history.rs:657 | realms fell |
+| view/history.rs:658 | realm_succeeded |
+| view/history.rs:658 | new rulers |
+| view/history.rs:659 | realm_plague |
+| view/history.rs:659 | plague |
+| view/history.rs:660 | realm_famine |
+| view/history.rs:660 | famine |
+| view/history.rs:668 | {w} {n} |
 | view/items.rs:10 | treasured |
 | view/items.rs:27 |  \| custody: {} |
 | view/items.rs:30 |  \| with them now |
@@ -9891,77 +9892,78 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 23 | ties | `crate::ties::step` | visits across a divided loyalty (#348) |
 | 24 | expedition | `expedition::step` | caravans form, leave, travel in day-steps, return (hourly) |
 | 25 | journeys | `crate::journeys::step` | away on their own and back, still one of them (#347) |
-| 26 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
-| 27 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
-| 28 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
-| 29 | perceive | `perceive::step` | local perception into knowledge (striped) |
-| 30 | needs | `needs::step` | needs decay by activity |
-| 31 | initiative | `crate::initiative::step` |  |
-| 32 | cooperation | `crate::cooperation::step` |  |
-| 33 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
-| 34 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
-| 35 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
-| 36 | livestock | `crate::livestock::step` | the herd grows (#285) |
-| 37 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
-| 38 | movement | `movement::step` | agents follow their paths, one tile per step cost |
-| 39 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
-| 40 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
-| 41 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
-| 42 | life | `life::step` | pairing, births, aging, death |
-| 43 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
-| 44 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
-| 45 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
-| 46 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
-| 47 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
-| 48 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
-| 49 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
-| 50 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
-| 51 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
-| 52 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
-| 53 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
-| 54 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
-| 55 | culture | `culture::step` | customs form, spread, are observed, fade |
-| 56 | legend | `crate::legend::step` |  |
-| 57 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
-| 58 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
-| 59 | arms | `arms::step` | spears and armour taken up when strangers threaten |
-| 60 | moods | `moods::step` | fey moods taken and passed |
-| 61 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
-| 62 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
-| 63 | underground | `crate::underground::step` | light below, the dark, the burrower |
-| 64 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
-| 65 | thin | `crate::thin::step` | the thin place at the portal stone |
-| 66 | lore | `crate::lore::step` |  |
-| 67 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
-| 68 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
-| 69 | spoil | `spoil::step` | food left lying goes off |
-| 70 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
-| 71 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 72 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
-| 73 | fate | `crate::fate::step` | how each community is faring (#353) |
-| 74 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
-| 75 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 76 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
-| 77 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 78 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 79 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 80 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 81 | feel_observe | `feel::observe` | events felt by those they touch |
-| 82 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 83 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 84 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 85 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 86 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
-| 87 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 88 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 89 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 90 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 91 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 92 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 93 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 94 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 95 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 96 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 26 | tribute | `crate::tribute::step` | envoys with a demand, and the answer carried home |
+| 27 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
+| 28 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
+| 29 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
+| 30 | perceive | `perceive::step` | local perception into knowledge (striped) |
+| 31 | needs | `needs::step` | needs decay by activity |
+| 32 | initiative | `crate::initiative::step` |  |
+| 33 | cooperation | `crate::cooperation::step` |  |
+| 34 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
+| 35 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
+| 36 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
+| 37 | livestock | `crate::livestock::step` | the herd grows (#285) |
+| 38 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
+| 39 | movement | `movement::step` | agents follow their paths, one tile per step cost |
+| 40 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
+| 41 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
+| 42 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
+| 43 | life | `life::step` | pairing, births, aging, death |
+| 44 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
+| 45 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
+| 46 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
+| 47 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
+| 48 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
+| 49 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
+| 50 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
+| 51 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
+| 52 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
+| 53 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
+| 54 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
+| 55 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
+| 56 | culture | `culture::step` | customs form, spread, are observed, fade |
+| 57 | legend | `crate::legend::step` |  |
+| 58 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
+| 59 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
+| 60 | arms | `arms::step` | spears and armour taken up when strangers threaten |
+| 61 | moods | `moods::step` | fey moods taken and passed |
+| 62 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
+| 63 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
+| 64 | underground | `crate::underground::step` | light below, the dark, the burrower |
+| 65 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
+| 66 | thin | `crate::thin::step` | the thin place at the portal stone |
+| 67 | lore | `crate::lore::step` |  |
+| 68 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
+| 69 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
+| 70 | spoil | `spoil::step` | food left lying goes off |
+| 71 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
+| 72 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
+| 73 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 74 | fate | `crate::fate::step` | how each community is faring (#353) |
+| 75 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
+| 76 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
+| 77 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
+| 78 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 79 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 80 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 81 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 82 | feel_observe | `feel::observe` | events felt by those they touch |
+| 83 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 84 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 85 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 86 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 87 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
+| 88 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 89 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 90 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 91 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 92 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 93 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 94 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 95 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 96 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 97 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 
