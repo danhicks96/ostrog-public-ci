@@ -179,6 +179,63 @@ pub struct ActivityRow {
     pub shares: [f64; ACTIVITIES],
 }
 
+/// Why an awake person stood in the plain idle pose (OST-457), read from the world as it is, in
+/// the order of the first reason that holds. This reads facts, not the chooser's own reasons:
+/// the chooser (systems/decide.rs) records none for a loiter.
+pub const IDLE_CAUSES: [&str; 7] = [
+    "rest_hours",
+    "bad_weather",
+    "tired",
+    "no_open_work",
+    "work_out_of_reach",
+    "work_waiting_on_materials",
+    "work_open_unchosen",
+];
+
+/// The time-of-day buckets idle hours are counted in: night 22 to 6, morning 6 to 12, afternoon
+/// 12 to 18, evening 18 to 22.
+pub const IDLE_TIMES: [&str; 4] = ["night", "morning", "afternoon", "evening"];
+
+fn idle_time(tick: u64) -> usize {
+    match (tick % TICKS_PER_DAY) / crate::time::TICKS_PER_HOUR {
+        6..=11 => 1,
+        12..=17 => 2,
+        18..=21 => 3,
+        _ => 0,
+    }
+}
+
+fn idle_cause(w: &World, a: &Agent) -> usize {
+    if a.rest_time_at(w.meta.tick) {
+        return 0;
+    }
+    if w.weather.rainfall() > 0.0 {
+        return 1;
+    }
+    if a.needs.rest < 0.3 {
+        return 2;
+    }
+    let open = |d: &&crate::work::designation::Designation| {
+        !d.done && d.community == a.community && d.owner.is_none_or(|o| o == a.id)
+    };
+    let mut any = false;
+    let mut reachable = false;
+    let mut ready = false;
+    for d in w.designations.iter().filter(open) {
+        any = true;
+        if d.pos.z == a.pos.z && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos)) {
+            reachable = true;
+            ready |= d.requirements.is_empty();
+        }
+    }
+    match (any, reachable, ready) {
+        (false, ..) => 3,
+        (true, false, _) => 4,
+        (true, true, false) => 5,
+        _ => 6,
+    }
+}
+
 /// Which of a person's ten counters an activity is added to.
 fn slot(a: &Activity) -> usize {
     match a {
@@ -537,6 +594,10 @@ pub struct AliveTally {
     /// Awake sampled hours, and those drawn in the plain idle pose (`view::pose::pose_of`), for
     /// `pose_zero_share` (OST-457).
     pose_hours: [u64; 2],
+    /// Of the idle hours, by `IDLE_CAUSES` (why nothing was in hand) and by time of day
+    /// (`IDLE_TIMES`) (OST-457).
+    idle_cause_hours: [u64; IDLE_CAUSES.len()],
+    idle_time_hours: [u64; IDLE_TIMES.len()],
     /// The people ever sampled as a child, and as not a child, for the table's head counts.
     stage_people: [BTreeSet<AgentId>; 2],
     /// Per person who has dispositions: their hours sampled while not a child, by activity, and
@@ -621,6 +682,15 @@ struct MajorWatch {
 }
 
 impl AliveTally {
+    /// `hours` as a share of the idle hours; 0 when there were none (OST-457).
+    fn idle_share(&self, hours: u64) -> f64 {
+        if self.pose_hours[1] == 0 {
+            0.0
+        } else {
+            hours as f64 / self.pose_hours[1] as f64
+        }
+    }
+
     /// How many (person, hour) mood samples `observe_hour` has taken, for a test that checks a
     /// scene was sampled as often as it was stepped.
     pub fn mood_samples(&self) -> usize {
@@ -796,6 +866,8 @@ impl AliveTally {
             feed_days: Vec::new(),
             stage_hours: [[0; ACTIVITIES]; 2],
             pose_hours: [0; 2],
+            idle_cause_hours: [0; IDLE_CAUSES.len()],
+            idle_time_hours: [0; IDLE_TIMES.len()],
             stage_people: [BTreeSet::new(), BTreeSet::new()],
             grown_hours: BTreeMap::new(),
             family_hours: BTreeMap::new(),
@@ -849,8 +921,12 @@ impl AliveTally {
             let k = slot(&a.activity);
             if k != SLEEPING {
                 self.pose_hours[0] += 1;
-                self.pose_hours[1] +=
-                    u64::from(crate::view::pose::pose_of(&a.activity, false) == 0);
+                // Idle is drawn standing in the plain pose: not walking between steps either.
+                if !a.is_moving() && crate::view::pose::pose_of(&a.activity, false) == 0 {
+                    self.pose_hours[1] += 1;
+                    self.idle_cause_hours[idle_cause(w, a)] += 1;
+                    self.idle_time_hours[idle_time(w.meta.tick)] += 1;
+                }
             }
             self.activity_hours.entry(a.id).or_default()[k] += 1;
             if let Activity::Working { plan } = &a.activity {
@@ -1602,6 +1678,48 @@ impl AliveTally {
                 } else {
                     self.pose_hours[1] as f64 / self.pose_hours[0] as f64
                 },
+            ),
+            ("idle_hours", self.pose_hours[1] as f64),
+            (
+                "idle_cause_rest_hours",
+                self.idle_share(self.idle_cause_hours[0]),
+            ),
+            (
+                "idle_cause_bad_weather",
+                self.idle_share(self.idle_cause_hours[1]),
+            ),
+            (
+                "idle_cause_tired",
+                self.idle_share(self.idle_cause_hours[2]),
+            ),
+            (
+                "idle_cause_no_open_work",
+                self.idle_share(self.idle_cause_hours[3]),
+            ),
+            (
+                "idle_cause_work_out_of_reach",
+                self.idle_share(self.idle_cause_hours[4]),
+            ),
+            (
+                "idle_cause_work_waiting_on_materials",
+                self.idle_share(self.idle_cause_hours[5]),
+            ),
+            (
+                "idle_cause_work_open_unchosen",
+                self.idle_share(self.idle_cause_hours[6]),
+            ),
+            ("idle_time_night", self.idle_share(self.idle_time_hours[0])),
+            (
+                "idle_time_morning",
+                self.idle_share(self.idle_time_hours[1]),
+            ),
+            (
+                "idle_time_afternoon",
+                self.idle_share(self.idle_time_hours[2]),
+            ),
+            (
+                "idle_time_evening",
+                self.idle_share(self.idle_time_hours[3]),
             ),
             ("unreadable_share", unreadable),
             ("work_share", work),

@@ -150,6 +150,18 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "mood_term_temperament",
             "standing_share",
             "pose_zero_share",
+            "idle_hours",
+            "idle_cause_rest_hours",
+            "idle_cause_bad_weather",
+            "idle_cause_tired",
+            "idle_cause_no_open_work",
+            "idle_cause_work_out_of_reach",
+            "idle_cause_work_waiting_on_materials",
+            "idle_cause_work_open_unchosen",
+            "idle_time_night",
+            "idle_time_morning",
+            "idle_time_afternoon",
+            "idle_time_evening",
             "unreadable_share",
             "work_share",
             "talk_share",
@@ -2873,4 +2885,31 @@ fn pose_zero_share_counts_idle_hours() {
     }
     let share = tally.report().get("pose_zero_share").expect("key");
     assert!((share - 0.6).abs() < TOL, "3 of 5 awake hours, got {share}");
+}
+
+#[test]
+fn idle_hours_are_split_by_cause_and_by_time_of_day() {
+    // Four people loitering at noon on a clear day, rested, with no open order anywhere: all idle
+    // hours are "no_open_work", and the 13:00 and 14:00 hours are "afternoon".
+    let (mut w, p) = party(4);
+    w.meta.tick = 20 * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.designations.clear();
+    for &i in &p {
+        w.agents[i].activity = loitering();
+        w.agents[i].needs.rest = 1.0;
+    }
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..2 {
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_hours") - 8.0).abs() < TOL);
+    assert!((get("idle_cause_no_open_work") - 1.0).abs() < TOL, "causes");
+    assert!(
+        (get("idle_time_afternoon") - 1.0).abs() < TOL,
+        "13:00 and 14:00 are afternoon"
+    );
 }

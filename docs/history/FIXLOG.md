@@ -6,7 +6,10 @@
   they are now drawn sitting, and nothing measured the share of awake hours drawn in the plain idle
   pose that OST-811 exists to lower.
 - Fix: the pose for an activity is `view::pose::pose_of`, used by the bridge and by the report; the
-  new key `pose_zero_share` is the share of awake sampled hours drawn idle. No change to the game.
+  new key `pose_zero_share` is the share of awake sampled hours drawn idle (a person walking
+  between steps is not idle), with `idle_hours`, `idle_cause_*` (rest hours, bad weather, tired, no
+  open work, work out of reach, work waiting on materials, work open but unchosen) and
+  `idle_time_*` (night, morning, afternoon, evening) as shares of them. No change to the game.
   Guard test: `pose_zero_share_counts_idle_hours`.
 
 ## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
