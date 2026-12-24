@@ -538,7 +538,10 @@ pub fn step(w: &mut World) {
         let a = &mut w.agents[i];
         a.thoughts.prune(tick);
         if a.needs.hunger < 0.2 {
-            a.thoughts.add(ThoughtKind::Hungry, tick, None);
+            // Starving weighs more than peckish (OST-212): -0.2 at the gate, -0.6 at nothing.
+            let weight = -0.2 - 0.4 * (0.2 - a.needs.hunger).max(0.0) / 0.2;
+            a.thoughts
+                .add_shaped(ThoughtKind::Hungry, weight, 0.5, tick);
         }
         // #879: a person dying of thirst read as content (mood fed only on hunger, rest,
         // social and comfort). Same gate as Hungry.

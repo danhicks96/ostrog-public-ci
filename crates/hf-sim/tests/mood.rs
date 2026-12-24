@@ -763,7 +763,7 @@ fn a_thought_that_has_run_out_is_not_read() {
     use hf_sim::time::TICKS_PER_DAY;
     let (mut w, i, _) = party(5109, 1);
     let start = w.meta.tick;
-    let now = start + 2 * TICKS_PER_DAY;
+    let now = start + 3 * TICKS_PER_DAY;
     w.meta.tick = now;
     let a = &mut w.agents[i];
     a.needs.hunger = 1.0;
@@ -823,11 +823,11 @@ fn mood_feels_the_routine_wear_off() {
             .add(ThoughtKind::AteWell, day * TICKS_PER_DAY, None);
     }
     let term = hf_sim::systems::needs::mood_terms(a, 9 * TICKS_PER_DAY)[3];
-    assert!(close(term, 0.8 * 0.15 * 0.3), "{term}");
+    assert!(close(term, 0.15 * 0.3), "{term}");
 }
 
 /// OST-210: the reason for a mood leans as the worn sum does. Worn, the good things come to
-/// 0.12 against a death seen at -0.2; at full weight they would come to 0.4 and be named.
+/// 0.12 against a death seen at -0.3; at full weight they would come to 0.4 and be named.
 #[test]
 fn because_leans_by_the_worn_sum() {
     use hf_sim::mind::ThoughtKind as T;
@@ -843,8 +843,8 @@ fn because_leans_by_the_worn_sum() {
         }
     }
     a.thoughts.add(T::SawDeath, now, None);
-    assert!(close(a.thoughts.sum(now), -0.08));
-    assert!(close(a.thoughts.sum_unworn(now), 0.2));
+    assert!(close(a.thoughts.sum(now), -0.18));
+    assert!(close(a.thoughts.sum_unworn(now), 0.1));
     assert_eq!(
         hf_sim::view::why::because(&w, &w.agents[i]),
         "saw someone die"
@@ -887,15 +887,15 @@ fn worn_routine_still_offsets_and_eases_stress() {
         let (mood, calm) = (a.mood, a.genome.calm());
         let temperament = a.dispositions.map_or(0.0, |d| 0.3 * (d.cheerfulness - 0.5));
         // The build: 0.05 of net trouble and a fifth of the quarrels' 0.45. The ease: by the
-        // 0.16 plus temperament that mood would be with nothing worn.
+        // 0.15 plus temperament that mood would be with nothing worn.
         let build = 0.14 * 0.03 * (1.3 - calm);
-        let ease = 0.005 * (0.5 + calm) * (1.16 + temperament);
+        let ease = 0.005 * (0.5 + calm) * (1.15 + temperament);
         hf_sim::systems::strain::step(&mut w);
         (mood - temperament, w.agents[i].stress, 0.2 + build - ease)
     };
     let (new, worn) = (pass(1), pass(10));
-    assert!(close(new.0, 0.16), "{new:?}");
-    assert!(close(worn.0, -0.064), "{worn:?}");
+    assert!(close(new.0, 0.15), "{new:?}");
+    assert!(close(worn.0, -0.13), "{worn:?}");
     for got in [new, worn] {
         assert!(close(got.1, got.2), "{got:?}");
     }
@@ -987,4 +987,33 @@ fn a_shaped_thought_does_not_push_out_a_held_one_for_expired_ones() {
     t.add_shaped(T::Arrival, -0.3, 5.0, 20);
     let kinds: Vec<T> = t.list.iter().map(|x| x.kind).collect();
     assert_eq!(kinds, [T::AteAtTable, T::Arrival]);
+}
+
+/// OST-212 (#264): losing a partner outweighs a run of good meals, beds and talk: five days on,
+/// the thoughts term of one who lost someone sits at least 0.4 under that of the same person
+/// who did not.
+#[test]
+fn partner_loss_outweighs_a_week_of_good_meals() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::systems::needs::mood_terms;
+    use hf_sim::time::TICKS_PER_DAY;
+    use hf_sim::World;
+    let mut w = World::opening_world(3);
+    let i = w.agents.iter().position(|a| a.alive).unwrap();
+    let mut well = w.agents[i].clone();
+    let mut bereaved = w.agents[i].clone();
+    let t0 = 30 * TICKS_PER_DAY;
+    bereaved.thoughts.add(ThoughtKind::LostSomeone, t0, None);
+    for d in 0..5 {
+        let now = t0 + d * TICKS_PER_DAY;
+        for a in [&mut well, &mut bereaved] {
+            a.thoughts.add(ThoughtKind::AteWell, now, None);
+            a.thoughts.add(ThoughtKind::SleptInBed, now, None);
+            a.thoughts.add(ThoughtKind::GoodTalk, now, None);
+        }
+    }
+    let now = t0 + 5 * TICKS_PER_DAY - 1;
+    let gap = mood_terms(&well, now)[3] - mood_terms(&bereaved, now)[3];
+    assert!(gap >= 0.4, "the loss weighs {gap:.2} under the good days");
+    let _ = &mut w;
 }

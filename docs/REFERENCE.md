@@ -1023,8 +1023,8 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Tended | was looked after | 0.3 | 2.0 |
 | Quarrel | quarrelled | -0.3 | 2.0 |
 | GoodTalk | good company | 0.15 | 1.0 |
-| LostSomeone | grieving | -0.6 | 7.0 |
-| SawDeath | saw someone die | -0.2 | 2.0 |
+| LostSomeone | grieving | -0.8 | 10.0 |
+| SawDeath | saw someone die | -0.3 | 3.0 |
 | NewChild | a new child | 0.5 | 5.0 |
 | Wedding | newly partnered | 0.4 | 3.0 |
 | NewClothes | new clothes | 0.2 | 2.0 |
@@ -1045,7 +1045,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | SleptUneasy | slept badly by the stone | -0.3 | 1.0 |
 | SharedDrink | a drink at the hearth | 0.15 | 1.0 |
 | GivenARing | a ring, and what it means | 0.3 | 10.0 |
-| Masterwork | made the finest thing of their life | 0.5 | 15.0 |
+| Masterwork | made the finest thing of their life | 0.4 | 10.0 |
 | FeyLost | the work that would not come | -0.4 | 5.0 |
 | Hot | the heat | -0.15 | 0.3 |
 | RiteBroken | the dead not given their rite | -0.35 | 4.0 |
@@ -1060,7 +1060,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Arrival | torn from the old world | -0.35 | 3.5 |
 | KeptObservance | kept the season's observance | 0.2 | 3.0 |
 | ObservanceLapsed | the season's observance let lapse | -0.2 | 3.0 |
-| BroughtBack | what was below, in the dark | -0.3 | 30.0 |
+| BroughtBack | what was below, in the dark | -0.3 | 20.0 |
 | ShrineLost | the shrine lost | -0.35 | 5.0 |
 | FineHouse | slept under walls of fine stone | 0.15 | 1.0 |
 | RelicLost | a relic lost | -0.3 | 5.0 |
@@ -4295,19 +4295,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:494 | cold |
 | systems/strain.rs:495 | loneliness |
 | systems/strain.rs:496 | discomfort |
-| systems/strain.rs:711 | hunger |
-| systems/strain.rs:749 | from {} |
-| systems/strain.rs:753 | because they were {} |
-| systems/strain.rs:757 | from {n} |
-| systems/strain.rs:836 | eaten in a binge |
-| systems/strain.rs:909 | set by {name} in a rage |
-| systems/strain.rs:1006 | wondered where {who} is |
-| systems/strain.rs:1007 | the rest of the party is not here |
-| systems/strain.rs:1030 | starting a fight |
-| systems/strain.rs:1079 | in a fight |
-| systems/strain.rs:1104 | in a fight |
-| systems/strain.rs:1174 | {}'s {} |
-| systems/strain.rs:1216 | breaking the {label} |
+| systems/strain.rs:714 | hunger |
+| systems/strain.rs:752 | from {} |
+| systems/strain.rs:756 | because they were {} |
+| systems/strain.rs:760 | from {n} |
+| systems/strain.rs:839 | eaten in a binge |
+| systems/strain.rs:912 | set by {name} in a rage |
+| systems/strain.rs:1009 | wondered where {who} is |
+| systems/strain.rs:1010 | the rest of the party is not here |
+| systems/strain.rs:1033 | starting a fight |
+| systems/strain.rs:1082 | in a fight |
+| systems/strain.rs:1107 | in a fight |
+| systems/strain.rs:1177 | {}'s {} |
+| systems/strain.rs:1219 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
