@@ -1115,6 +1115,19 @@ pub fn room_stats(w: &World, plan: &HousePlan, sleepers: u32) -> RoomStats {
     }
 }
 
+/// Whether the floor of the house with `heart` holds any dirt to sweep (#1940): the sweeping of a
+/// floor that is clean has nothing to do.
+pub fn dirty(w: &World, heart: TilePos) -> bool {
+    w.communities
+        .iter()
+        .find_map(|c| c.house_plans.iter().find(|h| h.floor.contains(&heart)))
+        .is_some_and(|h| {
+            h.floor
+                .iter()
+                .any(|p| w.floor_dirt.get(p).is_some_and(|e| *e > 0.0))
+        })
+}
+
 /// OST-820: take `by` of the dirt off the floor of the house whose floor holds `heart`, tile by
 /// tile in the plan's order, so the house's dirt (`RoomStats::dirt`) falls by `by` or to nothing.
 /// A tile swept clean leaves `World::floor_dirt`.

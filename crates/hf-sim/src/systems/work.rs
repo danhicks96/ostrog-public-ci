@@ -749,6 +749,19 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 w.designations[dix].done = true;
                 return abort(w, i, why);
             }
+            // A site that no longer takes the build (a roof its wall no longer holds, water over
+            // the tile, something standing there) makes no progress, and nothing is built
+            // (#1935). A structure order is spent, so what was delivered is given back when it is
+            // swept; a wall, door or roof order waits on the board.
+            if let Some(why) = crate::work::planner::site_fault(w, &w.designations[dix]) {
+                if matches!(
+                    w.designations[dix].kind,
+                    DesignationKind::BuildStructure(..)
+                ) {
+                    w.designations[dix].done = true;
+                }
+                return abort(w, i, why);
+            }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
             if w.designations[dix].kind == DesignationKind::Cook {
@@ -1631,22 +1644,15 @@ fn apply_effect(
             return refuse(w, dix, false);
         }
     }
-    // A site flooded or taken since the order was planned builds nothing (#1935).
-    if matches!(
-        d.kind,
-        DesignationKind::BuildWall(_)
-            | DesignationKind::BuildDoor
-            | DesignationKind::BuildStructure(..)
-    ) && site_spoiled(w, pos)
-    {
-        return refuse(w, dix, true);
-    }
-    if matches!(d.kind, DesignationKind::BuildStructure(..)) && w.grid.get(pos).is_solid() {
-        return refuse(w, dix, true);
-    }
-    // A roof whose supporting wall is gone is not laid (#1935).
-    if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, pos) {
-        return refuse(w, dix, true);
+    // The site is asked again as the build completes, before anyone is moved off it or the
+    // plants on it are cleared (#1935): the work rejects what the site no longer takes, with no
+    // building made and nobody credited. A structure order is spent and its delivered materials
+    // are given back by the sweep; a wall, door or roof order waits for the site to take it.
+    if crate::work::planner::site_fault(w, &d).is_some() {
+        if matches!(d.kind, DesignationKind::BuildStructure(..)) {
+            w.designations[dix].done = true;
+        }
+        return false;
     }
     // Anyone standing on a tile about to become solid steps aside first.
     if matches!(
@@ -1934,12 +1940,21 @@ fn apply_effect(
             }
         }
         DesignationKind::Sweep(heart) => {
-            // The floor is swept and the dirt goes out of the door (OST-820).
+            // The floor is swept and the dirt goes out of the door (OST-820). A floor with no
+            // dirt on it is not swept, and the sweeper is not credited for it (#1940).
+            if !crate::houses::dirty(w, heart) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::houses::sweep(w, heart, crate::systems::decide::SWEPT);
         }
         DesignationKind::ClearRoof => {
             // Up on the roof with a board: the snow comes off this stretch of roof (the tiles
-            // within reach of the ladder).
+            // within reach of the ladder). With none lying there is nothing to clear (#1940).
+            if !crate::work::planner::snow_in_reach(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             for (p, r) in w.roofs.iter_mut() {
                 if p.z == pos.z && p.dist(pos) <= 3 {
                     r.snow = 0.0;
@@ -2007,6 +2022,12 @@ fn apply_effect(
         }
         DesignationKind::Mine => {
             let t = w.grid.get(pos);
+            // Rock already cut away leaves nothing to quarry (#1940): no stone, no record, no
+            // credit, and the order is spent.
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             // Damp stone, water close behind it: a cautious digger leaves it (#390).
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
@@ -2192,6 +2213,11 @@ fn apply_effect(
         }
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
+            // So is a stair cut where the rock is gone (#1940).
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
             }
@@ -2276,13 +2302,11 @@ fn apply_effect(
             w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
-            // Only a standing wall is carved, and not one already carved (#1936).
-            let t = w.grid.get(pos);
-            if t.shape != Shape::Wall
-                || t.flags.has(TileFlags::DOOR)
-                || w.engravings.contains_key(&pos)
-            {
-                return refuse(w, dix, true);
+            // A wall that is gone, or already carved, is not carved again (#1936): the order is
+            // spent and earns the carver nothing.
+            if !crate::engrave::carvable(w, pos) {
+                w.designations[dix].done = true;
+                return false;
             }
             crate::engrave::carve(w, i, pos);
             w.agents[i].skills.practise(Skill::Construction, 0.5);
@@ -2308,9 +2332,11 @@ fn apply_effect(
         }
         DesignationKind::DigChannel => {
             // One tile of a ditch (channels.rs): the ground is left as it was, the cut recorded.
-            // A tile walled over or taken meanwhile is not cut (#1936).
-            if !w.grid.walkable(pos) || site_spoiled(w, pos) {
-                return refuse(w, dix, true);
+            // A tile built over, or of a cut that has ended, is not dug (#1936): the cut is not
+            // marked, and the planner ends it as it finds the way blocked.
+            if !crate::channels::still_open(w, pos) {
+                w.designations[dix].done = true;
+                return false;
             }
             crate::channels::dug(w, pos);
             w.agents[i].skills.practise(Skill::Mining, 0.2);
@@ -2786,10 +2812,10 @@ fn apply_effect(
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => {
-            // Not on a wall, in water, or where a snare already lies (#1936).
-            if !w.grid.walkable(pos) || site_spoiled(w, pos) || w.traps.iter().any(|t| t.pos == pos)
-            {
-                return refuse(w, dix, true);
+            // A tile built over, flooded or already holding a snare takes none (#1936).
+            if !crate::traps::site_ok(w, d.pos) {
+                w.designations[dix].done = true;
+                return false;
             }
             crate::traps::set(w, i, d.pos)
         }

@@ -136,11 +136,22 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Plant(d.pos))
                 .is_none();
-        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, or a
-        // mend of something gone that no worker holds is let go, and what was delivered to it
-        // comes back (#1940). One a worker holds ends by their own check at the site.
+        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, a mend
+        // of something gone, a quarry or stair where the rock is gone, snow to clear that has
+        // gone, or a floor to sweep that is clean, that no worker holds, is let go, and what was
+        // delivered to it comes back (#1940). One a worker holds ends by their own check at the
+        // site.
         let stale_target = !d.done
             && crate::work::planner::target_gone(w, d).is_some()
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
+        // A structure whose site is under water, shut in or taken that no worker holds is let go
+        // and what was delivered comes back (#1935), as a personal project is cancelled at its
+        // site; the need stays and the settlement posts another. A wall, door or roof stays.
+        let stale_site = !d.done
+            && matches!(d.kind, DesignationKind::BuildStructure(..))
+            && crate::work::planner::site_fault(w, d).is_some()
             && w.reservations
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
@@ -150,6 +161,7 @@ pub fn step(w: &mut World) {
             && !stale_animal
             && !stale_sow
             && !stale_target
+            && !stale_site
     });
     w.designations = ds;
     w.give_back(gone);
