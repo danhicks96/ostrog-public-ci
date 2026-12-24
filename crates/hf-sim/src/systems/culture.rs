@@ -288,7 +288,7 @@ fn hearth_evening(w: &mut World) {
             w.meta.seed,
             &[crate::rng::purpose::LORE, 0x4EA7, cid.0 as u64, tick],
         );
-        let listeners: Vec<usize> = sitting.iter().copied().filter(|&l| l != t).collect();
+        let mut listeners: Vec<usize> = sitting.iter().copied().filter(|&l| l != t).collect();
         let teller = w.agents[t].id;
         let tname = w.agents[t].name.clone();
         let what = if let Some((_, _, dead_id, dom, _)) = dead {
@@ -355,6 +355,13 @@ fn hearth_evening(w: &mut World) {
                 None => {
                     let lived = lived_belief(&w.agents[t]);
                     let key = lived.as_ref().map(|b| b.topic);
+                    // The telling is addressed to those who had not heard it this year; the
+                    // rest of the circle sits on, and is not named as listening again (OST-501).
+                    let newcomers: Vec<usize> = listeners
+                        .iter()
+                        .copied()
+                        .filter(|&l| !heard_lately(&w.agents[l], teller, key, tick))
+                        .collect();
                     for &l in &listeners {
                         // Only someone who had not heard it passes it on and has their view
                         // moved; everyone sitting there now remembers the telling.
@@ -368,6 +375,7 @@ fn hearth_evening(w: &mut World) {
                             a.hearth_heard.remove(0);
                         }
                     }
+                    listeners = newcomers;
                     match lived {
                         Some(b) => format!(
                             "how they came to hold that {}",

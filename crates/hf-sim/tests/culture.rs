@@ -712,6 +712,92 @@ fn a_lived_belief_is_told_once_a_year_to_each_listener() {
     assert_eq!(told(&mut w, later), 1, "a year on it can be told again");
 }
 
+/// OST-501: when a lived belief is told again for a newcomer, the telling names only the
+/// newcomer as listening, not the whole circle that has already heard it this year.
+#[test]
+fn a_retold_lived_belief_names_only_those_who_had_not_heard_it() {
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::beliefs::Source;
+    use hf_sim::mind::Activity;
+    use hf_sim::past::Topic;
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
+
+    let mut w = hf_sim::World::opening_world(61);
+    let cid = w.communities[0].id;
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    if hf_sim::systems::culture::hearth_of(&w, cid).is_none() {
+        w.place_structure(
+            hf_sim::structures::StructureKind::Hearth,
+            home,
+            hf_sim::world::Material::STONE_BLOCK,
+            true,
+        );
+    }
+    let h = hf_sim::systems::culture::hearth_of(&w, cid).unwrap();
+    for a in w.agents.iter_mut() {
+        a.pos = hf_sim::ids::TilePos::new(h.x + 30, h.y + 30, h.z);
+    }
+    let seat = |w: &mut hf_sim::World, k: usize| {
+        let a = &mut w.agents[k];
+        a.community = Some(cid);
+        a.band = None;
+        a.pos = h.offset(1, 0, 0);
+        a.activity = Activity::Idle;
+        a.stories.clear();
+        a.tales.clear();
+        a.beliefs = Default::default();
+        a.born = -30 * TICKS_PER_YEAR as i64;
+    };
+    for k in 0..4 {
+        seat(&mut w, k);
+    }
+    let teller = w.agents[0].id;
+    w.agents[0].beliefs.hold(
+        Topic::Fire,
+        0.8,
+        0.8,
+        Source::Event(hf_sim::ids::EventId(1)),
+        0,
+    );
+    let told = |w: &mut hf_sim::World, tick: u64| -> Vec<hf_sim::ids::AgentId> {
+        w.meta.tick = tick;
+        w.events.pending.clear();
+        for k in 0..w.agents.len() {
+            if w.agents[k].community == Some(cid) && w.agents[k].pos.dist(h) <= 2 {
+                w.agents[k].activity = Activity::Idle;
+            }
+        }
+        hf_sim::systems::culture::step(w);
+        w.events
+            .pending
+            .iter()
+            .find_map(|e| match &e.kind {
+                EventKind::HearthTale {
+                    teller: t,
+                    what,
+                    listeners,
+                } if *t == teller && what.starts_with("how they came to hold") => {
+                    Some(listeners.clone())
+                }
+                _ => None,
+            })
+            .unwrap_or_default()
+    };
+    let evening = |day: u64| day * TICKS_PER_DAY + 19 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    assert_eq!(
+        told(&mut w, evening(1)).len(),
+        3,
+        "the first evening names all three"
+    );
+    seat(&mut w, 4);
+    let newcomer = w.agents[4].id;
+    assert_eq!(
+        told(&mut w, evening(2)),
+        vec![newcomer],
+        "a retelling names only the one who had not heard it"
+    );
+}
+
 /// A person saved before the hearth record existed still loads, with it empty (OST-507).
 #[test]
 fn an_old_save_loads_without_the_hearth_record() {

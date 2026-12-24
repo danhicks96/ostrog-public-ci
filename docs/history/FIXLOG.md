@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-24 — A retold lived belief names only those who had not heard it (OST-501, #96)
+
+- Symptom: on seeds 1-3 at 300 days, 58-65% of hearth hearings were by a listener who had already
+  heard that teller's telling (seed 1: 5,207 of 6,109 lived-belief hearings, median 6 days between
+  repeats, one teller and belief named to the same listener 52 times). The issue's target is under half.
+- Cause: OST-507 keeps the belief from moving anyone who had heard it this year, and tells it again
+  for any one sitter who had not, but the `HearthTale` row named every sitter as listening, so each
+  telling for one newcomer re-listed the whole circle.
+- Fix: a lived-belief telling names, and builds the teller's ties to, only the sitters who had not
+  heard it from that teller this year. Everyone still records the telling; the telling is not
+  suppressed, so who hears what is unchanged.
+- Guard: `tests/culture.rs::a_retold_lived_belief_names_only_those_who_had_not_heard_it` (the first
+  evening names three; the retelling for a newcomer names only the newcomer; fails without the fix).
+  Digests of worlds with a hearth change, since the listed ties differ.
+- Not measured after the fix: a 300-day rerun on seeds 1-4 is left to CI. How often one teller tells
+  the same belief (any one sitter lacking it starts a telling) is unchanged.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
