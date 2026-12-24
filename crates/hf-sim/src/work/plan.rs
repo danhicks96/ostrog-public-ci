@@ -27,6 +27,13 @@ pub enum Step {
     },
     /// Deposit the exact portion from the preceding pickup away from water.
     Discard { to: TilePos },
+    /// Fill the household's vessel at `source` (#1937): checked when the worker stands there,
+    /// and `drawn` (0 until then) is the water that was really taken, which the pour at the
+    /// barrel carries in.
+    Fill {
+        source: crate::water::DrinkSource,
+        drawn: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
