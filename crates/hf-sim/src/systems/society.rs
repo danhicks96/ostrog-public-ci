@@ -49,6 +49,14 @@ fn alive_members(w: &World, cid: CommunityId) -> Vec<AgentId> {
         .unwrap_or_default()
 }
 
+/// The daily chance a stranger comes (#44). A thin larder draws fewer, down to a floor of 0.15
+/// of the base; a Steady valley recovering from a crisis keeps a floor of 0.6, because refugees
+/// after a disaster are a beat, not a cost.
+pub fn arrival_chance(base: f32, per_head: f32, arrivals: f32, steady_recovering: bool) -> f32 {
+    let floor = if steady_recovering { 0.6 } else { 0.15 };
+    (base * (per_head / 12.0).clamp(floor, 1.0) * arrivals).clamp(0.0, 0.95)
+}
+
 /// Wanderers arrive at the map edge every few days (seeded), heading for the nearest community.
 fn newcomers(w: &mut World) {
     if !w.meta.autoplan || w.communities.iter().all(|c| c.dissolved) {
@@ -85,8 +93,12 @@ fn newcomers(w: &mut World) {
         .map(|it| it.count)
         .sum();
     let per_head = food as f32 / pop.max(1) as f32;
-    let chance =
-        (base * (per_head / 12.0).clamp(0.15, 1.0) * w.engine_rates().arrivals).clamp(0.0, 0.95);
+    let chance = arrival_chance(
+        base,
+        per_head,
+        w.engine_rates().arrivals,
+        w.recovering() && w.meta.engine == crate::engine::Engine::Steady,
+    );
     if r.gen::<f32>() > chance {
         return;
     }

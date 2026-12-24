@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — A Steady valley recovering from a crisis draws newcomers (#44)
+
+- Symptom: after a raid emptied the stores, the arrival chance fell to 15% of its base under every
+  deity, so a thinned colony under Aun drew fewer newcomers, not more.
+- Cause: the larder factor's floor and the Engine's arrival rate ignored that a crisis had just ended.
+- Fix: within `RECOVERY_DAYS` (20) of `Storyteller.last_crisis_end` (`quiet_until` is never written),
+  Steady multiplies arrivals by 1.6 and the larder floor is 0.6 not 0.15 (`society::arrival_chance`).
+  Relentless and Whimsical are unchanged. A sim change: arrival draws change only inside the window.
+- Test: `newcomers_come_after_a_crisis_under_aun` (`tests/engine.rs`) fails on the old code.
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

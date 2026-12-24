@@ -129,3 +129,32 @@ fn what_the_engine_decides_travels_with_the_save() {
     let back = hf_sim::save::snapshot::Snapshot::capture(&w).restore();
     assert_eq!(back.meta.engine, Engine::Whimsical, "the choice is kept");
 }
+
+/// #44: Steady sends more newcomers while a valley recovers from a crisis, and a thin larder
+/// no longer cuts its arrival chance to the floor; Relentless is unchanged.
+#[test]
+fn newcomers_come_after_a_crisis_under_aun() {
+    use hf_sim::systems::society::arrival_chance;
+    let calm = engine::rates_recovering(Engine::Steady, 0.0, 100, 7, false).arrivals;
+    let rec = engine::rates_recovering(Engine::Steady, 0.0, 100, 7, true).arrivals;
+    assert!(
+        rec > calm * 1.5,
+        "recovering Steady draws more: {calm} -> {rec}"
+    );
+    let hard = engine::rates_recovering(Engine::Relentless, 0.9, 100, 7, false).arrivals;
+    let hard_rec = engine::rates_recovering(Engine::Relentless, 0.9, 100, 7, true).arrivals;
+    assert_eq!(hard, hard_rec, "Relentless does not change");
+    // Empty stores: the recovering chance is at least twice the ordinary one.
+    let base = 0.2;
+    let plain = arrival_chance(base, 0.0, calm, false);
+    let after = arrival_chance(base, 0.0, rec, true);
+    assert!(after >= 2.0 * plain, "{plain} vs {after}");
+    // The window is read from the last crisis end.
+    let mut w = World::generate(31, GenParams::small());
+    assert!(!w.recovering());
+    w.storyteller.last_crisis_end = 1000;
+    w.meta.tick = 1000 + TICKS_PER_DAY;
+    assert!(w.recovering());
+    w.meta.tick = 1000 + 21 * TICKS_PER_DAY;
+    assert!(!w.recovering());
+}

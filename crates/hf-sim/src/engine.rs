@@ -124,12 +124,32 @@ pub fn strain(w: &World) -> f32 {
 
 /// The rates this Engine gives the generators now. Deterministic in (engine, tension, tick, seed).
 pub fn rates(engine: Engine, t: f32, tick: u64, seed: u64) -> Rates {
+    rates_recovering(engine, t, tick, seed, false)
+}
+
+/// Days after a crisis ends (a siege lifted, a band gone) during which the valley counts as
+/// recovering (#44). `Storyteller.quiet_until` is never written, so the window is read from
+/// `last_crisis_end`.
+pub const RECOVERY_DAYS: u64 = 20;
+
+/// Under Steady, strangers and refugees come to a valley that has just been through a crisis.
+pub const STEADY_RECOVERY_ARRIVALS: f32 = 1.6;
+
+/// `rates`, knowing whether the valley is recovering from a crisis (#44): Steady, the deity who
+/// keeps the balance, sends more newcomers then; Relentless and Whimsical are unchanged.
+pub fn rates_recovering(engine: Engine, t: f32, tick: u64, seed: u64, recovering: bool) -> Rates {
     let tension = t.clamp(0.0, 1.0);
     match engine {
         Engine::Steady => {
             // Almost nothing moves: the point is that tomorrow looks like today.
             Rates {
-                arrivals: (1.0 + tension * 0.15).clamp(0.0, 2.0),
+                arrivals: ((1.0 + tension * 0.15)
+                    * if recovering {
+                        STEADY_RECOVERY_ARRIVALS
+                    } else {
+                        1.0
+                    })
+                .clamp(0.0, 2.0),
                 welcome: 1.0,
             }
         }
@@ -154,13 +174,20 @@ pub fn rates(engine: Engine, t: f32, tick: u64, seed: u64) -> Rates {
 }
 
 impl World {
+    /// Whether a crisis ended within the last `RECOVERY_DAYS` days (#44).
+    pub fn recovering(&self) -> bool {
+        let end = self.storyteller.last_crisis_end;
+        end > 0 && self.meta.tick < end + RECOVERY_DAYS * crate::time::TICKS_PER_DAY
+    }
+
     /// What this world's Engine currently asks of the generators.
     pub fn engine_rates(&self) -> Rates {
-        rates(
+        rates_recovering(
             self.meta.engine,
             tension(self),
             self.meta.tick,
             self.meta.seed,
+            self.recovering(),
         )
     }
 }
