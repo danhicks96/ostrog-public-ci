@@ -24,7 +24,7 @@ pub struct ChunkMap {
     /// Lowest key of the index box, and its size in chunks.
     lo: ChunkKey,
     dims: (usize, usize, usize),
-    /// Slot per cell of the box, `NONE` where there is no chunk.
+    /// Slot per cell of the bounding box, `NONE` where there is no chunk.
     index: Vec<u32>,
 }
 
@@ -89,7 +89,7 @@ impl ChunkMap {
         if self.cell(&k).is_none() {
             self.reindex();
         } else {
-            let at = self.cell(&k).expect("inside the box");
+            let at = self.cell(&k).expect("inside the bounding box");
             self.index[at] = s;
         }
     }
@@ -113,7 +113,7 @@ impl ChunkMap {
         self.index = vec![NONE; self.dims.0 * self.dims.1 * self.dims.2];
         let keys: Vec<(ChunkKey, u32)> = self.order.iter().map(|(k, s)| (*k, *s)).collect();
         for (k, s) in keys {
-            let at = self.cell(&k).expect("inside the box");
+            let at = self.cell(&k).expect("inside the bounding box");
             self.index[at] = s;
         }
     }
@@ -180,7 +180,7 @@ mod tests {
     fn reads_match_a_btreemap_and_order_is_by_key() {
         let mut m = ChunkMap::new();
         let mut b = BTreeMap::new();
-        // Out of order and growing the box both ways, negative keys included.
+        // Out of order and growing the bounding box both ways, negative keys included.
         let keys = [
             (5, 5, 3),
             (-2, 9, 0),
