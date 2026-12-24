@@ -1643,9 +1643,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:358 | spoiled by the rain |
 | cascade.rs:483 | bitten by vermin |
 | channels.rs:283 | the water runs {n} paces to the field |
-| channels.rs:310 | the way was built over before the ditch was cut |
-| channels.rs:343 | finished the channel |
-| channels.rs:345 | gave up on the channel |
+| channels.rs:306 | the way was built over before the ditch was cut |
+| channels.rs:358 | finished the channel |
+| channels.rs:360 | gave up on the channel |
 | conditions.rs:49 | unrested |
 | conditions.rs:50 | the Beast-hunger |
 | conditions.rs:51 | the Thirst |
@@ -1993,8 +1993,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:29 | whimsical |
 | engine.rs:29 | mirre |
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
-| engrave.rs:248 | the way of {}, as {} did it |
-| engrave.rs:285 | Carved by {} in {when}: {} |
+| engrave.rs:253 | the way of {}, as {} did it |
+| engrave.rs:290 | Carved by {} in {when}: {} |
 | expedition.rs:170 | Greywater |
 | expedition.rs:171 | Tollmoor |
 | expedition.rs:172 | Hollin's Rest |
@@ -3087,9 +3087,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:33 | took from the store |
 | traps.rs:36 | strangers from  |
 | traps.rs:37 |  took from the store |
-| traps.rs:128 | caught in a snare |
-| traps.rs:164 | snared |
-| traps.rs:165 | snare |
+| traps.rs:135 | caught in a snare |
+| traps.rs:171 | snared |
+| traps.rs:172 | snare |
 | underground.rs:237 | under the fallen rock |
 | underground.rs:260 | buried under the fallen rock |
 | underground.rs:613 | since they touched the underworld's rock in {} |
@@ -4415,22 +4415,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2086 | dig |
 | systems/work.rs:2102 | a way down |
 | systems/work.rs:2114 | sown |
-| systems/work.rs:2134 | dig |
-| systems/work.rs:2185 | harvest |
-| systems/work.rs:2293 | beating at a fire |
-| systems/work.rs:2309 | poultice |
-| systems/work.rs:2427 | {n} {} |
-| systems/work.rs:2429 |  and  |
-| systems/work.rs:2507 | craft |
-| systems/work.rs:2516 | craft |
-| systems/work.rs:2543 | set with a {gem_name} |
-| systems/work.rs:2576 | cook |
-| systems/work.rs:2589 | cook |
-| systems/work.rs:2666 | hunted |
-| systems/work.rs:2690 | hunt |
-| systems/work.rs:2698 | hunt |
-| systems/work.rs:2860 | set about putting a lamp where they work below |
-| systems/work.rs:2861 | because it is too dark down there to see the rock |
+| systems/work.rs:2140 | dig |
+| systems/work.rs:2197 | harvest |
+| systems/work.rs:2305 | beating at a fire |
+| systems/work.rs:2321 | poultice |
+| systems/work.rs:2439 | {n} {} |
+| systems/work.rs:2441 |  and  |
+| systems/work.rs:2519 | craft |
+| systems/work.rs:2528 | craft |
+| systems/work.rs:2555 | set with a {gem_name} |
+| systems/work.rs:2588 | cook |
+| systems/work.rs:2601 | cook |
+| systems/work.rs:2685 | hunted |
+| systems/work.rs:2709 | hunt |
+| systems/work.rs:2717 | hunt |
+| systems/work.rs:2879 | set about putting a lamp where they work below |
+| systems/work.rs:2880 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |

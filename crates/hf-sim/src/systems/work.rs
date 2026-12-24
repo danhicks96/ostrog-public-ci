@@ -2123,6 +2123,12 @@ fn apply_effect(
             w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
+            // A wall that is gone, or already carved, is not carved again (#1936): the order is
+            // spent and earns the carver nothing.
+            if !crate::engrave::carvable(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::engrave::carve(w, i, pos);
             w.agents[i].skills.practise(Skill::Construction, 0.5);
         }
@@ -2147,6 +2153,12 @@ fn apply_effect(
         }
         DesignationKind::DigChannel => {
             // One tile of a ditch (channels.rs): the ground is left as it was, the cut recorded.
+            // A tile built over, or of a cut that has ended, is not dug (#1936): the cut is not
+            // marked, and the planner ends it as it finds the way blocked.
+            if !crate::channels::still_open(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::channels::dug(w, pos);
             w.agents[i].skills.practise(Skill::Mining, 0.2);
         }
@@ -2611,7 +2623,14 @@ fn apply_effect(
             }
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
-        DesignationKind::Snare => crate::traps::set(w, i, d.pos),
+        DesignationKind::Snare => {
+            // A tile built over, flooded or already holding a snare takes none (#1936).
+            if !crate::traps::site_ok(w, d.pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
+            crate::traps::set(w, i, d.pos)
+        }
         DesignationKind::Tame(beast) => {
             // A goat that has since been kept, or has died, is not tamed (#1938): the order is
             // spent and earns the tamer nothing.
