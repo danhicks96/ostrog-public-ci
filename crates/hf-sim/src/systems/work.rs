@@ -1781,12 +1781,21 @@ fn apply_effect(
             }
         }
         DesignationKind::Sweep(heart) => {
-            // The floor is swept and the dirt goes out of the door (OST-820).
+            // The floor is swept and the dirt goes out of the door (OST-820). A floor with no
+            // dirt on it is not swept, and the sweeper is not credited for it (#1940).
+            if !crate::houses::dirty(w, heart) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::houses::sweep(w, heart, crate::systems::decide::SWEPT);
         }
         DesignationKind::ClearRoof => {
             // Up on the roof with a board: the snow comes off this stretch of roof (the tiles
-            // within reach of the ladder).
+            // within reach of the ladder). With none lying there is nothing to clear (#1940).
+            if !crate::work::planner::snow_in_reach(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             for (p, r) in w.roofs.iter_mut() {
                 if p.z == pos.z && p.dist(pos) <= 3 {
                     r.snow = 0.0;
@@ -1854,6 +1863,12 @@ fn apply_effect(
         }
         DesignationKind::Mine => {
             let t = w.grid.get(pos);
+            // Rock already cut away leaves nothing to quarry (#1940): no stone, no record, no
+            // credit, and the order is spent.
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             // Damp stone, water close behind it: a cautious digger leaves it (#390).
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
@@ -2039,6 +2054,11 @@ fn apply_effect(
         }
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
+            // So is a stair cut where the rock is gone (#1940).
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
             }
