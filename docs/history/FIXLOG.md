@@ -783,6 +783,13 @@
 - Fix: `tamed` returns whether anything was tamed: no if the goat is gone or already kept (by anyone), or if the tamer's settlement has dissolved. The Tame completion in `systems/work.rs` marks the order done and counts the work as rejected when it did not.
 - Tests (`tests/tame_revalidated.rs`, 5; four fail on the old behaviour): a wild goat still tames and teaches the tamer; a goat another settlement keeps meanwhile stays theirs with no event, the order spent; the rejected work earns less skill than the taming; a goat this settlement keeps meanwhile is not tamed again; the call itself refuses a kept goat, a dead goat and a dissolved settlement.
 - Not shown: how often a goat is kept by another settlement while an order for it stands in play.
+## 2026-12-24 — A sow is posted, planned and finished only on a tile a seed can be sown on (#1939, D321)
+
+- Symptom (#1939): a field tile over soil with known seed was planned for sowing; the tile then flooded, turned to solid stone, or was given a live hearth. The sowing finished anyway, spending the seed and making a living crop in the water, in the wall or on the hearth. Bare rock below was already turned away (#1611).
+- Cause: posting, planning and finishing a Sow each asked only whether the ground below takes root; none looked at the tile itself.
+- Fix: `plants::sowable` asks the whole question (open air, not under water, no structure on the tile, soil or the like below) and is the one rule used by the field pass (`sowable_ground`, which also lets go a standing order on a plot that no longer passes), by the planner, and by the work itself, before it makes progress and again when it completes. A plot that fails the check at the site costs no seed and no crop and ends the job as a failed one.
+- Tests (`tests/sow_surface.rs`, 8; six fail on the old code): a plot flooded, walled in or built on before the job is planned gets no job; a plot flooded, walled in or built on once the settler is at it is not sown and keeps its seed; a plot still open, dry and unbuilt is sown and spends one seed; water and a hearth on neighbouring tiles change nothing.
+- Not shown: how often a field tile is flooded or built on while a sow order stands in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -4748,10 +4748,11 @@ fn note_building_way(
     crate::systems::culture::add_custom(w, cid, way, event, tick, narrative);
 }
 
-/// Whether a seed sown at `p` takes (#1611): the ground below is soil or the like, not rock or
-/// ore (`plants::takes_root`). Field plots on stone are neither posted a Sow nor left one.
+/// Whether a seed sown at `p` takes (#1611, #1939): the ground below is soil or the like, not
+/// rock or ore, and the tile is open, dry and unbuilt (`plants::sowable`). Field plots that are
+/// not are neither posted a Sow nor left one.
 fn sowable_ground(w: &World, p: TilePos) -> bool {
-    crate::plants::takes_root(w.grid.get(p.offset(0, 0, -1)).material)
+    crate::plants::sowable(w, p)
 }
 
 #[cfg(test)]
