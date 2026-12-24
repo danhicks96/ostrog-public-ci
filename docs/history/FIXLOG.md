@@ -18428,3 +18428,13 @@ witnesses, omen witnesses, flame location, fear and feeling by sight,
 resonance witnesses, justice witnesses and a band's food lookout. What a
 person remembers or is told is unaffected. Guard:
 `a_sightless_person_is_not_named_as_the_witness`.
+
+## 2026-12-23 — A parent is relieved only on news of the recovery (#1661)
+
+A parent's care-for-child aim completed on the child's true health, so an
+unseen recovery, or a recovery elsewhere with no word sent, relieved them
+instantly. It now needs the parent to have had word of the child since the aim
+began (a sighting or a telling that stamps their knowledge of the child), on
+top of the child being well. Limit: the knowledge record keeps when, not what,
+so a later sighting of a still-ill child followed by an unseen recovery can
+still complete it. Guard: `care_for_completes_only_on_news_of_the_recovery`.

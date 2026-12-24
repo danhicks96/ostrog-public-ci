@@ -227,10 +227,15 @@ pub fn progress(w: &World, i: usize, aim: &Aim) -> f32 {
             .filter(|r| r.met > aim.since && r.opinion > 0.)
             .map(|r| (r.familiarity / 0.35).clamp(0., 1.))
             .fold(0., f32::max),
+        // #1661: a recovery counts only once the parent has had word of the child since the aim
+        // began (a sighting or a telling); the simulation knowing is not the parent knowing.
         AimKind::CareFor(x) => f32::from(
-            w.agents
-                .iter()
-                .any(|p| p.id == x && p.alive && !p.body.needs_care()),
+            a.knowledge
+                .get(crate::mind::Known::Agent(x))
+                .is_some_and(|b| b.seen_tick > aim.since)
+                && w.agents
+                    .iter()
+                    .any(|p| p.id == x && p.alive && !p.body.needs_care()),
         ),
         AimKind::Train(count) => f32::from(a.cooperation.taught >= count),
         AimKind::Master(skill) => (a.skills.level(skill) / 8.).clamp(0., 1.),
@@ -852,6 +857,33 @@ mod tests {
         let id = w.create_lone_item(ItemKind::Tool, 1, ItemPlace::Ground(at), quality, "test");
         crate::legend::ensure(w, id, Some(i), "");
         w.meta.tick = now;
+    }
+
+    /// #1661: a child's recovery does not complete a parent's care aim until the parent has had
+    /// news of the child since the aim began, from their own eyes or from someone's telling.
+    #[test]
+    fn care_for_completes_only_on_news_of_the_recovery() {
+        let (mut w, ix) = party();
+        let (me, kid) = (ix[0], ix[1]);
+        let kid_id = w.agents[kid].id;
+        let t0 = w.meta.tick;
+        let aim = want(AimKind::CareFor(kid_id), t0);
+        // The child is well, and no word has reached the parent since the aim began.
+        assert!(!w.agents[kid].body.needs_care());
+        assert_eq!(progress(&w, me, &aim), 0.0, "recovered but unheard of");
+        let pos = w.agents[kid].pos;
+        w.agents[me]
+            .knowledge
+            .note(crate::mind::Known::Agent(kid_id), pos, t0, 0);
+        assert_eq!(progress(&w, me, &aim), 0.0, "an old sighting is not news");
+        w.agents[me]
+            .knowledge
+            .note(crate::mind::Known::Agent(kid_id), pos, t0 + 10, 0);
+        assert_eq!(
+            progress(&w, me, &aim),
+            1.0,
+            "a later sighting of the well child is"
+        );
     }
 
     #[test]

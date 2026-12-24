@@ -237,6 +237,8 @@ fn gossip(w: &mut World, a: AgentId, b: AgentId) {
         .map(|(x, r)| (*x, r.opinion));
     if let Some((of, op)) = said {
         if !is_new_word(w, bi, a, of, 0, op) {
+            // Still heard of, so still stamped (last heard of), but no new evidence.
+            w.agents[bi].relate(of, 0.0, 0.0, tick);
             return;
         }
         // The listener leans toward it, more the more they think of the teller.
