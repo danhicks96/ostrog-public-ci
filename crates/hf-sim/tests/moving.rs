@@ -573,6 +573,76 @@ fn a_move_goes_to_water() {
     );
 }
 
+/// #1967: the camp does not stop looking at forty-five tiles. With the only water in the
+/// valley a strip at its far west edge (about 57 tiles from home), a move proposed under hard
+/// times goes to a place by that water; before, sites were drawn only 25 to 45 tiles off, all
+/// dry, and the camp moved to a dry place.
+#[test]
+fn a_move_with_water_only_far_off_goes_there() {
+    let (mut w, cid) = valley(6020);
+    let wet = hf_sim::world::Tile {
+        material: hf_sim::world::Material::WATER,
+        shape: hf_sim::world::Shape::Floor,
+        flags: hf_sim::world::TileFlags(hf_sim::world::TileFlags::WATER),
+    };
+    for y in 2..=120 {
+        for x in 2..=120 {
+            if x <= 3 {
+                w.grid.set(TilePos::new(x, y, 2), wet);
+            }
+        }
+    }
+    w.rebuild_caches();
+    hf_sim::floods::survey(&mut w);
+    w.ensure_nav();
+    hard_times(&mut w, cid);
+    regard_all(&mut w, cid, 0.6);
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let p = w
+        .projects
+        .iter()
+        .find(|p| matches!(p.kind, ProjectKind::Move { .. }))
+        .expect("someone proposes moving camp")
+        .clone();
+    let to = p.site.expect("a place in the valley");
+    assert!(
+        hf_sim::wells::water_within(&w, to, hf_sim::wells::SHORT_WALK).is_some(),
+        "{to:?} is dry; the water is only far off"
+    );
+}
+
+/// #1967: with water near and far, the near one is chosen: distance is a cost.
+#[test]
+fn a_move_prefers_near_water_to_far_water() {
+    let (mut w, cid) = valley(6014);
+    let wet = hf_sim::world::Tile {
+        material: hf_sim::world::Material::WATER,
+        shape: hf_sim::world::Shape::Floor,
+        flags: hf_sim::world::TileFlags(hf_sim::world::TileFlags::WATER),
+    };
+    for y in 2..=120 {
+        for x in (2..=3).chain(95..=96) {
+            w.grid.set(TilePos::new(x, y, 2), wet);
+        }
+    }
+    w.rebuild_caches();
+    hf_sim::floods::survey(&mut w);
+    w.ensure_nav();
+    hard_times(&mut w, cid);
+    regard_all(&mut w, cid, 0.6);
+    hf_sim::systems::moving::consider(&mut w, cid);
+    let to = w
+        .projects
+        .iter()
+        .find(|p| matches!(p.kind, ProjectKind::Move { .. }))
+        .and_then(|p| p.site)
+        .expect("a place in the valley");
+    assert!(
+        to.x >= 70,
+        "{to:?}: the stream 35 tiles east is nearer than the far west one"
+    );
+}
+
 /// #433: a camp with no water within a long walk, whose well found none, moves to water
 /// without waiting for hard times to pile up.
 #[test]
@@ -1282,6 +1352,22 @@ fn moving_one_relic_does_not_authorize_later_moves_of_another() {
     let mut results = vec![];
     for carrying in [false, true] {
         let (mut w, cid) = valley(6002);
+        // A stream down the valley's east side fixes the move's direction (east, 35 tiles).
+        for y in 2..=120 {
+            for x in 95..=96 {
+                w.grid.set(
+                    TilePos::new(x, y, 2),
+                    hf_sim::world::Tile {
+                        material: hf_sim::world::Material::WATER,
+                        shape: hf_sim::world::Shape::Floor,
+                        flags: hf_sim::world::TileFlags(hf_sim::world::TileFlags::WATER),
+                    },
+                );
+            }
+        }
+        w.rebuild_caches();
+        hf_sim::floods::survey(&mut w);
+        w.ensure_nav();
         hard_times(&mut w, cid);
         regard_all(&mut w, cid, 0.6);
         let old = w.communities[0].home;
@@ -1292,7 +1378,7 @@ fn moving_one_relic_does_not_authorize_later_moves_of_another() {
             .find(|a| a.community == Some(cid))
             .unwrap()
             .id;
-        let p = old.offset(0, -8, 0);
+        let p = old.offset(-30, 0, 0);
         let first = put_relic(&mut w, cid, ItemPlace::Ground(p));
         let second = put_relic(
             &mut w,

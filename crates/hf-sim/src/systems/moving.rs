@@ -244,13 +244,22 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         .filter(|(_, t)| tick.saturating_sub(*t) < 100 * TICKS_PER_DAY)
         .map(|(p, _)| *p)
         .collect();
-    let mut to = None;
-    // Water first (#433): of the places found, the first with water a short walk off; only if
-    // none has, the first found.
-    let mut dry = None;
-    for _ in 0..16 {
+    // Sites are weighed, not taken from a fixed band (#1967): twenty-four flat places drawn at
+    // random, sixteen 25 to 45 tiles off as before and eight farther (45 to 100), each scored
+    // by what the walk costs against what the place offers: water a short walk from it (the
+    // chief reason to move, #433), a longer walk's water as a lesser gain, strangers' camps
+    // within sixty tiles as danger. The best of the legal places wins (flat, reachable, not a
+    // camp of the last hundred days, 30 tiles from strangers). So a near place with water wins
+    // over a far one with water, a far one with water over a near dry one, and a valley with
+    // nothing near still moves on the far places.
+    let mut best: Option<(f32, TilePos)> = None;
+    for k in 0..24 {
         let ang = r.gen_range(0.0..std::f32::consts::TAU);
-        let d = r.gen_range(25.0..45.0f32);
+        let d = if k < 16 {
+            r.gen_range(25.0..45.0f32)
+        } else {
+            r.gen_range(45.0..100.0f32)
+        };
         let near = TilePos::new(
             (home.x + (ang.d_cos() * d) as i32).clamp(8, w.grid.width - 9),
             (home.y + (ang.d_sin() * d) as i32).clamp(8, w.grid.height - 9),
@@ -261,15 +270,26 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             let not_back = old_camps.iter().all(|o| o.dist(site) > 20);
             let reach = w.nav.as_ref().is_some_and(|n| n.reach(home, site));
             if site.dist(home) >= 20 && far_from_bands && not_back && reach {
+                // A little chance in the weighing, so two dry places a few tiles apart are not
+                // always settled the same way.
+                let mut score = -(site.dist(home) as f32) / 200.0 + r.gen_range(0.0..0.2f32);
                 if crate::wells::water_within(w, site, crate::wells::SHORT_WALK).is_some() {
-                    to = Some(site);
-                    break;
+                    score += 1.0;
+                } else if crate::wells::water_within(w, site, 3 * crate::wells::SHORT_WALK)
+                    .is_some()
+                {
+                    score += 0.3;
                 }
-                dry = dry.or(Some(site));
+                if bands.iter().any(|b| b.dist(site) <= 60) {
+                    score -= 0.3;
+                }
+                if best.is_none_or(|(s, _)| score > s) {
+                    best = Some((score, site));
+                }
             }
         }
     }
-    let to = to.or(dry);
+    let to = best.map(|(_, p)| p);
     // Out of the valley only to somewhere they have heard of: a settlement of the world they
     // know (a journey's, a trader's). Knowing none, nobody proposes leaving for nowhere. (In
     // the 500-person profile, a valley with no realm known, the whole mixed party walked out.)

@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-24 — A moving camp weighs its sites instead of drawing them from one band (#1967, D340)
+
+- Symptom (#1967, seed 16): a camp that decided to move drew every candidate 25 to 45 tiles off, so water 50 tiles away was never a candidate and the camp moved to a dry place or nowhere.
+- Cause: `moving::consider` sampled sixteen sites in a fixed 25 to 45 band and took the first with water a short walk off, else the first found.
+- Fix: twenty-four candidates (the same sixteen, plus eight 45 to 100 tiles off) are scored: distance as a cost (`-dist/200`), water a short walk off +1.0, water within 36 tiles +0.3, a stranger's camp within 60 tiles -0.3, a little chance (0 to 0.2); the best of the legal places (flat, reachable, not a camp of the last hundred days, 30 tiles from strangers) wins. The go-or-stay decision, the proposal and the leaving of the valley are unchanged.
+- Tests (`tests/moving.rs`): `a_move_with_water_only_far_off_goes_there` fails on the old code; `a_move_prefers_near_water_to_far_water` passes on both. `moving_one_relic_does_not_authorize_later_moves_of_another` now fixes the move's direction with a stream, since it relied on the old draw landing far from the relic.
+- Not shown: known water from knowledge and the effort of the path are not yet in the score (it counts surveyed water and straight distance); see the PR text for the soak numbers.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
