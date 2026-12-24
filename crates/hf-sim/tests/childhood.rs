@@ -188,3 +188,55 @@ fn a_child_plays_at_the_work_they_watched() {
     hf_sim::systems::childhood::step(&mut w);
     assert!(w.agents[child].skills.get(Skill::Construction).xp > before);
 }
+
+/// Probe (run by hand): in a settled meadow community with six children among twelve, how many
+/// children play, at what, and for how long over ten days (#481). Prints; asserts only that
+/// someone played.
+#[test]
+#[ignore]
+fn probe_children_play_in_a_settled_community() {
+    use hf_sim::mind::{Activity, Stay};
+    let mut counts = [0u32; 4];
+    let mut children_who_played = 0;
+    let mut children = 0;
+    for seed in [41u64, 42, 43] {
+        let mut w = World::generate(seed, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(30, 30, 2);
+        w.meta.tick = 30 * TICKS_PER_YEAR + 8 * TICKS_PER_HOUR;
+        w.rebuild_caches();
+        let ids = w.found_party(12);
+        w.ensure_nav();
+        let kids: Vec<usize> = (0..6)
+            .map(|k| w.agents.iter().position(|a| a.id == ids[k + 6]).unwrap())
+            .collect();
+        for &c in &kids {
+            w.agents[c].born = w.meta.tick as i64 - 9 * TICKS_PER_YEAR as i64;
+            w.agents[c].age_scale = 1.0;
+        }
+        let mut played = vec![false; kids.len()];
+        for _ in 0..10 * TICKS_PER_DAY {
+            w.step();
+            for (n, &c) in kids.iter().enumerate() {
+                if let Activity::Staying { why, .. } = &w.agents[c].activity {
+                    let i = match why {
+                        Stay::PlayingAtBuilding => 0,
+                        Stay::PlayingAtCooking => 1,
+                        Stay::PlayingAtCrafting => 2,
+                        Stay::PlayingAtWork => 3,
+                        _ => continue,
+                    };
+                    counts[i] += 1;
+                    played[n] = true;
+                }
+            }
+        }
+        children += kids.len();
+        children_who_played += played.iter().filter(|p| **p).count();
+    }
+    eprintln!(
+        "children {children}, played {children_who_played}; ticks building/cooking/crafting/work {counts:?}"
+    );
+    assert!(counts.iter().sum::<u32>() > 0, "nobody played");
+}
