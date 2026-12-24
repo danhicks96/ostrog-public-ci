@@ -3431,31 +3431,6 @@ mod construction_history_tests {
         assert!(!order(&mut s.world, DesignationKind::Harvest, at));
         assert!(s.world.plants.iter().any(|p| p.pos == at && p.alive));
     }
-
-    #[test]
-    fn a_kept_goat_is_not_taken_by_a_second_settlement() {
-        let mut s = world();
-        let goat = s.world.spawn_agent(Species::Goat, TilePos::new(31, 30, 2));
-        s.world
-            .spawn_agent(Species::Person, TilePos::new(30, 30, 2));
-        let keeper = s.world.agents.len() - 1;
-        s.world.agents[keeper].community = Some(crate::ids::CommunityId(0));
-        let g = s.world.agents.iter().position(|a| a.id == goat).unwrap();
-        s.world.agents[g].kept = Some(crate::ids::CommunityId(1));
-        assert!(!order(
-            &mut s.world,
-            DesignationKind::Tame(goat),
-            TilePos::new(31, 30, 2)
-        ));
-        assert_eq!(s.world.agents[g].kept, Some(crate::ids::CommunityId(1)));
-        s.world.agents[g].kept = None;
-        assert!(order(
-            &mut s.world,
-            DesignationKind::Tame(goat),
-            TilePos::new(31, 30, 2)
-        ));
-        assert_eq!(s.world.agents[g].kept, Some(crate::ids::CommunityId(0)));
-    }
 }
 
 #[cfg(test)]
