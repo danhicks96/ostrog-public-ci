@@ -929,7 +929,7 @@ AGENT_MEANING = {
     'a.species as i32': 'Species index (0 a person, then animals; ANIMAL_NAME order)',
     'shape': 'Species index as drawn (0 a person, then animals; ANIMAL_NAME order); a person in the Beast-hunger\'s shape is sent as a wolf until dawn (C75)',
     'rendered_shape(w, a) as i32': 'Species index as drawn (0 a person, then animals; ANIMAL_NAME order); a person in the Beast-hunger\'s shape is sent as a wolf until dawn (C75); pose selection uses this same shape (#485)',
-    'a.facing as i32': 'facing 0 S, 1 W, 2 E, 3 N (the sheet row)',
+    'row_facing(w, a, pose) as i32': 'facing 0 S, 1 W, 2 E, 3 N (the sheet row); a sitter or warmer faces the nearest hearth (OST-815)',
     'lk.body as i32': 'build 0 slim, 1 average, 2 broad (BUILD)',
     'lk.skin as i32': 'skin swap target (species.rs SKIN_NAMES: six human tones, then the species\' own)',
     'lk.hair as i32': 'hair style 0..9 (file hair_01..hair_10)',
