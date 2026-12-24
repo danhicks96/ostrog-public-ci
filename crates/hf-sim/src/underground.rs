@@ -349,9 +349,25 @@ fn lit(w: &World, p: TilePos, fire_only: bool) -> f32 {
     w.lights
         .iter()
         .filter(|(q, _, fire)| q.z == p.z && (*fire || !fire_only))
-        .map(|(q, r, _)| 1.0 - q.dist(p) as f32 / r)
+        .map(|(q, r, _)| glow(w, *q, *r, p))
         .fold(0.0, f32::max)
         .max(0.0)
+}
+
+/// The light one source of radius `r` gives the tile `p` on its own level (#1654): the fall-off
+/// with distance, but only where the ray from the source to the tile is not shut off by solid
+/// rock or a wall, the rule sight follows (the two ends do not block, so a lamp in a niche
+/// lights from it). A lamp sealed in a pocket lights nothing outside it.
+pub fn glow(w: &World, src: TilePos, r: f32, p: TilePos) -> f32 {
+    let d = src.dist(p) as f32;
+    if d >= r {
+        return 0.0;
+    }
+    if src != p && !crate::mind::perception::ray_clear_by(src, p, |t| w.grid.get(t).blocks_sight())
+    {
+        return 0.0;
+    }
+    1.0 - d / r
 }
 
 /// Dark enough below that nobody can see the rock in front of them.
