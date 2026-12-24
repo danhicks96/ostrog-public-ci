@@ -189,3 +189,38 @@ fn inspector_preserves_the_diagnosis_and_severity() {
         assert!(line.contains("42%"), "{line}");
     }
 }
+
+#[test]
+fn the_badly_hurt_lie_down_by_day_and_the_healthy_do_not() {
+    // #350: pain never changed a choice; the sick lay down by day and the wounded carried on.
+    let (mut w, p) = party(2);
+    let (hurt, well) = (p[0], p[1]);
+    hf_sim::systems::health::wound(
+        &mut w,
+        hurt,
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Break,
+        0.7,
+        0.0,
+        "test",
+        None,
+    );
+    assert!(
+        w.agents[hurt].felt_pain() >= 0.35,
+        "{}",
+        w.agents[hurt].felt_pain()
+    );
+    let (mut hurt_lying, mut well_lying) = (0, 0);
+    for _ in 0..48 {
+        for _ in 0..TICKS_PER_HOUR {
+            w.step();
+        }
+        let h = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
+        if (8..20).contains(&h) {
+            hurt_lying += w.agents[hurt].activity.is_asleep() as u32;
+            well_lying += w.agents[well].activity.is_asleep() as u32;
+        }
+    }
+    assert!(hurt_lying >= 8, "the hurt lay down by day: {hurt_lying}");
+    assert!(well_lying < hurt_lying, "{well_lying} against {hurt_lying}");
+}

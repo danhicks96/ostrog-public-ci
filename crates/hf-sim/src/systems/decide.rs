@@ -26,6 +26,9 @@ pub const RETHINK_TICKS: u32 = 200;
 
 // Work burns hunger faster than ordinary motion. Wait no more than two game minutes
 // to check for a break once a need turns critical, while keeping the normal rethink guard.
+/// Pain (`Agent::felt_pain`) at which a person lies down by day, as the sick do (#350).
+const IN_PAIN: f32 = 0.35;
+
 const WORK_BREAK_CHECK_TICKS: u64 = 2 * TICKS_PER_MINUTE;
 
 /// Knowledge of a structure keeps only its kind's tag (`Known::Structure`'s `b.tag`), so this
@@ -3590,7 +3593,9 @@ fn choose(
     // Daytime sleep only when genuinely tired (about ten hours awake); at night, readily.
     // The sick lie down by day as well (#418): they spent a tenth of a fever in bed. Not
     // hungry, though: a meal comes first.
-    let sick = a.body.ill() >= 0.4 && hunger_p < 0.5;
+    // So do the badly hurt (#350): one in real pain (`Agent::felt_pain` at 0.35 or more, the
+    // line the audit names) lies down as the sick do, and is not sent to haul logs.
+    let sick = (a.body.ill() >= 0.4 || a.felt_pain() >= IN_PAIN) && hunger_p < 0.5;
     // With night coming, no bed and no roof, the tired lie down where they have settled (#415)
     // rather than sit up waiting for the dark. Not in the cold: there they keep to the hearth
     // until night.

@@ -1,5 +1,13 @@
 # Fix log
 
+
+## 2026-12-24 — People in real pain lie down by day (#350, slice 4)
+
+- Symptom: pain never changed a choice. The sick lay down by day (`ill() >= 0.4`); the wounded carried on hauling whatever their wounds.
+- Fix: `decide.rs` counts a person whose `felt_pain()` is 0.35 or more like one who is sick for the daytime-sleep rule: they lie down, unless a meal is the more pressing thing (`hunger_p < 0.5`).
+- Guard: `tests/illness.rs::the_badly_hurt_lie_down_by_day_and_the_healthy_do_not`.
+- Not done: the other slices of the umbrella (pain bands in thoughts, shock and `Activity::Down`, kin tending the downed, consciousness).
+
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
