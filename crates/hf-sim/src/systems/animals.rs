@@ -349,8 +349,16 @@ pub fn step(w: &mut World) {
                     .is_some_and(|t| *t > tick);
                 if pack && !fed && r.gen_bool(0.5) {
                     // The pack eats and rests two days before it hunts deer again.
+                    // Only the wolves at the kill feed and rest (#1692), the ones that count
+                    // toward bringing it down; a pack elsewhere ate nothing.
                     let wolves: Vec<usize> = (0..w.agents.len())
-                        .filter(|&k| w.agents[k].alive && w.agents[k].species == Species::Wolf)
+                        .filter(|&k| {
+                            k == i
+                                || (w.agents[k].alive
+                                    && w.agents[k].species == Species::Wolf
+                                    && w.agents[k].pos.z == dp.z
+                                    && w.agents[k].pos.dist(dp) <= 2)
+                        })
                         .collect();
                     for k in wolves {
                         w.agents[k]
@@ -1306,9 +1314,13 @@ fn breed_and_age(w: &mut World) {
         if let Some(a) = w.agents.iter_mut().find(|a| a.id == id) {
             a.alive = false;
             a.death = Some(cause.into());
-            // A death of want is recorded, and leaves carrion (creatures.rs); old age was not
-            // recorded before and is not now.
-            if cause != "old age" {
+            // A death of want is recorded, and leaves carrion (creatures.rs). Old age is not
+            // recorded, to keep the feed quiet, but the body still lies there (#1694).
+            if cause == "old age" {
+                w.creatures
+                    .carrion
+                    .push((a.pos, tick + TICKS_PER_DAY, false));
+            } else {
                 let at = a.pos;
                 w.events.push(
                     tick,
