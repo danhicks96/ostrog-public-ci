@@ -131,3 +131,41 @@ fn a_band_home_tells_how_many_it_saw() {
         "it came home with a count of the valley's people"
     );
 }
+
+#[test]
+fn a_host_is_as_big_as_its_might_can_pay_for() {
+    let (mut w, id) = hungry_place(3, true);
+    let each = {
+        let s = w.overworld.sites.iter_mut().find(|s| s.id == id).unwrap();
+        s.people = 40; // a full host of eight
+        s.known_grown = 10;
+        hf_sim::threat::send_cost(s, true) / 8.0
+    };
+    let set = |w: &mut World, might: f32| {
+        w.overworld
+            .sites
+            .iter_mut()
+            .find(|s| s.id == id)
+            .unwrap()
+            .might = might;
+    };
+    set(&mut w, each * 4.5);
+    assert_eq!(
+        hf_sim::threat::afford(&mut w, id, true),
+        Some(4),
+        "pays for four, sends four"
+    );
+    assert!(site(&w, id).might < each, "and has spent it");
+    set(&mut w, each * 3.5);
+    assert_eq!(
+        hf_sim::threat::afford(&mut w, id, true),
+        None,
+        "not even the least host"
+    );
+    set(&mut w, each * 20.0);
+    assert_eq!(
+        hf_sim::threat::afford(&mut w, id, true),
+        Some(8),
+        "the full host when it can"
+    );
+}

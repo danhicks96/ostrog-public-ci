@@ -664,12 +664,16 @@ fn sites_daily(w: &mut World) {
         if home_broken {
             continue;
         }
-        if w.meta.storyteller && !afford(w, id, host) {
-            // It keeps its hunger or grudge and weighs it again tomorrow.
-            continue;
+        let mut sized = None;
+        if w.meta.storyteller {
+            sized = afford(w, id, host);
+            if sized.is_none() {
+                // It keeps its hunger or grudge and weighs it again tomorrow.
+                continue;
+            }
         }
         // Only a band that actually sets out starts the wait before the next.
-        if spawn_band(w, id, home, host) {
+        if spawn_band(w, id, home, host, sized) {
             if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == id) {
                 s.last_band = tick;
                 if host {
@@ -699,20 +703,23 @@ pub fn send_cost(s: &crate::expedition::Site, host: bool) -> f32 {
         * (1.0 + s.known_grown as f32 / 10.0)
 }
 
-/// Whether the place has gathered the might to send, and spends it if so.
-fn afford(w: &mut World, site: u32, host: bool) -> bool {
-    let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
-        return false;
-    };
-    let cost = send_cost(s, host);
-    if s.might < cost {
-        return false;
+/// How many the place can send with the might it has gathered, and spends it (#31): the full
+/// number if it can pay for them, else as many as it can pay for, but never fewer than the
+/// least a band or host is (two, four). None: it cannot send yet.
+pub fn afford(w: &mut World, site: u32, host: bool) -> Option<u32> {
+    let s = w.overworld.sites.iter_mut().find(|s| s.id == site)?;
+    let full = band_size(s.people, host);
+    let each = send_cost(s, host) / full as f32;
+    let least = if host { 4 } else { 2 };
+    let can = ((s.might / each).floor() as u32).min(full);
+    if can < least.min(full) {
+        return None;
     }
-    s.might -= cost;
-    true
+    s.might -= each * can as f32;
+    Some(can)
 }
 
-fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
+fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool, sized: Option<u32>) -> bool {
     use crate::expedition::Edge;
     let tick = w.meta.tick;
     let Some(s) = w.overworld.sites.iter().find(|s| s.id == site).cloned() else {
@@ -729,7 +736,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
     };
     let mut r = stream(w.meta.seed, &[purpose::THREATS, 0xBA2D, site as u64, tick]);
     // C76: a host sent over a grudge is bigger than a hungry band.
-    let size = band_size(s.people, host);
+    let size = sized.unwrap_or_else(|| band_size(s.people, host));
     // The camp: on the way in, about CAMP_DIST from home, somewhere they can stand and can walk
     // to from where they come in (#1873): open ground shut off from the entry is no camp, and
     // the band would try for it for ever.
