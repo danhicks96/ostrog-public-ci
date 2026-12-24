@@ -4772,56 +4772,56 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:406 | chilled in frost, {depth} level(s) deep |
 | view/block.rs:408 | deep ({depth} level(s), unfordable) |
 | view/block.rs:410 | shallow ({depth} level, fordable) |
-| view/block.rs:419 | ; holds fish |
-| view/block.rs:421 | ; a few fish |
-| view/block.rs:427 | {}{body_note} — {depth_words}{fish_note} |
-| view/block.rs:433 | fresh |
-| view/block.rs:451 | In this block |
-| view/block.rs:453 | Underfoot |
-| view/block.rs:460 | {where_tag}: gem-bearing rock (holds rough {gem_name}s) |
-| view/block.rs:465 | {where_tag}: {} (smelts to {metal_name}) |
-| view/block.rs:470 | {where_tag}: coal seam (fuel for smelter and forge) |
-| view/block.rs:473 | {where_tag}: {} |
-| view/block.rs:491 | rough {}s |
-| view/block.rs:508 | In column at z{z_lo}: {ore_label} |
-| view/block.rs:510 | In column z{z_lo}..z{z_hi}: {ore_label} |
-| view/block.rs:526 | {upper_name} above z{split_z} |
-| view/block.rs:532 | {lower_name} above z{shallow_top} |
-| view/block.rs:536 | {name} down to z{deep_z} |
-| view/block.rs:538 | {name} above z{} |
-| view/block.rs:542 | {lower_name} down to z{deep_z} |
-| view/block.rs:544 | {deep_name} in the deep |
-| view/block.rs:545 | Strata here: {} |
-| view/block.rs:547 | Bedrock here: {upper_name} |
-| view/block.rs:589 | lit |
-| view/block.rs:591 | dimly lit |
-| view/block.rs:593 | dark |
-| view/block.rs:595 | underground ({light_str}) |
-| view/block.rs:598 | roofed indoors (snow {:.0}h) |
-| view/block.rs:600 | roofed indoors |
-| view/block.rs:603 | open to the sky |
-| view/block.rs:607 | , warmed by a fire |
-| view/block.rs:611 | {temp_c:.0} °C — {shelter}{warmth} |
-| view/block.rs:621 | {} tree |
-| view/block.rs:625 | {} stump |
-| view/block.rs:629 | fallen {} log |
-| view/block.rs:635 | deadwood |
-| view/block.rs:637 | {pct}% grown, ready to harvest |
-| view/block.rs:639 | {pct}% grown |
-| view/block.rs:641 | {} ({status}) |
-| view/block.rs:665 | , going bad |
-| view/block.rs:667 | , ageing |
-| view/block.rs:671 | {} {name}{qual}{spoil} |
-| view/block.rs:683 | building ({:.0}%) |
-| view/block.rs:685 | under water |
-| view/block.rs:687 | unlit |
-| view/block.rs:689 | active |
-| view/block.rs:691 | complete |
-| view/block.rs:696 |  · belongs to {name} |
-| view/block.rs:699 | {} of {mat} ({state}){owner} |
-| view/block.rs:704 | Snare set here |
-| view/block.rs:738 | died here |
-| view/block.rs:739 | Body of {} ({how}) |
+| view/block.rs:417 | ; holds fish |
+| view/block.rs:419 | ; a few fish |
+| view/block.rs:425 | {}{body_note} — {depth_words}{fish_note} |
+| view/block.rs:431 | fresh |
+| view/block.rs:449 | In this block |
+| view/block.rs:451 | Underfoot |
+| view/block.rs:458 | {where_tag}: gem-bearing rock (holds rough {gem_name}s) |
+| view/block.rs:463 | {where_tag}: {} (smelts to {metal_name}) |
+| view/block.rs:468 | {where_tag}: coal seam (fuel for smelter and forge) |
+| view/block.rs:471 | {where_tag}: {} |
+| view/block.rs:489 | rough {}s |
+| view/block.rs:506 | In column at z{z_lo}: {ore_label} |
+| view/block.rs:508 | In column z{z_lo}..z{z_hi}: {ore_label} |
+| view/block.rs:524 | {upper_name} above z{split_z} |
+| view/block.rs:530 | {lower_name} above z{shallow_top} |
+| view/block.rs:534 | {name} down to z{deep_z} |
+| view/block.rs:536 | {name} above z{} |
+| view/block.rs:540 | {lower_name} down to z{deep_z} |
+| view/block.rs:542 | {deep_name} in the deep |
+| view/block.rs:543 | Strata here: {} |
+| view/block.rs:545 | Bedrock here: {upper_name} |
+| view/block.rs:587 | lit |
+| view/block.rs:589 | dimly lit |
+| view/block.rs:591 | dark |
+| view/block.rs:593 | underground ({light_str}) |
+| view/block.rs:596 | roofed indoors (snow {:.0}h) |
+| view/block.rs:598 | roofed indoors |
+| view/block.rs:601 | open to the sky |
+| view/block.rs:605 | , warmed by a fire |
+| view/block.rs:609 | {temp_c:.0} °C — {shelter}{warmth} |
+| view/block.rs:619 | {} tree |
+| view/block.rs:623 | {} stump |
+| view/block.rs:627 | fallen {} log |
+| view/block.rs:633 | deadwood |
+| view/block.rs:635 | {pct}% grown, ready to harvest |
+| view/block.rs:637 | {pct}% grown |
+| view/block.rs:639 | {} ({status}) |
+| view/block.rs:663 | , going bad |
+| view/block.rs:665 | , ageing |
+| view/block.rs:669 | {} {name}{qual}{spoil} |
+| view/block.rs:681 | building ({:.0}%) |
+| view/block.rs:683 | under water |
+| view/block.rs:685 | unlit |
+| view/block.rs:687 | active |
+| view/block.rs:689 | complete |
+| view/block.rs:694 |  · belongs to {name} |
+| view/block.rs:697 | {} of {mat} ({state}){owner} |
+| view/block.rs:702 | Snare set here |
+| view/block.rs:736 | died here |
+| view/block.rs:737 | Body of {} ({how}) |
 | view/built.rs:17 | Built |
 | view/built.rs:30 | Floor laid |
 | view/built.rs:37 | Roof built |

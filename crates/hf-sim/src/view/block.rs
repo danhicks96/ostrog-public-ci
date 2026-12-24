@@ -410,11 +410,9 @@ fn describe_water(w: &World, p: TilePos, biome: Option<Biome>) -> (String, Strin
         format!("shallow ({depth} level, fordable)")
     };
 
-    let fish_stock = w
-        .fish
-        .get(&(wp.x / 16, wp.y / 16))
-        .map(|&(s, _)| s)
-        .unwrap_or(0.0);
+    // The fish in this stretch of water now: what the fishing record holds plus what has come
+    // back since, and the full stock for water nobody has fished (#1925).
+    let fish_stock = crate::fish::stock(w, wp);
     let fish_note = if fish_stock >= 3.0 {
         "; holds fish"
     } else if fish_stock > 0.5 {

@@ -903,6 +903,13 @@
 - Fix: `far_chop_candidates` (`FAR_FELLING` = 60) offers the mature surface trees past forty and within sixty that have a reachable side and no order on them, nearest first. Step 3 of the settlement planner asks for them only when nothing nearer could be felled, the stores hold no log and no firewood, and no felling is open.
 - Tests (`tests/far_trees_are_felled_when_there_is_no_wood.rs`, 10; five fail with the far look switched off, one more fails with its reach test removed; the rest are controls): trees at forty-one, fifty-five and sixty are ordered, one at sixty-one is not, the nearest far tree comes first; a log or firewood in the stores, a tree at twenty, or a felling already ordered nearer keeps the far trees unordered; a tree walled into a pocket nobody can reach is never ordered.
 - Not shown: whether the far orders are taken, or how often settlements run out of wood with the nearest tree past forty; the trade-fetch planner's own reach check (`want_wood`) is unchanged.
+## 2026-12-24 — The block panel names the fish that are in the water now (#1925, D337)
+
+- Symptom (#1925): the block panel's fish note read the stored fishing record as it was last written, so water nobody had fished (no record) showed no fish, and a stretch fished down and left alone for days still showed none however much had come back.
+- Cause: `view::block::describe_water` read `w.fish` straight, while the stock is only brought up to date by `fish::stock` (the stored stock plus 0.6 a day, capped at 24, full where nothing was ever taken) when someone next fishes it.
+- Fix: the note asks `fish::stock` for the water tile's stretch. The thresholds are as they were (three or more "holds fish", over half a fish "a few fish"). Looking records nothing and changes nothing; nothing is stored and nothing is tuned.
+- Tests (`tests/block_panel_fish_stock.rs`, 8; five fail on the stored reading, three controls pass): water never fished holds fish; a fresh record reads as it did; a stock fished to nothing reads as it regrows (a day, six days, half a day); the note follows `fish::stock` across six staged records; looking makes no record and leaves the digest as it was; the tile above the water reads as the water does; dry ground names no fish; a saved and loaded world reads the same.
+- Not shown: how often the old reading misled anyone in play; the fishing planner's use of `fish::stock` is unchanged.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
