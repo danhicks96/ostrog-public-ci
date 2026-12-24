@@ -18405,3 +18405,10 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — Legends names the people who live nearby, not a ruin's (#1669)
+
+The present-tense Legends line "The region lies among the …" picked the people of the nearest
+site, living or ruined, so a burned-out ruin of a vanished people could stand for the valley's
+neighbours. It now uses the nearest settlement still lived in, and says nothing when none is
+near. The ruin stays listed as a ruin, and the valley's own history still uses the nearest site.

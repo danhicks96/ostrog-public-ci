@@ -638,7 +638,9 @@ fn world_page(w: &World) -> String {
         }
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|x| x.region) {
-        if let Some(p) = r.nearest_people(region) {
+        // The present-tense line names the people who live near, never a ruin's (#1669); with
+        // none living in reach it says nothing.
+        if let Some(p) = r.nearest_living_people(region) {
             s += &format!("\nThe region lies among the {}.\n", people_link(r, p.id));
         }
     }
