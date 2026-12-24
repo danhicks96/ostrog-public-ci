@@ -210,6 +210,7 @@ fn write_record(w: &World, s: &mut Sink, value: Value) {
                 "plan_failure",
                 "abandonment",
                 "work",
+                "check",
                 "day"
             ]);
             start["replay_verified"] = json!(false);
@@ -400,5 +401,16 @@ pub fn after_tick(w: &World) {
             "abandoned_by_reason": d.abandoned_by_reason,
         });
         write_record(w, s, v);
+    }
+}
+
+/// Build check evidence only for the bounded recorder, never the legacy log.
+pub(crate) fn check(w: &World, evidence: impl FnOnce() -> Value) {
+    if !enabled() {
+        return;
+    }
+    let mut g = SINK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(s) = g.as_mut().filter(|s| s.recorder.is_some()) {
+        write_record(w, s, evidence());
     }
 }
