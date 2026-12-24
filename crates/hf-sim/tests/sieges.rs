@@ -1571,12 +1571,21 @@ fn a_demand_is_refused_by_a_valley_that_holds_force() {
     let (mut w, site) = tribute_stage(false);
     hf_sim::tribute::send(&mut w, site);
     let envoy = w.heralds[0].agent;
+    let mut fought = false;
     for _ in 0..8 * TICKS_PER_DAY {
         w.step();
+        fought |= w
+            .last_events
+            .iter()
+            .any(|e| matches!(&e.kind, EventKind::Fought { a, b } if *a == envoy || *b == envoy));
         if w.heralds.is_empty() {
             break;
         }
     }
+    assert!(
+        !fought,
+        "settlers who hold that a fist settles things still do not set on a lone envoy"
+    );
     assert!(w.heralds.is_empty());
     assert_eq!(grudge(&w, site), 7, "refused: the grudge grows");
     assert!(!w
