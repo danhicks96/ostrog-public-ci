@@ -209,19 +209,23 @@ fn keep(w: &mut World, cid: CommunityId, season: &str) {
             a.pos.z == spot.z && a.pos.dist(spot) <= GATHERED_WITHIN
         })
         .collect();
+    let there = together(w, there, spot);
     let lead = leader(w, cid, &there);
     let came: Vec<usize> = match lead {
         Some(l) => {
             let at = spot;
-            all.iter()
+            let near: Vec<usize> = all
+                .iter()
                 .copied()
                 .filter(|&k| {
                     let a = &w.agents[k];
-                    k != l
-                        && a.pos.z == at.z
-                        && a.pos.dist(at) <= GATHERED_WITHIN
-                        && !a.activity.is_asleep()
+                    a.pos.z == at.z && a.pos.dist(at) <= GATHERED_WITHIN
                 })
+                .collect();
+            // Only those who can come together with the leader, not one shut away from them.
+            together(w, near, at)
+                .into_iter()
+                .filter(|&k| k != l && !w.agents[k].activity.is_asleep() && meets(w, k, l))
                 .collect()
         }
         None => Vec::new(),
@@ -293,4 +297,36 @@ fn keep(w: &mut World, cid: CommunityId, season: &str) {
     }
     w.faith.kept.retain(|(c, _)| *c != cid);
     w.faith.kept.push((cid, tick));
+}
+
+/// Whether two people can walk to one another. With no paths built, as in a bare test world,
+/// nobody is shut out.
+fn meets(w: &World, a: usize, b: usize) -> bool {
+    let (p, q) = (w.agents[a].pos, w.agents[b].pos);
+    w.nav.as_ref().is_none_or(|nav| p == q || nav.reach(p, q))
+}
+
+/// Of those within reach of the gathering at `spot`, the largest group that can walk to one
+/// another: someone sealed away from the rest is not at it, and cannot lead it remotely (#1926).
+/// A shrine walled off from all of them (#1705) does not stop them gathering outside it.
+fn together(w: &World, near: Vec<usize>, spot: crate::ids::TilePos) -> Vec<usize> {
+    let mut best: Vec<usize> = Vec::new();
+    for &anchor in &near {
+        let group: Vec<usize> = near
+            .iter()
+            .copied()
+            .filter(|&k| k == anchor || meets(w, k, anchor))
+            .collect();
+        let nearer = |g: &[usize]| {
+            g.iter()
+                .map(|&k| w.agents[k].pos.dist(spot))
+                .min()
+                .unwrap_or(i32::MAX)
+        };
+        if group.len() > best.len() || (group.len() == best.len() && nearer(&group) < nearer(&best))
+        {
+            best = group;
+        }
+    }
+    best
 }

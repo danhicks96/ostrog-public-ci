@@ -512,7 +512,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         + if w
             .structures
             .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+            .any(|s| s.kind == StructureKind::Hearth && here.holds_fitting(s.pos))
         {
             0
         } else {
@@ -550,7 +550,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     if !w
         .structures
         .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+        .any(|s| s.kind == StructureKind::Hearth && here.holds_fitting(s.pos))
         && !has_designation(w, |k| {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
@@ -571,7 +571,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let beds = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_fitting(s.pos))
         .count() as u32;
     // A home someone has proposed and nobody has yet found a place for (systems/projects.rs).
     let wanted = crate::project::open_of(w, cid, |k| {
@@ -1597,7 +1597,9 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .structures
         .iter()
         .find(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+            s.kind == StructureKind::Hearth
+                && here.holds_fitting(s.pos)
+                && s.hearth_status(&w.grid).is_ok()
         })
         .map(|s| s.pos);
     let raw = w
@@ -3726,6 +3728,8 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 pub struct Here {
     pub(super) home: TilePos,
     others: Vec<TilePos>,
+    /// The camps this community has moved away from (#1927).
+    left: Vec<TilePos>,
 }
 
 impl Here {
@@ -3738,6 +3742,21 @@ impl Here {
                 .filter(|c| c.id != cid && !c.dissolved)
                 .map(|c| c.home)
                 .collect(),
+            left: w
+                .communities
+                .iter()
+                .find(|c| c.id == cid)
+                .map(|c| c.old_camps.iter().map(|(p, _)| *p).collect())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// As `holds`, for a hearth or a bed: not one left standing at a camp the community has
+    /// moved away from, which is no warmth or sleep at the new home (#1927).
+    pub fn holds_fitting(&self, p: TilePos) -> bool {
+        self.holds(p) && {
+            let d = p.dist(self.home);
+            self.left.iter().all(|o| p.dist(*o) >= d)
         }
     }
 
