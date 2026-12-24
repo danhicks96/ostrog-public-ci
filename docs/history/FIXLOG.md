@@ -18599,3 +18599,9 @@ logs, hides and cloth stayed whole, though the same goods on the ground burned. 
 step aside, a person still on the burning tile now loses the flammable goods they carry, by
 name when the thing has a story. Stone and other goods that do not burn are kept, and a person
 who steps out keeps all. Injury tuning is unchanged.
+## 2026-12-24 — a haunting keeps its death in the culture log (#1664)
+
+The culture log keeps the newest 200 Major events. Once 200 later ones were recorded, the death
+behind a restless dead's haunting fell out of it, so the engraving chooser could no longer find
+it and the haunting was never laid by a carving. The log now keeps the death behind any
+unrested condition until that condition ends, and ages out everything else as before.
