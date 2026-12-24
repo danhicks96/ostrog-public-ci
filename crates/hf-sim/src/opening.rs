@@ -532,6 +532,7 @@ impl Identity {
             partner: None,
             former: Vec::new(),
             exiled: false,
+            night: Default::default(),
             children: Vec::new(),
             starving_ticks: 0,
             frozen_ticks: 0,

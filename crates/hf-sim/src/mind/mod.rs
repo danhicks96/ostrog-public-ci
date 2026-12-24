@@ -16,6 +16,7 @@ pub mod learning;
 pub mod leisure;
 pub mod memory;
 pub mod needs;
+pub mod night_drift;
 pub mod perception;
 pub mod problems;
 pub mod skills;
