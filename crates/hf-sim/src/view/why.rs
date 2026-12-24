@@ -115,3 +115,53 @@ fn subject(w: &World, a: &Agent, kind: crate::mind::ThoughtKind, now: u64) -> Op
         .map(|o| o.name.clone())
         .filter(|n| !n.is_empty())
 }
+
+/// How many episodes the inspect panel tells first.
+pub const REMEMBERS_SHOWN: usize = 3;
+
+/// What has happened to a person, in the three things they would tell you first (#219, OST-806):
+/// their strongest long memories that came from a recorded event, each as that event's own
+/// narration and when it was ("Oldtooth went for them, spring of year 3"). Nothing is
+/// invented (D57): a memory with no recorded event behind it, or one the record cannot give
+/// back, is left out.
+pub fn remembers(w: &World, c: &crate::chronicle::Chronicle, a: &Agent) -> Vec<String> {
+    let mut held: Vec<&crate::mind::Memory> = a
+        .memories
+        .long
+        .iter()
+        .filter(|m| !m.origins.is_empty())
+        .collect();
+    // Most vivid first: the stronger the memory, the sooner it is told; ties by the later one.
+    held.sort_by(|x, y| {
+        y.strength
+            .total_cmp(&x.strength)
+            .then(y.formed.cmp(&x.formed))
+    });
+    let mut told: Vec<String> = Vec::new();
+    let mut seen: Vec<crate::ids::EventId> = Vec::new();
+    for m in held {
+        let Some(&eid) = m.origins.last() else {
+            continue;
+        };
+        if seen.contains(&eid) {
+            continue;
+        }
+        let Ok(Some((hid, tick, detail))) = c.row(eid) else {
+            continue;
+        };
+        let Some(ev) = crate::view::history::event_from_row(hid, tick, &detail) else {
+            continue;
+        };
+        seen.push(eid);
+        let line = crate::view::narrate::line(w, &ev);
+        told.push(format!(
+            "{}, {}",
+            line.trim_end_matches('.'),
+            crate::legend::when(w, ev.tick)
+        ));
+        if told.len() == REMEMBERS_SHOWN {
+            break;
+        }
+    }
+    told
+}

@@ -162,3 +162,60 @@ fn because_names_who_a_thought_is_about() {
     let why = hf_sim::view::why::because(&w, &w.agents[at(&w, c)]);
     assert_eq!(why, "quarrelled", "{lost_name} is not known of yet");
 }
+
+/// #219 (OST-806): the inspect panel lists what has happened to a person, strongest first, from
+/// the recorded events behind their memories.
+#[test]
+fn inspect_lists_their_episodes() {
+    use hf_sim::chronicle::Chronicle;
+    use hf_sim::Session;
+    let mut w = World::generate(2190, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    let (me, other) = (ids[0], ids[1]);
+    let tick = w.meta.tick;
+    let died = w.events.push(
+        tick,
+        None,
+        Severity::Major,
+        EventKind::Died {
+            agent: other,
+            cause: "fever".into(),
+        },
+    );
+    let slept = w.events.push(
+        tick,
+        None,
+        Severity::Minor,
+        EventKind::Slept {
+            agent: me,
+            hours: 6.0,
+            in_bed: false,
+        },
+    );
+    let i = w.agents.iter().position(|a| a.id == me).unwrap();
+    let mem = |origin, strength| hf_sim::mind::Memory {
+        kind: hf_sim::mind::MemKind::Hardship,
+        subject: hf_sim::mind::Subject::Person(other),
+        valence: -0.5,
+        strength,
+        formed: tick,
+        reinforced: 0,
+        last: tick,
+        origins: vec![origin],
+    };
+    w.agents[i].memories.long.push(mem(slept, 0.2));
+    w.agents[i].memories.long.push(mem(died, 0.9));
+    // A memory with no recorded event behind it is not told.
+    let mut bare = mem(died, 0.95);
+    bare.origins.clear();
+    w.agents[i].memories.long.push(bare);
+    let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+    s.write_pending().unwrap();
+    let lines = hf_sim::view::why::remembers(&s.world, &s.chronicle, &s.world.agents[i]);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[0].contains("died"), "most vivid first: {lines:?}");
+    assert!(lines[0].contains("of year"), "says when: {lines:?}");
+}

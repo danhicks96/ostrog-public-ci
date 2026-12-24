@@ -18422,3 +18422,11 @@ event, narrated as "X has grown quieter". The first cause is a loss: a partner, 
 dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
 these records are the work of #201, #163 and #219 and come next.
 
+## 2026-12-24 — what has happened to a person can be read from their memories (#219, OST-806)
+
+The person view had no account of what had happened to someone. `view::why::remembers` now
+gives up to three episodes: their strongest long memories that came from a recorded event, each
+as that event's own narration and when it was ("... , spring of year 3"). A memory with no
+recorded event behind it is left out, so nothing is invented. The inspect panel in the client
+does not show it yet; that, and the screenshot the issue asks for, need the Godot side.
+

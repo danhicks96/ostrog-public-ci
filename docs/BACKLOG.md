@@ -2554,6 +2554,8 @@ Clicking a person should answer "what has happened to them": the three things th
 
 **Depends on:** OST-805, OST-804
 
+**Sim side landed:** `view::why::remembers` lists the episodes, tested in `tests/why.rs`; the client panel section and screenshot remain.
+
 **Acceptance:** Test: `tests/why.rs::inspect_lists_their_episodes` (a built person with two episodes: both lines appear, most vivid first). Done when the test passes and an inspect screenshot is attached.
 
 ### OST-807 · Someone awake in the small hours loiters, talks and eats in the dark instead of doing the quiet first jobs
