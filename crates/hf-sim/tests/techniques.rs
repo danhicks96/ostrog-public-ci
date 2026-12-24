@@ -235,6 +235,63 @@ fn someone_on_the_way_to_a_fire_keeps_their_one_order() {
     );
 }
 
+/// A healer in the middle of tending a patient is not pulled off by a fire in sight: the alarm
+/// leaves urgent work alone, as a cry for help does, so the patient is not left bleeding.
+#[test]
+fn a_healer_stays_with_their_patient_when_a_fire_is_in_sight() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::settlement;
+    use hf_sim::work::{Plan, Step};
+    let mut w = grass_meadow(2103);
+    w.agents.clear();
+    w.meta.autoplan = true;
+    let at = TilePos::new(30, 30, 2);
+    let healer = w.spawn_agent(hf_sim::agents::Species::Person, at);
+    let patient = w.spawn_agent(hf_sim::agents::Species::Person, at.offset(1, 0, 0));
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.agents[0]
+        .techniques
+        .learn(Technique::BeatFlames, Learned::Past, 0.9, 0);
+    for ag in w.agents.iter_mut() {
+        ag.needs.hunger = 1.0;
+        ag.needs.thirst = 1.0;
+        ag.needs.rest = 1.0;
+    }
+    let mut d = settlement::make(&mut w, DesignationKind::Tend(patient), at, 8);
+    d.owner = Some(healer);
+    d.work_left = 100_000;
+    let designation = d.id;
+    w.designations.push(d);
+    w.agents[0].activity = Activity::Working {
+        plan: Plan {
+            designation,
+            steps: vec![
+                Step::GoTo {
+                    to: at,
+                    adjacent: false,
+                },
+                Step::Work {
+                    designation,
+                    station: None,
+                },
+            ],
+            cursor: 1,
+            label: "tending".into(),
+        },
+    };
+    assert!(w.ignite(TilePos::new(34, 30, 2), "in a test"));
+    for _ in 0..200 {
+        w.step();
+        let fighting = w.designations.iter().any(|d| {
+            !d.done
+                && d.owner == Some(healer)
+                && matches!(d.kind, DesignationKind::Douse | DesignationKind::BeatOut)
+        });
+        assert!(!fighting, "the healer left their patient for the fire");
+    }
+}
+
 /// #440 (OST-272 slice 3): a fire in sight stops someone in the middle of a long talk, who goes
 /// to fight it, where before they kept talking to the end; the alarm is spaced to once an hour.
 #[test]
