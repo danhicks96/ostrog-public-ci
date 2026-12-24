@@ -204,8 +204,9 @@ fn interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie() {
     ] {
         assert!(!i.word().is_empty());
     }
-    assert_eq!(opportunity(true), Some(Interrupt::Arrival));
-    assert_eq!(opportunity(false), None);
+    assert_eq!(opportunity(true, false), Some(Interrupt::Arrival));
+    assert_eq!(opportunity(false, false), None);
+    assert_eq!(opportunity(true, true), Some(Interrupt::Fire));
     assert_eq!(
         Interrupt::Arrival.word(),
         "someone dear home from the road",

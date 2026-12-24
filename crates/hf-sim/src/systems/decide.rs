@@ -627,7 +627,9 @@ pub fn step(w: &mut World) {
         // One standing about, at the hearth or strolling who sees someone dear walk in from
         // the road thinks again, and may go to greet them (OST-275, `back_in_sight`).
         let greeting = homecoming && a.activity.can_greet() && back_in_sight(w, a).is_some();
-        let may_rethink = idle || work_break || pressed || greeting || crying;
+        // A fire in sight stops someone at a task, once an hour at most (#440, `Interrupt::Fire`).
+        let alarmed = !idle && !w.fires.is_empty() && fire_alarm(w, a, tick);
+        let may_rethink = idle || work_break || pressed || greeting || crying || alarmed;
         if !may_rethink {
             continue;
         }
@@ -653,7 +655,9 @@ pub fn step(w: &mut World) {
         });
         let by = if crying && !pressed {
             "a cry from one of their own"
-        } else if let (Some(why), false, false) = (opportunity(greeting), pressed, work_break) {
+        } else if let (Some(why), false, false) =
+            (opportunity(greeting, alarmed), pressed, work_break)
+        {
             why.word()
         } else {
             interrupted_by(&w.agents[i], freezing)
@@ -698,11 +702,21 @@ pub fn step(w: &mut World) {
                 heat: &mut heat,
                 need_break,
                 homecoming,
+                alarm: alarmed,
             },
         );
         ranking.report(w);
         if need_break.is_some_and(|needs| !goal.as_ref().is_some_and(|g| needs.permits(w, g))) {
             continue;
+        }
+        // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
+        if alarmed && !idle && !pressed && !work_break && !greeting && !crying {
+            w.agents[i]
+                .work_cooldowns
+                .insert(FIRE_ALARM_KEY, tick + TICKS_PER_HOUR);
+            if !matches!(goal, Some(Goal::Respond(..)) | Some(Goal::Flee(_))) {
+                continue;
+            }
         }
         // Try at most three plans. An unsuccessful atomic lease leaves nothing to unwind.
         // Delay the historical and observation effects until we know the selected fallback.
@@ -1305,6 +1319,9 @@ struct ChoiceContext<'a> {
     ranking: &'a mut deliberation::Ranking,
     need_break: Option<BreakNeeds>,
     homecoming: bool,
+    /// A fire in sight has stopped them (`Interrupt::Fire`): a task they own no longer shuts
+    /// them out of answering it (#440).
+    alarm: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -1416,8 +1433,31 @@ pub fn keeps_goal(current: f32, best: f32) -> bool {
 
 /// The opportunity that lets someone thinks again this tick, if any. `greeting` is the OST-275
 /// homecoming test already made by `step`.
-pub fn opportunity(greeting: bool) -> Option<Interrupt> {
-    greeting.then_some(Interrupt::Arrival)
+pub fn opportunity(greeting: bool, fire: bool) -> Option<Interrupt> {
+    if fire {
+        Some(Interrupt::Fire)
+    } else {
+        greeting.then_some(Interrupt::Arrival)
+    }
+}
+
+/// The work-cooldown slot that spaces a person's fire alarms (once an hour at most).
+const FIRE_ALARM_KEY: u32 = 0x7F1F_0000;
+
+/// Whether a live fire in sight within 18 tiles (`hazards::can_locate_flame`) should stop `a` now:
+/// awake, not at a meal or a drink, and not already stopped by a fire in the last hour. The cooldown
+/// is the person's own `work_cooldowns` (saved already), so no new state.
+fn fire_alarm(w: &World, a: &crate::agents::Agent, tick: u64) -> bool {
+    !matches!(
+        a.activity,
+        Activity::Eating { .. } | Activity::Drinking { .. }
+    ) && a
+        .work_cooldowns
+        .get(&FIRE_ALARM_KEY)
+        .is_none_or(|until| *until <= tick)
+        && w.fires
+            .iter()
+            .any(|f| super::hazards::can_locate_flame(w, a, f.pos))
 }
 
 /// What cut into an activity for a rethink (#567): the same tests as `critical` in `step`.
@@ -2692,6 +2732,7 @@ pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
                     && o.home_from_road > 0
                     && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
             }),
+            alarm: false,
         },
     );
     ids
@@ -2710,6 +2751,7 @@ fn choose(
         ranking,
         need_break,
         homecoming,
+        alarm,
     }: ChoiceContext<'_>,
 ) -> Option<Goal> {
     if w.agents[i].band.is_some() {
@@ -3484,7 +3526,10 @@ fn choose(
         if matches!(x.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
-        !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
+        !alarm
+            && !x.done
+            && x.owner == Some(a.id)
+            && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
         use crate::mind::beliefs::Topic;
