@@ -205,18 +205,19 @@ pub fn step(w: &mut World) {
         if e.severity >= Severity::Major {
             w.deity_watch.last_major = e.tick;
         }
-        if let EventKind::Died { cause, agent } = &e.kind {
-            if cause.contains("fight") || cause.contains("killed") || cause.contains("stranger") {
+        if let EventKind::Died { agent, .. } = &e.kind {
+            // A killing is a death with a killer (#1634): read from the wounds of the dead,
+            // not from the words of the death's cause, so a person who bled out of another's
+            // blow counts as a beast felled in a fight does (#405), and a death no one's blow
+            // lay behind ("a fight" in the words alone) does not.
+            let by = w
+                .agents
+                .iter()
+                .find(|a| a.id == *agent)
+                .and_then(|a| a.body.wounds.iter().rev().find_map(|wd| wd.by));
+            if let Some(by) = by {
                 w.deity_watch.last_killing = e.tick;
-                // The one whose blow it was, if a wound of the dead names them.
-                let by = w
-                    .agents
-                    .iter()
-                    .find(|a| a.id == *agent)
-                    .and_then(|a| a.body.wounds.iter().rev().find_map(|wd| wd.by));
-                if let Some(by) = by {
-                    w.deity_watch.last_killer = Some((by, *agent));
-                }
+                w.deity_watch.last_killer = Some((by, *agent));
             }
         }
     }

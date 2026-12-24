@@ -702,6 +702,9 @@ pub(crate) fn food_memories(
         .filter(|(_, b)| !recognizes_danger(a, b.tag))
 }
 
+/// The growth a wild plant needs before it is posted or cut for fibre, dye or medicine.
+pub const WILD_CUT_GROWTH: f32 = 0.6;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Plant {
     pub pos: TilePos,
@@ -745,18 +748,26 @@ impl Plant {
         let per_tick = 1.0 / (self.kind.days_to_mature() * TICKS_PER_DAY as f32);
         let d = per_tick * ticks as f32 * season_factor;
         self.growth = (self.growth + d).min(1.0);
-        if self.kind.bears_fruit() && self.growth >= 0.6 {
-            if self.kind.bears_in(season) {
+        if self.kind.bears_fruit() {
+            if !self.kind.bears_in(season) {
+                // Out of season what is left falls, on a young plant too (#1624): a seedling
+                // made with fruit from its growth no longer holds it through the winter.
+                self.fruit = (self.fruit - ticks as f32 / TICKS_PER_DAY as f32).max(0.0);
+            } else if self.growth >= 0.6 {
                 // Fruit returns in about a fifth of the time to maturity (berries: ~1.5 days).
                 self.fruit = (self.fruit + d * 5.0).min(1.0);
-            } else {
-                self.fruit = (self.fruit - ticks as f32 / TICKS_PER_DAY as f32).max(0.0);
             }
         }
     }
 
     pub fn mature(&self) -> bool {
         self.growth >= 0.95
+    }
+
+    /// A wild fibre, dye or medicine plant worth cutting (#1923): grown enough that cutting
+    /// it pays something. A seedling is left to grow; the work refuses one too.
+    pub fn cuttable(&self) -> bool {
+        self.growth >= WILD_CUT_GROWTH
     }
 }
 

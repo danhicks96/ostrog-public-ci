@@ -2104,7 +2104,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 let cut: Vec<TilePos> = w
                     .plants
                     .iter()
-                    .filter(|p| p.alive && of_it(p) && p.pos.dist(home) <= 50)
+                    .filter(|p| p.alive && of_it(p) && p.cuttable() && p.pos.dist(home) <= 50)
                     .map(|p| p.pos)
                     .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
                     .take(2 - open)
@@ -2845,7 +2845,9 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
         let reeds: Vec<TilePos> = w
             .plants
             .iter()
-            .filter(|p| p.alive && p.kind == PlantKind::Reed && p.pos.dist(home) <= 50)
+            .filter(|p| {
+                p.alive && p.kind == PlantKind::Reed && p.cuttable() && p.pos.dist(home) <= 50
+            })
             .map(|p| p.pos)
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .take(want as usize)

@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4588 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1954,12 +1954,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:172 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
 | deity.rs:176 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
 | deity.rs:180 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
-| deity.rs:209 | fight |
-| deity.rs:209 | killed |
-| deity.rs:209 | stranger |
-| deity.rs:377 | for the killing of {dead}, by {}'s will |
-| deity.rs:409 | the region |
-| deity.rs:416 | a far place |
+| deity.rs:378 | for the killing of {dead}, by {}'s will |
+| deity.rs:410 | the region |
+| deity.rs:417 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |
@@ -3762,9 +3759,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1173 | ear |
 | systems/animals.rs:1173 | flank |
 | systems/animals.rs:1221 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1290 | old age |
-| systems/animals.rs:1311 | old age |
-| systems/animals.rs:1599 | taken by a centipede |
+| systems/animals.rs:1291 | old age |
+| systems/animals.rs:1313 | old age |
+| systems/animals.rs:1601 | taken by a centipede |
 | systems/arms.rs:125 | of unknown make |
 | systems/arms.rs:181 | brought down game |
 | systems/arms.rs:182 | fed its people through a winter of hunts |
@@ -4258,18 +4255,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:1836 | gave up on the {} |
 | systems/settlement.rs:1839 | found no place for it on their own ground |
 | systems/settlement.rs:2507 | upper room for {} |
-| systems/settlement.rs:2893 | walls up |
-| systems/settlement.rs:2894 | mended |
-| systems/settlement.rs:2895 | roofed |
-| systems/settlement.rs:2910 | roofed |
-| systems/settlement.rs:2933 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3233 | east |
-| systems/settlement.rs:3234 | west |
-| systems/settlement.rs:3235 | south |
-| systems/settlement.rs:3236 | north |
-| systems/settlement.rs:4677 | a need for another room |
-| systems/settlement.rs:4679 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4746 | We {label}, as our first house was built. |
+| systems/settlement.rs:2895 | walls up |
+| systems/settlement.rs:2896 | mended |
+| systems/settlement.rs:2897 | roofed |
+| systems/settlement.rs:2912 | roofed |
+| systems/settlement.rs:2935 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3235 | east |
+| systems/settlement.rs:3236 | west |
+| systems/settlement.rs:3237 | south |
+| systems/settlement.rs:3238 | north |
+| systems/settlement.rs:4679 | a need for another room |
+| systems/settlement.rs:4681 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4748 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4415,21 +4412,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2071 | a way down |
 | systems/work.rs:2083 | sown |
 | systems/work.rs:2110 | dig |
-| systems/work.rs:2167 | harvest |
-| systems/work.rs:2271 | beating at a fire |
-| systems/work.rs:2287 | poultice |
-| systems/work.rs:2405 | {n} {} |
-| systems/work.rs:2407 |  and  |
-| systems/work.rs:2485 | craft |
-| systems/work.rs:2494 | craft |
-| systems/work.rs:2521 | set with a {gem_name} |
-| systems/work.rs:2554 | cook |
-| systems/work.rs:2567 | cook |
-| systems/work.rs:2637 | hunted |
-| systems/work.rs:2661 | hunt |
-| systems/work.rs:2669 | hunt |
-| systems/work.rs:2819 | set about putting a lamp where they work below |
-| systems/work.rs:2820 | because it is too dark down there to see the rock |
+| systems/work.rs:2169 | harvest |
+| systems/work.rs:2273 | beating at a fire |
+| systems/work.rs:2289 | poultice |
+| systems/work.rs:2407 | {n} {} |
+| systems/work.rs:2409 |  and  |
+| systems/work.rs:2487 | craft |
+| systems/work.rs:2496 | craft |
+| systems/work.rs:2523 | set with a {gem_name} |
+| systems/work.rs:2556 | cook |
+| systems/work.rs:2569 | cook |
+| systems/work.rs:2639 | hunted |
+| systems/work.rs:2663 | hunt |
+| systems/work.rs:2671 | hunt |
+| systems/work.rs:2821 | set about putting a lamp where they work below |
+| systems/work.rs:2822 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |

@@ -2131,12 +2131,14 @@ fn apply_effect(
                 p.pos == pos
                     && p.alive
                     && (p.kind.is_crop()
-                        || matches!(
-                            p.kind.lore().gives,
-                            crate::plants::Gives::Fibre(_)
-                                | crate::plants::Gives::Dye(_)
-                                | crate::plants::Gives::Medicine
-                        ))
+                        // A seedling is not cut for fibre, dye or medicine (#1923).
+                        || (p.cuttable()
+                            && matches!(
+                                p.kind.lore().gives,
+                                crate::plants::Gives::Fibre(_)
+                                    | crate::plants::Gives::Dye(_)
+                                    | crate::plants::Gives::Medicine
+                            )))
             }) {
                 let kind = w.plants[px].kind;
                 let lore = kind.lore();
