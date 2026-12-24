@@ -150,7 +150,7 @@ and one or none now. News of food at the place that is newer than the note clear
   A later credible report is not yet a route to the thought (left for a follow-up).
 - Test (`tests/cultures.rs`): `a_sleeper_takes_no_offence_at_a_rite_they_did_not_see` fails on
   the old code; `two_rites_two_thoughts` now stands the other-rite keeper at the body.
-## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D325)
+## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D327)
 
 - Symptom: a lamp sealed in a granite pocket lit the gallery beyond it, with the same firelight, sight radius and Dark-thought result as an open lamp (#1654, seed 2851). A lamp lit or removed mid-hour changed nothing until the next hourly rebuild; a cave bear beside a new lamp attacked as if there were none (#1666).
 - Cause:  used same-level distance and source type only; the list of lights was rebuilt only on the hour or when empty.
@@ -159,7 +159,7 @@ and one or none now. News of food at the place that is newer than the note clear
 - A lamp set in a wall niche lights outward from it (its own tile and the next are not counted as stone); `the_deep` caught this.
 - Not shown: fungus glow through stone is also blocked now and was not measured; the cost of the per-tick comparison at 500 colonists.
 
-## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D326)
+## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D328)
 
 - Symptom: a cave slime that fled a light came back into it 1,076 to 1,697 times in seven days (#1665); 70 to 100% of a crawler's roving paths crossed lit tiles although every destination was dark (#1670). Staged with a central hearth; not an ordinary-play rate.
 - Cause: only the endpoint was checked for light. The slime's nest, food and shore destinations were not checked at all, and routes came from ordinary navigation.
@@ -864,36 +864,36 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
-## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D321)
+## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D323)
 
 - Symptom (#1949, seed 27): a band camped on reachable ground used up its drinking options inside 60 tiles and stayed there; three members died of thirst while water lay 69 to 85 tiles away.
 - Cause: `choose_band` searched for water within 60 tiles only; if none, food search, camp return, sleep or wander remained, with no water fallback.
 - Fix: when thirsty and nothing is in the 60-tile search, the member walks to the nearest reachable water they remember that is not believed salt; failing that, below 0.3 thirst, they walk to a random reachable tile up to 40 tiles away to look. No unseen water is revealed.
 - Tests (`tests/camped_band_seeks_water.rs`, 2; one fails on the old code): a camped band in a valley with no water, remembering a far well, heads for it (old code slept); control: remembered salt is not walked to.
 - Not shown: how often bands do this in play, or that the search finds water.
-## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D327)
+## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D329)
 
 - Symptom (#1928, seed 16): founders landed on a long salt shore were offered no water and died of thirst on day 2, though fresh water was in reach; the first place not salt was number 60 to 62.
 - Cause: `water::candidates` kept the nearest 48 places before anyone checked what they believed of the water; `drink_choices` then removed the ones believed salt, so 48 salt places left nothing.
 - Fix: `drink_choices` drops places believed salt, and stands lately found dry, before the nearest 48 are kept (`candidates_where`). Foul water is still kept for the desperate.
 - Tests (`tests/salt_shore_shortlist.rs`, 2; one fails on the old code): fifty wells known salt do not hide a fresh well beyond them; control: a near fresh place is still chosen first.
 - Not shown: how often this happens in play.
-## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D324)
+## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D326)
 
 - Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
-- Cause: wall completion looked only at the target tile (and, since D322, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Cause: wall completion looked only at the target tile (and, since D324, at a neighbour whose last exit it was), not at what the wall cut off beyond.
 - Fix:  walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
 - Tests (, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
 - Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
 
-## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D322)
+## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D324)
 
 - Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
 - Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
 - Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
 - Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
 - Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
-## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D323)
+## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D325)
 
 - Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
 - Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
@@ -1043,6 +1043,20 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `work::planner::stockpile_takes` is the planner's rule (`stockpile_slot`'s room check is shared with it as `fits_on`) asked of the tile on arrival; asked only of a porter the planner sent (it holds the lease on the tile; a plan put together by hand, as the chest-stowage and legacy-plan tests make, holds none and drops as before); when it says no the haul fails with no credit and no Hauled event, and the lot is set down as any put-down is on the tile if it is dry (a storied lot still never joins a stack), else on dry ground beside the porter.
 - Tests (`tests/stockpile_arrival.rs`, 8; five fail on the old code): a stockpile flooded, taken down, unfinished, filled to the stack and taken by another kind on the walk takes nothing; an intact stockpile, and one holding part of a same-kind stack, still take the lot and credit the porter; a hand-made plan with no lease drops on a tile that is no stockpile as before.
 - Not shown: how often a stockpile changes under a porter in play.
+## 2026-12-24 — A sow is posted, planned and finished only on a tile a seed can be sown on (#1939, D321)
+
+- Symptom (#1939): a field tile over soil with known seed was planned for sowing; the tile then flooded, turned to solid stone, or was given a live hearth. The sowing finished anyway, spending the seed and making a living crop in the water, in the wall or on the hearth. Bare rock below was already turned away (#1611).
+- Cause: posting, planning and finishing a Sow each asked only whether the ground below takes root; none looked at the tile itself.
+- Fix: `plants::sowable` asks the whole question (open air, not under water, no structure on the tile, soil or the like below) and is the one rule used by the field pass (`sowable_ground`, which also lets go a standing order on a plot that no longer passes), by the planner, and by the work itself, before it makes progress and again when it completes. A plot that fails the check at the site costs no seed and no crop and ends the job as a failed one.
+- Tests (`tests/sow_surface.rs`, 8; six fail on the old code): a plot flooded, walled in or built on before the job is planned gets no job; a plot flooded, walled in or built on once the settler is at it is not sown and keeps its seed; a plot still open, dry and unbuilt is sown and spends one seed; water and a hearth on neighbouring tiles change nothing.
+- Not shown: how often a field tile is flooded or built on while a sow order stands in play.
+## 2026-12-24 — A harvest, a dig and a mend finish only on something there to act on (#1940, D322)
+
+- Symptom (#1940): a harvest order on a seedling crop (growth 0.02) gave a full yield of grain and a Harvested record; a bench taken down after its plank was delivered to a mend left the order done with the plank spent; a dig for clay with the ground covered after it began left the order done and the digger credited with no clay.
+- Cause: the completion step of each kind did its effect only if it found something to act on, but ended the order as done and went on to credit the trade either way (a harvest also took any plant there, ripe or not, where the field pass posts it only when ripe).
+- Fix: `work::planner::target_gone` asks whether the order's target stands (`harvest_target`: a ripe field crop, or a wild plant that gives fibre, dye or medicine; `earth_at`: wet soil, mud, clay or sand below; the structure to mend). The planner turns away an order that fails it; the work asks again before it makes any progress and again when it completes; where nothing is there the order is spent with no yield, no Harvested record and no credit, and the job fails. The hourly sweep lets go of such an order nobody holds, which gives back what was delivered to it (the plank of a mend).
+- Tests (`tests/finish_needs_target.rs`, 11; eight fail on the old code): a ripe crop is cut, credited and recorded; a seedling gets no job; a crop cut back to a seedling or removed once the work has begun yields nothing and credits nobody; an unripe harvest nobody holds is let go by the sweep; a bench still standing is mended with its plank and credited; a bench gone after the plank came, or under the work, is not credited and the plank is back after the sweep; clay is dug from a clay bank and credited; ground with no clay gets no job; ground covered once the work has begun yields no clay and credits nobody.
+- Not shown: how often a target changes under a settler in play; roof clearing, mining, stair digging, sweeping and hunting are not touched here.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

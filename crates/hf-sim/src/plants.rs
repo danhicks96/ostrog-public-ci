@@ -818,6 +818,18 @@ pub fn ground_factor(ground: Material) -> f32 {
     }
 }
 
+/// Whether a seed can be sown at `p` as things stand (#1939): the tile is open air, not under
+/// water, holds nothing built, and the ground under it takes root (`takes_root`). Posting a sow,
+/// planning it and doing it all ask this one question, so a plot that has flooded, been walled or
+/// been built on is turned away at each, and no seed is spent on it.
+pub fn sowable(w: &crate::world_state::World, p: TilePos) -> bool {
+    let t = w.grid.get(p);
+    t.shape == crate::world::Shape::Open
+        && !t.is_water()
+        && !w.structures.iter().any(|s| s.pos == p)
+        && takes_root(w.grid.get(p.offset(0, 0, -1)).material)
+}
+
 /// Whether seed can lodge and root in this ground at all: the soils, sands, gravels, mosses and
 /// frozen or snowed ground the valley's surfaces are made of, each with its own row in
 /// `ground_factor`. Bare rock and laid stone take none, so a wild shrub does not sprout on them
