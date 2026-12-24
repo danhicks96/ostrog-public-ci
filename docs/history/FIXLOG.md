@@ -882,6 +882,13 @@
 - Fix: `locked_by_work` frees a Sow and an Uproot order for every asker (a `TakeUp` order stays free only as an input), and `site_tile` leaves out an Uproot order as it leaves out a Sow. A building order on the tile still locks it in both. Nothing is stored; no save changes.
 - Tests (`tests/sow_and_uproot_free_the_goods.rs`, 12; five fail on the old code, seven controls pass): a surplus on a plot with a Sow or an Uproot order is planned for a meal and for an ale, and planks on an Uproot plot are hauled. Controls: the same with no order, a wall or a door order on the tile locks the surplus and the planks, a stack no larger than the plot's own seed is kept back with a Sow, an Uproot or no order, and planks on a Sow plot are hauled.
 - Not shown: how often a plot with a standing order has surplus on it in play; the seed kept back for the plot is unchanged.
+## 2026-12-24 — A trouble held over keeps the settlements it was felt in (#1931, D334)
+
+- Symptom (#1931): the Chronicle held hunger, fever and wounds in a stretch for hours after they stopped showing in the houses, but named the cause of a new trouble from the present houses alone (#1619), so a fever that came an hour after hunger eased in the same settlement was not blamed on it.
+- Cause: `cause` asked `together(w, t, k)`, which compared `felt_in` for each trouble right now; a trouble held over (`arc.now`, kept 8 hours, 18 for cold) is by then felt nowhere.
+- Fix: `arcs::step` records the settlements each of the three is felt in (`ArcState::places`, a new field that defaults to empty and is not written when empty) while it is held and drops them with it; `together` reads the houses and, for a trouble no longer in them, the recorded places. A held trouble from another settlement still explains nothing.
+- Tests (`tests/arc_retained_trouble_places.rs`, 8; four fail on the old reading, four controls pass): held hunger then a fever in the same settlement names it, held fever then hunger and held wounds then a fever likewise; hunger last felt in the second settlement is not blamed for a fever in the first; controls for the other settlement, a trouble still felt, places forgotten when the stretch lets the trouble go, and an old arc state that loads with none.
+- Not shown: how often a trouble is held over and then followed in play; stretches already told are not re-told.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

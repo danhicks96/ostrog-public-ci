@@ -1582,15 +1582,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | arcs.rs:44 | hunger |
 | arcs.rs:45 | fire |
 | arcs.rs:46 | wounds |
-| arcs.rs:282 | the strangers took from the stores |
-| arcs.rs:284 | the sick cannot work |
-| arcs.rs:285 | nothing grows in the cold |
-| arcs.rs:286 | people are weak from hunger |
-| arcs.rs:287 | the cold gets into everyone |
-| arcs.rs:288 | wounds went bad |
-| arcs.rs:289 | there has been fighting |
-| arcs.rs:291 | the fire caught people |
-| arcs.rs:308 | Hard times, day {days}: {}. |
+| arcs.rs:316 | the strangers took from the stores |
+| arcs.rs:318 | the sick cannot work |
+| arcs.rs:319 | nothing grows in the cold |
+| arcs.rs:320 | people are weak from hunger |
+| arcs.rs:321 | the cold gets into everyone |
+| arcs.rs:322 | wounds went bad |
+| arcs.rs:323 | there has been fighting |
+| arcs.rs:325 | the fire caught people |
+| arcs.rs:342 | Hard times, day {days}: {}. |
 | body.rs:60 | skin |
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
