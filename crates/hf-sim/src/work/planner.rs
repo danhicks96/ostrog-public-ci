@@ -1023,6 +1023,41 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
     })
 }
 
+/// Whether a lot of `kind` fits on a stockpile tile holding `here`: nothing, or one stack of the
+/// same kind with room. A thing with a story never stacks (legend.rs): it wants an empty tile.
+fn fits_on(here: &[&crate::items::Item], kind: crate::items::ItemKind, storied: bool) -> bool {
+    here.is_empty()
+        || (!storied
+            && here.len() == 1
+            && here[0].story.is_none()
+            && here[0].kind == kind
+            && here[0].count < kind.max_stack())
+}
+
+/// Whether the stockpile tile `at` can still take a lot of `kind` as `stockpile_slot` plans it
+/// (#1917): a finished stockpile there, on dry ground, empty or holding one stack of the same
+/// kind with room. Asked again when the porter arrives, when the tile may have flooded, been
+/// taken down or been filled since the lot was picked up.
+pub fn stockpile_takes(
+    w: &World,
+    at: TilePos,
+    kind: crate::items::ItemKind,
+    storied: bool,
+) -> bool {
+    w.structures
+        .iter()
+        .any(|s| s.kind == StructureKind::Stockpile && s.progress >= 1.0 && s.pos == at)
+        && !w.grid.get(at).is_water()
+        && fits_on(
+            &w.items
+                .iter()
+                .filter(|it| it.place == ItemPlace::Ground(at))
+                .collect::<Vec<_>>(),
+            kind,
+            storied,
+        )
+}
+
 /// A stockpile tile that is empty or already holds the same kind with room, nearest to `near`.
 /// A thing with a story never stacks (legend.rs): it wants an empty tile, and a tile holding
 /// one takes nothing else.
@@ -1052,13 +1087,7 @@ fn stockpile_slot(
             .iter()
             .filter(|it| it.place == ItemPlace::Ground(s.pos))
             .collect();
-        let ok = here.is_empty()
-            || (!storied
-                && here.len() == 1
-                && here[0].story.is_none()
-                && here[0].kind == kind
-                && here[0].count < kind.max_stack());
-        if !ok {
+        if !fits_on(&here, kind, storied) {
             continue;
         }
         // Food belongs in the cool store below ground when the community has one.

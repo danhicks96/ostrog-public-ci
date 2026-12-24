@@ -542,6 +542,25 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
                 None => {
+                    // The stockpile is asked again on arrival (#1917): flooded, taken down or
+                    // filled on the walk, it takes nothing, and the haul fails with no porter
+                    // credit and no Hauled event. The lot is set down as any put-down is (into a
+                    // stack it fits, never into a story's, else beside it) on a dry tile, and
+                    // beside the porter if that tile is under water. Only a haul the planner
+                    // sent is asked: it holds the lease on its tile (decide.rs takes the plan's
+                    // keys); a plan put together by hand, or from before leases were kept,
+                    // drops where it says as ever.
+                    let storied = w.items[ix].story.is_some();
+                    let sent = w.reservations.holder(ResKey::Tile(to)) == Some(who);
+                    if sent && !crate::work::planner::stockpile_takes(w, to, kind, storied) {
+                        if w.grid.get(to).is_water() {
+                            let spot = dry_spot(w, w.agents[i].pos);
+                            put_down(w, ix, spot);
+                        } else {
+                            put_down(w, ix, to);
+                        }
+                        return finish_failure(w, i, "the stockpile can no longer take this load");
+                    }
                     // Set down in a house where the household's chest stands, it is stowed
                     // there and is the household's (OST-378); anywhere else, nobody's.
                     w.items[ix].kept_by = crate::houses::chest_house_at(w, to)
@@ -2590,7 +2609,14 @@ fn apply_effect(
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),
-        DesignationKind::Tame(beast) => crate::livestock::tamed(w, i, beast),
+        DesignationKind::Tame(beast) => {
+            // A goat that has since been kept, or has died, is not tamed (#1938): the order is
+            // spent and earns the tamer nothing.
+            if !crate::livestock::tamed(w, i, beast) {
+                w.designations[dix].done = true;
+                return false;
+            }
+        }
         DesignationKind::Hunt(prey) => {
             // A body that is not a skeleton is not taken at a stroke (#423): only when the
             // hunter's blows leave too little of it to live; else it gets away.
@@ -2709,6 +2735,18 @@ fn apply_effect(
     }
     w.designations[dix].done = true;
     achieved
+}
+
+/// `at` if it is dry, else the first dry walkable tile beside it, else `at`: where a lot that
+/// cannot be delivered is set down, never into standing water.
+fn dry_spot(w: &World, at: crate::ids::TilePos) -> crate::ids::TilePos {
+    if !w.grid.get(at).is_water() {
+        return at;
+    }
+    (-1..=1)
+        .flat_map(|dy| (-1..=1).map(move |dx| at.offset(dx, dy, 0)))
+        .find(|&p| w.grid.walkable(p) && !w.grid.get(p).is_water())
+        .unwrap_or(at)
 }
 
 /// Set the stack at `ix` down at `to`: into a stack there of the same kind and material while

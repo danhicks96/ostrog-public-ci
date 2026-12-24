@@ -780,6 +780,34 @@
 - Fix: the lookup chains `w.overworld.away` after `w.agents`.
 - Tests (six added to `tests/carve_quota_own.rs`; two fail on the old code): a neighbour's carver away leaves neither the three-a-house quota nor the five-day cooldown used; controls: the village's own carver away still counts three for a house and still leaves a cooldown, a dead neighbour's carvings and those of a neighbour whose settlement has dissolved still do not count.
 - Not shown: a carver who changes settlement (D303); the forty-five-tile reach.
+## 2026-12-23 — A body down a flight of stairs is gone to, not mourned in absence (#1640, D315)
+
+- Symptom (#1640, seeds 16401 to 16403 staged): the dead at the foot of one flight of stairs and every living mourner on a raised floor above, with a walking route between them; nobody was sent, and the rite would have been given in absence at six hours with no grave, as for a body nobody can reach.
+- Cause: `rites::step` counted a mourner as able to reach the body only if `from.z == body.z` as well as the navigation reaching it, so a mourner on another level was turned away before the route was asked about. The arrival check further on already wants the one sent to be on the body's level.
+- Fix: the level test is dropped from the reach closure; the navigation's reach decides, from any level.
+- Tests (`tests/rite_across_levels.rs`, 6; two fail on the old code): with the mourners up the flight (keeping the burial rite), one is named, the rite is given at the body within five hours and a grave is dug, and none is given before they have come down; controls: the staging is reachable with the flight and not with its top step missing, a body with no way down is still mourned in absence after six hours with nobody sent and no grave, a body recorded away is still mourned at home, and a mourner on the body's own level still goes to it and a grave is dug.
+- Not shown: a flight that is blocked after the mourner is sent; a choice between a mourner on the body's level and a nearer one on another.
+## 2026-12-23 — A settled sign moves only those who heard it read (#1942, D318)
+
+- Symptom (#1942, seed 2973, five founders at one lean on signs, an omen read through `faith::observe` with a hearing of [true, true, false, false, true]; one member 26 tiles away, one asleep and then woken with nothing said): the two who did not hear moved when the sign was settled by a death (a warning to 0.413, a blessing to 0.176 from 0.360) and by its five quiet days (0.313 and 0.376), while a sign still pending moved nobody.
+- Cause: `faith::settle` removed the hearing record (`w.faith.heard`) first and then applied the outcome (experience on the lean, and on a death the reader's credit or discredit among the community) to every living member of the community.
+- Fix: the members taken are those `Faith::heard` says heard the reading, read before the record is cleared. A sign with no record is still taken as heard by all, as before.
+- Tests (`tests/sign_audience.rs`, 7; four fail on the old code): a warning and a blessing, each settled by a death and by quiet expiry, move the listener (and, on a death, the reader's standing with them) and leave the sleeper (woken) and the far member as they were, with the sign no source of their belief and the record cleared; a sign still open moves nobody; a second reading keeps its audience when the first is settled; a sign with no hearing on record moves everyone, as before.
+- Not shown: how often a sign is settled with part of the community out of earshot in play.
+## 2026-12-23 — Taming is revalidated when the work completes (#1938, D319)
+
+- Symptom (#1938): a settlement posts an order to tame a wild goat; before it completes the goat is kept by another settlement. The work completed, overwrote the keeper and reported the taming, crediting skill the tamer had not earned.
+- Cause: `livestock::tamed` checked only that the goat was alive and that the tamer had a community, then assigned `kept`.
+- Fix: `tamed` returns whether anything was tamed: no if the goat is gone or already kept (by anyone), or if the tamer's settlement has dissolved. The Tame completion in `systems/work.rs` marks the order done and counts the work as rejected when it did not.
+- Tests (`tests/tame_revalidated.rs`, 5; four fail on the old behaviour): a wild goat still tames and teaches the tamer; a goat another settlement keeps meanwhile stays theirs with no event, the order spent; the rejected work earns less skill than the taming; a goat this settlement keeps meanwhile is not tamed again; the call itself refuses a kept goat, a dead goat and a dissolved settlement.
+- Not shown: how often a goat is kept by another settlement while an order for it stands in play.
+## 2026-12-23 — A haul is set down only where the stockpile still takes it (#1917, D320)
+
+- Symptom (#1917): a porter with a lot in hand set it down on the stockpile tile, credited and recorded as hauled, even if the tile had flooded, the stockpile had been taken down or was unfinished, or the tile had been filled or taken by another kind since the lot was picked up.
+- Cause: the arrival step for a stockpile haul (a drop with no building site) did not ask again what the planner had asked before the pickup. The bench delivery beside it already failed cleanly when its site took none of the load.
+- Fix: `work::planner::stockpile_takes` is the planner's rule (`stockpile_slot`'s room check is shared with it as `fits_on`) asked of the tile on arrival; asked only of a porter the planner sent (it holds the lease on the tile; a plan put together by hand, as the chest-stowage and legacy-plan tests make, holds none and drops as before); when it says no the haul fails with no credit and no Hauled event, and the lot is set down as any put-down is on the tile if it is dry (a storied lot still never joins a stack), else on dry ground beside the porter.
+- Tests (`tests/stockpile_arrival.rs`, 8; five fail on the old code): a stockpile flooded, taken down, unfinished, filled to the stack and taken by another kind on the walk takes nothing; an intact stockpile, and one holding part of a same-kind stack, still take the lot and credit the porter; a hand-made plan with no lease drops on a tile that is no stockpile as before.
+- Not shown: how often a stockpile changes under a porter in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
