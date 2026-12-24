@@ -735,7 +735,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
-                    || !crate::plants::takes_root(w.grid.get(dpos.offset(0, 0, -1)).material)
+                    || !crate::plants::sowable(w, dpos)
                     || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
                     || carried_seed(w, i, dpos).is_none())
             {
@@ -2098,7 +2098,7 @@ fn apply_effect(
                 return false;
             };
             if w.plants.iter().any(|p| p.pos == pos && p.alive)
-                || !crate::plants::takes_root(w.grid.get(pos.offset(0, 0, -1)).material)
+                || !crate::plants::sowable(w, pos)
                 || !w.consume_item(w.items[seed].id, 1, "sown")
             {
                 return false;
