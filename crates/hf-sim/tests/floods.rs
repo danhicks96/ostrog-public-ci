@@ -926,3 +926,35 @@ fn a_swept_stack_cannot_later_spoil_in_the_flood() {
     assert!(w.vermin.is_empty());
     assert_eq!(w.ledger.expected(), hf_sim::economy::live_counts(&w.items));
 }
+
+/// #1658: what was delivered to an unfinished site in a spate's flood is carried off like loose
+/// stock; a site on dry ground keeps its delivery.
+#[test]
+fn a_spate_carries_off_what_was_delivered_to_a_site_in_its_flood() {
+    use hf_sim::systems::settlement;
+    use hf_sim::work::DesignationKind;
+    let mut w = with_floodplain(3934);
+    let plain = TilePos::new(30, 36, 1);
+    let dry = TilePos::new(50, 50, 2);
+    for at in [plain, dry] {
+        let mut d = settlement::make(&mut w, DesignationKind::BuildWall(Material::WOOD), at, 5);
+        let r = &mut d.requirements[0];
+        r.delivered = 2;
+        r.quality = 0.8;
+        r.material = Material::OAK;
+        w.designations.push(d);
+    }
+    weather(&mut w, Sky::Storm, 20.0);
+    for _ in 0..14 * TICKS_PER_HOUR {
+        w.step();
+    }
+    assert!(w.waters.full.contains(&plain), "the plain is in spate");
+    let held = |w: &World, at| {
+        w.designations
+            .iter()
+            .find(|d| d.pos == at)
+            .map_or(0, |d| d.requirements[0].delivered)
+    };
+    assert_eq!(held(&w, plain), 0, "the flood took the delivered planks");
+    assert_eq!(held(&w, dry), 2, "a dry site keeps them");
+}

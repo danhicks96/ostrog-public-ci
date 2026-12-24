@@ -101,6 +101,17 @@
 - Fix: Sow and Uproot are free kinds in `locked_by_work` unconditionally, and Uproot joins them in `site_tile`.
 - Tests (`work::planner::field_site_tests`, 2, and `tests/field_orders_haul.rs`, 3; one of each group fails on the old code): neither order locks its tile; goods on an Uproot plot get a Haul, as on a Sow plot; controls: a building order still locks its tile and its goods are not hauled.
 - Not shown: how often surplus lies on a field plot in play.
+## 2026-12-23 — A spate carries off the supplies delivered to a site in its flood (#1658)
+
+- Symptom (#1658, seed 3934): two planks delivered to an unfinished wall; a storm above head height
+  swept the identical loose planks away but the site kept its delivery, and a cancelled order
+  refunded them at full quality.
+- Cause: the spate's sweep enumerates ground item stacks only; delivery had consumed the stack into
+  the order's requirement.
+- Fix: `floods::spate` zeroes the delivered requirements of unfinished orders on flooded, over-head
+  tiles, so they are brought again and nothing is refunded. Guard:
+  `a_spate_carries_off_what_was_delivered_to_a_site_in_its_flood` (`tests/floods.rs`). Assumption:
+  every delivered kind is lost, as every loose item is.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
