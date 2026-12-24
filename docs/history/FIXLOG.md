@@ -127,6 +127,16 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `burn_out` zeroes delivered flammable requirements of unfinished orders on the tile, so
   they must be brought again and nothing is refunded for them. Guard:
   `tests/fire_site_supplies.rs`. The flood side of this (#1658) is still open.
+## 2026-12-24 — Only one who saw a funeral rite takes offence at it (#1667, OST-1637)
+
+- Symptom (#1667): a member asleep, out of sight, who had heard nothing, got the broken-rite
+  thought on the tick of another community member's rite.
+- Cause: `rites::hold_rite` gave it to every living member of the community who kept another rite
+  and held a burial belief, whatever they had learned.
+- Fix: only the one who laid the dead to rest and the awake within sight of the rite get it.
+  A later credible report is not yet a route to the thought (left for a follow-up).
+- Test (`tests/cultures.rs`): `a_sleeper_takes_no_offence_at_a_rite_they_did_not_see` fails on
+  the old code; `two_rites_two_thoughts` now stands the other-rite keeper at the body.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
