@@ -188,3 +188,30 @@ fn a_missing_hearth_does_not_generate_a_failed_attempt() {
     );
     assert_eq!(w.autonomy_metrics.failed, 0);
 }
+
+/// OST-272 plumbing (#440): the interrupt reasons have Why? words, the greeting is the one
+/// opportunity wired today, and a goal holds against a barely better one but not a clearly
+/// better one.
+#[test]
+fn interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie() {
+    use hf_sim::systems::decide::{keeps_goal, opportunity, Interrupt, INTERRUPT_HYSTERESIS};
+    for i in [
+        Interrupt::Fire,
+        Interrupt::Fight,
+        Interrupt::Threat,
+        Interrupt::Arrival,
+        Interrupt::Better,
+    ] {
+        assert!(!i.word().is_empty());
+    }
+    assert_eq!(opportunity(true), Some(Interrupt::Arrival));
+    assert_eq!(opportunity(false), None);
+    assert_eq!(
+        Interrupt::Arrival.word(),
+        "someone dear home from the road",
+        "the greeting's words are unchanged"
+    );
+    assert!(keeps_goal(1.0, 1.4), "a near tie holds");
+    assert!(!keeps_goal(1.0, INTERRUPT_HYSTERESIS), "1.5x moves them");
+    assert!(!keeps_goal(0.0, 0.1), "a worthless goal never holds");
+}

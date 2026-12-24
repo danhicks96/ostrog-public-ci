@@ -653,8 +653,8 @@ pub fn step(w: &mut World) {
         });
         let by = if crying && !pressed {
             "a cry from one of their own"
-        } else if greeting && !pressed && !work_break {
-            "someone dear home from the road"
+        } else if let (Some(why), false, false) = (opportunity(greeting), pressed, work_break) {
+            why.word()
         } else {
             interrupted_by(&w.agents[i], freezing)
         };
@@ -1376,6 +1376,48 @@ fn commit_work_break(w: &mut World, i: usize, next: Activity) {
     a.path_blocked = false;
     a.activity_ticks = 0;
     a.switches += 1;
+}
+
+/// Why someone thinks again about what they are doing when nothing in their body forces it (OST-272,
+/// #440): something in sight that outranks the task. Not saved: it is read each tick from what the
+/// person can perceive. The plumbing only: `opportunity` returns `Arrival` (the greeting of OST-275)
+/// and nothing else yet; each further trigger is its own slice (Fire, Fight, Threat, Better).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Interrupt {
+    Fire,
+    Fight,
+    Threat,
+    Arrival,
+    Better,
+}
+
+impl Interrupt {
+    /// The words the Why? lens and the debug log use for "interrupted by ...".
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Fire => "a fire in sight",
+            Self::Fight => "a fight in sight",
+            Self::Threat => "a raider in sight",
+            Self::Arrival => "someone dear home from the road",
+            Self::Better => "something better to do",
+        }
+    }
+}
+
+/// An interrupted person keeps what they were doing unless the best new goal scores at least this
+/// many times what the current one would score now, so nobody thrashes between two near ties.
+pub const INTERRUPT_HYSTERESIS: f32 = 1.5;
+
+/// Whether the current goal stands against `best` after an interrupt (`current` is what it would
+/// score now). A goal worth nothing never holds.
+pub fn keeps_goal(current: f32, best: f32) -> bool {
+    current > 0.0 && best < INTERRUPT_HYSTERESIS * current
+}
+
+/// The opportunity that lets someone thinks again this tick, if any. `greeting` is the OST-275
+/// homecoming test already made by `step`.
+pub fn opportunity(greeting: bool) -> Option<Interrupt> {
+    greeting.then_some(Interrupt::Arrival)
 }
 
 /// What cut into an activity for a rethink (#567): the same tests as `critical` in `step`.
