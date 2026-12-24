@@ -117,17 +117,16 @@ fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
         if d.pos != p || d.done {
             return false;
         }
-        if as_input
-            && matches!(
-                d.kind,
-                DesignationKind::TakeUp(_) | DesignationKind::Sow | DesignationKind::Uproot
-            )
-        {
+        if as_input && matches!(d.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
         !matches!(
             d.kind,
-            DesignationKind::Haul
+            // A field job needs the plot, not what lies on it, whether the goods are wanted as
+            // an input or as surplus crop (#1921).
+            DesignationKind::Sow
+                | DesignationKind::Uproot
+                | DesignationKind::Haul
                 | DesignationKind::BuildRoof(_)
                 | DesignationKind::ClearRoof
                 | DesignationKind::Craft(_)
@@ -1101,4 +1100,47 @@ fn stockpile_slot(
         }
     }
     best.map(|b| b.1)
+}
+
+#[cfg(test)]
+mod field_site_tests {
+    use super::*;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    fn with_order(kind: DesignationKind) -> (World, crate::ids::TilePos) {
+        let mut w = World::generate(1921, GenParams::small());
+        let p = crate::ids::TilePos::new(30, 30, 2);
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos: p,
+            requirements: Vec::new(),
+            work_left: 1,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: 0,
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        (w, p)
+    }
+
+    #[test]
+    fn a_sow_or_uproot_order_does_not_lock_surplus_crop_on_its_plot() {
+        for kind in [DesignationKind::Sow, DesignationKind::Uproot] {
+            let (w, p) = with_order(kind);
+            assert!(!on_work_site(&w, p), "{kind:?} locked the tile");
+        }
+    }
+
+    #[test]
+    fn control_a_building_order_still_locks_its_tile() {
+        let (w, p) = with_order(DesignationKind::BuildWall(crate::world::Material::WOOD));
+        assert!(on_work_site(&w, p));
+    }
 }
