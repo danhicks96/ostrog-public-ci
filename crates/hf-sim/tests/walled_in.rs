@@ -213,7 +213,7 @@ fn an_envoy_welcomes_no_one_at_an_empty_camp() {
             captives: Vec::new(),
         });
         // The band step runs on its own stride.
-        w.meta.tick = (tick / 60 + 1) * 60 + 13 - 60 * 0;
+        w.meta.tick = (tick / 60 + 1) * 60 + 13;
         while w.meta.tick % hf_sim::threat::BAND_STEP != 13 {
             w.meta.tick += 1;
         }
