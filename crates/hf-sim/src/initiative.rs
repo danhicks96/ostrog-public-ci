@@ -466,13 +466,18 @@ fn alternative(
         // A neighbour's stock or a private cache cannot fund this change.
         let available = |kind| {
             b.ground
-                .values()
-                .filter(|(p, k, _, _)| {
+                .iter()
+                .filter(|(id, (p, k, _, _))| {
                     *k == kind
                         && here.holds(*p)
                         && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, *p))
+                        // Stock the settler has seen or been told of, as everywhere else in
+                        // this module (#1445): not a stack they have never perceived.
+                        && a.knowledge
+                            .get(Known::Item(**id))
+                            .is_some_and(|m| m.confidence >= 0.4 && m.pos == *p)
                 })
-                .map(|(_, _, n, _)| *n)
+                .map(|(_, (_, _, n, _))| *n)
                 .sum::<u32>()
         };
         let owed = |kind| b.materials.get(&(cid, kind)).copied().unwrap_or_default();
@@ -776,7 +781,12 @@ pub fn step(w: &mut World) {
                 continue;
             };
             let what = format!("changed the materials for the {}", d.label());
+            // The order keeps its identity (#1446): its id, creation, failure record and the
+            // work done so far stay with it, so what is keyed to the id is not orphaned.
             d.priority = old.priority;
+            d.id = old.id;
+            d.created = old.created;
+            d.failures = old.failures;
             *old = d;
             board = Board::new(w);
             what
