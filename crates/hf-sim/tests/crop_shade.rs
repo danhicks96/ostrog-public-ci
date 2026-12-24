@@ -8,9 +8,9 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::Material;
 use hf_sim::World;
 
-/// Two grain plants, the first made shady by `shade`, the second in the open; their growth after
-/// the same ticks.
-fn growth(shade: impl Fn(&mut World, TilePos)) -> (f32, f32) {
+/// One grain plant at a fixed tile, made shady by `shade`, and its growth after 20,000 ticks. The
+/// open control is the same tile in an otherwise identical world.
+fn growth(shade: impl Fn(&mut World, TilePos)) -> f32 {
     let mut w = World::generate(4601, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -18,10 +18,9 @@ fn growth(shade: impl Fn(&mut World, TilePos)) -> (f32, f32) {
         c.field_tiles.clear();
     }
     w.rebuild_caches();
-    let (shady, open) = (w.grid.surface(20, 20), w.grid.surface(45, 45));
-    w.plants.push(Plant::new(shady, PlantKind::Grain, 0.1, 0));
-    w.plants.push(Plant::new(open, PlantKind::Grain, 0.1, 0));
-    shade(&mut w, shady);
+    let at = w.grid.surface(20, 20);
+    w.plants.push(Plant::new(at, PlantKind::Grain, 0.1, 0));
+    shade(&mut w, at);
     w.rebuild_caches();
     let mut wx = hf_sim::systems::weather::current(&w);
     wx.growth_factor = 0.8;
@@ -31,37 +30,40 @@ fn growth(shade: impl Fn(&mut World, TilePos)) -> (f32, f32) {
         w.weather = wx;
         hf_sim::systems::plants::step(&mut w);
     }
-    let g = |p: TilePos| {
-        w.plants
-            .iter()
-            .find(|x| x.pos == p && x.kind == PlantKind::Grain)
-            .unwrap()
-            .growth
-    };
-    (g(shady), g(open))
+    w.plants
+        .iter()
+        .find(|x| x.pos == at && x.kind == PlantKind::Grain)
+        .unwrap()
+        .growth
 }
 
 #[test]
 fn grain_beside_a_mature_tree_grows_slower_than_in_the_open() {
-    let (shady, open) = growth(|w, at| {
-        let tree = w.grid.surface(at.x + 1, at.y);
-        w.plants.push(Plant::new(tree, PlantKind::Tree, 1.0, 0));
-    });
+    let (shady, open) = (
+        growth(|w, at| {
+            let tree = w.grid.surface(at.x + 1, at.y);
+            w.plants.push(Plant::new(tree, PlantKind::Tree, 1.0, 0));
+        }),
+        growth(|_, _| {}),
+    );
     assert!(shady < open, "shaded {shady} against open {open}");
 }
 
 #[test]
 fn grain_under_a_roof_grows_slower_than_in_the_open() {
-    let (shady, open) = growth(|w, at| {
-        w.roofs.insert(
-            at,
-            Roof {
-                material: Material::WOOD,
-                quality: 0.6,
-                built: 0,
-                snow: 0.0,
-            },
-        );
-    });
+    let (shady, open) = (
+        growth(|w, at| {
+            w.roofs.insert(
+                at,
+                Roof {
+                    material: Material::WOOD,
+                    quality: 0.6,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+        }),
+        growth(|_, _| {}),
+    );
     assert!(shady < open, "roofed {shady} against open {open}");
 }
