@@ -656,7 +656,7 @@ fn alone_with_the_blind_bear(seed: u64, lamp: bool) -> Option<Vec<bool>> {
             }
         }
         if let Some(a) = w.agents.iter_mut().find(|a| a.id == who) {
-            if a.pos.dist(at) > 3 {
+            if a.pos != at {
                 a.pos = at;
                 a.path.clear();
             }
