@@ -8,7 +8,7 @@ if [ -f Cargo.toml ]; then
   cargo fmt --all -- --check
   python3 -I tools/tests/debuglog_build_ref_test.py
   python3 -I tools/tests/measure_opening_test.py
-python3 -I tools/tests/ci_sh_assets_guard_test.py   # ci.sh generates the art assets before the tests (#1947)
+  python3 -I tools/tests/ci_sh_assets_guard_test.py   # ci.sh generates the art assets before the tests (#1947)
   cargo clippy --workspace --all-targets -- -D warnings
   # The art-asset tests read ephemeral PNGs the public tree does not track; build them from the
   # tracked recipes first, as .github/workflows/ci.yml does (#1947). Source-only: no media is

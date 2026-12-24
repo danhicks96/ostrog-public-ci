@@ -140,6 +140,12 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `burn_out` zeroes delivered flammable requirements of unfinished orders on the tile, so
   they must be brought again and nothing is refunded for them. Guard:
   `tests/fire_site_supplies.rs`. The flood side of this (#1658) is still open.
+## 2026-12-24 — A refused order is retired or counted, not left live (#1935, #1936, #1937, #1946)
+
+- Symptom: the new refusals at completion (a wall over a ramp or as someone's last way out, a flooded or built-over site, a carving or snare on a bad tile, an unsupported roof, a fetch with no barrel or vessel) returned false and left the order live with no work left. The next worker walked to it, was refused again, and nothing counted or retired it.
+- Cause: the refusals did not set the order done or put its work back.
+- Fix: `work::refuse`. A refusal that cannot come right (ramp or stair under a wall, site gone, bad tile, no supporting wall, no barrel, stairs that cannot be built) retires the order; one that may (a neighbour's last way out, a pocket, a missing vessel or dry source) puts the work back and adds three failures, so the order is retried and abandoned past twelve. Guards: the ramp and last-way-out unit tests in `work.rs` now check the order is retired or counted.
+
 ## 2026-12-24 — Only one who saw a funeral rite takes offence at it (#1667, OST-1637)
 
 - Symptom (#1667): a member asleep, out of sight, who had heard nothing, got the broken-rite

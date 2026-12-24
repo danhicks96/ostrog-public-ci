@@ -1546,6 +1546,15 @@ fn wall_closes_pocket(w: &World, pos: crate::ids::TilePos) -> bool {
     false
 }
 
+/// Whether `pos` is a ramp, stair or ladder, which a wall is never raised over (#1946).
+fn wall_over_a_way(w: &World, pos: crate::ids::TilePos) -> bool {
+    use crate::world::Shape;
+    !matches!(
+        w.grid.get(pos).shape,
+        Shape::Open | Shape::Floor | Shape::Wall
+    )
+}
+
 /// Whether a wall at `pos` would overwrite a ramp, stair or ladder, or would be the only way
 /// out of its tile for a living person standing beside it (#1946, #1929).
 fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
@@ -1581,6 +1590,22 @@ fn site_spoiled(w: &World, pos: crate::ids::TilePos) -> bool {
         || w.structures.iter().any(|s| s.pos == pos)
 }
 
+/// An order whose effect is refused at completion (#1935, #1936, #1937, #1946): a refusal that
+/// cannot come right (`permanent`: the site is gone, flooded or built over) retires the order; a
+/// refusal that may (a neighbour's last way out, a missing vessel) puts the work back and counts
+/// three failures, so the order is retried and abandoned past twelve, as `roof_allows_cut` does.
+/// Without either the order stayed live with nothing left to do and drew every worker back.
+fn refuse(w: &mut World, dix: usize, permanent: bool) -> bool {
+    let d = &mut w.designations[dix];
+    if permanent {
+        d.done = true;
+    } else {
+        d.work_left = d.work_total;
+        d.failures += 3;
+    }
+    false
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1598,10 +1623,13 @@ fn apply_effect(
     // A wall is not raised over a way up or down, nor while it is the last way out for someone
     // beside it (#1946, #1929): the order is dropped here and the house is re-posted later,
     // when they have moved.
-    if matches!(d.kind, DesignationKind::BuildWall(_))
-        && (wall_would_trap(w, pos) || wall_closes_pocket(w, pos))
-    {
-        return false;
+    if matches!(d.kind, DesignationKind::BuildWall(_)) {
+        if wall_over_a_way(w, pos) {
+            return refuse(w, dix, true);
+        }
+        if wall_would_trap(w, pos) || wall_closes_pocket(w, pos) {
+            return refuse(w, dix, false);
+        }
     }
     // A site flooded or taken since the order was planned builds nothing (#1935).
     if matches!(
@@ -1611,14 +1639,14 @@ fn apply_effect(
             | DesignationKind::BuildStructure(..)
     ) && site_spoiled(w, pos)
     {
-        return false;
+        return refuse(w, dix, true);
     }
     if matches!(d.kind, DesignationKind::BuildStructure(..)) && w.grid.get(pos).is_solid() {
-        return false;
+        return refuse(w, dix, true);
     }
     // A roof whose supporting wall is gone is not laid (#1935).
     if matches!(d.kind, DesignationKind::BuildRoof(_)) && !crate::building::supported(w, pos) {
-        return false;
+        return refuse(w, dix, true);
     }
     // Anyone standing on a tile about to become solid steps aside first.
     if matches!(
@@ -1684,7 +1712,8 @@ fn apply_effect(
             let above = pos.offset(0, 0, 1);
             let Some((lower_shape, upper_shape)) = crate::building::built_stair_shapes(w, pos)
             else {
-                return false;
+                // Stairs that cannot be built here will not be built later: retire the order.
+                return refuse(w, dix, true);
             };
             let material = built_of(&d, m);
             w.grid.set(
@@ -2253,7 +2282,7 @@ fn apply_effect(
                 || t.flags.has(TileFlags::DOOR)
                 || w.engravings.contains_key(&pos)
             {
-                return false;
+                return refuse(w, dix, true);
             }
             crate::engrave::carve(w, i, pos);
             w.agents[i].skills.practise(Skill::Construction, 0.5);
@@ -2281,7 +2310,7 @@ fn apply_effect(
             // One tile of a ditch (channels.rs): the ground is left as it was, the cut recorded.
             // A tile walled over or taken meanwhile is not cut (#1936).
             if !w.grid.walkable(pos) || site_spoiled(w, pos) {
-                return false;
+                return refuse(w, dix, true);
             }
             crate::channels::dug(w, pos);
             w.agents[i].skills.practise(Skill::Mining, 0.2);
@@ -2376,7 +2405,12 @@ fn apply_effect(
             let cid = w.designations[dix].community.or(w.agents[i].community);
             // No barrel, source or vessel left: no water is made (#1937).
             if !cid.is_some_and(|cid| crate::water::fetch_can_complete(w, cid)) {
-                return false;
+                // The barrel gone for good retires the order; a missing vessel or a dry
+                // source may come right, so the work is put back and counted.
+                let gone = cid
+                    .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+                    .is_none_or(|c| crate::water::barrel(w, c.home).is_none());
+                return refuse(w, dix, gone);
             }
             if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
                 c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
@@ -2755,7 +2789,7 @@ fn apply_effect(
             // Not on a wall, in water, or where a snare already lies (#1936).
             if !w.grid.walkable(pos) || site_spoiled(w, pos) || w.traps.iter().any(|t| t.pos == pos)
             {
-                return false;
+                return refuse(w, dix, true);
             }
             crate::traps::set(w, i, d.pos)
         }
@@ -3578,8 +3612,15 @@ mod wall_keeps_the_way_out_tests {
         let (mut w, at) = pocket(false);
         let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
         let builder = w.agents.len() - 2;
+        let dix = w.designations.iter().position(|d| d.id == id).unwrap();
+        w.designations[dix].work_left = 0;
         assert!(!apply_effect(&mut w, builder, id, None));
         assert!(!w.grid.get(at).is_solid());
+        // The refusal may come right when the neighbour moves: the work is put back and
+        // counted, and the order is not retired (it is not left live with nothing to do).
+        let d = &w.designations[dix];
+        assert_eq!(d.work_left, d.work_total);
+        assert!(d.work_total > 0 && d.failures >= 3 && !d.done);
     }
 
     #[test]
@@ -3600,8 +3641,13 @@ mod wall_keeps_the_way_out_tests {
         w.grid.set(ramp, t);
         let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), ramp);
         let builder = w.agents.len() - 2;
+        let dix = w.designations.iter().position(|d| d.id == id).unwrap();
+        w.designations[dix].work_left = 0;
         assert!(!apply_effect(&mut w, builder, id, None));
         assert_eq!(w.grid.get(ramp).shape, crate::world::Shape::RampUp);
+        // A wall will never be raised over a ramp: the order is retired, not left to pull
+        // workers back.
+        assert!(w.designations[dix].done);
     }
 }
 
