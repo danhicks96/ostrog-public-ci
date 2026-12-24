@@ -8,6 +8,20 @@
   uses so nobody thrashes. The triggers (fire, fight, raider, long leisure) and the once-an-hour
   spacing are later slices.
 - Test: `interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie` (`tests/autonomy_intent.rs`).
+## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
+  were `WorldGrid::get` searching a `BTreeMap` for the chunk of every tile a look, a path step or a
+  line of sight read.
+- Change: `WorldGrid::chunks` is now a `ChunkMap` (`world/chunk_map.rs`): the chunks in a vector, a
+  flat index over their bounding box for lookups, and the ordered key map kept for iteration. It
+  iterates in ascending key order and serializes as the same map, so saves and digests are unchanged.
+- Result: the digest and `world.bin` of the same runs match the old build byte for byte (seeds 1, 2,
+  3, 5 and 7, with and without `--opening`); a 6,000-tick 500-person run took about 10 to 20 percent
+  less wall time.
+- Tests (`world/chunk_map.rs`): reads, keys and iteration order match a `BTreeMap` through
+  out-of-order and negative inserts; the serialized bytes equal the `BTreeMap`'s and round-trip.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
