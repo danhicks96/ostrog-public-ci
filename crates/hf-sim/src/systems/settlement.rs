@@ -3688,12 +3688,15 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
     // Gallery: mine stone neighbours of any open tile at the foot level, nearest first, as far
     // as the stone goes (C71: no set radius), while the stores want stone.
+    // Stone nearer another standing community's home is theirs, not this quarry's (#1943), as
+    // in every other count of what a community holds; the reach is the quarry's own thirty.
+    let here = Here::of(w, cid, home);
     let stone_stock: u32 = w
         .items
         .iter()
         .filter(|it| {
             matches!(it.kind, ItemKind::RoughStone | ItemKind::StoneBlock)
-                && here_holds(w, home, it)
+                && matches!(it.place, ItemPlace::Ground(p) if here.holds_within(p, 30))
         })
         .map(|it| it.count)
         .sum();
@@ -3728,11 +3731,6 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     for p in cands.into_iter().take(3) {
         post(w, DesignationKind::Mine, p, 6);
     }
-}
-
-/// Whether an item lies within reach of `home` (the quarry's stone count, C71).
-fn here_holds(_w: &World, home: TilePos, it: &crate::items::Item) -> bool {
-    matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 30)
 }
 
 fn has_designation(w: &World, f: impl Fn(&DesignationKind) -> bool) -> bool {
@@ -3813,8 +3811,14 @@ impl Here {
     }
 
     pub fn holds(&self, p: TilePos) -> bool {
+        self.holds_within(p, 45)
+    }
+
+    /// `holds` over a shorter reach than the usual forty-five (the quarry's stone count keeps
+    /// its thirty, C71, #1943).
+    pub fn holds_within(&self, p: TilePos, reach: i32) -> bool {
         let d = p.dist(self.home);
-        d <= 45 && self.others.iter().all(|o| p.dist(*o) >= d)
+        d <= reach && self.others.iter().all(|o| p.dist(*o) >= d)
     }
 
     pub fn holds_item(&self, it: &crate::items::Item) -> bool {
