@@ -18422,3 +18422,12 @@ event, narrated as "X has grown quieter". The first cause is a loss: a partner, 
 dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
 these records are the work of #201, #163 and #219 and come next.
 
+## 2026-12-24 — attacks, frights and captivity change a person for good, and it eases back (OST-805, #201)
+
+The lasting-change record had one cause, a loss. It now has three more, each small: being
+attacked by a beast makes a person warier by 0.02; a bad fright (fear at 0.85 or more) by 0.01;
+coming home from captivity leaves them more downcast (0.03) and warier (0.02). Each shift
+records its cause, so a "how they changed" line can read "grew warier after a bad fright". The
+0.15 cap per axis still holds, and one axis takes a shock at most once in five days, so a bad
+week does not use up the cap. Slowly, a change that has not been renewed for a month eases back
+toward where the person began, by 0.01 a month, quietly (no event).
