@@ -218,6 +218,9 @@ pub struct Agent {
     /// Appended (OST-425): sent out of the valley by justice, not walked out on their own.
     #[serde(default)]
     pub exiled: bool,
+    /// Appended (OST-538): how this person's own night has moved with their life.
+    #[serde(default, skip_serializing_if = "crate::mind::night_drift::NightDrift::is_default")]
+    pub night: crate::mind::night_drift::NightDrift,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
@@ -540,7 +543,7 @@ impl Agent {
         crate::time::Calendar::rest_time_for(
             tick,
             self.species_def().nocturnal(),
-            self.rhythm.map_or(0.0, |r| r.offset_h),
+            self.rhythm.map_or(0.0, |r| r.offset_h) + self.night.drift_h,
         )
     }
 
