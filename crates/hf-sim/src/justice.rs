@@ -805,6 +805,14 @@ fn hearing_gather(w: &mut World) {
         called.sort();
         called.dedup();
         for (n, (k, accuser)) in called.into_iter().enumerate() {
+            // A summons rouses a sleeper who is not worn out, as a cry does: it outranks the
+            // night's rest but not a body that cannot do without it.
+            if !accuser && w.agents[k].needs.rest >= 0.3 {
+                if let crate::mind::Activity::Sleeping { bed, until } = w.agents[k].activity {
+                    crate::intent::failed(w, k, crate::intent::Outcome::Interrupted);
+                    crate::systems::act::rise(w, k, until, bed);
+                }
+            }
             if w.agents[k].community != Some(cid)
                 || w.agents[k].pos.dist(at) <= 2
                 || !can_attend(w, k, accuser, days)

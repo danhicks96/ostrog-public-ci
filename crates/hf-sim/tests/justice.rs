@@ -717,3 +717,49 @@ fn one_who_never_comes_is_judged_in_their_absence() {
     assert_eq!(rows.len(), 1);
     assert!(rows[0].1.contains("(did not come)"), "{}", rows[0].1);
 }
+
+/// #204: a summons rouses an accused who is asleep and not worn out, so they come to the hearth
+/// and are judged that evening, not in their absence.
+#[test]
+fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
+    let (mut w, p) = meadow(2043, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    let k = p[2];
+    w.agents[k].pos = w.grid.surface(hearth.x + 7, hearth.y);
+    w.agents[k].needs.rest = 0.8;
+    w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w);
+    assert!(
+        !w.agents[k].activity.is_asleep(),
+        "the summons woke them: {}",
+        w.agents[k].activity.describe()
+    );
+    // A worn-out sleeper is left to sleep.
+    let (mut w2, p2) = meadow(2043, 5);
+    let (by2, of2) = (w2.agents[p2[1]].id, w2.agents[p2[2]].id);
+    let at2 = w2.agents[p2[1]].pos;
+    w2.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w2, cid, by2, of2, of2, "starting a fight", at2);
+    let k2 = p2[2];
+    w2.agents[k2].pos = w2.grid.surface(hearth.x + 7, hearth.y);
+    w2.agents[k2].needs.rest = 0.1;
+    w2.agents[k2].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w2.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w2);
+    assert!(
+        w2.agents[k2].activity.is_asleep(),
+        "worn out, they sleep on"
+    );
+}
