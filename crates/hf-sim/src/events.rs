@@ -1662,6 +1662,14 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#204): a hearing at the hearth, who stood within six tiles when the verdict was
+    /// given.
+    Hearing {
+        judge: AgentId,
+        of: AgentId,
+        by: AgentId,
+        present: Vec<AgentId>,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1766,6 +1774,7 @@ impl Event {
             Followed { agent, .. } | Exiled { agent, .. } => vec![*agent],
             Accused { by, of, .. } => vec![*of, *by],
             Judged { judge, of, .. } => vec![*of, *judge],
+            Hearing { judge, of, by, .. } => vec![*of, *judge, *by],
             Feud { a, b } => vec![*a, *b],
             CavernFound { .. } | Sealed { .. } | Barred { .. } => vec![],
             GateOpened { agent, .. } => vec![*agent],
@@ -2138,6 +2147,7 @@ impl Event {
             Followed { .. } => "followed",
             Accused { .. } => "accused",
             Judged { .. } => "judged",
+            Hearing { .. } => "hearing",
             Exiled { .. } => "exiled",
             Feud { .. } => "feud",
             CavernFound { .. } => "cavern_found",

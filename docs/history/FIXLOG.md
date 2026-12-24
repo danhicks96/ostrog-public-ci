@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
+
+- Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,
+  asleep, across the valley or underground, and placed where the accused stood.
+- Fix: at 18:00 the judge, the accused and the accuser of each waiting case walk to the hearth
+  (home when there is none); the accuser only if food and shelter are in hand, the judge and
+  accused unless hungry, thirsty or hurt. From 18:30 to 21:00, every quarter hour, a case is
+  judged once the judge and the accused are both awake within four tiles of the hearth; the
+  `Judged` row is placed at the hearth, followed by a `Hearing` row (appended, Trace) listing
+  who stood within six tiles. An accused who keeps away two evenings is judged on the second
+  without them, the verdict reading "(did not come)" and the absence counting as a prior
+  offence. A case waiting for kin away is brought as before and then joins the evening hearing.
+- Tests (`tests/justice.rs`): `a_verdict_waits_for_the_accused_to_come_to_the_hearth` and
+  `one_who_never_comes_is_judged_in_their_absence`. The tests that staged a verdict at 18:05
+  (justice, deep_gate, feuds, feud_away_kin) now bring the judge and accused to the hearth with
+  `justice::convene_and_judge`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

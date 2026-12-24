@@ -81,7 +81,7 @@ fn bled_out(w: &mut World, victim: AgentId, by: AgentId) {
 /// The evening's judging on day `d`.
 fn evening(w: &mut World, d: u64) {
     w.meta.tick = d * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    justice::step(w);
+    justice::convene_and_judge(w);
 }
 
 fn morning(w: &mut World, d: u64) {

@@ -264,6 +264,7 @@ impl RecordGroup {
             | "torn"
             | "accused"
             | "judged"
+            | "hearing"
             | "feud"
             | "feud_inherited"
             | "feud_ended"

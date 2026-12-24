@@ -48,6 +48,11 @@ fn happen(w: &mut World, kind: EventKind) {
 
 fn at_hour(w: &mut World, day: u64, h: u64) {
     w.meta.tick = day * TICKS_PER_DAY + h * TICKS_PER_HOUR + 300;
+    if h == 18 {
+        // The evening's hearing (#204): judge and accused come to the hearth and it is given.
+        justice::convene_and_judge(w);
+        return;
+    }
     justice::step(w);
 }
 
@@ -627,4 +632,88 @@ mod arson_eyes {
         assert_eq!(acc.len(), 1);
         assert_eq!((acc[0].by, acc[0].of), (wid, o));
     }
+}
+
+/// Set the clock to `day` at `h` hours and `m` minutes and run the justice step.
+fn at_time(w: &mut World, day: u64, h: u64, m: u64) {
+    w.meta.tick = day * TICKS_PER_DAY + h * TICKS_PER_HOUR + m * hf_sim::time::TICKS_PER_MINUTE;
+    justice::step(w);
+}
+
+fn judged_rows(w: &World) -> Vec<(Option<TilePos>, String)> {
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Judged { verdict, .. } => Some((e.at, verdict.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// #204: a verdict waits for the accused to be at the hearth.
+#[test]
+fn a_verdict_waits_for_the_accused_to_come_to_the_hearth() {
+    let (mut w, p) = meadow(2041, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    // The accused is held away, thirty tiles off, awake.
+    let far = w.grid.surface(hearth.x + 28, hearth.y);
+    w.agents[p[2]].pos = far;
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for (h, m) in [(18, 30), (19, 0), (20, 0)] {
+        let k = p[2];
+        w.agents[k].pos = far;
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+        at_time(&mut w, 1, h, m);
+        assert!(judged_rows(&w).is_empty(), "nothing judged at {h}:{m:02}");
+    }
+    // Released, they stand at the hearth and the next quarter hour gives the verdict there.
+    w.agents[p[2]].pos = hearth;
+    w.agents[p[2]].activity = hf_sim::mind::Activity::Idle;
+    let j = justice::judge_for_test(&w, cid, of).expect("a judge");
+    w.agents[j].pos = hearth;
+    w.agents[j].activity = hf_sim::mind::Activity::Idle;
+    at_time(&mut w, 1, 20, 15);
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1, "judged once they are there");
+    assert_eq!(rows[0].0, Some(hearth), "given at the hearth");
+    assert!(!rows[0].1.contains("did not come"));
+    assert_eq!(
+        count(
+            &w,
+            |k| matches!(k, EventKind::Hearing { present, .. } if !present.is_empty())
+        ),
+        1
+    );
+}
+
+/// #204: one who never comes is judged on the second evening without them.
+#[test]
+fn one_who_never_comes_is_judged_in_their_absence() {
+    let (mut w, p) = meadow(2042, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let far = w.grid.surface(hearth.x + 28, hearth.y);
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for day in [1u64, 2] {
+        for (h, m) in [(18, 30), (19, 0), (20, 0), (21, 0)] {
+            let k = p[2];
+            w.agents[k].pos = far;
+            w.agents[k].activity = hf_sim::mind::Activity::Idle;
+            at_time(&mut w, day, h, m);
+            if day == 1 {
+                assert!(judged_rows(&w).is_empty(), "kept to the second evening");
+            }
+        }
+    }
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].1.contains("(did not come)"), "{}", rows[0].1);
 }

@@ -1750,6 +1750,12 @@ pub fn line(w: &World, e: &Event) -> String {
                 )
             }
         }
+        Hearing { judge, of, present, .. } => format!(
+            "{} stood by while {} heard the case of {}.",
+            present.len(),
+            named_as(w, e.tick, *judge),
+            named_as(w, e.tick, *of)
+        ),
         Exiled { agent, to } => format!(
             "{} was sent out of the region, and went to {to}.",
             named_as(w, e.tick, *agent)
