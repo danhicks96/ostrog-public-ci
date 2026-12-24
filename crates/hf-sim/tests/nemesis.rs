@@ -251,3 +251,49 @@ fn the_return_slot_passes_round_the_eligible_rivals_of_a_place() {
     w.agents[fi].alive = false;
     assert_eq!(a_band(&mut w, 7), None, "nobody eligible, nobody invented");
 }
+
+/// Saves are named-field MessagePack, so a rival saved before the return turn was kept (#1713,
+/// no `return_turn` key) loads as one who has never taken the slot, and the turns start fresh.
+#[test]
+fn an_older_save_without_the_return_turn_loads() {
+    #[derive(serde::Serialize)]
+    struct Before {
+        id: u32,
+        name: String,
+        site: u32,
+        foe: hf_sim::ids::AgentId,
+        meetings: u32,
+        scars: u32,
+        wounded_foe: u32,
+        title: String,
+        alive: bool,
+        agent: Option<hf_sim::ids::AgentId>,
+        last: u64,
+    }
+    let mut w = two_rivals();
+    assert_eq!(a_band(&mut w, 7), Some(1), "one has already come back");
+    for r in &mut w.rivals {
+        let old = Before {
+            id: r.id,
+            name: r.name.clone(),
+            site: r.site,
+            foe: r.foe,
+            meetings: r.meetings,
+            scars: r.scars,
+            wounded_foe: r.wounded_foe,
+            title: r.title.clone(),
+            alive: r.alive,
+            agent: r.agent,
+            last: r.last,
+        };
+        let mut bytes = Vec::new();
+        let mut ser = rmp_serde::Serializer::new(&mut bytes).with_struct_map();
+        serde::Serialize::serialize(&old, &mut ser).unwrap();
+        let loaded: hf_sim::nemesis::Rival = rmp_serde::from_slice(&bytes).unwrap();
+        assert_eq!(loaded.return_turn, 0);
+        r.return_turn = 0;
+        assert_eq!(&loaded, r, "everything else as it was");
+    }
+    let seq: Vec<Option<u32>> = (0..4).map(|_| a_band(&mut w, 7)).collect();
+    assert_eq!(seq, vec![Some(1), Some(2), Some(1), Some(2)]);
+}
