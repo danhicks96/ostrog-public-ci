@@ -3529,6 +3529,9 @@ fn choose(
                     // under the care line (#1660).
                     && p.body.needs_tending()
                     && p.tended_until < now
+                    // #148: nobody tends a hurt they have not seen, been told of, or (as kin)
+                    // had contact with since it began.
+                    && knows_hurt(w, i, p, kin(p))
                     // Up or down a stair as well as across, where a way leads (#439: the sick
                     // below were never looked for from the ground, and a tending was chosen for
                     // the sick no way led to, 825 times on seed 4).
@@ -4748,6 +4751,42 @@ impl Shortlist {
             consider(score, goal);
         }
     }
+}
+
+/// How long a sighting of someone hurt stays good enough to go to them (#148).
+const HURT_NEWS: u64 = 6 * TICKS_PER_HOUR;
+
+/// Whether `i` knows `p` is hurt or sick (#148, rule 8): they can see them now; or they saw them
+/// (or were told, `experience::tell`) at or after the trouble began and not long ago; or, being
+/// kin, have had contact with them since it began. The simulation knowing is not them knowing.
+pub fn knows_hurt(w: &World, i: usize, p: &crate::agents::Agent, kin: bool) -> bool {
+    let me = &w.agents[i];
+    let now = w.meta.tick;
+    if me.pos.z == p.pos.z
+        && me.pos.dist(p.pos) <= crate::systems::perceive::sight_radius(w, me, now)
+        && crate::mind::perception::line_of_sight(&w.grid, me.pos, p.pos)
+    {
+        return true;
+    }
+    // When the trouble began: the oldest wound, else (an illness has no start) a day back.
+    let began = p
+        .body
+        .wounds
+        .iter()
+        .map(|x| x.since)
+        .min()
+        .unwrap_or(now.saturating_sub(TICKS_PER_DAY));
+    if me
+        .knowledge
+        .get(Known::Agent(p.id))
+        .is_some_and(|b| b.seen_tick >= began && now.saturating_sub(b.seen_tick) <= HURT_NEWS)
+    {
+        return true;
+    }
+    kin && me
+        .relationships
+        .get(&p.id)
+        .is_some_and(|r| r.last_contact >= began)
 }
 
 pub(crate) fn located(w: &World, i: usize, other: &crate::agents::Agent) -> bool {

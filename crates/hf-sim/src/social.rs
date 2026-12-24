@@ -107,6 +107,8 @@ pub fn observe(w: &mut World) {
                 tell_look_alike(w, b, a);
                 tell_how(w, a, b);
                 tell_how(w, b, a);
+                tell_hurt(w, a, b);
+                tell_hurt(w, b, a);
                 make_up(w, a, b, warmth);
                 crate::fears::told(w, a, b); // a fear told to the trusted (OST-352)
                 crate::fears::told(w, b, a);
@@ -262,6 +264,33 @@ fn tell_look_alike(w: &mut World, a: AgentId, b: AgentId) {
     });
     if let Some(k) = told {
         tell(w, ai, bi, crate::mind::telling::What::LookAlike(k));
+    }
+}
+
+/// #148: `a` tells `b` of one hurt or sick neighbour `a` knows of (`decide::knows_hurt`), with
+/// when and where `a` last saw them, so `b` can go to them. Word of someone hurt travels person
+/// to person like any sighting (`experience::tell`).
+fn tell_hurt(w: &mut World, a: AgentId, b: AgentId) {
+    let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
+        return;
+    };
+    let told = (0..w.agents.len())
+        .filter(|&k| {
+            let p = &w.agents[k];
+            k != ai
+                && k != bi
+                && p.alive
+                && p.community.is_some()
+                && p.community == w.agents[bi].community
+                && p.body.needs_tending()
+                && crate::systems::decide::knows_hurt(w, ai, p, false)
+        })
+        .find_map(|k| {
+            let key = crate::mind::Known::Agent(w.agents[k].id);
+            w.agents[ai].knowledge.get(key).cloned().map(|b| (key, b))
+        });
+    if let Some((key, b)) = told {
+        crate::experience::tell(w, ai, bi, key, b);
     }
 }
 
