@@ -45,6 +45,23 @@
 - Fix: it reads `fish::stock`, the same lazily regrown value fishing uses; wording cutoffs, the
   visibility gates upstream and the read-only inspector are unchanged. View only.
 - Test: `the_block_panel_reads_the_fish_that_are_there` (`tests/fishing.rs`) fails on the old code.
+## 2026-12-24 — A camp that moves plans a hearth at its new home (#1927, D327)
+
+- Symptom (#1927, seed 16): a settlement moved 34 tiles on day 120, still had no new hearth on day 140, and four froze on days 137 to 140.
+- Cause: `Here::holds` counts anything within 45 tiles of home, and a move is 25 to 45 tiles, so the old hearth and old beds still counted as the new home's.
+- Fix: hearths and beds count only if they are nearer the current home than any camp the community has left (`Here::holds_fitting`). Stores and other fittings are unchanged.
+- Tests (`tests/camp_move_hearth.rs`, 2; one fails on the old code): a camp moved 30 tiles from its hearth posts a hearth order; control: one still beside its hearth posts none.
+- Not shown: that the new hearth is built in time; `old_camps` forgets a camp after 100 days and only when the next move happens.
+
+## 2026-12-24 — A sealed follower does not keep the observance (#1926, D328)
+
+- Symptom (#1926, seed 2853): a follower ringed by granite, with neither path nor sight to the shrine, was counted as attending the noon observance and gained belief (.36 to .38); a sealed leader still conducted it.
+- Cause: participation was counted by level, distance and wakefulness only.
+- Fix: a follower or leader must be able to walk to the place of the gathering (`observances::joins`, a navigation component lookup).
+- Tests (`tests/sealed_observance.rs`, 2; one fails on the old code): a follower sealed in granite eight tiles off is not counted and gains no belief; control: the same follower unsealed attends.
+- The #1705 test `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` expected a leader sealed inside the shrine's ring to lead people 18 tiles away; #1926's acceptance says a separated leader cannot lead the outside group remotely, so it is now `one_sealed_in_with_the_walled_shrine_cannot_lead_the_rest_from_there` and expects the three outside to keep it among themselves (2 came, not at the shrine).
+- Not shown: a sealed leader staged on its own beyond that test.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

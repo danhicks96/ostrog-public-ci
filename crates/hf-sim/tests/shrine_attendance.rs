@@ -152,16 +152,18 @@ fn a_shrine_walled_off_close_by_is_not_tended_either() {
 }
 
 #[test]
-fn one_who_is_with_the_walled_shrine_attends_it_for_the_rest() {
-    // The one who leads it stands inside the ring: it is attended.
+fn one_sealed_in_with_the_walled_shrine_cannot_lead_the_rest_from_there() {
+    // Changed by #1926: the one who stands inside the ring cannot walk to the others, so they
+    // do not keep the rite together. The three outside keep it among themselves, led by one of
+    // them, and the shrine, walled off from all of them, is not attended.
     let (mut w, ids) = staged(2853);
     wall_in(&mut w);
     stand(&mut w, &ids, SHRINE.offset(18, -1, 0));
     let lead = idx(&w, ids[0]);
     w.agents[lead].pos = SHRINE;
     let (kept, cond) = noon(&mut w);
-    assert_eq!(kept, Some((3, true)));
-    assert_eq!(cond, 1.0);
+    assert_eq!(kept, Some((2, false)));
+    assert_eq!(cond, WORN);
 }
 
 #[test]
