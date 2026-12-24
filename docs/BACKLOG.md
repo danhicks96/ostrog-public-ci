@@ -2542,7 +2542,7 @@ Change you cannot see does not exist for a watcher. Tracking issue: [#201](https
 
 **Depends on:** OST-804
 
-**Foundation landed:** the `core_shifts` record, the `Changed` event, its narration and a first cause (a loss) are in `mind::core_shift` (D330). What remains is the inspect section.
+**Foundation landed:** the `core_shifts` record, the `Changed` event, its narration and a first cause (a loss) are in `mind::core_shift` (D335). What remains is the inspect section.
 
 **Acceptance:** Test: `tests/why.rs::inspect_says_how_they_have_changed` (a built shift shows one line naming its cause). Done when the test passes and an inspect screenshot is attached.
 
