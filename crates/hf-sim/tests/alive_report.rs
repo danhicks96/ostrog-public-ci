@@ -270,6 +270,13 @@ fn an_empty_tally_gives_every_key_as_zero() {
 /// so a rounding step is allowed and a wrong rule (a different rank, mean or filter) is not.
 const TOL: f64 = 1e-4;
 
+/// One hour's idle looks: the three quarter-hour marks, all at the world's present tick.
+fn look_idle(t: &mut AliveTally, w: &World) {
+    for _ in 0..hf_sim::view::alive::IDLE_SAMPLES_PER_HOUR {
+        t.observe_idle(w);
+    }
+}
+
 fn working() -> Activity {
     // Any plan will do: the report reads only that the activity is `Working`.
     Activity::Working {
@@ -2881,7 +2888,7 @@ fn pose_zero_share_counts_idle_hours() {
     };
     let mut tally = AliveTally::with_min_hours(24);
     for _ in 0..24 {
-        tally.observe_hour(&w);
+        look_idle(&mut tally, &w);
         w.meta.tick += TICKS_PER_HOUR;
     }
     let share = tally.report().get("pose_zero_share").expect("key");
@@ -2902,7 +2909,7 @@ fn idle_hours_are_split_by_cause_and_by_time_of_day() {
     }
     let mut tally = AliveTally::with_min_hours(24);
     for _ in 0..2 {
-        tally.observe_hour(&w);
+        look_idle(&mut tally, &w);
         w.meta.tick += TICKS_PER_HOUR;
     }
     let r = tally.report();
@@ -2928,7 +2935,7 @@ fn idle_with(setup: impl FnOnce(&mut World, usize)) -> hf_sim::view::alive::Aliv
     w.rebuild_caches();
     w.ensure_nav();
     let mut tally = AliveTally::with_min_hours(24);
-    tally.observe_hour(&w);
+    look_idle(&mut tally, &w);
     tally.report()
 }
 
@@ -3041,4 +3048,78 @@ fn a_person_standing_with_a_load_is_not_idle() {
         it.place = hf_sim::items::ItemPlace::Carried(id);
     });
     assert!(r.get("idle_hours").unwrap().abs() < TOL);
+}
+
+/// W557 and the review of #1983: the idle looks are never on the hour, when the settlement posts
+/// its work, and the hourly look does not count anyone idle.
+#[test]
+fn idle_is_looked_at_between_the_hours_and_never_on_the_hour() {
+    use hf_sim::time::TICKS_PER_MINUTE;
+    use hf_sim::view::alive::idle_sample_due;
+    let hour = 7 * TICKS_PER_HOUR;
+    assert!(!idle_sample_due(hour), "not on the hour");
+    for m in [15, 30, 45] {
+        assert!(
+            idle_sample_due(hour + m * TICKS_PER_MINUTE),
+            "{m} minutes past"
+        );
+    }
+    for m in [1, 14, 16, 29, 31, 44, 46, 59] {
+        assert!(
+            !idle_sample_due(hour + m * TICKS_PER_MINUTE),
+            "{m} minutes past"
+        );
+    }
+    let (mut w, p) = party(2);
+    w.agents[p[0]].activity = loitering();
+    w.agents[p[1]].activity = sleeping();
+    let mut tally = AliveTally::with_min_hours(24);
+    tally.observe_hour(&w);
+    assert!(tally.report().get("idle_hours").unwrap().abs() < TOL);
+    look_idle(&mut tally, &w);
+    assert!((tally.report().get("idle_hours").unwrap() - 1.0).abs() < TOL);
+}
+
+/// Review of #1983: the materials an order needs are in store, so the planner has it for the
+/// person. A rule that said "this order lists a material, so it is waiting on materials" would
+/// call this hour waiting; the planner's answer is open and unchosen.
+#[test]
+fn a_job_whose_materials_are_in_store_is_planned_not_waiting() {
+    let r = idle_with(|w, i| {
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        let here = w.agents[i].pos.offset(1, 1, 0);
+        w.drop_item(hf_sim::items::ItemKind::Log, 60, here);
+        let log = w
+            .items
+            .iter()
+            .find(|it| {
+                it.kind == hf_sim::items::ItemKind::Log
+                    && it.place == hf_sim::items::ItemPlace::Ground(here)
+            })
+            .expect("the logs lie there")
+            .id;
+        // The person has to know of the stack for the planner to send them for it.
+        let tick = w.meta.tick;
+        w.agents[i]
+            .knowledge
+            .note(hf_sim::mind::Known::Item(log), here, tick, 0);
+        order_at(
+            w,
+            i,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+            at,
+            vec![hf_sim::work::designation::Requirement {
+                kind: hf_sim::items::ItemKind::Log,
+                needed: 2,
+                delivered: 0,
+                material: Material::WOOD,
+                want: None,
+                quality: 0.0,
+                lots: vec![],
+            }],
+        );
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_open_unchosen") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_waiting_on_materials").abs() < TOL);
 }

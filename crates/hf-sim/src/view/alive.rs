@@ -196,6 +196,15 @@ pub const IDLE_CAUSES: [&str; 7] = [
 /// 12 to 18, evening 18 to 22.
 pub const IDLE_TIMES: [&str; 4] = ["night", "morning", "afternoon", "evening"];
 
+/// Idle looks per hour: at 15, 30 and 45 minutes past it. `idle_hours` counts a look as a third.
+pub const IDLE_SAMPLES_PER_HOUR: u64 = 3;
+
+/// Whether `tick` is one of the idle looks of the hour (15, 30 and 45 minutes past it).
+pub fn idle_sample_due(tick: u64) -> bool {
+    let m = crate::time::TICKS_PER_MINUTE;
+    matches!(tick % crate::time::TICKS_PER_HOUR, t if t == 15 * m || t == 30 * m || t == 45 * m)
+}
+
 fn idle_time(tick: u64) -> usize {
     match (tick % TICKS_PER_DAY) / crate::time::TICKS_PER_HOUR {
         6..=11 => 1,
@@ -922,7 +931,11 @@ impl AliveTally {
     /// Sample this hour: the mood of every living person who belongs to a community, and,
     /// when five or more were sampled, the s.d. of those moods; and which activity each of them
     /// is in, kept per person (#1490); and for those working, the family of the order (OST-553).
-    pub fn observe_hour(&mut self, w: &World) {
+    /// Look at who is standing about (OST-457), at one of the three quarter-hour marks of the
+    /// hour (`idle_sample_due`). The hour itself is not used: that is when the settlement posts
+    /// its work, and on the hour about 60% of idle adults would take a job against 2 to 5% at
+    /// 15, 30 and 45 minutes past (W557), which would read as work open but unchosen.
+    pub fn observe_idle(&mut self, w: &World) {
         let people: Vec<_> = w
             .agents
             .iter()
@@ -939,18 +952,29 @@ impl AliveTally {
             })
             .collect();
         for a in &people {
-            let k = slot(&a.activity);
-            if k != SLEEPING {
-                self.pose_hours[0] += 1;
-                // Idle is drawn standing in the plain pose: not walking between steps either.
-                if !a.is_moving()
-                    && crate::view::pose::pose_of(&a.activity, carriers.contains(&a.id)) == 0
-                {
-                    self.pose_hours[1] += 1;
-                    self.idle_cause_hours[idle_cause(w, a)] += 1;
-                    self.idle_time_hours[idle_time(w.meta.tick)] += 1;
-                }
+            if slot(&a.activity) == SLEEPING {
+                continue;
             }
+            self.pose_hours[0] += 1;
+            // Idle is drawn standing in the plain pose: not walking between steps either.
+            if !a.is_moving()
+                && crate::view::pose::pose_of(&a.activity, carriers.contains(&a.id)) == 0
+            {
+                self.pose_hours[1] += 1;
+                self.idle_cause_hours[idle_cause(w, a)] += 1;
+                self.idle_time_hours[idle_time(w.meta.tick)] += 1;
+            }
+        }
+    }
+
+    pub fn observe_hour(&mut self, w: &World) {
+        let people: Vec<_> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && a.species == Species::Person && a.community.is_some())
+            .collect();
+        for a in &people {
+            let k = slot(&a.activity);
             self.activity_hours.entry(a.id).or_default()[k] += 1;
             if let Activity::Working { plan } = &a.activity {
                 if let Some(d) = w.designations.iter().find(|d| d.id == plan.designation) {
@@ -1702,7 +1726,10 @@ impl AliveTally {
                     self.pose_hours[1] as f64 / self.pose_hours[0] as f64
                 },
             ),
-            ("idle_hours", self.pose_hours[1] as f64),
+            (
+                "idle_hours",
+                self.pose_hours[1] as f64 / IDLE_SAMPLES_PER_HOUR as f64,
+            ),
             (
                 "idle_cause_rest_hours",
                 self.idle_share(self.idle_cause_hours[0]),
