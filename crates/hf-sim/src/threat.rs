@@ -228,6 +228,32 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
         seen.drain(..seen.len() - 48);
     }
     w.bands[k].seen = seen;
+    // The valley's grown people in sight are what the band will tell of its strength (#31).
+    let tick = w.meta.tick;
+    let site = w.bands[k].site;
+    let sighted: Vec<AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| {
+            a.alive
+                && a.community.is_some()
+                && a.band.is_none()
+                && !a.is_child(tick)
+                && eyes.iter().any(|e| {
+                    e.z == a.pos.z
+                        && (e.x - a.pos.x).abs().max((e.y - a.pos.y).abs()) <= r
+                        && crate::mind::perception::can_see(&w.grid, *e, a.pos)
+                })
+        })
+        .map(|a| a.id)
+        .collect();
+    if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == site) {
+        for id in sighted {
+            if !s.glimpsed.contains(&id) && s.glimpsed.len() < 64 {
+                s.glimpsed.push(id);
+            }
+        }
+    }
 }
 
 /// The least a band must have taken to have cost the valley anything (D184): portions of food.
@@ -552,9 +578,14 @@ fn sites_daily(w: &mut World) {
             )
         })
         .collect();
+    let storyteller = w.meta.storyteller;
     for (k, s) in w.overworld.sites.iter_mut().enumerate() {
         if s.people == 0 {
             continue;
+        }
+        if storyteller {
+            let day_gain = s.people as f32 * crate::storyteller::POINTS_PER_GROWN;
+            s.might = (s.might + day_gain).min(day_gain * crate::storyteller::POINTS_CAP_DAYS);
         }
         let mut r = stream(seed, &[purpose::THREATS, s.id as u64, day]);
         if s.food == 0.0 && s.hungry_days == 0 && s.last_band == 0 {
@@ -633,6 +664,10 @@ fn sites_daily(w: &mut World) {
         if home_broken {
             continue;
         }
+        if w.meta.storyteller && !afford(w, id, host) {
+            // It keeps its hunger or grudge and weighs it again tomorrow.
+            continue;
+        }
         // Only a band that actually sets out starts the wait before the next.
         if spawn_band(w, id, home, host) {
             if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == id) {
@@ -644,6 +679,37 @@ fn sites_daily(w: &mut World) {
         }
     }
     crate::siege::daily(w);
+}
+
+/// How many a place sends: a host over a grudge is bigger than a hungry band.
+fn band_size(people: u32, host: bool) -> u32 {
+    if host {
+        (people / 5).clamp(4, 10)
+    } else {
+        (people / 10).clamp(2, 5)
+    }
+}
+
+/// What sending costs the place (#31): each one sent weighs two, a host's three, and the
+/// dearer the more of the valley's people its last band came home having seen (the leaders
+/// reckon what they were told, not the valley's real wealth).
+pub fn send_cost(s: &crate::expedition::Site, host: bool) -> f32 {
+    band_size(s.people, host) as f32
+        * if host { 3.0 } else { 2.0 }
+        * (1.0 + s.known_grown as f32 / 10.0)
+}
+
+/// Whether the place has gathered the might to send, and spends it if so.
+fn afford(w: &mut World, site: u32, host: bool) -> bool {
+    let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
+        return false;
+    };
+    let cost = send_cost(s, host);
+    if s.might < cost {
+        return false;
+    }
+    s.might -= cost;
+    true
 }
 
 fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
@@ -663,11 +729,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
     };
     let mut r = stream(w.meta.seed, &[purpose::THREATS, 0xBA2D, site as u64, tick]);
     // C76: a host sent over a grudge is bigger than a hungry band.
-    let size = if host {
-        (s.people / 5).clamp(4, 10)
-    } else {
-        (s.people / 10).clamp(2, 5)
-    };
+    let size = band_size(s.people, host);
     // The camp: on the way in, about CAMP_DIST from home, somewhere they can stand and can walk
     // to from where they come in (#1873): open ground shut off from the entry is no camp, and
     // the band would try for it for ever.
@@ -1181,6 +1243,9 @@ fn bands_step(w: &mut World) {
                     w.band_tolls.retain(|t| t.band != b.id);
                     if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == b.site) {
                         s.food += b.taken.saturating_sub(b.eaten) as f32;
+                        // Home, they tell what they saw of the valley's people.
+                        s.known_grown = s.glimpsed.len() as u32;
+                        s.glimpsed.clear();
                     }
                     w.events.push(
                         tick,

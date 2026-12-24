@@ -20,6 +20,9 @@ pub struct WorldMeta {
     pub params: GenParams,
     pub founding_site: TilePos,
     pub name: String,
+    /// OST-114 (#31): places spend their own might to send bands and hosts. Off by default.
+    #[serde(default)]
+    pub storyteller: bool,
     /// Settlement plan anchors (chosen by the community planner).
     #[serde(default)]
     pub house_site: Option<TilePos>,
@@ -316,6 +319,7 @@ impl World {
             params,
             founding_site: g.founding_site,
             name: crate::names::world_name(seed),
+            storyteller: false,
             house_site: None,
             field_site: None,
             quarry_site: None,

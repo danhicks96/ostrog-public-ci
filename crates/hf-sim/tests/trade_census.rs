@@ -58,6 +58,9 @@ fn setup() -> (World, CommunityId) {
         exchanges: Vec::new(),
         beaten: Vec::new(),
         grudge_set_aside_until: 0,
+        glimpsed: Vec::new(),
+        known_grown: 0,
+        might: 0.0,
     });
     w.overworld.sites.push(Site {
         id: 2,
@@ -82,6 +85,9 @@ fn setup() -> (World, CommunityId) {
         exchanges: Vec::new(),
         beaten: Vec::new(),
         grudge_set_aside_until: 0,
+        glimpsed: Vec::new(),
+        known_grown: 0,
+        might: 0.0,
     });
     (w, cid)
 }

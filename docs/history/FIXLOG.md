@@ -1,5 +1,8 @@
 # Fix log
 
+## A place spends its own might to send a band, and reckons the cost by what it was told (#31)
+- Part of #31 (OST-114), behind `WorldMeta::storyteller` (off by default, so existing runs are unchanged): each inhabited place gathers might daily (a quarter per person, at most twelve days' worth) and `threat::sites_daily` sends a band or host only if it can pay `threat::send_cost` (two for each one sent, three for a host), which rises by a tenth for each grown valley person the place's last band came home having seen (`Site::known_grown`, counted from `glimpsed`, filled in `look_about`). A place that cannot pay keeps its hunger or grudge and weighs it again the next day. Nothing reads the valley's real wealth. Guards in `tests/threat_budget.rs`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

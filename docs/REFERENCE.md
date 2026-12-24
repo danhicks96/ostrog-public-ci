@@ -1995,29 +1995,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
 | engrave.rs:248 | the way of {}, as {} did it |
 | engrave.rs:285 | Carved by {} in {when}: {} |
-| expedition.rs:170 | Greywater |
-| expedition.rs:171 | Tollmoor |
-| expedition.rs:172 | Hollin's Rest |
-| expedition.rs:173 | Brackenford |
-| expedition.rs:174 | Saltmere |
-| expedition.rs:175 | Oldstone |
-| expedition.rs:176 | Fennwick |
-| expedition.rs:177 | Thornhallow |
-| expedition.rs:178 | Redcroft |
-| expedition.rs:179 | Mirewell |
-| expedition.rs:327 | forest |
-| expedition.rs:328 | the forest |
-| expedition.rs:333 | lake |
-| expedition.rs:334 | the lake |
-| expedition.rs:436 | robbed on the road |
-| expedition.rs:437 | waylaid |
-| expedition.rs:438 | a fall on bad ground |
-| expedition.rs:439 | lost the way in fog |
-| expedition.rs:440 | was lost on the road |
-| expedition.rs:441 | found wild berries |
-| expedition.rs:442 | gathered |
-| expedition.rs:443 | found the road again |
-| expedition.rs:444 | nothing more was heard |
+| expedition.rs:190 | Greywater |
+| expedition.rs:191 | Tollmoor |
+| expedition.rs:192 | Hollin's Rest |
+| expedition.rs:193 | Brackenford |
+| expedition.rs:194 | Saltmere |
+| expedition.rs:195 | Oldstone |
+| expedition.rs:196 | Fennwick |
+| expedition.rs:197 | Thornhallow |
+| expedition.rs:198 | Redcroft |
+| expedition.rs:199 | Mirewell |
+| expedition.rs:347 | forest |
+| expedition.rs:348 | the forest |
+| expedition.rs:353 | lake |
+| expedition.rs:354 | the lake |
+| expedition.rs:459 | robbed on the road |
+| expedition.rs:460 | waylaid |
+| expedition.rs:461 | a fall on bad ground |
+| expedition.rs:462 | lost the way in fog |
+| expedition.rs:463 | was lost on the road |
+| expedition.rs:464 | found wild berries |
+| expedition.rs:465 | gathered |
+| expedition.rs:466 | found the road again |
+| expedition.rs:467 | nothing more was heard |
 | experience.rs:35 | could not reach |
 | experience.rs:36 | found no food at |
 | experience.rs:37 | could not drink at |
@@ -3043,30 +3043,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:486 | a stranger |
-| threat.rs:726 | the last of them went to {} |
-| threat.rs:736 | their family's memory in {} |
-| threat.rs:936 | bled out |
-| threat.rs:942 | fever |
-| threat.rs:1135 | raided |
-| threat.rs:1135 | carried off |
-| threat.rs:1288 | raided |
-| threat.rs:1648 | in a fight with a stranger |
-| threat.rs:1668 | in a fight with a stranger |
-| threat.rs:1857 | here |
-| threat.rs:1861 | east |
-| threat.rs:1862 | north-east |
-| threat.rs:1863 | north |
-| threat.rs:1864 | north-west |
-| threat.rs:1865 | west |
-| threat.rs:1866 | south-west |
-| threat.rs:1867 | south |
-| threat.rs:1868 | south-east |
-| threat.rs:1879 | near |
-| threat.rs:1881 | The strangers from {} are leaving. |
-| threat.rs:1884 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1888 | , told they may eat |
-| threat.rs:1890 | , and have taken {} from the stores |
+| threat.rs:512 | a stranger |
+| threat.rs:788 | the last of them went to {} |
+| threat.rs:798 | their family's memory in {} |
+| threat.rs:998 | bled out |
+| threat.rs:1004 | fever |
+| threat.rs:1197 | raided |
+| threat.rs:1197 | carried off |
+| threat.rs:1353 | raided |
+| threat.rs:1713 | in a fight with a stranger |
+| threat.rs:1733 | in a fight with a stranger |
+| threat.rs:1922 | here |
+| threat.rs:1926 | east |
+| threat.rs:1927 | north-east |
+| threat.rs:1928 | north |
+| threat.rs:1929 | north-west |
+| threat.rs:1930 | west |
+| threat.rs:1931 | south-west |
+| threat.rs:1932 | south |
+| threat.rs:1933 | south-east |
+| threat.rs:1944 | near |
+| threat.rs:1946 | The strangers from {} are leaving. |
+| threat.rs:1949 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1953 | , told they may eat |
+| threat.rs:1955 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3224,7 +3224,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:730 | returned |
+| world_state.rs:734 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |

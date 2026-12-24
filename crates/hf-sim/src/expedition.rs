@@ -79,6 +79,26 @@ pub struct Site {
     /// does not rise and sends no host. 0: never; not written while 0.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub grudge_set_aside_until: u64,
+    /// OST-114 (#31): the valley's grown people this place's band caught sight of during their
+    /// stay, kept until the band is home and tells it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub glimpsed: Vec<AgentId>,
+    /// What the place's leaders believe of the valley's strength: how many grown people the
+    /// last band came home having seen. 0: nobody here has been and told.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub known_grown: u32,
+    /// The might this place has gathered toward sending a band or a host: its people's days,
+    /// spent by `threat::sites_daily` when the storyteller is on.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub might: f32,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+fn is_zero_f32(v: &f32) -> bool {
+    *v == 0.0
 }
 
 fn is_zero(v: &u64) -> bool {
@@ -403,6 +423,9 @@ impl Site {
             exchanges: Vec::new(),
             beaten: Vec::new(),
             grudge_set_aside_until: 0,
+            glimpsed: Vec::new(),
+            known_grown: 0,
+            might: 0.0,
         }
     }
 
