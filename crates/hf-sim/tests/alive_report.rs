@@ -9,6 +9,7 @@ use hf_sim::view::alive::{AliveReport, AliveTally};
 use hf_sim::work::designation::DesignationId;
 use hf_sim::work::Plan;
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::Material;
 use hf_sim::World;
 
 #[path = "support/alive.rs"]
@@ -2912,4 +2913,132 @@ fn idle_hours_are_split_by_cause_and_by_time_of_day() {
         (get("idle_time_afternoon") - 1.0).abs() < TOL,
         "13:00 and 14:00 are afternoon"
     );
+}
+
+/// One rested, loitering person on a clear day at 13:00 with `setup` run on the world, sampled
+/// for one hour; the report.
+fn idle_with(setup: impl FnOnce(&mut World, usize)) -> hf_sim::view::alive::AliveReport {
+    let (mut w, p) = party(1);
+    w.meta.tick = 20 * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.designations.clear();
+    w.agents[p[0]].activity = loitering();
+    w.agents[p[0]].needs.rest = 1.0;
+    setup(&mut w, p[0]);
+    w.rebuild_caches();
+    w.ensure_nav();
+    let mut tally = AliveTally::with_min_hours(24);
+    tally.observe_hour(&w);
+    tally.report()
+}
+
+fn order_at(
+    w: &mut World,
+    who: usize,
+    kind: hf_sim::work::DesignationKind,
+    pos: TilePos,
+    requirements: Vec<hf_sim::work::designation::Requirement>,
+) {
+    let community = w.agents[who].community;
+    w.designations.push(hf_sim::work::Designation {
+        id: DesignationId(900),
+        kind,
+        pos,
+        requirements,
+        work_left: 600,
+        work_total: 600,
+        max_workers: 1,
+        priority: 1,
+        created: w.meta.tick,
+        failures: 0,
+        done: false,
+        community,
+        owner: None,
+    });
+}
+
+/// OST-457: a job in rock that is worked from the tile beside it is in reach, and the planner
+/// has it for the person: the idle hour is "open, unchosen", not "out of reach".
+#[test]
+fn a_job_in_rock_beside_the_person_is_reachable_and_planned() {
+    let r = idle_with(|w, i| {
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        w.grid
+            .set(at, hf_sim::world::Tile::solid(Material::GRANITE));
+        order_at(w, i, hf_sim::work::DesignationKind::Mine, at, vec![]);
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_hours") - 1.0).abs() < TOL);
+    assert!((get("idle_cause_work_open_unchosen") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_out_of_reach").abs() < TOL);
+}
+
+/// OST-457: a job sealed inside a block of rock, with no tile beside it the person can reach, is
+/// out of reach.
+#[test]
+fn a_job_sealed_in_rock_is_out_of_reach() {
+    let r = idle_with(|w, i| {
+        let centre = TilePos::new(50, 50, 2);
+        for dx in -2..=2 {
+            for dy in -2..=2 {
+                w.grid.set(
+                    centre.offset(dx, dy, 0),
+                    hf_sim::world::Tile::solid(Material::GRANITE),
+                );
+            }
+        }
+        order_at(w, i, hf_sim::work::DesignationKind::Mine, centre, vec![]);
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_out_of_reach") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_open_unchosen").abs() < TOL);
+}
+
+/// OST-457: a job in reach that needs a log nobody has delivered, with none in store, is waiting
+/// on materials: the planner has nothing to give the person for it.
+#[test]
+fn a_job_with_no_material_to_hand_is_waiting_on_materials() {
+    let r = idle_with(|w, i| {
+        w.items.retain(|it| it.kind != hf_sim::items::ItemKind::Log);
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        order_at(
+            w,
+            i,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+            at,
+            vec![hf_sim::work::designation::Requirement {
+                kind: hf_sim::items::ItemKind::Log,
+                needed: 50,
+                delivered: 0,
+                material: Material::WOOD,
+                want: None,
+                quality: 0.0,
+                lots: vec![],
+            }],
+        );
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_waiting_on_materials") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_open_unchosen").abs() < TOL);
+}
+
+/// OST-457: a person between the steps of an order, standing with a load, is drawn carrying it
+/// (the bridge's pose), so the hour is not idle.
+#[test]
+fn a_person_standing_with_a_load_is_not_idle() {
+    let r = idle_with(|w, i| {
+        let id = w.agents[i].id;
+        w.agents[i].activity = working_on(
+            w,
+            901,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+        );
+        let it = w
+            .items
+            .iter_mut()
+            .find(|it| !it.kind.is_food())
+            .expect("a founder's kit holds a non-food item");
+        it.place = hf_sim::items::ItemPlace::Carried(id);
+    });
+    assert!(r.get("idle_hours").unwrap().abs() < TOL);
 }

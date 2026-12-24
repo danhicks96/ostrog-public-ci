@@ -233,7 +233,10 @@ fn idle_cause(w: &World, a: &Agent) -> usize {
         };
         if w.nav.as_ref().is_some_and(near) {
             reachable = true;
-            ready |= d.requirements.is_empty();
+            // Whether the game's own planner would give this person the order now; one it cannot
+            // plan (materials not in store, a station busy, a site fault) is waiting on
+            // something, however the order's own requirement list reads.
+            ready |= crate::work::planner::plan_for(w, a.id, d).is_some();
         }
     }
     match (any, reachable, ready) {
@@ -925,12 +928,24 @@ impl AliveTally {
             .iter()
             .filter(|a| a.alive && a.species == Species::Person && a.community.is_some())
             .collect();
+        // Who holds something other than food, as the client's pose does: a person standing with
+        // a load is drawn carrying it, not idle.
+        let carriers: BTreeSet<AgentId> = w
+            .items
+            .iter()
+            .filter_map(|it| match it.place {
+                crate::items::ItemPlace::Carried(id) if !it.kind.is_food() => Some(id),
+                _ => None,
+            })
+            .collect();
         for a in &people {
             let k = slot(&a.activity);
             if k != SLEEPING {
                 self.pose_hours[0] += 1;
                 // Idle is drawn standing in the plain pose: not walking between steps either.
-                if !a.is_moving() && crate::view::pose::pose_of(&a.activity, false) == 0 {
+                if !a.is_moving()
+                    && crate::view::pose::pose_of(&a.activity, carriers.contains(&a.id)) == 0
+                {
                     self.pose_hours[1] += 1;
                     self.idle_cause_hours[idle_cause(w, a)] += 1;
                     self.idle_time_hours[idle_time(w.meta.tick)] += 1;

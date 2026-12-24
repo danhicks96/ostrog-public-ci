@@ -11,6 +11,14 @@
   open work, work out of reach, work waiting on materials, work open but unchosen) and
   `idle_time_*` (night, morning, afternoon, evening) as shares of them. No change to the game.
   Guard test: `pose_zero_share_counts_idle_hours`.
+  Reading the causes: an order is in reach when its tile or one beside it, on its level, is in the
+  person's region (so rock and walls are worked from beside); an order in reach is "open but
+  unchosen" when `work::planner::plan_for` gives the person a plan for it, and "waiting on
+  materials" when it does not (it names the planner's refusal, not a guess from the requirement
+  list). A person between steps holding something other than food is drawn carrying it and is not
+  counted idle. Guard tests: `a_job_in_rock_beside_the_person_is_reachable_and_planned`,
+  `a_job_sealed_in_rock_is_out_of_reach`, `a_job_with_no_material_to_hand_is_waiting_on_materials`,
+  `a_person_standing_with_a_load_is_not_idle`.
 
 ## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
 
