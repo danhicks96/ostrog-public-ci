@@ -716,7 +716,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Feud | feud | Notable | The families of {a} and {b} are in a feud now. |
 | FeudInherited | feud_inherited | Notable | {agent} has taken up {from}'s feud with the family of {against}. |
 | TieFormed | tie_formed | (computed at the push site) | {a} now counts {b} an enemy. / {a} and {b} became {kind}. / enemy |
-| TieEnded | tie_ended | (computed at the push site) | {a} no longer counts {b} an enemy. / {a} and {b} are {kind} no longer. / enemy |
+| TieEnded | tie_ended | (computed at the push site) | {a} and {b} are enemies no longer. / {a} and {b} are {kind} no longer. / enemy |
 | FeudEnded | feud_ended | Notable |  {j} / The feud between the families of {a} and {b} is over: {how}{by}. |
 | Killing | killing | Major | {agent} died of the blows {by} struck in a fight. |
 | Maiming | maiming | Major | {agent} lost their {part} to a wound {by} gave them in a fight. |
@@ -2749,8 +2749,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | social.rs:321 | {name}'s family is at feud with theirs |
 | social.rs:323 | they think ill of {name} |
 | social.rs:331 | kept {} to themselves |
-| social.rs:609 | close friends |
-| social.rs:609 | enemy |
+| social.rs:611 | close friends |
+| social.rs:611 | enemy |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |

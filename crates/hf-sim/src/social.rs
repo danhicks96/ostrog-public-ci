@@ -592,7 +592,9 @@ pub fn announce_ties(w: &mut World) {
         .filter(|(_, a)| a.alive)
         .map(|(i, a)| (a.id, i))
         .collect();
+    // (lower-id side's index, other, bit, now, kind, the one holding the enmity first)
     let mut told: Vec<(usize, AgentId, u8, bool, &'static str)> = Vec::new();
+    let mut hater: std::collections::BTreeMap<(AgentId, AgentId), AgentId> = Default::default();
     for (&a, &i) in &ix {
         for (&b, r) in &w.agents[i].relationships {
             if a >= b {
@@ -609,6 +611,10 @@ pub fn announce_ties(w: &mut World) {
             for (bit, now, kind) in [(1u8, close, "close friends"), (2u8, enemy, "enemy")] {
                 let was = r.told & bit != 0;
                 if now != was {
+                    if bit == 2 && now {
+                        let first = if r.has(TieKind::Enemy) { a } else { b };
+                        hater.insert((a, b), first);
+                    }
                     told.push((i, b, bit, now, kind));
                     break;
                 }
@@ -640,10 +646,15 @@ pub fn announce_ties(w: &mut World) {
             r.told = if now { r.told | bit } else { r.told & !bit };
             r.told_at = tick;
         }
+        // An enmity is told with the one who holds it first, so the feed names the right one.
+        let (ea, eb) = match hater.get(&(a, b)) {
+            Some(&h) if h == b => (b, a),
+            _ => (a, b),
+        };
         let ev = if now {
             EventKind::TieFormed {
-                a,
-                b,
+                a: ea,
+                b: eb,
                 kind: kind.into(),
             }
         } else {

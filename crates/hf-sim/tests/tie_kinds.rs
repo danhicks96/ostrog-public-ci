@@ -245,3 +245,29 @@ fn the_feed_is_told_of_ties_only_on_every_tenth_day() {
     hf_sim::social::announce_ties(&mut w);
     assert_eq!(told(&w), vec![(true, "enemy".to_string())]);
 }
+
+#[test]
+fn an_enmity_is_told_with_the_one_who_holds_it_first() {
+    use hf_sim::events::EventKind::TieFormed;
+    use hf_sim::mind::memory::TieKind;
+    let tpd = hf_sim::time::TICKS_PER_DAY;
+    let mut w = both(0.0);
+    let (lo, hi) = (w.agents[0].id, w.agents[1].id);
+    assert!(lo < hi);
+    // Only the higher-id person holds it.
+    for r in w.agents[1].relationships.values_mut() {
+        r.set_kind(TieKind::Enemy, true);
+    }
+    w.meta.tick = 20 * tpd;
+    hf_sim::social::announce_ties(&mut w);
+    let who: Vec<_> = w
+        .events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            TieFormed { a, b, kind } if kind == "enemy" => Some((*a, *b)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(who, vec![(hi, lo)], "the hater is named first");
+}
