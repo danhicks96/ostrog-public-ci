@@ -2274,6 +2274,10 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
     None
 }
 
+/// TRIAL: how much less a person with nothing pressing weighs a stroll by day.
+pub(crate) const WANDER_CUT: f32 = 0.7;
+pub(crate) const WANDER_CUT_BELOW: f32 = 0.3;
+
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
     let now = w.meta.tick;
@@ -4617,7 +4621,14 @@ fn choose(
         }
     } else if pressing < 0.6 && !night {
         // Curiosity when nothing presses: leisure, gated above.
-        let wander = w.policy.wander * a.wander_weight();
+        // TRIAL (OST-457, held for a decision): by day, a rested and fed adult strolls a little
+        // less, so open work can outscore it.
+        let calm = w.policy.version >= 4
+            && w.policy.learning
+            && !child
+            && !unsecured
+            && pressing < WANDER_CUT_BELOW;
+        let wander = w.policy.wander * a.wander_weight() * if calm { WANDER_CUT } else { 1.0 };
         let (cx, cy, rad) = match camp {
             Some(c) => (c.x, c.y, 15),
             None => (me.x, me.y, 12),
