@@ -304,15 +304,16 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site) {
         st.captives.push((id, tick));
     }
-    w.events.push(
+    let event = w.events.push(
         tick,
         Some(at),
         Severity::Major,
         EventKind::Captured {
             agent: id,
-            site: site_name,
+            site: site_name.clone(),
         },
     );
+    crate::accounts::carried_off(w, id, at, event, &site_name);
 }
 
 /// The valley's people nearest the camp: the living grown members of the community whose home
@@ -539,6 +540,7 @@ pub fn daily(w: &mut World) {
         w.agents.push(a);
         let i = w.agents.len() - 1;
         go(w, i, home);
+        crate::accounts::came_home(w, who);
         w.events.push(
             tick,
             Some(edge),

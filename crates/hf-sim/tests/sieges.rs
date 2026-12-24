@@ -1474,3 +1474,80 @@ fn a_beaten_town_sets_its_grudge_aside() {
     // Once the forty days are out, the grudge sends a host again.
     assert!(host_after.is_some(), "a host after the forty days");
 }
+
+/// #138: someone carried off is known to those who saw it, and word reaches their kin by talk,
+/// not by magic; kin who hear it are weighed on, strangers are not told by the news path, and
+/// once the captive is home nobody passes it on.
+#[test]
+fn a_mother_far_off_hears_her_child_was_taken() {
+    use hf_sim::accounts::{self, How, Said};
+    let (mut w, _) = aggrieved(3);
+    let k = until_host(&mut w, 12).expect("a host");
+    let tick = w.meta.tick;
+    w.meta.tick = tick - tick % TICKS_PER_DAY + 12 * hf_sim::time::TICKS_PER_HOUR;
+    let since = w.meta.tick;
+    w.bands[k].state = hf_sim::threat::BandState::Camped(since);
+    let camp = w.bands[k].camp;
+    let m = w.bands[k].members[0];
+    let mi = w.agents.iter().position(|a| a.id == m).unwrap();
+    w.agents[mi].pos = camp;
+    let valley: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| {
+            w.agents[i].alive && w.agents[i].community.is_some() && w.agents[i].band.is_none()
+        })
+        .collect();
+    let (vi, wi, pi, si) = (valley[0], valley[1], valley[2], valley[3]);
+    let victim = w.agents[vi].id;
+    let mother = w.agents[pi].id;
+    let (witness, stranger) = (w.agents[wi].id, w.agents[si].id);
+    w.agents[vi].mother = Some(mother);
+    w.agents[vi].pos = w.grid.surface(camp.x + 1, camp.y);
+    w.agents[wi].pos = w.grid.surface(camp.x + 4, camp.y);
+    w.agents[wi].activity = hf_sim::mind::Activity::Idle;
+    w.agents[pi].pos = w.grid.surface(camp.x + 60, camp.y);
+    hf_sim::systems::health::wound(
+        &mut w,
+        vi,
+        hf_sim::body::Part::LEG_L,
+        hf_sim::body::WoundKind::Cut,
+        0.7,
+        0.0,
+        "a test",
+        None,
+    );
+    for n in 0..12u64 {
+        w.meta.tick = since + n * 17;
+        hf_sim::siege::besiege(&mut w, k, since);
+        if w.overworld.away.iter().any(|a| a.id == victim) {
+            break;
+        }
+    }
+    assert!(
+        w.overworld.away.iter().any(|a| a.id == victim),
+        "carried off"
+    );
+    let idx = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (wi, pi, si) = (idx(&w, witness), idx(&w, mother), idx(&w, stranger));
+    let holds = |w: &World, i: usize| {
+        w.agents[i]
+            .accounts
+            .iter()
+            .any(|x| x.of == Some(victim) && matches!(x.said, Said::CarriedOff(_)))
+    };
+    assert!(holds(&w, wi), "the one who saw it holds the account");
+    assert!(!holds(&w, pi), "the mother far off knows nothing yet");
+    // The witness tells the mother; a stranger to the victim is not told by the news path.
+    assert!(accounts::break_news(&mut w, wi, pi), "kin are told");
+    assert!(holds(&w, pi));
+    assert!(w.agents[pi]
+        .accounts
+        .iter()
+        .any(|x| x.of == Some(victim) && x.how == How::Told));
+    assert!(
+        !accounts::break_news(&mut w, wi, si),
+        "not kin, not the news path"
+    );
+    // Home again: nobody still holds it.
+    accounts::came_home(&mut w, victim);
+    assert!(!holds(&w, wi) && !holds(&w, pi));
+}

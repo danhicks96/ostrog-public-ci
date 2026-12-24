@@ -56,6 +56,9 @@ pub enum Said {
     /// Words carried on a marked grave (#1743): read back exactly as written, not reworded by
     /// `who`.
     Marked(String),
+    /// Someone carried off by a host to the named place (#138). Not a death: held only while
+    /// they are away, and dropped from every holder when they come home.
+    CarriedOff(String),
 }
 
 impl Said {
@@ -139,6 +142,7 @@ impl Said {
             Said::Taken => format!("something took {who}"),
             Said::Unknown => format!("{who} was put in the ground here, nobody can say how"),
             Said::Marked(words) => words.clone(),
+            Said::CarriedOff(site) => format!("{who} was carried off to {site}"),
         }
     }
 }
@@ -211,6 +215,14 @@ fn known_for(w: &World, dead: AgentId) -> Option<&'static str> {
     })
 }
 
+/// A person in the valley or, if carried off, away with their captors (#138).
+fn person(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
+    w.agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == id)
+}
+
 fn name(w: &World, id: AgentId) -> String {
     w.agents
         .iter()
@@ -223,6 +235,10 @@ fn name(w: &World, id: AgentId) -> String {
 /// curse or a taking makes the place an uneasy one to its holder.
 fn keep(w: &mut World, i: usize, acc: Account) {
     let tick = w.meta.tick;
+    let person_kin_flag = acc
+        .of
+        .and_then(|of| person(w, of))
+        .is_some_and(|d| kin_of(d, &w.agents[i]));
     let a = &mut w.agents[i];
     if acc.said.dark() {
         a.remember(
@@ -234,6 +250,21 @@ fn keep(w: &mut World, i: usize, acc: Account) {
             Some(acc.death),
         );
     }
+    // Being told that someone they love was carried off weighs on the one who hears it (#138).
+    if let (Said::CarriedOff(_), How::Told, Some(of)) = (&acc.said, acc.how, acc.of) {
+        let loved = a.opinion_of(of) >= 0.6;
+        let kin = person_kin_flag;
+        if loved || kin {
+            a.remember(
+                tick,
+                MemKind::Hardship,
+                Subject::Person(of),
+                -0.6,
+                0.7,
+                Some(acc.death),
+            );
+        }
+    }
     a.accounts.push(acc);
     if a.accounts.len() > KEPT {
         let k = a
@@ -242,6 +273,38 @@ fn keep(w: &mut World, i: usize, acc: Account) {
             .position(|x| x.how != How::Saw)
             .unwrap_or(0);
         a.accounts.remove(k);
+    }
+}
+
+/// Someone was carried off by a host (siege.rs `carry_off`, #138): those awake who saw it, grown,
+/// on the same level within `WITNESS_WITHIN` tiles and in sight, hold an account of it. Kin who
+/// were not there learn it only from them, in talk (`news_for`, `break_news`), as with a death.
+pub fn carried_off(w: &mut World, of: AgentId, at: TilePos, event: EventId, site: &str) {
+    let tick = w.meta.tick;
+    let mut saw = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    saw.retain(|&i| w.agents[i].id != of);
+    for i in saw {
+        keep(
+            w,
+            i,
+            Account {
+                death: event,
+                of: Some(of),
+                at,
+                said: Said::CarriedOff(site.to_string()),
+                teller: None,
+                how: How::Saw,
+                heard: tick,
+            },
+        );
+    }
+}
+
+/// The carried-off `who` is home again (or gone): nobody should still pass it on as news.
+pub fn came_home(w: &mut World, who: AgentId) {
+    for a in w.agents.iter_mut().chain(w.overworld.away.iter_mut()) {
+        a.accounts
+            .retain(|x| !(x.of == Some(who) && matches!(x.said, Said::CarriedOff(_))));
     }
 }
 
@@ -335,12 +398,8 @@ fn news_of(w: &World, t: usize, l: usize) -> Option<&Account> {
     w.agents[t].accounts.iter().find(|x| {
         carried(x)
             && now.saturating_sub(x.heard) < NEWS_WITHIN
-            && x.of.is_some_and(|of| {
-                w.agents
-                    .iter()
-                    .find(|d| d.id == of)
-                    .is_some_and(|d| kin_of(d, listener))
-            })
+            && x.of
+                .is_some_and(|of| person(w, of).is_some_and(|d| kin_of(d, listener)))
             && !listener
                 .accounts
                 .iter()
@@ -373,7 +432,7 @@ pub fn news_for(w: &World, i: usize) -> Vec<usize> {
         .iter()
         .filter(|x| carried(x) && now.saturating_sub(x.heard) < NEWS_WITHIN)
     {
-        let Some(d) = acc.of.and_then(|of| w.agents.iter().find(|d| d.id == of)) else {
+        let Some(d) = acc.of.and_then(|of| person(w, of)) else {
             continue;
         };
         for (k, o) in w.agents.iter().enumerate() {
@@ -420,6 +479,7 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
     };
     let (teller, kin) = (w.agents[t].id, w.agents[l].id);
     let dead = acc.of.unwrap_or(teller);
+    let taken = matches!(acc.said, Said::CarriedOff(_));
     keep(
         w,
         l,
@@ -433,13 +493,16 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
             heard: tick,
         },
     );
-    let at = w.agents[l].pos;
-    w.events.push(
-        tick,
-        Some(at),
-        Severity::Notable,
-        EventKind::BrokeTheNews { teller, kin, dead },
-    );
+    // The feed's line says the captive "was dead", so a capture is carried without it (#138).
+    if !taken {
+        let at = w.agents[l].pos;
+        w.events.push(
+            tick,
+            Some(at),
+            Severity::Notable,
+            EventKind::BrokeTheNews { teller, kin, dead },
+        );
+    }
     true
 }
 

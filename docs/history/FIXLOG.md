@@ -18405,3 +18405,15 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — Word that someone was carried off passes by talk (#138)
+
+When a host carried someone off, kin who were not there never learned of it: nothing in
+the sim passed word of a capture, only of a death. `accounts::carried_off` now gives each
+grown, awake, sighted person within eight tiles an account (`Said::CarriedOff`, how they
+saw it). The existing news path (`news_for`, `break_news`, ordinary `on_talk`) carries it
+to kin and others as it does a death; a listener who is kin of the captive, or thinks well
+of them, is weighed on by it once (a Hardship memory of the captive). When the captive
+comes home (`accounts::came_home`) every holder drops it, so it is not passed on as news.
+Guard: `a_mother_far_off_hears_her_child_was_taken` (tests/sieges.rs). Not done here: the
+fear/thought reaction of kin who see the capture themselves (OST-514, PR #1508).
