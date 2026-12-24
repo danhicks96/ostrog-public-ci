@@ -539,6 +539,7 @@ fn sites_daily(w: &mut World) {
     let season = cal.season;
     let Some(home) = home(w) else { return };
     let settled = w.since_party() >= 4 * TICKS_PER_DAY;
+    let mut demands: Vec<u32> = Vec::new();
     let mut set_out: Vec<(u32, bool)> = Vec::new();
     // What the deity is doing to each place's harvest (deity.rs).
     let harvest: Vec<f32> = w
@@ -556,6 +557,7 @@ fn sites_daily(w: &mut World) {
         if s.people == 0 {
             continue;
         }
+        let mut asking = false;
         let mut r = stream(seed, &[purpose::THREATS, s.id as u64, day]);
         if s.food == 0.0 && s.hungry_days == 0 && s.last_band == 0 {
             // First look at them: a store that lasts a good while, more or less.
@@ -585,7 +587,17 @@ fn sites_daily(w: &mut World) {
         // grudge is set aside for forty days, and does not rise or send a host meanwhile.
         s.beaten
             .retain(|&t| tick.saturating_sub(t) < crate::time::TICKS_PER_YEAR);
-        if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
+        if s.beaten.len() >= BEATEN_SET_ASIDE
+            && tick >= s.grudge_set_aside_until
+            && stream(seed, &[purpose::THREATS, 0x7B1B, s.id as u64, day]).gen_range(0..3) == 0
+        {
+            // Beaten three times, a place may instead send word asking a price to let it go
+            // (#37): the valley's leader answers below, after the loop.
+            // scaffold: one day in three, a fixed roll with nothing to change the odds.
+            s.beaten.clear();
+            demands.push(s.id);
+            asking = true;
+        } else if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
             s.grudge = 0;
             s.grudge_set_aside_until = tick + GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
             s.beaten.clear();
@@ -599,6 +611,8 @@ fn sites_daily(w: &mut World) {
             );
         }
         let set_aside = tick < s.grudge_set_aside_until;
+        // A place waiting for an answer to its demand sends no band meanwhile.
+        let asking = asking || w.heralds.iter().any(|h| h.site == s.id);
         if s.food < 0.0 {
             s.hungry_days += 1;
         } else {
@@ -617,12 +631,22 @@ fn sites_daily(w: &mut World) {
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
         // (Not in the first days after the portal: nobody out there knows of the valley yet.)
-        if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
+        if s.grudge >= GRUDGE_HOST
+            && !set_aside
+            && !busy
+            && !asking
+            && rested
+            && settled
+            && r.gen_bool(0.25)
+        {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
-        } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
+        } else if s.hungry_days >= 2 && !busy && !asking && rested && settled && r.gen_bool(0.35) {
             set_out.push((s.id, false));
         }
+    }
+    for id in demands {
+        crate::tribute::send(w, id);
     }
     // #1282: Hask ("the strong are tested; the broken are let be") does not press a valley
     // that is already failing or collapsed (fate.rs stage >= 2) with more bands. A hungry or
@@ -982,13 +1006,13 @@ fn driven_off(w: &World, b: &Band) -> bool {
     unexplained(w, b) * 2 >= b.size.max(1)
 }
 
-fn idx(w: &World, id: AgentId) -> Option<usize> {
+pub(crate) fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
 /// Set them walking to `to`; false when there is no way there (#197 case 12: callers that
 /// must get somewhere need to know).
-fn go(w: &mut World, i: usize, to: TilePos) -> bool {
+pub(crate) fn go(w: &mut World, i: usize, to: TilePos) -> bool {
     if w.agents[i].pos == to {
         return true;
     }

@@ -70,6 +70,7 @@ pub const PIPELINE: &[Stage] = &[
     ("ties", crate::ties::step),           // visits across a divided loyalty (#348)
     ("expedition", expedition::step),
     ("journeys", crate::journeys::step), // away on their own and back, still one of them (#347)
+    ("tribute", crate::tribute::step),   // envoys with a demand, and the answer carried home
     ("threats", crate::threat::step),    // hungry places beyond the valley, and the bands they send
     ("homecoming", strain::come_home), // those back on the map grieve kin who died meanwhile (OST-227)
     ("work_sweep", work::sweep),
