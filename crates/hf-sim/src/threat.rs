@@ -593,7 +593,7 @@ fn sites_daily(w: &mut World) {
         {
             // Beaten three times, a place may instead send word asking a price to let it go
             // (#37): the valley's leader answers below, after the loop.
-            // scaffold: one day in three, a fixed roll with nothing to change the odds (D330).
+            // scaffold: one day in three, a fixed roll with nothing to change the odds.
             s.beaten.clear();
             demands.push(s.id);
             asking = true;

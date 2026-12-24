@@ -19,10 +19,10 @@ use serde::{Deserialize, Serialize};
 /// The `band` mark an envoy carries: not one of a band, so no camp to keep to.
 pub const HERALD: u32 = u32::MAX;
 /// Portions asked for each grown member of the valley, and the most asked.
-/// scaffold: fixed numbers, not weighed by the place's need or the valley's means (D330).
+/// scaffold: fixed numbers, not weighed by the place's need or the valley's means.
 pub const PER_MEMBER: u32 = 4;
 pub const MOST: u32 = 40;
-/// How long a paid place lets its grudge lie: two years. scaffold (D330).
+/// How long a paid place lets its grudge lie: two years. scaffold.
 pub const SET_ASIDE_DAYS: u64 = 2 * 365;
 /// Days an envoy keeps walking before giving the errand up.
 const PATIENCE_DAYS: u64 = 8;
@@ -209,7 +209,7 @@ fn speak(w: &mut World, k: usize, i: usize, l: usize, cid: crate::ids::Community
         .collect();
     let held: u32 = stock.iter().map(|x| x.2).sum();
     // scaffold: the one spoken to pays if they lean against violence at all and the stores hold
-    // twice the price; otherwise they refuse. Fixed rules, not weighed (D330).
+    // twice the price; otherwise they refuse. Fixed rules, not weighed.
     let peaceable = w.agents[l].beliefs.lean(Topic::Violence) < 0.0;
     let pay = peaceable && h.portions > 0 && held >= 2 * h.portions;
     let envoy = w.agents[i].id;
