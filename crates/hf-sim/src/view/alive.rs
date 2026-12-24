@@ -223,7 +223,15 @@ fn idle_cause(w: &World, a: &Agent) -> usize {
     let mut ready = false;
     for d in w.designations.iter().filter(open) {
         any = true;
-        if d.pos.z == a.pos.z && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, d.pos)) {
+        // The order's tile or one beside it, on the order's level, is in the person's region (the
+        // work census's reach): a tree or a rock face is worked from the next tile, and stairs
+        // join the levels in the region.
+        let near = |n: &crate::nav::Nav| {
+            (-1..=1).any(|dx| {
+                (-1..=1).any(|dy| n.reach(a.pos, TilePos::new(d.pos.x + dx, d.pos.y + dy, d.pos.z)))
+            })
+        };
+        if w.nav.as_ref().is_some_and(near) {
             reachable = true;
             ready |= d.requirements.is_empty();
         }
