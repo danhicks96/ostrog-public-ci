@@ -1289,6 +1289,33 @@ fn songs(w: &World, out: &mut Vec<Sound>) {
     }
 }
 
+/// The tick's blows (#444), from its events: each `Fought` is heard once at the tile it was
+/// struck, by those within earshot but not the one who struck it (the other, caught in it, is no onlooker
+/// but is already in the fight's own reactions). A watcher who is curious and
+/// not afraid may turn to look (`experience::investigation`); a cautious one carries on.
+fn clashes(w: &World, out: &mut Vec<Sound>) {
+    use crate::events::EventKind;
+    use crate::mind::SoundKind;
+    for e in &w.last_events {
+        let EventKind::Fought { a, .. } = &e.kind else {
+            continue;
+        };
+        let Some(at) = e.at else {
+            continue;
+        };
+        if out.iter().any(|s| s.kind == SoundKind::Clash && s.at == at) {
+            continue;
+        }
+        out.push(Sound {
+            at,
+            loudness: SoundKind::Clash.loudness(),
+            kind: SoundKind::Clash,
+            source: Some(*a),
+            event: Some(e.id),
+        });
+    }
+}
+
 /// Solid tiles on the Bresenham line between two tiles of one level, the ends not counted
 /// (the same line `line_of_sight` walks). Stops counting past `most`.
 fn walls_between(grid: &crate::world::WorldGrid, from: TilePos, to: TilePos, most: i32) -> i32 {
@@ -1352,6 +1379,7 @@ pub fn hear(w: &mut World) {
         }
     }
     songs(w, &mut sounds);
+    clashes(w, &mut sounds);
     if sounds.is_empty() {
         return;
     }
@@ -1423,6 +1451,11 @@ pub fn hear(w: &mut World) {
                 Some(crate::mind::Reading::Heard(crate::mind::SoundKind::Singing))
             ) {
                 "singing"
+            } else if matches!(
+                o.reading,
+                Some(crate::mind::Reading::Heard(crate::mind::SoundKind::Clash))
+            ) {
+                "a fight"
             } else {
                 "workshop"
             };

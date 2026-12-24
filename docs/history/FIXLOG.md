@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-24 — A fight nearby draws curious eyes (#444)
+
+- Symptom (#444): two people came to blows ten tiles from bystanders, who felt anger or fear but never
+  turned to look.
+- Fix: a blow (`Fought`) is now heard as a new sound kind `Clash` (appended; 10 tiles) by those within
+  earshot but not the one who struck it. It reaches the existing curious-look path
+  (`experience::investigation`), which weighs it as a cry is weighed (`appraisal`): a curious, bold
+  person turns to look, a cautious one carries on. No new goal and no new state.
+- Test: `tests/autonomy_learning.rs::a_fight_nearby_draws_eyes` fails on the old code. Not done: pulling
+  people out of a haul to look (they look only when they next deliberate), and the evening's-judgement
+  witness check the issue mentions.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

@@ -253,3 +253,44 @@ fn a_food_tip_respects_what_either_party_knows_about_the_species() {
         assert_eq!(knows(safe), warned.is_some());
     }
 }
+
+/// #444: a fight a few tiles off is heard as a clash. A curious, bold bystander is drawn to look
+/// (and is not told who is fighting); a cautious one carries on.
+#[test]
+fn a_fight_nearby_draws_eyes() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::mind::Dispositions;
+    let (mut w, [a, b, c]) = valley();
+    w.policy.personality = true;
+    w.policy.version = 4;
+    let at = HOME.offset(6, 0, 0);
+    for (i, curiosity, caution) in [(a, 0.8, 0.2), (b, 0.1, 0.9)] {
+        let p = &mut w.agents[i];
+        p.needs.warmth = 1.0;
+        p.needs.rest = 1.0;
+        p.needs.thirst = 1.0;
+        p.dispositions = Some(Dispositions {
+            curiosity,
+            caution,
+            warmth: 0.1,
+            ..Default::default()
+        });
+    }
+    let x = w.agents[c].id;
+    let y = x; // one brawler is enough for the sound
+    w.events.push(
+        w.meta.tick,
+        Some(at),
+        Severity::Notable,
+        EventKind::Fought { a: x, b: y },
+    );
+    w.last_events = w.events.drain();
+    perceive::hear(&mut w);
+    let drawn = experience::investigate(&w, a).expect("the curious one turns to look");
+    assert_eq!(drawn.0, at);
+    assert!(
+        experience::investigate(&w, b).is_none(),
+        "the cautious one carries on"
+    );
+    assert!(w.agents[a].knowledge.get(Known::Agent(x)).is_none());
+}

@@ -401,7 +401,8 @@ pub fn heard(w: &mut World, i: usize, o: &crate::mind::Observation) {
     let (k, s) = match sound {
         SoundKind::Scream => (F::Fear, 0.05 + 0.2 * o.strength),
         SoundKind::Singing => (F::Joy, 0.05 + 0.25 * o.strength),
-        SoundKind::Workshop => return,
+        // The fight's own anger and fear are written at the blow (`Fought`, below).
+        SoundKind::Workshop | SoundKind::Clash => return,
     };
     // Topped up as `Feelings::feel` does (x + s(1 - x)), never past the ceiling.
     let x = a

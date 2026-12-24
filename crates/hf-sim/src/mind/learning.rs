@@ -87,6 +87,8 @@ pub enum SoundKind {
     Workshop,
     /// Singing and telling at a hearth: a `HearthTale` (OST-465, D118).
     Singing,
+    /// Appended (#444): two people come to blows, heard by those within earshot.
+    Clash,
 }
 
 impl SoundKind {
@@ -96,6 +98,7 @@ impl SoundKind {
             SoundKind::Scream => 16,
             SoundKind::Workshop => 7,
             SoundKind::Singing => 12,
+            SoundKind::Clash => 10,
         }
     }
 
@@ -104,6 +107,7 @@ impl SoundKind {
             SoundKind::Scream => "a scream",
             SoundKind::Workshop => "tools at work",
             SoundKind::Singing => "singing",
+            SoundKind::Clash => "a fight",
         }
     }
 }

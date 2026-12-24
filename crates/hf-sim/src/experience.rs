@@ -727,7 +727,7 @@ pub(crate) fn investigation(w: &World, i: usize) -> Option<(TilePos, f32, Respon
                         Some(Reading::Heard(SoundKind::Workshop)) => {
                             0.12 + 0.17 * d.curiosity + 0.10 * d.industry
                         }
-                        Some(Reading::Heard(SoundKind::Scream)) => {
+                        Some(Reading::Heard(SoundKind::Scream | SoundKind::Clash)) => {
                             let (reason, value) = appraisal(a, w.policy.personality);
                             response = reason;
                             value

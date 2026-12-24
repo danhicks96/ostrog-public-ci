@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4593 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3283,9 +3283,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/feelings.rs:34 | glad |
 | mind/feelings.rs:35 | in awe |
 | mind/feelings.rs:36 | ashamed |
-| mind/learning.rs:104 | a scream |
-| mind/learning.rs:105 | tools at work |
-| mind/learning.rs:106 | singing |
+| mind/learning.rs:107 | a scream |
+| mind/learning.rs:108 | tools at work |
+| mind/learning.rs:109 | singing |
+| mind/learning.rs:110 | a fight |
 | mind/leisure.rs:125 | {p:?} is out of order in Pastime::ALL |
 | mind/leisure.rs:127 | missing {p:?} |
 | mind/leisure.rs:129 | {p:?} needs a positive, ordered range of ticks |
@@ -4162,13 +4163,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:1228 | bled out |
 | systems/perceive.rs:1228 | froze |
 | systems/perceive.rs:1229 | turned to stone |
-| systems/perceive.rs:1413 | cry · low interest |
-| systems/perceive.rs:1414 | cry · curiosity |
-| systems/perceive.rs:1415 | cry · concern |
-| systems/perceive.rs:1416 | cry |
-| systems/perceive.rs:1419 | cry |
-| systems/perceive.rs:1425 | singing |
-| systems/perceive.rs:1427 | workshop |
+| systems/perceive.rs:1441 | cry · low interest |
+| systems/perceive.rs:1442 | cry · curiosity |
+| systems/perceive.rs:1443 | cry · concern |
+| systems/perceive.rs:1444 | cry |
+| systems/perceive.rs:1447 | cry |
+| systems/perceive.rs:1453 | singing |
+| systems/perceive.rs:1458 | a fight |
+| systems/perceive.rs:1460 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
