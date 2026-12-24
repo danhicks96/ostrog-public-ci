@@ -144,12 +144,26 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
+        // Water to pour into a barrel that no longer stands is let go (#1937): the planner
+        // turns the order away, and while it stood it would count as water already on its way,
+        // so no new one would be posted once the barrel is built again.
+        let stale_water = d.kind == DesignationKind::FetchWater
+            && d.community.is_some_and(|cid| {
+                w.communities
+                    .iter()
+                    .find(|c| c.id == cid)
+                    .is_none_or(|c| c.dissolved || crate::water::barrel(w, c.home) != Some(d.pos))
+            })
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
         !d.done
             && (d.failures <= 12 || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
             && !stale_target
+            && !stale_water
     });
     w.designations = ds;
     w.give_back(gone);
