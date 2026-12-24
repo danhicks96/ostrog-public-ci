@@ -55,7 +55,7 @@ pub fn spot(w: &World, home: TilePos, hungry: bool) -> Option<TilePos> {
             home.z,
         );
         let p = w.grid.surface(p.x, p.y);
-        if w.grid.walkable(p) && !w.traps.iter().any(|t| t.pos == p) {
+        if site_ok(w, p) {
             return Some(p);
         }
     }
@@ -71,11 +71,18 @@ pub fn spot(w: &World, home: TilePos, hungry: bool) -> Option<TilePos> {
                     crate::agents::Species::Hare | crate::agents::Species::Fox
                 )
                 && a.pos.dist(home) <= 40
-                && w.grid.walkable(a.pos)
+                && site_ok(w, a.pos)
                 && !w.traps.iter().any(|t| t.pos.dist(a.pos) < 4)
         })
         .min_by_key(|a| (a.pos.dist(home), a.id))
         .map(|a| a.pos)
+}
+
+/// Whether a snare can be set at `at` (#1936): ground to stand on, not under water, and no snare
+/// already there. Asked when a snare is posted and again when it is set, since the tile may have
+/// been built over, flooded or taken by another snare in the meantime.
+pub fn site_ok(w: &World, at: TilePos) -> bool {
+    w.grid.walkable(at) && !w.grid.get(at).is_water() && !w.traps.iter().any(|t| t.pos == at)
 }
 
 /// `i` has set a snare at `at`.
