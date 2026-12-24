@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-24 — A fight in sight stops someone at a task (#444)
+
+- Symptom: two people came to blows ten tiles off and nobody who was busy looked up; the sound a
+  blow makes (the fight-sound branch) is only weighed by someone already deciding.
+- Fix: `Interrupt::Fight`. A person awake, not at a meal or a drink, who sees a blow struck within
+  10 tiles (not one of the two fighting) re-decides, at most once an hour (their own
+  `work_cooldowns` slot). If they are the sort to look (`experience::investigation`, which already
+  weighs curiosity, caution and the sound) they go to look, whatever else scored higher;
+  otherwise they carry on with what they were doing. Fleeing a fight still wins.
+- Test: `a_fight_in_sight_stops_a_curious_talker_only` (`tests/autonomy_learning.rs`).
 ## 2026-12-24 — A fire in sight stops someone at a task (#440 slice 3)
 
 - Symptom: only an idle person re-decided, so someone talking, hauling or sitting at the hearth

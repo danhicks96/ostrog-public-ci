@@ -515,11 +515,11 @@ pub fn step(w: &mut World) {
     // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
     // checks for a greeting run only when there is a homecoming to see.
     // The blows struck this tick (`Fought`), for the fight trigger (#444).
-    let blows: Vec<TilePos> = w
+    let blows: Vec<(TilePos, [crate::ids::AgentId; 2])> = w
         .last_events
         .iter()
         .filter_map(|e| match e.kind {
-            crate::events::EventKind::Fought { .. } => e.at,
+            crate::events::EventKind::Fought { a, b } => e.at.map(|at| (at, [a, b])),
             _ => None,
         })
         .collect();
@@ -724,6 +724,13 @@ pub fn step(w: &mut World) {
             continue;
         }
         // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
+        // Someone who saw the blow and is the sort to look takes the look over carrying on: the
+        // sound of a fight alone scores too low to win against whatever else they might do.
+        if watching && !matches!(goal, Some(Goal::Flee(_))) {
+            if let Some((at, _, reason)) = crate::experience::investigation(w, i) {
+                goal = Some(Goal::Investigate(at, reason));
+            }
+        }
         if (alarmed || watching) && !idle && !pressed && !work_break && !greeting && !crying {
             let key = if alarmed {
                 FIRE_ALARM_KEY
@@ -1481,7 +1488,12 @@ const FIGHT_SIGHT: i32 = 10;
 /// not at a meal or a drink, not asleep, and not stopped by a fight in the last hour. They think
 /// again and may go to look (`Goal::Investigate`, the curious look of OST-465 and the sound a
 /// blow makes) or run; the rest carry on.
-fn fight_alarm(w: &World, a: &crate::agents::Agent, tick: u64, blows: &[TilePos]) -> bool {
+fn fight_alarm(
+    w: &World,
+    a: &crate::agents::Agent,
+    tick: u64,
+    blows: &[(TilePos, [crate::ids::AgentId; 2])],
+) -> bool {
     !a.activity.is_asleep()
         && !matches!(
             a.activity,
@@ -1490,8 +1502,9 @@ fn fight_alarm(w: &World, a: &crate::agents::Agent, tick: u64, blows: &[TilePos]
         && a.work_cooldowns
             .get(&FIGHT_ALARM_KEY)
             .is_none_or(|until| *until <= tick)
-        && blows.iter().any(|&p| {
-            p.z == a.pos.z
+        && blows.iter().any(|&(p, who)| {
+            !who.contains(&a.id)
+                && p.z == a.pos.z
                 && p.dist(a.pos) <= FIGHT_SIGHT
                 && crate::mind::perception::line_of_sight(&w.grid, a.pos, p)
         })

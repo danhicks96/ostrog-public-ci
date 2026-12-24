@@ -294,3 +294,57 @@ fn a_fight_nearby_draws_eyes() {
     );
     assert!(w.agents[a].knowledge.get(Known::Agent(x)).is_none());
 }
+
+/// #444: a fight in sight stops someone in the middle of a long talk, once an hour at most. The
+/// curious, bold one goes to look; the cautious one carries on talking.
+#[test]
+fn a_fight_in_sight_stops_a_curious_talker_only() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::mind::Dispositions;
+    let (mut w, [a, b, c]) = valley();
+    w.policy.personality = true;
+    w.policy.version = 4;
+    w.ensure_nav();
+    let at = HOME.offset(6, 0, 0);
+    let x = w.agents[c].id;
+    for (i, curiosity, caution) in [(a, 0.8, 0.2), (b, 0.1, 0.9)] {
+        let p = &mut w.agents[i];
+        p.needs.warmth = 1.0;
+        p.needs.rest = 1.0;
+        p.needs.thirst = 1.0;
+        p.needs.hunger = 1.0;
+        p.dispositions = Some(Dispositions {
+            curiosity,
+            caution,
+            warmth: 0.1,
+            ..Default::default()
+        });
+        p.activity = Activity::Talking {
+            with: x,
+            ticks_left: 600,
+        };
+    }
+    w.agents[c].activity = Activity::Talking {
+        with: w.agents[a].id,
+        ticks_left: 600,
+    };
+    for _ in 0..3 {
+        w.events.push(
+            w.meta.tick,
+            Some(at),
+            Severity::Notable,
+            EventKind::Fought { a: x, b: x },
+        );
+        w.step();
+    }
+    assert!(
+        !matches!(w.agents[a].activity, Activity::Talking { .. }),
+        "the curious one turned to look: {:?}",
+        w.agents[a].activity
+    );
+    assert!(
+        matches!(w.agents[b].activity, Activity::Talking { .. }),
+        "the cautious one carried on: {:?}",
+        w.agents[b].activity
+    );
+}

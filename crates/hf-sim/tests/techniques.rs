@@ -243,3 +243,58 @@ fn a_fire_in_sight_stops_a_long_talk() {
         "the alarm is spaced"
     );
 }
+
+/// #440 probe: of the people with a fire in plain sight within 18 tiles, how many have gone to it (taken up beating it out or dousing it) within ten game minutes (200 ticks). Prints the
+/// share; the issue asks for 80%.
+#[test]
+fn probe_fire_in_sight_is_answered_within_ten_minutes() {
+    let (mut seen, mut answered) = (0u32, 0u32);
+    for seed in 2101..2109u64 {
+        let mut w = grass_meadow(seed);
+        w.found_party(8);
+        w.meta.autoplan = true;
+        w.ensure_nav();
+        for _ in 0..400 {
+            w.step();
+        }
+        let fire = TilePos::new(33, 33, 2);
+        if !w.ignite(fire, "in a test") {
+            continue;
+        }
+        let before: Vec<(usize, String)> = w
+            .agents
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                a.alive
+                    && a.pos.z == fire.z
+                    && a.pos.dist(fire) <= 18
+                    && !a.activity.is_asleep()
+                    && !matches!(a.activity, hf_sim::mind::Activity::Idle)
+            })
+            .map(|(i, a)| (i, format!("{:?}", std::mem::discriminant(&a.activity))))
+            .collect();
+        let mut changed = std::collections::BTreeSet::new();
+        for _ in 0..200 {
+            w.step();
+            for (i, d) in &before {
+                let a = &w.agents[*i];
+                let now = format!("{:?}", std::mem::discriminant(&a.activity));
+                let owns = w.designations.iter().any(|x| {
+                    x.owner == Some(a.id)
+                        && matches!(x.kind, DesignationKind::BeatOut | DesignationKind::Douse)
+                });
+                let _ = (&now, d);
+                if owns {
+                    changed.insert(*i);
+                }
+            }
+        }
+        seen += before.len() as u32;
+        answered += changed.len() as u32;
+    }
+    eprintln!(
+        "PROBE fire in sight: {answered} of {seen} who were busy took the fire up within 200 ticks"
+    );
+    assert!(seen > 0);
+}
