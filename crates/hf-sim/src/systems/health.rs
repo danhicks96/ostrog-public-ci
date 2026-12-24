@@ -749,6 +749,8 @@ pub(crate) fn take_limb(
         ev,
         "taken to save them",
     );
+    // A limb gone weighs on them for days, and is remembered as a hardship (#200).
+    mourn_the_loss(&mut w.agents[i], tick, ev);
     // #404 (2026-10-27 fix-404-feuds-in-play): lost to a wound struck in a fight. The blame
     // stays on the one who struck the wound, never on the healer who took the limb.
     if let Some(s) = struck_by {
@@ -901,7 +903,26 @@ pub fn limbs(w: &mut World) {
             ev,
             what,
         );
+        // A made limb is a gift felt: the wearer is looked after.
+        w.agents[i]
+            .thoughts
+            .add(crate::mind::ThoughtKind::Tended, tick, Some(ev));
     }
+}
+
+/// What losing a limb does to the one who lost it (#200): the `Maimed` thought and a long
+/// hardship memory.
+fn mourn_the_loss(a: &mut crate::agents::Agent, tick: u64, ev: crate::ids::EventId) {
+    a.thoughts
+        .add(crate::mind::ThoughtKind::Maimed, tick, Some(ev));
+    a.remember(
+        tick,
+        crate::mind::MemKind::Hardship,
+        crate::mind::Subject::None,
+        -0.7,
+        0.9,
+        Some(ev),
+    );
 }
 
 /// Keep the story of a lost or replaced arm on its hand (partlog.rs), pointing at the chronicle
