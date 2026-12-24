@@ -114,3 +114,19 @@ fn a_count_with_no_barrel_in_an_old_save_leaves_one_line() {
         .count();
     assert_eq!(lines, 1);
 }
+
+/// #1972: a camp that moves leaves its barrel and the water in it behind; the next hourly check
+/// finds no barrel by the new home and empties the store, and a barrel built after starts empty.
+/// (A barrel finished at the new home within the hour of the move, before that check, still
+/// takes the count with it: rare, and why #1972 is only part closed.)
+#[test]
+fn a_camp_that_moves_does_not_carry_its_stored_water_to_a_new_barrel() {
+    let (mut w, cid) = stocked(1);
+    let new_home = HOME.offset(30, 0, 0);
+    w.communities.iter_mut().find(|c| c.id == cid).unwrap().home = new_home;
+    keep(&mut w);
+    assert_eq!(store(&w, cid), 0, "the old barrel's water stays with it");
+    w.structures.push(barrel_at(960, new_home.offset(1, 0, 0)));
+    keep(&mut w);
+    assert_eq!(store(&w, cid), 0, "a new barrel starts empty");
+}
