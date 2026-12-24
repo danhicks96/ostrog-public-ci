@@ -725,8 +725,10 @@ fn an_early_riser_watch_has_no_gap_before_six() {
 /// OST-264: hours of sleep to take a person from empty to rested, and the hours awake it takes
 /// to empty them again, for a body that asks for `need_h` hours.
 fn hours_to_rest(need_h: f32) -> f32 {
-    let mut n = hf_sim::mind::needs::Needs::default();
-    n.rest = 0.0;
+    let mut n = hf_sim::mind::needs::Needs {
+        rest: 0.0,
+        ..Default::default()
+    };
     let mut hours = 0.0;
     while n.rest < 0.99 {
         n.sleep((TICKS_PER_HOUR / 4) as u32, true, 1.0, need_h);
@@ -736,8 +738,10 @@ fn hours_to_rest(need_h: f32) -> f32 {
 }
 
 fn hours_awake(need_h: f32) -> f32 {
-    let mut n = hf_sim::mind::needs::Needs::default();
-    n.rest = 1.0;
+    let mut n = hf_sim::mind::needs::Needs {
+        rest: 1.0,
+        ..Default::default()
+    };
     let mut hours = 0.0;
     while n.rest > 0.01 {
         n.decay_awake((TICKS_PER_HOUR / 4) as u32, 1.0, need_h);
