@@ -717,6 +717,15 @@
   `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
   `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
   old code.
+- Two faults in the first cut of this, found in review. The look was offered only at the nearest
+  unread marker, so one with no way to it (walled in, say) hid others they could walk to: one open
+  to them now comes first. And past the 64 graves a person remembers the oldest went, whoever lay
+  there, so strangers' markers could push out their own dead: markers with no words now go first,
+  then graves of people they do not mourn, and the one just learned goes only before the graves of
+  those they mourn. `a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to`,
+  `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
+  `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
+  these.
 
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 

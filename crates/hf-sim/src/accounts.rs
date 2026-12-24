@@ -23,7 +23,8 @@ pub const WITNESS_WITHIN: i32 = 8;
 pub const READ_WITHIN: i32 = 3;
 /// The most accounts a person keeps; the oldest told ones go first.
 pub const KEPT: usize = 24;
-/// Graves a person remembers having read (OST-165): oldest out.
+/// Graves a person remembers: those they have read (OST-165), oldest out, and those they know
+/// something of (#1819), where the ones of people they mourn go last (`learn`).
 pub const GRAVES_KEPT: usize = 64;
 /// How long after a death one who saw it still goes to find its kin and tell them (OST-228):
 /// half a year. By then the news has reached them in talk, or it is no longer news.
@@ -695,7 +696,10 @@ fn sees(w: &World, a: &crate::agents::Agent, at: TilePos) -> bool {
 }
 
 /// Keep what someone came to know of a grave (#1819). What they already know of whose it is
-/// stands; a name fills in a marker that told them nothing.
+/// stands; a name fills in a marker that told them nothing. Past `GRAVES_KEPT` they forget a
+/// marker with no words first, then a grave of someone they do not mourn, the oldest of each
+/// first. One just learned goes only before the graves of those they mourn: forgetting a marker
+/// the moment they had looked at it would send them straight back.
 fn learn(a: &mut crate::agents::Agent, g: KnownGrave) {
     if let Some(k) = a.graves_known.iter().position(|x| x.at == g.at) {
         if a.graves_known[k].of.is_some() || g.of.is_none() {
@@ -705,7 +709,15 @@ fn learn(a: &mut crate::agents::Agent, g: KnownGrave) {
     }
     a.graves_known.push(g);
     if a.graves_known.len() > GRAVES_KEPT {
-        a.graves_known.remove(0);
+        let last = a.graves_known.len() - 1;
+        let out = (0..=last).min_by_key(|&k| {
+            let of = a.graves_known[k].of;
+            let mourned = of.is_some_and(|d| a.bereaved.iter().any(|b| b.who == d));
+            (mourned, k == last, of.is_some(), k)
+        });
+        if let Some(k) = out {
+            a.graves_known.remove(k);
+        }
     }
 }
 
@@ -756,6 +768,8 @@ pub fn looked_into(a: &crate::agents::Agent, at: TilePos) -> bool {
 
 /// Whether `a` can read a marker they stand by: grown, and with eyes that see just now.
 pub fn can_read(w: &World, a: &crate::agents::Agent) -> bool {
+    // scaffold: a fixed age stands in for being able to read, until reading is something a
+    // person has or learns.
     !a.is_child(w.meta.tick) && crate::systems::perceive::sight_radius(w, a, w.meta.tick) > 0
 }
 

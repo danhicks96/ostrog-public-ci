@@ -1889,8 +1889,15 @@ fn sees_within(w: &World, me: TilePos, at: TilePos, reach: i32) -> bool {
 
 /// The nearest grave `a` knows of and has not looked into, for someone who can read a marker: it
 /// is in sight from `me` with their own eyes as they are now, or they have noticed it or been
-/// told of it before (#1819, #1904). Whose it is they do not know, and this does not say.
-fn unread_grave(w: &World, a: &crate::agents::Agent, me: TilePos) -> Option<TilePos> {
+/// told of it before (#1819, #1904). Whose it is they do not know, and this does not say. One
+/// that is `open` to them comes before any that is not, however near, so a marker with no way to
+/// it does not hide one they could walk to.
+fn unread_grave(
+    w: &World,
+    a: &crate::agents::Agent,
+    me: TilePos,
+    open: impl Fn(TilePos) -> bool,
+) -> Option<TilePos> {
     if !crate::accounts::can_read(w, a) {
         return None;
     }
@@ -1904,7 +1911,7 @@ fn unread_grave(w: &World, a: &crate::agents::Agent, me: TilePos) -> Option<Tile
                     || sees_within(w, me, s.pos, reach))
         })
         .map(|s| s.pos)
-        .min_by_key(|p| (me.dist(*p), *p))
+        .min_by_key(|p| (!open(*p), me.dist(*p), *p))
 }
 
 fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
@@ -3977,7 +3984,7 @@ fn choose(
         // Those they lost and cannot place may lie in a grave they know of and have not read:
         // they may go and see, by the weight of those losses alone.
         if !unplaced.is_empty() {
-            if let Some(at) = unread_grave(w, a, me) {
+            if let Some(at) = unread_grave(w, a, me, |p| reachable(&Goal::LookAtGrave(p))) {
                 let weight = -crate::mind::bereavement::total(&unplaced, w.meta.tick);
                 consider(0.6 * weight * dist_discount(at), Goal::LookAtGrave(at));
             }

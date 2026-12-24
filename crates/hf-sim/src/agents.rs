@@ -308,8 +308,8 @@ pub struct Agent {
     #[serde(default)]
     pub graves_read: Vec<crate::ids::EventId>,
     /// The graves they know something of beyond that one stands there: whose it is and how they
-    /// know, or that its marker says nothing. Newest last, at most `accounts::GRAVES_KEPT`
-    /// (accounts.rs, #1819).
+    /// know, or that its marker says nothing. Newest last, at most `accounts::GRAVES_KEPT`,
+    /// those of people they mourn forgotten last (accounts.rs, #1819).
     #[serde(default)]
     pub graves_known: Vec<crate::accounts::KnownGrave>,
     /// Whom they have come to suspect and on what kind of evidence, as (of, evidence tag,

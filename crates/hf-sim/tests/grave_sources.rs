@@ -4,7 +4,7 @@
 //! the teller holds and no more. A mourner who knows of a grave but not whose it is may go and
 //! look, and the words on the marker tell them.
 
-use hf_sim::accounts::{Account, Grave, How, Said};
+use hf_sim::accounts::{knows_grave_of, Account, Grave, How, Said, GRAVES_KEPT};
 use hf_sim::agents::Species;
 use hf_sim::body::{Part, PartState};
 use hf_sim::ids::{AgentId, EventId, StructureId, TilePos};
@@ -299,6 +299,130 @@ fn a_mourner_sent_to_look_walks_there_and_reads_it() {
         w.step();
     }
     assert_eq!(lies(&w, 0).len(), 1, "read when they stopped to look");
+}
+
+/// Rock on every side of `target`, so nobody can get to it.
+fn wall_in(w: &mut World, target: TilePos) {
+    for dx in -1..=1 {
+        for dy in -1..=1 {
+            if (dx, dy) != (0, 0) {
+                w.grid
+                    .set(target.offset(dx, dy, 0), Tile::solid(Material::GRANITE));
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+}
+
+#[test]
+fn a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to() {
+    let (mut w, _, dead) = meadow();
+    // They know of a marker three tiles off that is walled in, and see their own dead's, unread,
+    // six tiles off the other way.
+    let (shut, open) = (at(33), at(24));
+    let sid = place_grave(&mut w, AgentId(900), shut);
+    let tick = w.meta.tick;
+    w.agents[0].knowledge.note(
+        Known::Structure(sid),
+        shut,
+        tick,
+        StructureKind::Grave as u16,
+    );
+    wall_in(&mut w, shut);
+    let nav = w.nav.as_ref().unwrap();
+    assert!(!nav.reach(at(30), shut) && nav.reach(at(30), open));
+
+    // With nothing else to look at, there is no look to be had, and the trace says why.
+    let c = choose(&mut w);
+    assert_eq!(look_option(&c), None);
+    assert!(
+        c.options
+            .iter()
+            .any(|o| o.cycle == "look_at_grave" && o.rejected.is_some()),
+        "{c:#?}"
+    );
+
+    place_grave(&mut w, dead, open);
+    at_rest(&mut w);
+    let c = choose(&mut w);
+    let look = look_option(&c).expect("the marker they can walk to is still a choice");
+    assert!(look.contains(&open.to_string()), "{look}");
+}
+
+/// The mourner stands on each of these tiles in turn and reads the marker there.
+fn reads_each(w: &mut World, graves: &[TilePos]) {
+    for &g in graves {
+        w.agents[0].pos = g;
+        hf_sim::accounts::read_markers(w, 0, &[g]);
+    }
+}
+
+/// `n` markers of people the mourner never knew, the first numbered `from`, one to a tile.
+fn strangers(w: &mut World, from: u32, n: u32) -> Vec<TilePos> {
+    (from..from + n)
+        .map(|k| {
+            let p = TilePos::new(4 + (k % 20) as i32 * 2, 4 + (k / 20) as i32 * 2, 2);
+            place_grave(w, AgentId(900 + k), p);
+            p
+        })
+        .collect()
+}
+
+#[test]
+fn reading_many_strangers_markers_does_not_lose_them_their_own_dead() {
+    let (mut w, _, dead) = meadow();
+    let own = at(37);
+    place_grave(&mut w, dead, own);
+    reads_each(&mut w, &[own]);
+    let others = strangers(&mut w, 0, GRAVES_KEPT as u32 + 10);
+    reads_each(&mut w, &others);
+    assert!(w.agents[0].graves_known.len() <= GRAVES_KEPT);
+    assert!(
+        knows_grave_of(&w, &w.agents[0], dead).is_some(),
+        "they read their partner's marker first and still know where the partner lies"
+    );
+    w.agents[0].pos = at(30);
+    at_rest(&mut w);
+    let c = choose(&mut w);
+    let visit = visit_option(&c).expect("and can still go there");
+    assert!(visit.contains(&own.to_string()), "{visit}");
+}
+
+#[test]
+fn markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read() {
+    let (mut w, _, dead) = meadow();
+    let own = at(37);
+    place_grave(&mut w, dead, own);
+    let others = strangers(&mut w, 0, GRAVES_KEPT as u32 + 1);
+    let blank = |w: &mut World, x: i32| {
+        place_grave(w, AgentId(1900), at(x));
+        w.graves.last_mut().unwrap().words = None;
+        at(x)
+    };
+    let (first_blank, last_blank) = (blank(&mut w, 40), blank(&mut w, 44));
+    let holds = |w: &World, p: TilePos| w.agents[0].graves_known.iter().any(|g| g.at == p);
+
+    // Full: their own dead, a stranger, a marker with no words, then strangers.
+    let fill = GRAVES_KEPT - 2;
+    reads_each(&mut w, &[own, others[0], first_blank]);
+    reads_each(&mut w, &others[1..fill]);
+    assert_eq!(w.agents[0].graves_known.len(), GRAVES_KEPT);
+
+    reads_each(&mut w, &others[fill..=fill]);
+    assert!(
+        !holds(&w, first_blank),
+        "the marker with no words goes first"
+    );
+    assert!(holds(&w, own) && holds(&w, others[0]));
+
+    // A marker just found to have no words is kept, or they would go straight back to it.
+    reads_each(&mut w, &[last_blank]);
+    assert!(holds(&w, last_blank));
+    assert!(!holds(&w, others[0]), "then the stranger read longest ago");
+    assert!(holds(&w, own));
+    assert_eq!(w.agents[0].graves_known.len(), GRAVES_KEPT);
 }
 
 #[test]
