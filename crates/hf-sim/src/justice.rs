@@ -68,6 +68,12 @@ pub struct Accusation {
     /// Evenings the accused kept away from the hearing (#204): the second is judged in absence.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub evenings: u8,
+    /// Who, besides the two it was between, saw or heard the fight (D48, #444); `None` where it
+    /// was not recorded (older saves, and offences that are not fights). A fight nobody else
+    /// witnessed is one word against another: the judge settles it, but it is not grounds for
+    /// exile and does not count against the accused's record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub witnesses: Option<Vec<AgentId>>,
 }
 
 fn is_zero(n: &u8) -> bool {
@@ -330,7 +336,18 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
         lay_blame(w, finder, truly, what, at);
         return;
     };
-    accuse(w, cid, by, of, truly, what, at);
+    // Who else saw or heard a fight: the sighted within eight tiles, and anyone awake within
+    // twelve, who hears the blows (#444, D48).
+    let witnesses = what.contains("fight").then(|| {
+        let principals = [Some(truly), victim];
+        near(w, 12)
+            .into_iter()
+            .filter(|&k| !w.agents[k].activity.is_asleep())
+            .filter(|&k| !principals.contains(&Some(w.agents[k].id)))
+            .map(|k| w.agents[k].id)
+            .collect::<Vec<_>>()
+    });
+    accuse_with(w, cid, by, of, truly, what, at, witnesses);
 }
 
 /// D48: with no witness, the one who finds a wrong (`finder`, standing at `at`) lays it on
@@ -559,6 +576,7 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
                     at: tick,
                     waiting: true,
                     evenings: 0,
+                    witnesses: None,
                 });
             }
         }
@@ -583,6 +601,21 @@ pub fn accuse(
     what: &str,
     at: TilePos,
 ) -> Option<crate::ids::EventId> {
+    accuse_with(w, cid, by, of, truly, what, at, None)
+}
+
+/// `accuse`, with the bystanders who saw or heard it where they were recorded (#444).
+#[allow(clippy::too_many_arguments)]
+fn accuse_with(
+    w: &mut World,
+    cid: CommunityId,
+    by: AgentId,
+    of: AgentId,
+    truly: AgentId,
+    what: &str,
+    at: TilePos,
+    witnesses: Option<Vec<AgentId>>,
+) -> Option<crate::ids::EventId> {
     let tick = w.meta.tick;
     if by == of {
         return None;
@@ -596,6 +629,7 @@ pub fn accuse(
             at: tick,
             waiting: false,
             evenings: 0,
+            witnesses,
         });
     }
     Some(w.events.push(
@@ -966,7 +1000,9 @@ fn judge_all(w: &mut World, last: bool) {
             // #322 (2026-10-26 fix-322-reckoning): letting the deep up is exile, liked or not;
             // #404 (2026-10-27 fix-404-feuds): so is setting a fire.
             let grave = grave(&acc.what);
-            let verdict = if grave || (prior >= 2 && violent && !liked) {
+            // #444 (D48): a fight nobody else saw or heard is not grounds for exile.
+            let unwitnessed = violent && acc.witnesses.as_ref().is_some_and(|v| v.is_empty());
+            let verdict = if grave || (prior >= 2 && violent && !liked && !unwitnessed) {
                 "exiled"
             } else if prior == 0 && liked {
                 "pardoned"
@@ -1014,8 +1050,10 @@ fn judge_all(w: &mut World, last: bool) {
                     present: by_ids,
                 },
             );
-            if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
-                c.record.push((acc.of, acc.by, tick));
+            if !unwitnessed {
+                if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+                    c.record.push((acc.of, acc.by, tick));
+                }
             }
             match verdict {
                 "to make amends" => {

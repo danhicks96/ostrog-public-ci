@@ -779,3 +779,49 @@ fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
     justice::step(&mut w3);
     assert!(!w3.agents[k3].activity.is_asleep(), "tired is not critical");
 }
+
+/// #444 (D48): a fight nobody else saw or heard is one word against another: the third such
+/// fight by one nobody likes is not grounds for exile, where the same three seen by the others
+/// are.
+#[test]
+fn an_unwitnessed_fight_is_not_grounds_for_exile() {
+    for witnessed in [false, true] {
+        let (mut w, p) = meadow(7703, 5);
+        let (off, vic) = (p[0], p[1]);
+        let who = w.agents[off].id;
+        let victim = w.agents[vic].id;
+        let tick0 = w.meta.tick;
+        for &k in &p {
+            if k != off {
+                w.agents[k].relate(who, -0.8, 0.5, tick0);
+            }
+        }
+        // The rest of the party is asleep when it is not witnessed.
+        if !witnessed {
+            for &k in &p[2..] {
+                w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+                    bed: None,
+                    until: 10 * TICKS_PER_DAY,
+                };
+            }
+        }
+        for d in 1..=3u64 {
+            w.meta.tick = d * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+            let at = w.agents[off].pos;
+            justice::offence(&mut w, off, Some(victim), "starting a fight", at);
+            if !witnessed {
+                // Still asleep at the hearing's call, and still not there.
+                for &k in &p[2..] {
+                    w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+                        bed: None,
+                        until: 10 * TICKS_PER_DAY,
+                    };
+                }
+            }
+            at_hour(&mut w, d, 18);
+            w.events.pending.clear();
+        }
+        let exiled = w.agents[off].community.is_none();
+        assert_eq!(exiled, witnessed, "witnessed: {witnessed}");
+    }
+}
