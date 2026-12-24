@@ -839,6 +839,14 @@
 - Fix: `work::planner::site_fault` names a roof no standing wall holds, a wall, door or structure site under water, a site with a structure already standing on it, and a structure site shut in rock. `planner::supported` turns such an order away; the work asks again at the site before any progress and as it completes, before anyone is moved off the tile or plants cleared, and rejects the build with nothing made, recorded or credited. A structure order is spent and the sweep (`stale_site`) lets go of one nobody holds, giving back what was delivered; a wall, door or roof order stays on the board with its materials.
 - Tests (`tests/construction_needs_a_site.rs`, 16; ten fail on the old code): a roof a wall holds, a wall on open ground, a door in a built wall and a bed on dry ground are built and credited; a roof whose wall goes, a wall across a new hearth, a wall or door into water, a bed into water and a bench over a hearth or in rock are not built, credit nobody and, for a structure, give back its planks when swept; orders on such sites are given no job; a structure order on a flooded site nobody holds is let go, a wall order is kept.
 - Not shown: how often a site changes under a builder in play; the floor and stair arms were already checked and are not touched.
+## 2026-12-24 — A wild plant is cut for fibre, dye or medicine only when grown (#1923, D330)
+
+- Symptom (#1923, staged, seed 1923): a reed, nettle, woad, madder, weld, yarrow or comfrey plant at growth 0.01 was posted for cutting like a grown one, given a job, and cut for the same fibre, dye or root.
+- Cause: the wild-cut posting and the reed posting for thatch filtered on the kind alone, and `harvest_target` asked for ripeness only of a field crop, so a seedling passed at every step and paid a fixed yield.
+- Fix: both postings skip a plant that is not mature, and `harvest_target` finds a plant to cut only if it is mature, crop or wild, so the hourly sweep lets go an order left on a seedling and an order that meets one at the finish pays, credits and records nothing, as for an unripe crop. A grown plant pays what its row says; crops, foraging and the crop choice are untouched.
+- Tests (`tests/wild_cut_needs_a_grown_plant.rs`, 11; six fail on the old code, five controls pass on both): each kind grown is cut for its row's yield (fibre, dye, root); a seedling of each kind is given no job; a seedling posted for cutting is let go by the sweep and left standing; the community posts grown plants and not seedlings, reeds for a roof's thatch included (with the loom taken away so only the thatch asks); a grown plant is posted ahead of a seedling of its kind; the same plant, grown, is cut.
+- Not shown: how many seedlings stand in a played world; no yield is scaled by growth.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

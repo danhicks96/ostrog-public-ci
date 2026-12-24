@@ -4258,18 +4258,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:1857 | gave up on the {} |
 | systems/settlement.rs:1860 | found no place for it on their own ground |
 | systems/settlement.rs:2528 | upper room for {} |
-| systems/settlement.rs:2914 | walls up |
-| systems/settlement.rs:2915 | mended |
-| systems/settlement.rs:2916 | roofed |
-| systems/settlement.rs:2931 | roofed |
-| systems/settlement.rs:2954 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3254 | east |
-| systems/settlement.rs:3255 | west |
-| systems/settlement.rs:3256 | south |
-| systems/settlement.rs:3257 | north |
-| systems/settlement.rs:4698 | a need for another room |
-| systems/settlement.rs:4700 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4767 | We {label}, as our first house was built. |
+| systems/settlement.rs:2916 | walls up |
+| systems/settlement.rs:2917 | mended |
+| systems/settlement.rs:2918 | roofed |
+| systems/settlement.rs:2933 | roofed |
+| systems/settlement.rs:2956 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3256 | east |
+| systems/settlement.rs:3257 | west |
+| systems/settlement.rs:3258 | south |
+| systems/settlement.rs:3259 | north |
+| systems/settlement.rs:4700 | a need for another room |
+| systems/settlement.rs:4702 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4769 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -5897,10 +5897,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | work/planner.rs:413 | there is no rock left to cut here |
 | work/planner.rs:416 | there is no snow left to clear |
 | work/planner.rs:419 | there is nothing to sweep |
-| work/planner.rs:480 | no wall holds the roof |
-| work/planner.rs:486 | the site is under water |
-| work/planner.rs:489 | the site is shut in |
-| work/planner.rs:494 | something already stands there |
+| work/planner.rs:479 | no wall holds the roof |
+| work/planner.rs:485 | the site is under water |
+| work/planner.rs:488 | the site is shut in |
+| work/planner.rs:493 | something already stands there |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

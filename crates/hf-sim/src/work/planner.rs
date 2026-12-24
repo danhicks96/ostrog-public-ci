@@ -430,22 +430,21 @@ pub(crate) fn snow_in_reach(w: &World, pos: TilePos) -> bool {
         .any(|(p, r)| p.z == pos.z && p.dist(pos) <= 3 && r.snow > 0.0)
 }
 
-/// The plant a Harvest order at `pos` would cut: a living plant there that gives something when
-/// cut, and, if it is a field crop, one that is ripe (#1940; settlement posts a crop's harvest
-/// only then). A wild plant is cut at any growth here: what it yields is a separate matter.
+/// The plant a Harvest order at `pos` would cut: a living, grown plant there that gives something
+/// when cut: a field crop (#1940; settlement posts a crop's harvest only when it is ripe), or a
+/// wild plant cut for fibre, dye or medicine, which is "cut when it is grown" (plants.rs `Gives`,
+/// #1923): a seedling is left to grow and pays nothing.
 pub(crate) fn harvest_target(w: &World, pos: TilePos) -> Option<usize> {
     use crate::plants::Gives;
     w.plants.iter().position(|p| {
         p.pos == pos
             && p.alive
-            && if p.kind.is_crop() {
-                p.mature()
-            } else {
-                matches!(
+            && p.mature()
+            && (p.kind.is_crop()
+                || matches!(
                     p.kind.lore().gives,
                     Gives::Fibre(_) | Gives::Dye(_) | Gives::Medicine
-                )
-            }
+                ))
     })
 }
 
