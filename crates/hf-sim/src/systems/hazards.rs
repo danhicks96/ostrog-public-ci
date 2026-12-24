@@ -1105,7 +1105,7 @@ fn flee_step(w: &mut World) {
     }
     for i in 0..w.agents.len() {
         let a = &w.agents[i];
-        if !a.alive || a.species != Species::Person || w.drowning.contains_key(&a.id) {
+        if !a.alive || !flees_rising_flood(a) || w.drowning.contains_key(&a.id) {
             continue;
         }
         let r = if a.activity.is_asleep() {
@@ -1117,16 +1117,50 @@ fn flee_step(w: &mut World) {
             continue;
         }
         // Already on the way to ground clear of it.
-        if matches!(&a.activity, crate::mind::Activity::Going { to, .. }
-            if !flood_near(w, *to, FLOOD_CLEAR))
-        {
-            continue;
+        if let crate::mind::Activity::Going { to, .. } = &a.activity {
+            if on_flood_errand(a, !flood_near(w, *to, FLOOD_CLEAR)) {
+                continue;
+            }
         }
         // This remains the sole flood-escape movement owner; E16 records its actual attempt and
         // result rather than scoring a second escape for idle people (FIXLOG 2026-10-30, PR #476).
         let to = high_ground_near(w, a.pos);
         attempt_escape(w, i, to, crate::mind::ProblemKind::Flooding);
     }
+}
+
+/// Whether `a` gets out of a rising flood before it is under (#1609): people, and beasts that
+/// are not built to swim (the body plan's Swim role: they are at home in the water, as the
+/// submerged pass already treats them).
+pub fn flees_rising_flood(a: &crate::agents::Agent) -> bool {
+    a.species == Species::Person
+        || !a
+            .species_def()
+            .body_plan()
+            .parts
+            .iter()
+            .any(|d| d.roles.contains(&crate::plan::Role::Swim))
+}
+
+/// Whether `a`, walking to a place `clear` of the flood, is on its way out. A person walking
+/// anywhere clear is; a beast's wandering is a Going too, so for a beast only its own errand
+/// for higher ground counts (the Going `attempt_escape` sets, which ends in Stay::HigherGround).
+pub fn on_flood_errand(a: &crate::agents::Agent, clear: bool) -> bool {
+    use crate::mind::{Activity, Stay};
+    clear
+        && match &a.activity {
+            Activity::Going { then, .. } => {
+                a.species == Species::Person
+                    || matches!(
+                        **then,
+                        Activity::Staying {
+                            why: Stay::HigherGround,
+                            ..
+                        }
+                    )
+            }
+            _ => false,
+        }
 }
 
 /// The nearest dry tile someone at `p` can walk to that is `FLOOD_CLEAR` tiles from any flood

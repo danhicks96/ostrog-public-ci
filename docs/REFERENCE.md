@@ -4061,14 +4061,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:938 | they noticed dangerous water |
 | systems/hazards.rs:1059 | drowned in the flood |
 | systems/hazards.rs:1061 | drowned in the flooded workings |
-| systems/hazards.rs:1398 | from the cold |
-| systems/hazards.rs:1406 | froze |
-| systems/hazards.rs:1414 | below ground |
-| systems/hazards.rs:1417 | hearth |
-| systems/hazards.rs:1418 | roofed, no hearth |
-| systems/hazards.rs:1419 | roofed, open side |
-| systems/hazards.rs:1427 | tent/nest |
-| systems/hazards.rs:1429 | open |
+| systems/hazards.rs:1432 | from the cold |
+| systems/hazards.rs:1440 | froze |
+| systems/hazards.rs:1448 | below ground |
+| systems/hazards.rs:1451 | hearth |
+| systems/hazards.rs:1452 | roofed, no hearth |
+| systems/hazards.rs:1453 | roofed, open side |
+| systems/hazards.rs:1461 | tent/nest |
+| systems/hazards.rs:1463 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
