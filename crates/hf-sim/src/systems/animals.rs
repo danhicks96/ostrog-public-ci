@@ -95,41 +95,15 @@ pub fn step(w: &mut World) {
         }
         if species == Species::Crawler {
             // Between hunts it keeps to the dark of its cavern, away from any light.
-            let home = own_cavern(w, me);
-            let to = match home {
-                Some(c) => TilePos::new(
-                    c.centre.x + r.gen_range(-c.rx..=c.rx),
-                    c.centre.y + r.gen_range(-c.ry..=c.ry),
-                    c.centre.z,
-                ),
-                None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
-            };
-            if w.grid.walkable(to)
-                && crate::underground::firelight_at(w, to) <= 0.1
-                && w.path_agent_to(i, to)
-            {
-                w.agents[i].set_activity(Activity::Wandering { to });
-            }
+            let home = own_cavern(w, me).map(|c| (c.centre, c.rx, c.ry));
+            rove_in_dark(w, i, home, &mut r);
             continue;
         }
         if species == Species::BlindCaveBear {
             // Between maulings it keeps to the dark of its cavern, away from any light, as
             // the crawler does (#336).
-            let home = own_cavern(w, me);
-            let to = match home {
-                Some(c) => TilePos::new(
-                    c.centre.x + r.gen_range(-c.rx..=c.rx),
-                    c.centre.y + r.gen_range(-c.ry..=c.ry),
-                    c.centre.z,
-                ),
-                None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
-            };
-            if w.grid.walkable(to)
-                && crate::underground::firelight_at(w, to) <= 0.1
-                && w.path_agent_to(i, to)
-            {
-                w.agents[i].set_activity(Activity::Wandering { to });
-            }
+            let home = own_cavern(w, me).map(|c| (c.centre, c.rx, c.ry));
+            rove_in_dark(w, i, home, &mut r);
             continue;
         }
         if species == Species::CaveCroc {
@@ -1446,6 +1420,61 @@ fn go(w: &mut World, i: usize, to: TilePos) -> bool {
     get_past(w, i, to)
 }
 
+/// Whether the path the beast `i` has been given crosses firelight (#1670).
+fn path_lit(w: &World, i: usize) -> bool {
+    w.agents[i]
+        .path
+        .iter()
+        .any(|q| crate::underground::firelight_at(w, *q) > 0.1)
+}
+
+/// As `go`, but a beast that shuns light does not set out for lit ground or by a route across it
+/// (#1665, #1670): the walk is dropped and it stays where it is, to choose again.
+fn go_dark(w: &mut World, i: usize, to: TilePos) -> bool {
+    if crate::underground::firelight_at(w, to) > 0.1 || !go(w, i, to) {
+        return false;
+    }
+    if path_lit(w, i) {
+        w.agents[i].path.clear();
+        w.agents[i].set_activity(Activity::Idle);
+        return false;
+    }
+    true
+}
+
+/// A crawler or a blind cave bear between hunts: it keeps to the dark of its cavern, choosing a
+/// dark place and a route to it that crosses no firelight (#1670). Of up to six tries it takes
+/// the first that is dark all the way; with none, it stays where it is and tries again later,
+/// so light costs it only the places it cannot reach in the dark.
+fn rove_in_dark(
+    w: &mut World,
+    i: usize,
+    home: Option<(TilePos, i32, i32)>,
+    r: &mut rand_chacha::ChaCha8Rng,
+) {
+    let me = w.agents[i].pos;
+    for _ in 0..6 {
+        let to = match home {
+            Some((c, rx, ry)) => TilePos::new(
+                c.x + r.gen_range(-rx..=rx),
+                c.y + r.gen_range(-ry..=ry),
+                c.z,
+            ),
+            None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
+        };
+        if w.grid.walkable(to)
+            && crate::underground::firelight_at(w, to) <= 0.1
+            && w.path_agent_to(i, to)
+        {
+            if !path_lit(w, i) {
+                w.agents[i].set_activity(Activity::Wandering { to });
+                return;
+            }
+            w.agents[i].path.clear();
+        }
+    }
+}
+
 /// A beast goes off away from `from`, as far as `n` tiles and nearer if that is rock: straight
 /// away if it can, else aslant, else to the side, as long as it ends further off than it is
 /// (cornered against a cavern wall it slips along it). At its own level below ground, and over
@@ -1535,7 +1564,7 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
     }
     if w.agents[i].needs.hunger < HUNGRY {
         if let Some(to) = forage_near(w, i, 14) {
-            go(w, i, to);
+            go_dark(w, i, to);
         }
         return;
     }
@@ -1551,14 +1580,14 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
                 .map(|(dx, dy)| q.offset(*dx, *dy, 0))
                 .find(|p| w.grid.walkable(*p) && !w.grid.get(*p).is_water());
             if let Some(p) = by {
-                go(w, i, p);
+                go_dark(w, i, p);
             }
         }
         Some(_) => {}
         None => {
             let home = nest_of(w, i);
             if home.dist(me) > 3 {
-                go(w, i, home);
+                go_dark(w, i, home);
             }
         }
     }
