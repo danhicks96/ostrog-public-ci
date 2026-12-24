@@ -194,6 +194,18 @@ pub fn step(w: &mut World) {
                     if let Some(dead) = w.graves.iter().find(|g| g.pos == at).map(|g| g.dead) {
                         let a = &mut w.agents[i];
                         crate::mind::bereavement::eased_by_visit(&mut a.bereaved, dead);
+                        let who = a.id;
+                        w.events.push(
+                            now,
+                            Some(at),
+                            crate::events::Severity::Notable,
+                            crate::events::EventKind::VisitedGrave {
+                                agent: who,
+                                dead,
+                                at,
+                            },
+                        );
+                        let a = &mut w.agents[i];
                         a.work_cooldowns.insert(
                             crate::mind::bereavement::visit_key(dead),
                             now + crate::time::TICKS_PER_DAY,

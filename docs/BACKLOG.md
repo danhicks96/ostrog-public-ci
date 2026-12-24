@@ -2532,6 +2532,8 @@ A visit to a grave nobody can read about is invisible to a second-monitor watche
 
 **Depends on:** OST-803
 
+**Sim side landed:** `VisitedGrave` and `Remembered` events with narration, and `view::why::mourning`; the client panel section and screenshot remain.
+
 **Acceptance:** Test: `tests/why.rs::inspect_names_who_they_mourn` (a built bereavement shows the line); narration covered by a `narrate` unit test for each new event. Done when both pass and a screenshot of the inspect panel is attached.
 
 ### OST-805 · Nothing shows that someone has changed, such as growing wary after an attack or quiet after a death

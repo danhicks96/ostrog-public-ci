@@ -280,3 +280,48 @@ fn the_first_anniversary_of_a_death_is_felt() {
     hf_sim::systems::feel::step(&mut w);
     assert_eq!(reminded(&w, wid), None);
 }
+
+/// OST-804: the visit and the reminder are recorded as events, and told in words.
+#[test]
+fn a_visit_to_the_grave_is_recorded_and_told() {
+    let (mut w, wid, at) = widow_with_a_grave();
+    let mut line = None;
+    for _ in 0..5 * TICKS_PER_DAY {
+        keep_secure(&mut w, wid);
+        w.step();
+        if let Some(e) = w.last_events.iter().find(|e| {
+            matches!(&e.kind, EventKind::VisitedGrave { agent, at: g, .. } if *agent == wid && *g == at)
+        }) {
+            line = Some(hf_sim::view::narrate::line(&w, e));
+            break;
+        }
+    }
+    let line = line.expect("a visit is recorded");
+    assert!(
+        line.contains("sat a while at") && line.contains("grave"),
+        "{line}"
+    );
+}
+
+#[test]
+fn being_reminded_of_the_dead_is_recorded_and_told() {
+    let (mut w, wid, _) = widow_with_a_grave();
+    let dead = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].who;
+    let tick = w.meta.tick;
+    // The anniversary hour of the death.
+    let since = w.agents.iter().find(|a| a.id == wid).unwrap().bereaved[0].since;
+    w.meta.tick = since + hf_sim::time::TICKS_PER_YEAR;
+    let _ = tick;
+    hf_sim::mind::bereavement::reminders(&mut w);
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(&e.kind, EventKind::Remembered { agent, dead: d, by } if *agent == wid && *d == dead && by == "the day"))
+        .expect("the day is recorded");
+    let line = hf_sim::view::narrate::line(&w, e);
+    assert!(
+        line.contains("died") && line.contains("kept apart"),
+        "{line}"
+    );
+}

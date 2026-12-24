@@ -608,6 +608,28 @@ pub fn line(w: &World, e: &Event) -> String {
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
         Exhausted { agent } => format!("{} collapsed from exhaustion.", named_as(w, e.tick, *agent)),
+        VisitedGrave { agent, dead, .. } => format!(
+            "{} sat a while at {}'s grave.",
+            named_as(w, e.tick, *agent),
+            name(w, *dead)
+        ),
+        Remembered { agent, dead, by } => match by.as_str() {
+            "the day" => format!(
+                "A year to the day, or more, since {} died; {} kept apart.",
+                name(w, *dead),
+                named_as(w, e.tick, *agent)
+            ),
+            "keepsake" => format!(
+                "{} held something of {}'s and thought of them.",
+                named_as(w, e.tick, *agent),
+                name(w, *dead)
+            ),
+            _ => format!(
+                "{} thought of {}.",
+                named_as(w, e.tick, *agent),
+                name(w, *dead)
+            ),
+        },
         Changed {
             agent, axis, rose, ..
         } => {

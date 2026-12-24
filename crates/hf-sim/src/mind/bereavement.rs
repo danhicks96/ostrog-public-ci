@@ -88,7 +88,7 @@ fn reminded_key(dead: AgentId) -> u32 {
 pub fn reminders(w: &mut crate::World) {
     use crate::items::ItemPlace;
     let now = w.meta.tick;
-    let mut hits: Vec<(usize, AgentId, f32)> = Vec::new();
+    let mut hits: Vec<(usize, AgentId, f32, &str)> = Vec::new();
     for (i, a) in w.agents.iter().enumerate() {
         if !a.alive || a.bereaved.is_empty() || a.activity.is_asleep() {
             continue;
@@ -126,7 +126,18 @@ pub fn reminders(w: &mut crate::World) {
                 let old =
                     (now.saturating_sub(b.since) as f32) > b.tie.span_days() * TICKS_PER_DAY as f32;
                 let weight = if old { 0.05 } else { -0.2 * b.bond };
-                hits.push((i, b.who, weight));
+                hits.push((
+                    i,
+                    b.who,
+                    weight,
+                    if grave {
+                        "grave"
+                    } else if keepsake {
+                        "keepsake"
+                    } else {
+                        "child"
+                    },
+                ));
                 break;
             }
         }
@@ -141,16 +152,27 @@ pub fn reminders(w: &mut crate::World) {
             let year = age / TICKS_PER_YEAR;
             if (1..=3).contains(&year) && age % TICKS_PER_YEAR < TICKS_PER_HOUR {
                 let weight = -0.3 * b.bond * 0.5f32.powi(year as i32 - 1);
-                hits.push((i, b.who, weight));
+                hits.push((i, b.who, weight, "the day"));
                 break;
             }
         }
     }
-    for (i, dead, weight) in hits {
+    for (i, dead, weight, by) in hits {
         let a = &mut w.agents[i];
         a.thoughts
             .add_shaped(crate::mind::ThoughtKind::Reminded, weight, 0.5, now);
         a.work_cooldowns
             .insert(reminded_key(dead), now + TICKS_PER_DAY);
+        let (agent, at) = (a.id, a.pos);
+        w.events.push(
+            now,
+            Some(at),
+            crate::events::Severity::Minor,
+            crate::events::EventKind::Remembered {
+                agent,
+                dead,
+                by: by.to_string(),
+            },
+        );
     }
 }

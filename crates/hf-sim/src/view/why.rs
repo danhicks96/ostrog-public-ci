@@ -115,3 +115,28 @@ fn subject(w: &World, a: &Agent, kind: crate::mind::ThoughtKind, now: u64) -> Op
         .map(|o| o.name.clone())
         .filter(|n| !n.is_empty())
 }
+
+/// Who a person is still mourning, one line each (#163, OST-804): "mourning Gooskge (since spring
+/// of year 19)", for each bereavement still weighing on them. Names come only from the living
+/// and the away, as the other inspect lines do; a loss of someone not yet found is left out.
+pub fn mourning(w: &World, a: &Agent) -> Vec<String> {
+    let now = w.meta.tick;
+    a.bereaved
+        .iter()
+        .filter(|b| b.weight(now).abs() >= crate::mind::bereavement::FLOOR)
+        .filter(|b| !crate::view::known::is_unfound(w, b.who))
+        .filter_map(|b| {
+            let name = w
+                .agents
+                .iter()
+                .chain(w.overworld.away.iter())
+                .find(|o| o.id == b.who)
+                .map(|o| o.name.clone())
+                .filter(|n| !n.is_empty())?;
+            Some(format!(
+                "mourning {name} (since {})",
+                crate::legend::when(w, b.since)
+            ))
+        })
+        .collect()
+}

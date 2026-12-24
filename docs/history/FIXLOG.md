@@ -18422,3 +18422,12 @@ event, narrated as "X has grown quieter". The first cause is a loss: a partner, 
 dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
 these records are the work of #201, #163 and #219 and come next.
 
+## 2026-12-24 — a grave visit and being reminded of the dead are recorded and told (#163, OST-804)
+
+A visit to a grave and a thought of the dead left nothing a watcher could read. A visit now
+pushes `VisitedGrave` (Notable) and a reminder by a grave, a keepsake, the dead's child or the
+day of the death pushes `Remembered` (Minor); both are narrated ("X sat a while at Y's grave."),
+and filed under the history's Lives group. `view::why::mourning` gives the inspect line
+"mourning Y (since spring of year 19)" for each loss still weighing. Behaviour is otherwise
+unchanged. The client panel section and screenshot are not done here.
+

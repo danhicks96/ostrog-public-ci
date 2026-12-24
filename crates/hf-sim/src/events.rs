@@ -1670,6 +1670,19 @@ pub enum EventKind {
         rose: bool,
         cause: Option<EventId>,
     },
+    /// OST-804. `agent` sat a while at the grave of `dead`, at `at`.
+    VisitedGrave {
+        agent: AgentId,
+        dead: AgentId,
+        at: TilePos,
+    },
+    /// OST-804. `agent` was reminded of `dead`: by their `grave`, a `keepsake` they carry, a
+    /// `child` of the dead, or `the day` of the death.
+    Remembered {
+        agent: AgentId,
+        dead: AgentId,
+        by: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1688,6 +1701,8 @@ impl Event {
         match &self.kind {
             Arrived { agent, .. }
             | Changed { agent, .. }
+            | VisitedGrave { agent, .. }
+            | Remembered { agent, .. }
             | Ate { agent, .. }
             | Slept { agent, .. }
             | Foraged { agent, .. }
@@ -2217,6 +2232,8 @@ impl Event {
             StoresFailed { .. } => "stores_failed",
             SurvivalOrder { .. } => "survival_order",
             Changed { .. } => "changed",
+            VisitedGrave { .. } => "visited_grave",
+            Remembered { .. } => "remembered",
             Weakened { .. } => "weakened",
             SickenedWeak { .. } => "sickened_weak",
             RainSpoiled { .. } => "rain_spoiled",

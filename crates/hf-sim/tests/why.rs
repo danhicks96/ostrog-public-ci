@@ -162,3 +162,32 @@ fn because_names_who_a_thought_is_about() {
     let why = hf_sim::view::why::because(&w, &w.agents[at(&w, c)]);
     assert_eq!(why, "quarrelled", "{lost_name} is not known of yet");
 }
+
+/// #163 (OST-804): the inspect text names who someone is still mourning.
+#[test]
+fn inspect_names_who_they_mourn() {
+    let mut w = World::generate(1630, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.rebuild_caches();
+    let ids = w.found_party(2);
+    let (me, dead) = (ids[0], ids[1]);
+    let i = w.agents.iter().position(|a| a.id == me).unwrap();
+    let name = w.agents.iter().find(|a| a.id == dead).unwrap().name.clone();
+    let tick = w.meta.tick;
+    assert!(hf_sim::view::why::mourning(&w, &w.agents[i]).is_empty());
+    w.agents[i]
+        .bereaved
+        .push(hf_sim::mind::bereavement::Bereavement {
+            who: dead,
+            tie: hf_sim::mind::bereavement::Tie::Partner,
+            bond: 0.9,
+            since: tick,
+        });
+    let lines = hf_sim::view::why::mourning(&w, &w.agents[i]);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].starts_with(&format!("mourning {name} (since ")),
+        "{lines:?}"
+    );
+}
