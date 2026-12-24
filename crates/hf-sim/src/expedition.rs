@@ -347,14 +347,14 @@ impl Overworld {
 /// turn-back). The one table of the values (#81): they were first chosen when danger also stood for
 /// robbers, fog and losses, which are now separate causes, so they are kept here to be tuned
 /// against the road census rather than found in a `match` inside `Site::new`.
-pub const ROAD_ROUGHNESS: [(SiteKind, f32); 2] = [(SiteKind::Ruin, 0.25), (SiteKind::Mine, 0.12)];
+pub const ROAD_ROUGHNESS: [(SiteKind, f32); 2] = [(SiteKind::Ruin, 0.08), (SiteKind::Mine, 0.04)];
 
-/// The roughness of the road to a site of `kind`; every kind not in the table is 0.06.
+/// The roughness of the road to a site of `kind`; every kind not in the table is 0.02.
 pub fn road_roughness(kind: SiteKind) -> f32 {
     ROAD_ROUGHNESS
         .iter()
         .find(|(k, _)| *k == kind)
-        .map_or(0.06, |(_, d)| *d)
+        .map_or(0.02, |(_, d)| *d)
 }
 
 impl Site {

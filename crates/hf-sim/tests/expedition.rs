@@ -489,15 +489,15 @@ fn road_roughness_is_one_table() {
     // in one place and a kind missing from it gets the plain-road default.
     use hf_sim::expedition::{road_roughness, Edge, Site, SiteKind, ROAD_ROUGHNESS};
     for (kind, want) in [
-        (SiteKind::Ruin, 0.25),
-        (SiteKind::Mine, 0.12),
-        (SiteKind::Village, 0.06),
-        (SiteKind::Forest, 0.06),
-        (SiteKind::Lakeshore, 0.06),
+        (SiteKind::Ruin, 0.08),
+        (SiteKind::Mine, 0.04),
+        (SiteKind::Village, 0.02),
+        (SiteKind::Forest, 0.02),
+        (SiteKind::Lakeshore, 0.02),
     ] {
         let site = Site::new(1, "x".into(), kind, Edge::North, 3, 0);
         assert_eq!(site.danger, want, "{kind:?}");
         assert_eq!(road_roughness(kind), want, "{kind:?}");
     }
-    assert!(ROAD_ROUGHNESS.iter().all(|(_, d)| *d > 0.06));
+    assert!(ROAD_ROUGHNESS.iter().all(|(_, d)| *d > 0.02));
 }
