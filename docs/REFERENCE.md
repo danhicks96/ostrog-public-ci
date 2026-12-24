@@ -4398,41 +4398,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:1454 | bear |
 | systems/work.rs:1476 | tend cycle |
 | systems/work.rs:1476 | poultice |
-| systems/work.rs:2002 | chop |
-| systems/work.rs:2058 | mine |
-| systems/work.rs:2060 | iron ore |
-| systems/work.rs:2069 | mine |
-| systems/work.rs:2071 | copper ore |
-| systems/work.rs:2074 | mine |
-| systems/work.rs:2084 | mine |
-| systems/work.rs:2086 | coal |
+| systems/work.rs:1994 | chop |
+| systems/work.rs:2050 | mine |
+| systems/work.rs:2052 | iron ore |
+| systems/work.rs:2061 | mine |
+| systems/work.rs:2063 | copper ore |
+| systems/work.rs:2066 | mine |
+| systems/work.rs:2076 | mine |
+| systems/work.rs:2078 | coal |
+| systems/work.rs:2098 | mine |
 | systems/work.rs:2106 | mine |
-| systems/work.rs:2114 | mine |
-| systems/work.rs:2116 | rough gems |
-| systems/work.rs:2127 | mine |
-| systems/work.rs:2156 | {f} here |
-| systems/work.rs:2175 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:2177 |  around a still pool |
-| systems/work.rs:2180 | a cave |
-| systems/work.rs:2265 | dig |
-| systems/work.rs:2281 | a way down |
-| systems/work.rs:2293 | sown |
-| systems/work.rs:2319 | dig |
-| systems/work.rs:2376 | harvest |
-| systems/work.rs:2493 | beating at a fire |
-| systems/work.rs:2509 | poultice |
-| systems/work.rs:2627 | {n} {} |
-| systems/work.rs:2629 |  and  |
-| systems/work.rs:2707 | craft |
-| systems/work.rs:2716 | craft |
-| systems/work.rs:2743 | set with a {gem_name} |
-| systems/work.rs:2776 | cook |
-| systems/work.rs:2789 | cook |
-| systems/work.rs:2873 | hunted |
+| systems/work.rs:2108 | rough gems |
+| systems/work.rs:2119 | mine |
+| systems/work.rs:2148 | {f} here |
+| systems/work.rs:2167 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:2169 |  around a still pool |
+| systems/work.rs:2172 | a cave |
+| systems/work.rs:2257 | dig |
+| systems/work.rs:2273 | a way down |
+| systems/work.rs:2285 | sown |
+| systems/work.rs:2311 | dig |
+| systems/work.rs:2368 | harvest |
+| systems/work.rs:2485 | beating at a fire |
+| systems/work.rs:2501 | poultice |
+| systems/work.rs:2619 | {n} {} |
+| systems/work.rs:2621 |  and  |
+| systems/work.rs:2699 | craft |
+| systems/work.rs:2708 | craft |
+| systems/work.rs:2735 | set with a {gem_name} |
+| systems/work.rs:2768 | cook |
+| systems/work.rs:2781 | cook |
+| systems/work.rs:2865 | hunted |
+| systems/work.rs:2889 | hunt |
 | systems/work.rs:2897 | hunt |
-| systems/work.rs:2905 | hunt |
-| systems/work.rs:3067 | set about putting a lamp where they work below |
-| systems/work.rs:3068 | because it is too dark down there to see the rock |
+| systems/work.rs:3059 | set about putting a lamp where they work below |
+| systems/work.rs:3060 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |

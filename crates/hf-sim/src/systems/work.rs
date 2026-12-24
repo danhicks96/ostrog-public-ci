@@ -1595,14 +1595,6 @@ fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
     })
 }
 
-/// Is the site of an order, at the moment it is finished, flooded or taken by a structure?
-/// A job finished on such a tile does nothing and is not credited (#1935, #1939).
-fn site_spoiled(w: &World, pos: crate::ids::TilePos) -> bool {
-    !w.grid.in_bounds(pos)
-        || w.grid.get(pos).is_water()
-        || w.structures.iter().any(|s| s.pos == pos)
-}
-
 /// An order whose effect is refused at completion (#1935, #1936, #1937, #1946): a refusal that
 /// cannot come right (`permanent`: the site is gone, flooded or built over) retires the order; a
 /// refusal that may (a neighbour's last way out, a missing vessel) puts the work back and counts
