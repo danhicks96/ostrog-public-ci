@@ -1780,7 +1780,7 @@ pub fn line(w: &World, e: &Event) -> String {
         TieEnded { a, b, kind } => {
             let (a, b) = (named_as(w, e.tick, *a), named_as(w, e.tick, *b));
             if kind == "enemy" {
-                format!("{a} no longer counts {b} an enemy.")
+                format!("{a} and {b} are enemies no longer.")
             } else {
                 format!("{a} and {b} are {kind} no longer.")
             }

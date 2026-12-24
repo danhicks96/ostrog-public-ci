@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-24 — An enmity is told with the one who holds it (OST-107 review)
+
+- The feed named the lower-id person as the one counting the other an enemy even when only the
+  higher-id person held it. `announce_ties` now puts the holder first (the lower id when both
+  do), and the ended line is neutral ("A and B are enemies no longer"). Guard:
+  `an_enmity_is_told_with_the_one_who_holds_it_first` (`tests/tie_kinds.rs`), which fails without it.
+
 ## 2026-12-24 — The feed tells of a close friendship or an enmity (OST-107, #24)
 
 - What: `social::announce_ties`, after the daily labelling, pushes `TieFormed` ("close friends": both
