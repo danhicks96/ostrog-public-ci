@@ -11,6 +11,19 @@
   build; the 1,500-tick 500-person run took about 7 percent fewer instructions (11.54 to 10.71 billion).
 - Tests: the existing tests that read food days (`tests/suggestions.rs`, `fishing.rs`, `fears.rs`) pass unchanged; no
   new behaviour to guard.
+## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
+  were `WorldGrid::get` searching a `BTreeMap` for the chunk of every tile a look, a path step or a
+  line of sight read.
+- Change: `WorldGrid::chunks` is now a `ChunkMap` (`world/chunk_map.rs`): the chunks in a vector, a
+  flat index over their bounding box for lookups, and the ordered key map kept for iteration. It
+  iterates in ascending key order and serializes as the same map, so saves and digests are unchanged.
+- Result: the digest and `world.bin` of the same runs match the old build byte for byte (seeds 1, 2,
+  3, 5 and 7, with and without `--opening`); a 6,000-tick 500-person run took about 10 to 20 percent
+  less wall time.
+- Tests (`world/chunk_map.rs`): reads, keys and iteration order match a `BTreeMap` through
+  out-of-order and negative inserts; the serialized bytes equal the `BTreeMap`'s and round-trip.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
