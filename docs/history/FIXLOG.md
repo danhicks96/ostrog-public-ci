@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-24 — The deity notices a valley picking itself up (#43)
+
+- The deities noticed plenty, hardship, killing and quiet, never a valley recovering. `Trigger::Recovery`
+  ("a recovery", appended) is raised once per crisis, the day after `storyteller.last_crisis_end`
+  (`deity::notice`, with `Watch.recovery_seen` so it is not repeated). Aun answers with herds x1.8 for
+  8 days and every hungry site's harvest x1.5 for 10 days; Hask only eases sickness x0.7 for 5 days;
+  Mirre draws herds x2, a neighbour's harvest x1.6 or nothing, for 2-7 days. Recorded as
+  `DeityAnswered`. Guard: `aun_answers_a_recovery_with_relief` (`tests/pacing.rs`); it fails with the
+  trigger switched off. The answer reads sites that are hungry on that day, as the hunger count stands.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

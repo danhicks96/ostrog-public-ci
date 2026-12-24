@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4592 strings (click to open)</summary>
+<details><summary>4593 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1933,33 +1933,34 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deep.rs:913 | The well the people of {} dug, {}. |
 | deep.rs:929 |  They built on the older ruins of {}. |
 | deep.rs:932 | The ruins of {}: founded {}; {} {}.{before} |
-| deity.rs:53 | plenty |
-| deity.rs:54 | a hard stretch |
-| deity.rs:55 | a killing |
-| deity.rs:56 | a long quiet |
-| deity.rs:57 | hunger |
-| deity.rs:58 | full stores |
-| deity.rs:82 | the harvest |
-| deity.rs:83 | the cold |
-| deity.rs:84 | dry storms |
-| deity.rs:85 | sickness |
-| deity.rs:86 | the herds |
-| deity.rs:87 | the wolves |
-| deity.rs:151 | Aun |
-| deity.rs:152 | who keeps the balance |
-| deity.rs:156 | Hask |
-| deity.rs:157 | who tests the strong |
-| deity.rs:161 | Mirre |
-| deity.rs:162 | who is amused |
-| deity.rs:172 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
-| deity.rs:176 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
-| deity.rs:180 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
-| deity.rs:209 | fight |
-| deity.rs:209 | killed |
-| deity.rs:209 | stranger |
-| deity.rs:377 | for the killing of {dead}, by {}'s will |
-| deity.rs:409 | the region |
-| deity.rs:416 | a far place |
+| deity.rs:55 | plenty |
+| deity.rs:56 | a hard stretch |
+| deity.rs:57 | a killing |
+| deity.rs:58 | a long quiet |
+| deity.rs:59 | hunger |
+| deity.rs:60 | full stores |
+| deity.rs:61 | a recovery |
+| deity.rs:85 | the harvest |
+| deity.rs:86 | the cold |
+| deity.rs:87 | dry storms |
+| deity.rs:88 | sickness |
+| deity.rs:89 | the herds |
+| deity.rs:90 | the wolves |
+| deity.rs:161 | Aun |
+| deity.rs:162 | who keeps the balance |
+| deity.rs:166 | Hask |
+| deity.rs:167 | who tests the strong |
+| deity.rs:171 | Mirre |
+| deity.rs:172 | who is amused |
+| deity.rs:182 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
+| deity.rs:186 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
+| deity.rs:190 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
+| deity.rs:219 | fight |
+| deity.rs:219 | killed |
+| deity.rs:219 | stranger |
+| deity.rs:397 | for the killing of {dead}, by {}'s will |
+| deity.rs:458 | the region |
+| deity.rs:465 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |

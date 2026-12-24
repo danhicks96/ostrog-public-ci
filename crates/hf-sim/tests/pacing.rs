@@ -670,3 +670,36 @@ fn mirre_is_the_same_on_two_runs() {
         "the same valley answered differently: {answers:?}"
     );
 }
+
+#[test]
+fn aun_answers_a_recovery_with_relief() {
+    // #43: nothing in the deity's list noticed a valley picking itself up.
+    let mut w = opened(8, Engine::Steady);
+    let mut sink = Vec::new();
+    run(&mut w, 3, &mut sink);
+    let hungry = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .map(|s| s.id)
+        .expect("an inhabited site");
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == hungry)
+        .unwrap()
+        .hungry_days = 6;
+    w.storyteller.last_crisis_end = w.meta.tick;
+    let mut ev = Vec::new();
+    run(&mut w, 2, &mut ev);
+    let answered = ev.iter().any(
+        |e| matches!(&e.kind, EventKind::DeityAnswered { trigger, .. } if trigger == "a recovery"),
+    );
+    assert!(answered, "a recovery is answered within two days");
+    assert!(w.lean(Lever::Herds, Scope::Valley) > 1.0);
+    assert!(
+        w.lean(Lever::Harvest, Scope::Site(hungry)) > 1.0,
+        "the hungry neighbour's harvest is eased"
+    );
+}

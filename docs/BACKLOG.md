@@ -3380,6 +3380,8 @@ Story engine. Whimsy should be unpredictable, but it should not undo every rest.
 
 Story engine. A good season after a bad one is the positive half of pacing (OST-122). Tracking issue: [#43](https://github.com/danhicks96/ostrog-public-ci/issues/43).
 
+Built 24 December: `Trigger::Recovery`, answered by all three deities; guard test `aun_answers_a_recovery_with_relief`.
+
 **Depends on:** OST-123
 
 **Acceptance:** Test `crates/hf-sim/tests/pacing.rs::aun_answers_a_recovery_with_relief`: a staged crisis end under Steady leads within 2 days to a `DeityAnswered` with trigger "a recovery", and `lean(Harvest, Site(hungry))` is greater than 1. Done when that test passes and `tools/enum_order.py` passes.

@@ -45,6 +45,8 @@ pub enum Trigger {
     SiteHunger,
     /// A place beyond the valley is fat with stores.
     SiteFat,
+    /// Appended (#43): the valley has come through a crisis and is picking itself up.
+    Recovery,
 }
 
 impl Trigger {
@@ -56,6 +58,7 @@ impl Trigger {
             Trigger::LongQuiet => "a long quiet",
             Trigger::SiteHunger => "hunger",
             Trigger::SiteFat => "full stores",
+            Trigger::Recovery => "a recovery",
         }
     }
 }
@@ -133,6 +136,13 @@ pub struct Watch {
     /// and whether it leaned the harvest up. Mirre turns the other way next time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mirre_sites: Vec<(u32, u64, bool)>,
+    /// Appended (#43): the crisis end already answered as a recovery.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub recovery_seen: u64,
+}
+
+fn is_zero(t: &u64) -> bool {
+    *t == 0
 }
 
 fn never_leaned(last: &[u64; 6]) -> bool {
@@ -282,6 +292,12 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
         {
             out.push((Trigger::LongQuiet, Scope::Valley));
         }
+        // (#43) Once per crisis, the day after it ended.
+        let end = w.storyteller.last_crisis_end;
+        if end > 0 && end > wt.recovery_seen && tick >= end + TICKS_PER_DAY {
+            wt.recovery_seen = end;
+            out.push((Trigger::Recovery, Scope::Valley));
+        }
     }
     for s in &w.overworld.sites {
         if s.people == 0 {
@@ -303,7 +319,11 @@ fn answering(w: &World, trigger: Trigger, scope: Scope) -> bool {
     let now = w.meta.tick;
     let valley = matches!(
         trigger,
-        Trigger::Plenty | Trigger::Hardship | Trigger::Killing | Trigger::LongQuiet
+        Trigger::Plenty
+            | Trigger::Hardship
+            | Trigger::Killing
+            | Trigger::LongQuiet
+            | Trigger::Recovery
     );
     w.deity_answers.iter().any(|a| {
         a.trigger == trigger && (valley || a.scope == scope) && now < a.until + 3 * TICKS_PER_DAY
@@ -381,6 +401,35 @@ fn answer(
             }
         }
         (Motive::Test, Trigger::SiteFat) => acts.push((Lever::Harvest, scope, 0.7, 10)),
+        // (#43) A valley picking itself up. Aun eases it: more herds, and the hungry places
+        // beyond fed, so fewer bands come. Hask tests the strong and does not coddle. Mirre
+        // may help, or not.
+        (Motive::Balance, Trigger::Recovery) => {
+            acts.push((Lever::Herds, Scope::Valley, 1.8, 8));
+            let hungry: Vec<u32> = w
+                .overworld
+                .sites
+                .iter()
+                .filter(|s| s.people > 0 && s.hungry_days >= 1)
+                .map(|s| s.id)
+                .collect();
+            for id in hungry {
+                acts.push((Lever::Harvest, Scope::Site(id), 1.5, 10));
+            }
+        }
+        (Motive::Test, Trigger::Recovery) => acts.push((Lever::Sickness, Scope::Valley, 0.7, 5)),
+        (Motive::Amusement, Trigger::Recovery) => {
+            let days = r.gen_range(2..=7u64);
+            match r.gen_range(0..3) {
+                0 => acts.push((Lever::Herds, Scope::Valley, 2.0, days)),
+                1 => {
+                    if let Some(site) = nearest_inhabited(w, r) {
+                        acts.push((Lever::Harvest, Scope::Site(site), 1.6, days));
+                    }
+                }
+                _ => {}
+            }
+        }
         // Mirre likes a long quiet least. It leans what the valley has not felt lately, and
         // answers plenty or a hard stretch once it has been still for five days (OST-167).
         (Motive::Amusement, Trigger::LongQuiet | Trigger::Plenty | Trigger::Hardship)
