@@ -861,6 +861,13 @@
 - Tests (`tests/sealed_lamp.rs`, 9; three fail on the old code, a fourth, the slime, fails on the old animal step, five controls pass on both): the open lamp three tiles off still gives 0.333, sight 4 and no Dark thought; the sealed lamp gives 0, the dark's sight of 3 and the Dark thought, and reads as no lamp at all; opening the gallery brings 0.333 back at the same distance; an unlit lamp and a lamp one level up give nothing; a lamp in the settler's own pocket or tile still lights it; the fall-off still dims with each tile; a cave slime creeps from the fire that lights it, not a nearer sealed one.
 - Not shown: how many lamps in play stand behind rock; a closed door counts as solid, as it does for sight.
 
+## 2026-12-24 — A plot being sown or uprooted locks nothing lying on it (#1921, D333)
+
+- Symptom (#1921): twenty of a plot's own crop lying on it could not be planned for a meal or an ale once a Sow or an Uproot order stood on the plot, though the same twenty could with no order; and four planks lying on an Uproot plot were never hauled to the stockpile, though the same planks on a Sow plot were.
+- Cause: #1907 freed the two orders from the lock on goods wanted as an input (`find_item`), but the check behind a cook's and a brewer's spare stock (`on_work_site`, which asks the same question without being an input) still locked them, and the stockpile hauling's site test (`site_tile`) named Sow but not Uproot.
+- Fix: `locked_by_work` frees a Sow and an Uproot order for every asker (a `TakeUp` order stays free only as an input), and `site_tile` leaves out an Uproot order as it leaves out a Sow. A building order on the tile still locks it in both. Nothing is stored; no save changes.
+- Tests (`tests/sow_and_uproot_free_the_goods.rs`, 12; five fail on the old code, seven controls pass): a surplus on a plot with a Sow or an Uproot order is planned for a meal and for an ale, and planks on an Uproot plot are hauled. Controls: the same with no order, a wall or a door order on the tile locks the surplus and the planks, a stack no larger than the plot's own seed is kept back with a Sow, an Uproot or no order, and planks on a Sow plot are hauled.
+- Not shown: how often a plot with a standing order has surplus on it in play; the seed kept back for the plot is unchanged.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -3720,6 +3720,8 @@ fn site_tile(w: &World, p: TilePos) -> bool {
                     | DesignationKind::Chop
                     | DesignationKind::Mine
                     | DesignationKind::Sow
+                    // Nor an Uproot: it clears a plot, as a Sow plants one (#1921).
+                    | DesignationKind::Uproot
                     | DesignationKind::Harvest
                     | DesignationKind::DigEarth
                     | DesignationKind::DigChannel
