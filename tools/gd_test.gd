@@ -458,9 +458,20 @@ func test_slump_posture_follows_mood_band() -> void:
 		v.agents[15] = pose
 		layer.rebuild(all, false)
 		check(not fig.slumped(), "pose %d keeps its own carriage" % pose)
+<<<<<<< HEAD
 	v.agents[15] = 15
 	layer.rebuild(all, false)
 	check(fig.slumped(), "a dazed, low person keeps the slump (OST-812)")
+=======
+	for pose in [13, 14, 15, 16]:
+		v.agents[15] = pose
+		layer.rebuild(all, false)
+		check(fig.slumped(), "pose %d (standing still for a reason) keeps the slump" % pose)
+	for pose in [13, 16]:
+		v.agents[15] = pose
+		layer.rebuild(all, false)
+		check(fig.seated(), "pose %d is drawn seated" % pose)
+>>>>>>> origin/fix/people-show-why-they-stand-still
 	v.agents[15] = 0
 	layer.rebuild(all, false)
 	check(fig.slumped(), "idle misery slumps again")

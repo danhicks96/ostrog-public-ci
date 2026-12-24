@@ -60,10 +60,22 @@ func dress(a: PackedInt32Array, i: int, art: Dictionary, swaps: Dictionary, cond
 	last_frame = -1
 
 # Miserable (1) and low (2) people drop their head and shoulders while standing idle;
+<<<<<<< HEAD
 # the hips and feet stay planted, idle (0) or dazed (15). Band 0 (none), 5 (near breaking) and the other poses
 # keep their own carriage.
 func slumped() -> bool:
 	return (pose == 0 or pose == 15) and mood_band in [1, 2]
+=======
+# the hips and feet stay planted. People standing still for a reason (poses 13 to 16: sat,
+# looking about, dazed, warming) keep the slump they would have had idle. Band 0 (none), 5 (near
+# breaking) and the other poses keep their own carriage.
+func slumped() -> bool:
+	return (pose == 0 or (pose >= 13 and pose <= 16)) and mood_band in [1, 2]
+
+# Seated: pose 5 (sitting at a task) and the staying poses that sit (13 sat, 16 warming).
+func seated() -> bool:
+	return pose == 5 or pose == 13 or pose == 16
+>>>>>>> origin/fix/people-show-why-they-stand-still
 
 func slump_drop() -> float:
 	return SLUMP_DROP if slumped() else 0.0
@@ -249,7 +261,7 @@ func _draw() -> void:
 	var working := pose==2 or (pose==5 and implement!=null)
 	var crouch := maxf(reach,beat*0.7 if working else 0.0)
 	var up := -absf(stride)*1.4+sin(phase*3.1)*0.45
-	var hip := Vector2(0,-10+up+crouch*4+(5 if pose==5 else 0))
+	var hip := Vector2(0,-10+up+crouch*4+(5 if seated() else 0))
 	var neck := hip+Vector2(front*crouch*4,-12+crouch*3+slump_drop())
 	var head := neck+Vector2(front*crouch*2,-7.4)
 	if pose==7: head.x-=front*3

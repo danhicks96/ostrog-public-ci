@@ -245,11 +245,20 @@ pub(crate) fn relationship_lines_core(
     out
 }
 
-/// OST-815: which way a sitter or warmer faces. Toward the nearest finished hearth within six
-/// tiles on their level, so a circle faces inward; otherwise as the sim has them. Presentation
-/// only: nothing is written to the world.
-fn row_facing(w: &World, a: &hf_sim::agents::Agent, pose: i32) -> u8 {
-    if pose != POSE_SIT && pose != POSE_WARM {
+/// OST-815: which way a person at a hearth faces. Only someone who is staying at the hearth or
+/// warming (by the reason, not by the pose, which prayer, withdrawal and a breather share) turns
+/// toward the nearest finished hearth within six tiles on their level, so a circle faces inward;
+/// everyone else is as the sim has them. Presentation only: nothing is written to the world.
+fn row_facing(w: &World, a: &hf_sim::agents::Agent) -> u8 {
+    use hf_sim::mind::Stay;
+    let at_a_fire = matches!(
+        a.activity,
+        hf_sim::mind::Activity::Staying {
+            why: Stay::AtHearth | Stay::Warming,
+            ..
+        }
+    );
+    if !at_a_fire {
         return a.facing;
     }
     w.structures
@@ -355,7 +364,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         a.pos.y,
         a.pos.z,
         rendered_shape(w, a) as i32,
-        row_facing(w, a, pose) as i32,
+        row_facing(w, a) as i32,
         lk.body as i32,
         lk.skin as i32,
         lk.hair as i32,
@@ -4909,13 +4918,32 @@ mod tests {
         h.progress = 1.0;
         h.pos = p.offset(-3, 1, 0);
         w.structures.push(h);
+        // Facing east (2) to start, so only the fix can turn them west (1).
+        w.agents[0].facing = 2;
         let a = w.agents[0].clone();
-        w.agents[0].facing = 0;
         assert_eq!(
             agent_row(&w, &a, None)[5],
             1,
             "a hearth to the west is faced"
         );
+        // Someone sat for another reason, near the same hearth, is not turned toward it.
+        for why in [
+            Stay::Praying,
+            Stay::Withdrawn,
+            Stay::CatchingBreath,
+            Stay::StudyingThin,
+        ] {
+            w.agents[0].activity = Activity::Staying {
+                ticks_left: 20,
+                why,
+            };
+            let a = w.agents[0].clone();
+            assert_eq!(
+                agent_row(&w, &a, None)[5],
+                2,
+                "{why:?} keeps their own facing"
+            );
+        }
         w.agents[0].activity = Activity::Staying {
             ticks_left: 20,
             why: Stay::KeepingWatch,
