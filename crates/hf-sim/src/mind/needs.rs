@@ -60,8 +60,10 @@ impl Default for Needs {
 
 /// Hours for a need to go from full to empty under ordinary activity.
 pub const HUNGER_HOURS: f32 = 6.0;
-pub const REST_HOURS_AWAKE: f32 = 16.0;
+/// The hours of sleep a person needs when their rhythm says nothing (the default of OST-264),
+/// and the hours awake that leaves them: 16 of the day.
 pub const REST_HOURS_TO_RECOVER: f32 = 8.0;
+pub const REST_HOURS_AWAKE: f32 = 24.0 - REST_HOURS_TO_RECOVER;
 pub const SOCIAL_HOURS: f32 = 24.0;
 pub const COMFORT_HOURS: f32 = 36.0;
 pub const RECREATION_HOURS: f32 = 30.0;
@@ -85,10 +87,11 @@ impl Needs {
     }
 
     /// Per-tick decay while awake and active. `hunger_rate` scales with work.
-    pub fn decay_awake(&mut self, ticks: u32, hunger_rate: f32) {
+    pub fn decay_awake(&mut self, ticks: u32, hunger_rate: f32, need_h: f32) {
         self.burn(ticks, hunger_rate);
         let t = ticks as f32 / TICKS_PER_HOUR as f32;
-        self.rest = (self.rest - t / REST_HOURS_AWAKE).max(0.0);
+        // Awake for the hours left of the day once their sleep is taken (OST-264).
+        self.rest = (self.rest - t / (24.0 - need_h)).max(0.0);
         self.social = (self.social - t / SOCIAL_HOURS).max(0.0);
         self.comfort = (self.comfort - t / COMFORT_HOURS).max(0.0);
         self.recreation = (self.recreation - t / RECREATION_HOURS).max(0.0);
@@ -109,9 +112,9 @@ impl Needs {
     }
 
     /// Per-tick change while asleep. Beds recover comfort; the ground does not.
-    pub fn sleep(&mut self, ticks: u32, in_bed: bool, hunger_rate: f32) {
+    pub fn sleep(&mut self, ticks: u32, in_bed: bool, hunger_rate: f32, need_h: f32) {
         let t = ticks as f32 / TICKS_PER_HOUR as f32;
-        self.rest = (self.rest + t / REST_HOURS_TO_RECOVER).min(1.0);
+        self.rest = (self.rest + t / need_h).min(1.0);
         // Asleep, the body burns a quarter of the waking rate: a night costs a third of a day's food.
         self.hunger = (self.hunger - t / (HUNGER_HOURS * 4.0) * hunger_rate).max(0.0);
         if in_bed {

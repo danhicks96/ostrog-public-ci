@@ -721,3 +721,38 @@ fn an_early_riser_watch_has_no_gap_before_six() {
         a.activity
     );
 }
+
+/// OST-264: hours of sleep to take a person from empty to rested, and the hours awake it takes
+/// to empty them again, for a body that asks for `need_h` hours.
+fn hours_to_rest(need_h: f32) -> f32 {
+    let mut n = hf_sim::mind::needs::Needs::default();
+    n.rest = 0.0;
+    let mut hours = 0.0;
+    while n.rest < 0.99 {
+        n.sleep((TICKS_PER_HOUR / 4) as u32, true, 1.0, need_h);
+        hours += 0.25;
+    }
+    hours
+}
+
+fn hours_awake(need_h: f32) -> f32 {
+    let mut n = hf_sim::mind::needs::Needs::default();
+    n.rest = 1.0;
+    let mut hours = 0.0;
+    while n.rest > 0.01 {
+        n.decay_awake((TICKS_PER_HOUR / 4) as u32, 1.0, need_h);
+        hours += 0.25;
+    }
+    hours
+}
+
+#[test]
+fn long_sleeper_sleeps_longer_and_tires_later() {
+    let (long, short) = (hours_to_rest(9.0), hours_to_rest(6.5));
+    assert!(long - short >= 2.0, "{long} {short}");
+    // The plain eight hours is what it was.
+    assert!((hours_to_rest(8.0) - 8.0).abs() < 0.5);
+    // Sleeping more leaves fewer hours awake, sleeping less leaves more.
+    assert!(hours_awake(9.0) < hours_awake(8.0) && hours_awake(8.0) < hours_awake(6.5));
+    assert!((hours_awake(8.0) - 16.0).abs() < 0.5);
+}

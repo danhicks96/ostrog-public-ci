@@ -94,18 +94,23 @@ pub fn step(w: &mut World) {
         };
         a.needs.dry(STRIPE, heat * toil, a.activity.is_asleep());
         let was_exhausted = a.needs.exhausted();
+        // How many hours of sleep their own body asks for (OST-264); the plain eight without a saved rhythm.
+        let need_h = a.rhythm.map_or(8.0, |r| r.need_h);
         if a.activity.is_asleep() {
             let in_bed = matches!(
                 a.activity,
                 crate::mind::Activity::Sleeping { bed: Some(_), .. }
             );
-            a.needs.sleep(STRIPE, in_bed, a.hunger_scale());
+            a.needs.sleep(STRIPE, in_bed, a.hunger_scale(), need_h);
         } else {
             let work = if a.is_moving() { 1.1 } else { 1.0 };
             let comfort = a.needs.comfort;
             // A bigger body gets hungry faster (genetics.rs, P1).
-            a.needs
-                .decay_awake(STRIPE, a.traits.hunger_rate() * work * a.hunger_scale());
+            a.needs.decay_awake(
+                STRIPE,
+                a.traits.hunger_rate() * work * a.hunger_scale(),
+                need_h,
+            );
             if let Some(hours) = seat_hours(a, &w.structures) {
                 // Replace the awake loss. Starting at zero gives the same gain.
                 let elapsed = STRIPE as f32 / crate::time::TICKS_PER_HOUR as f32;

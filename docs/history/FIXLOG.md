@@ -18426,3 +18426,11 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — how long a person sleeps follows their own need (OST-264, #419)
+
+Everyone recovered rest at one eighth an hour asleep and tired at one sixteenth awake. Each
+person's saved rhythm already holds the hours of sleep they need (6.5 to 9). Rest now recovers
+at 1/need hours asleep and falls at 1/(24 - need) awake, so a long sleeper needs more sleep and
+tires sooner, a short one the reverse. Without a saved rhythm the eight hours stand as before.
+
