@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4614 strings (click to open)</summary>
+<details><summary>4619 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4878,6 +4878,11 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/causes.rs:113 |   and it goes back further than this page follows. /  |
 | view/causes.rs:114 |   and the record of what caused that is missing. /  |
 | view/causes.rs:115 |   and before that, nothing the region knows. /  |
+| view/character.rs:39 | people {}, changed {}, moved >= {:.1}: {} ({:.0}%), max {:.2}, causes {:?}, axes {:?} |
+| view/character.rs:54 | grief |
+| view/character.rs:55 | attacked |
+| view/character.rs:56 | fright |
+| view/character.rs:57 | captivity |
 | view/day_shape.rs:78 | unknown |
 | view/day_shape.rs:79 | {name}:{goal} |
 | view/day_shape.rs:96 | work busy |
@@ -5747,10 +5752,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/look.rs:35 | coat |
 | view/look.rs:36 | workshirt |
 | view/look.rs:37 | vest |
-| view/mod.rs:41 | douse |
-| view/mod.rs:42 | by lightning |
-| view/mod.rs:42 | lightning |
-| view/mod.rs:43 | flare |
+| view/mod.rs:42 | douse |
+| view/mod.rs:43 | by lightning |
+| view/mod.rs:43 | lightning |
+| view/mod.rs:44 | flare |
 | view/music.rs:20 | mourn |
 | view/music.rs:22 | welcome |
 | view/narrate.rs:39 | {} and {} |

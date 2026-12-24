@@ -18431,3 +18431,12 @@ records its cause, so a "how they changed" line can read "grew warier after a ba
 0.15 cap per axis still holds, and one axis takes a shock at most once in five days, so a bad
 week does not use up the cap. Slowly, a change that has not been renewed for a month eases back
 toward where the person began, by 0.01 a month, quietly (no event).
+
+## 2026-12-24 — a census of how far characters change (OST-230, #322)
+
+No report showed whether anyone's character changed over a life. `view::character::census`
+reads each living person's record of lasting changes: how many have changed at all, how many
+have an axis moved by 0.1 or more (the line OST-229 aims at), the largest drift, the records by
+cause and the people moved on each axis. `examples/character_census.rs` prints it once a year.
+Read-only; it changes nothing in the sim. Causes count the records still kept (sixteen a person).
+

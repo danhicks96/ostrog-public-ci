@@ -11,6 +11,7 @@ pub mod built;
 pub mod camera_miss;
 pub mod catch_up_census;
 pub mod causes;
+pub mod character;
 pub mod day_shape;
 pub mod director;
 pub mod experience;
