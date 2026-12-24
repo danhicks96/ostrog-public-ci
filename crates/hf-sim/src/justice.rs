@@ -1007,6 +1007,12 @@ fn judge_all(w: &mut World, last: bool) {
                     keep_for_later(w, cid, acc);
                     continue;
                 }
+                if !can_attend(w, oi, false, 0.0) {
+                    // The accused cannot come (hurt, in critical need, away, eating): the case
+                    // is kept, no evening is counted, and no absence is held against them.
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
                 acc.evenings += 1;
                 if acc.evenings < 2 {
                     keep_for_later(w, cid, acc);

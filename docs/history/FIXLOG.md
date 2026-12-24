@@ -9,6 +9,7 @@
 - Guard: `justice.rs::an_unwitnessed_fight_is_not_grounds_for_exile` (the same three fights exile one nobody likes when the others are awake and about, and do not when they sleep).
 
 ## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
+## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954)
 
 - Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,
   asleep, across the valley or underground, and placed where the accused stood.
@@ -27,6 +28,18 @@
 
 - A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
 - If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
+- An accused who cannot come (hurt, in critical need, away, a child) is never judged in absence: the case is kept, no evening is counted and no absence is held against them (`justice.rs::a_hurt_accused_is_not_judged_in_absence`).
+The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
+failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
+Traced: on both builds the same band sets out at the same tick with the same members. The test then
+put the raider on the settler's tile; the band walks its members on before the settler's chase is
+read, so the settler must follow an unseen raider on what they last knew, and whether they did
+depended on where the run's settlers stood. On main they followed, fought and the hurt raider
+left; with food rotting a little differently they did not, and the raider stayed in its band, alive
+and hurt. That is a shift in the run, not a change in how a hurt raider is treated. The test now
+puts the settler beside the raider where the band left them, so the confrontation no longer
+depends on the run; it checks the same thing (a hurt raider leaves the valley and is never judged
+a newcomer) and passes on both main and this change.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
@@ -832,6 +845,27 @@
 - Fix: `work::planner::target_gone` asks whether the order's target stands (`harvest_target`: a ripe field crop, or a wild plant that gives fibre, dye or medicine; `earth_at`: wet soil, mud, clay or sand below; the structure to mend). The planner turns away an order that fails it; the work asks again before it makes any progress and again when it completes; where nothing is there the order is spent with no yield, no Harvested record and no credit, and the job fails. The hourly sweep lets go of such an order nobody holds, which gives back what was delivered to it (the plank of a mend).
 - Tests (`tests/finish_needs_target.rs`, 11; eight fail on the old code): a ripe crop is cut, credited and recorded; a seedling gets no job; a crop cut back to a seedling or removed once the work has begun yields nothing and credits nobody; an unripe harvest nobody holds is let go by the sweep; a bench still standing is mended with its plank and credited; a bench gone after the plank came, or under the work, is not credited and the plank is back after the sweep; clay is dug from a clay bank and credited; ground with no clay gets no job; ground covered once the work has begun yields no clay and credits nobody.
 - Not shown: how often a target changes under a settler in play; roof clearing, mining, stair digging, sweeping and hunting are not touched here.
+## 2026-12-24 — A carving, a snare and a ditch tile are finished only where the tile still takes them (#1936, D323)
+
+- Symptom (#1936): a carving planned on a wall was cut into open air once the wall was taken down; a snare was set on a tile that had become a wall or already held a snare, making two on a wall; a ditch tile covered with a wall and a hearth was marked cut. Each was credited as done.
+- Cause: the work step called `engrave::carve`, `traps::set` and `channels::dug` and ended the order as a success whatever they found; the checks that had picked the wall, the spot and the free tile were made only when the order was posted.
+- Fix: the three questions are asked again when the work is done: `engrave::carvable` (a timber or block wall with no carving, the rule the planner picks a wall by), `traps::site_ok` (ground to stand on, not under water, no snare there; the posting of a snare asks it too) and `channels::still_open` (a tile of a cut that is still open and free as the planner requires). Where the answer is no the order is spent with no carving, no snare, no cut, no record and no credit; the planning hour that follows ends a cut whose tile is blocked.
+- Tests (`tests/finish_on_valid_tile.rs`, 11; eight fail on the old code): a wall is carved and credited; a wall taken down or carved by another hand since is not carved; a snare is set on dry free ground and credited; a snare is not set in a wall put up, on a tile flooded or on a tile that holds a snare, and is not posted where a hare stands in water; a ditch tile is cut and credited; a ditch tile built over or of a cut that has ended is not marked cut, and the planner then gives up the cut.
+- Not shown: how often a wall, a snare spot or a ditch tile changes under a settler in play; a carver with nothing to carve still ends with no carving, as before.
+## 2026-12-24 — A quarry, a stair, a roof clearing and a sweep finish only on something there to act on (#1940, D325)
+
+- Symptom (#1940): a quarry order on a face of rock cut away after the work began, a stair cut where the rock was gone, a roof clearing with no snow lying within reach and a sweep of a floor already swept clean each ended the order as done and credited the trade (miner, shaft digger, snow clearer, steward) with nothing made.
+- Cause: the completion step of each kind did its effect only inside a check for something to act on, but ended the order as done and went on to credit the trade either way.
+- Fix: `work::planner::target_gone` also says so for a quarry or stair where the tile is no longer rock, a roof order with no snowed roof within three tiles at the same height (`planner::snow_in_reach`) and a sweep of a floor with no dirt (`houses::dirty`). The planner turns away such an order; the work asks again at the site and at completion, where the order ends with no effect, no credit and a failed job; the hourly sweep lets go of one nobody holds.
+- Tests (`tests/finish_on_something_to_act_on.rs`, 16; twelve fail on the old code): rock is quarried, credited and recorded; rock cut away under the job gives no stone and no credit; a quarry on open ground gets no job and is let go by the sweep; the same four for a stair cut, a roof with snow and a dirty floor, with controls that still work and snow out of reach not counting.
+- Not shown: how often a target changes under a settler in play; hunting ends with no credit where the prey is gone and is not touched.
+## 2026-12-24 — A wall, a door, a roof and a structure are built only where the site still takes them (#1935, D326)
+
+- Symptom (#1935): with the wall under a planned roof taken away the roof was laid with nothing to hold it; a bed site flooded after the order was made had the bed built in the water; a hearth set on a bench site left the bench standing on the hearth; a hearth set on a pending wall site had the wall built across it; a flooded door site had the door overwrite the water. Each was credited.
+- Cause: the completion step set the tile or pushed the structure without asking the site again. The planner asked after a roof's support only when planning, and a personal project was the one build that was rechecked at its site.
+- Fix: `work::planner::site_fault` names a roof no standing wall holds, a wall, door or structure site under water, a site with a structure already standing on it, and a structure site shut in rock. `planner::supported` turns such an order away; the work asks again at the site before any progress and as it completes, before anyone is moved off the tile or plants cleared, and rejects the build with nothing made, recorded or credited. A structure order is spent and the sweep (`stale_site`) lets go of one nobody holds, giving back what was delivered; a wall, door or roof order stays on the board with its materials.
+- Tests (`tests/construction_needs_a_site.rs`, 16; ten fail on the old code): a roof a wall holds, a wall on open ground, a door in a built wall and a bed on dry ground are built and credited; a roof whose wall goes, a wall across a new hearth, a wall or door into water, a bed into water and a bench over a hearth or in rock are not built, credit nobody and, for a structure, give back its planks when swept; orders on such sites are given no job; a structure order on a flooded site nobody holds is let go, a wall order is kept.
+- Not shown: how often a site changes under a builder in play; the floor and stair arms were already checked and are not touched.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
