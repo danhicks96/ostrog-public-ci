@@ -1169,14 +1169,21 @@ fn bands_step(w: &mut World) {
                     // carrying off counts as taken from the stores (the rest they foraged).
                     let mine: Vec<AgentId> = w.bands[k].members.clone();
                     let raiders: Vec<AgentId> = w.bands[k].raiders.iter().map(|x| x.0).collect();
+                    let rations = w.bands[k].rations.clone();
                     let in_hand: Vec<(crate::ids::ItemId, u32, bool)> = w
                         .items
                         .iter()
                         .filter(|it| it.kind.is_food() || it.story.is_some())
                         .filter_map(|it| match it.place {
-                            ItemPlace::Carried(c) if mine.contains(&c) => {
-                                Some((it.id, it.count, raiders.contains(&c) && it.kind.is_food()))
-                            }
+                            ItemPlace::Carried(c) if mine.contains(&c) => Some((
+                                it.id,
+                                it.count,
+                                // The band's own provisions in a raider's hands are not taken
+                                // from the stores.
+                                raiders.contains(&c)
+                                    && it.kind.is_food()
+                                    && !rations.contains(&it.id),
+                            )),
                             _ => None,
                         })
                         .collect();

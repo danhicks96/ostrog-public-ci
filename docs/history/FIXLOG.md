@@ -14,7 +14,7 @@
   only. The rations, the road's hunger cost, the ice odds, the barrel bar, the exile partner's
   twenty days, the bare-site memory and the half-starving share are tagged `// scaffold:` with
   decision rows.
-- Tests: `a_raider_carrying_only_rations_has_taken_nothing`, the two dry-water tests in
+- Tests: `a_raider_carrying_only_rations_has_taken_nothing`, `a_raider_still_out_with_rations_when_the_band_leaves_has_taken_nothing`, the two dry-water tests in
   `camped_band_seeks_water`, `a_cry_is_heard_through_a_wooden_wall`,
   `a_wall_is_not_held_off_for_an_animal_whose_last_way_out_it_is`.
 

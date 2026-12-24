@@ -98,3 +98,45 @@ fn a_raider_carrying_only_rations_has_taken_nothing() {
         "no raid is recorded for meals the band brought"
     );
 }
+
+/// Review of #1981: a band that gives up the siege while a raider is still out, holding the
+/// band's own rations, has taken nothing from the stores. The rations in the raider's hands
+/// are not counted as stolen when the band turns to leave.
+#[test]
+fn a_raider_still_out_with_rations_when_the_band_leaves_has_taken_nothing() {
+    let (mut w, _, k) = host_from(3, 30.0);
+    let camp = w.bands[k].camp;
+    let who = w.bands[k].members[0];
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    w.agents[i].pos = camp;
+    // Camped long enough to be tired of the siege, with the raider sent out on a figure that
+    // is not there.
+    let tick = w.meta.tick;
+    w.bands[k].state =
+        hf_sim::threat::BandState::Camped(tick.saturating_sub(20 * hf_sim::time::TICKS_PER_DAY));
+    // A real stack of the town's food to go after, so the raider stays out.
+    let target = w
+        .items
+        .iter()
+        .find(|it| it.kind.is_food() && !matches!(it.place, hf_sim::items::ItemPlace::Carried(_)))
+        .expect("the town has food")
+        .id;
+    w.bands[k].raiders.push((who, target));
+    assert!(carried_meals(&w, k) > 0, "the host set out with rations");
+    let band = w.bands[k].id;
+    let mut left = false;
+    for _ in 0..200 {
+        w.step();
+        match w.bands.iter().find(|b| b.id == band) {
+            Some(b) => {
+                if matches!(b.state, hf_sim::threat::BandState::Leaving) {
+                    left = true;
+                    assert_eq!(b.taken, 0, "the band's own meals are not counted as stolen");
+                    break;
+                }
+            }
+            None => break,
+        }
+    }
+    assert!(left, "the tired band turned to leave");
+}

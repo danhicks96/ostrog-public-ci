@@ -3049,25 +3049,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:782 | their family's memory in {} |
 | threat.rs:983 | bled out |
 | threat.rs:989 | fever |
-| threat.rs:1187 | raided |
-| threat.rs:1187 | carried off |
-| threat.rs:1362 | raided |
-| threat.rs:1722 | in a fight with a stranger |
-| threat.rs:1742 | in a fight with a stranger |
-| threat.rs:1952 | here |
-| threat.rs:1956 | east |
-| threat.rs:1957 | north-east |
-| threat.rs:1958 | north |
-| threat.rs:1959 | north-west |
-| threat.rs:1960 | west |
-| threat.rs:1961 | south-west |
-| threat.rs:1962 | south |
-| threat.rs:1963 | south-east |
-| threat.rs:1974 | near |
-| threat.rs:1976 | The strangers from {} are leaving. |
-| threat.rs:1979 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1983 | , told they may eat |
-| threat.rs:1985 | , and have taken {} from the stores |
+| threat.rs:1194 | raided |
+| threat.rs:1194 | carried off |
+| threat.rs:1369 | raided |
+| threat.rs:1729 | in a fight with a stranger |
+| threat.rs:1749 | in a fight with a stranger |
+| threat.rs:1959 | here |
+| threat.rs:1963 | east |
+| threat.rs:1964 | north-east |
+| threat.rs:1965 | north |
+| threat.rs:1966 | north-west |
+| threat.rs:1967 | west |
+| threat.rs:1968 | south-west |
+| threat.rs:1969 | south |
+| threat.rs:1970 | south-east |
+| threat.rs:1981 | near |
+| threat.rs:1983 | The strangers from {} are leaving. |
+| threat.rs:1986 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1990 | , told they may eat |
+| threat.rs:1992 | , and have taken {} from the stores |
 | trade.rs:607 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
