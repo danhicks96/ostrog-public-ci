@@ -823,7 +823,7 @@ fn mood_feels_the_routine_wear_off() {
             .add(ThoughtKind::AteWell, day * TICKS_PER_DAY, None);
     }
     let term = hf_sim::systems::needs::mood_terms(a, 9 * TICKS_PER_DAY)[3];
-    assert!(close(term, 0.15 * 0.3), "{term}");
+    assert!(close(term, 0.8 * 0.15 * 0.3), "{term}");
 }
 
 /// OST-210: the reason for a mood leans as the worn sum does. Worn, the good things come to
@@ -887,15 +887,15 @@ fn worn_routine_still_offsets_and_eases_stress() {
         let (mood, calm) = (a.mood, a.genome.calm());
         let temperament = a.dispositions.map_or(0.0, |d| 0.3 * (d.cheerfulness - 0.5));
         // The build: 0.05 of net trouble and a fifth of the quarrels' 0.45. The ease: by the
-        // 0.15 plus temperament that mood would be with nothing worn.
+        // 0.16 plus temperament that mood would be with nothing worn.
         let build = 0.14 * 0.03 * (1.3 - calm);
-        let ease = 0.005 * (0.5 + calm) * (1.15 + temperament);
+        let ease = 0.005 * (0.5 + calm) * (1.16 + temperament);
         hf_sim::systems::strain::step(&mut w);
         (mood - temperament, w.agents[i].stress, 0.2 + build - ease)
     };
     let (new, worn) = (pass(1), pass(10));
-    assert!(close(new.0, 0.15), "{new:?}");
-    assert!(close(worn.0, -0.13), "{worn:?}");
+    assert!(close(new.0, 0.16), "{new:?}");
+    assert!(close(worn.0, -0.064), "{worn:?}");
     for got in [new, worn] {
         assert!(close(got.1, got.2), "{got:?}");
     }

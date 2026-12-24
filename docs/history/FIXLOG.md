@@ -4,8 +4,9 @@
 ## 2026-12-24 — Loss and fear weigh more than comfort in mood (#264, OST-212)
 
 - Symptom: a death, a fright or starvation moved mood less than a run of good meals: grief for kin lasted seven days at -0.6 while a masterwork lifted +0.5 for fifteen, a death seen was -0.2 for two days, and hunger weighed the same nearly full or starving.
-- Fix: `ThoughtKind::shape` rows: LostSomeone -0.8 for 10 days (was -0.6 for 7), SawDeath -0.3 for 3 days (was -0.2 for 2), Masterwork +0.4 for 10 days (was +0.5 for 15), BroughtBack -0.3 for 20 days (was 30). Hungry is now shaped by how hungry: -0.2 at the 0.2 gate down to -0.6 at nothing. The thoughts term in mood is taken at 1.0 (was 0.8). AteWell and SleptInBed keep their weights: the wear-off tests tie them to 0.15 and 0.1.
+- Fix: `ThoughtKind::shape` rows: LostSomeone -0.8 for 10 days (was -0.6 for 7), SawDeath -0.3 for 3 days (was -0.2 for 2), Masterwork +0.4 for 10 days (was +0.5 for 15), BroughtBack -0.3 for 20 days (was 30). Hungry is now shaped by how hungry: -0.2 at the 0.2 gate down to -0.6 at nothing. The thoughts term in mood stays at 0.8: raising it to 1.0 as the issue proposed took breaks per head-year up 47% on average (see below). AteWell and SleptInBed keep their weights: the wear-off tests tie them to 0.15 and 0.1.
 - Guard: `tests/mood.rs::partner_loss_outweighs_a_week_of_good_meals`; the wear-off tests that read the coefficient and the shaped rows are updated to the new numbers.
+- Soak (release, 120 days, seeds 1-4, breaks per head-year): main 1.46, 2.04, 1.54, 0.61 (mean 1.41); table with the coefficient at 1.0: 1.99, 3.88, 1.51, 0.88 (mean 2.07); this change, coefficient 0.8: 0.83, 3.01, 2.28, 0.65 (mean 1.69, +20%). Single seeds swing both ways because runs diverge; the mean is the figure to read.
 - Not done: the issue's census of how often the thoughts term moves most, and the AteWell/SleptInBed trim.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for

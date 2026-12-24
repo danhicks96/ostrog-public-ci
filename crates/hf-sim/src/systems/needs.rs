@@ -258,7 +258,7 @@ pub fn mood_terms(a: &crate::agents::Agent, now: u64) -> [f32; 5] {
 }
 
 /// How much of the thought sum reaches mood.
-const THOUGHTS_IN_MOOD: f32 = 1.0;
+const THOUGHTS_IN_MOOD: f32 = 0.8;
 
 /// `a.mood` with nothing worn off (OST-210): what wearing off takes from the thoughts term is
 /// given back. Stress eases by this, so a routine that mood has tired of still lets it recover.
