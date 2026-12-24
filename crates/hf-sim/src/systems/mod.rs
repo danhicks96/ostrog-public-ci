@@ -56,7 +56,8 @@ pub const PIPELINE: &[Stage] = &[
     ("hazards", hazards::step),
     ("water_flow", crate::aquifer::flow), // water let in from the rock moves (#323)
     ("water_quality", water_quality::step), // rot and the dead foul the water; flow and time clear it (#453 part 2)
-    ("building", crate::building::step),    // snow on roofs, and roofs that lose their wall
+    ("water_store", crate::water::keep_store), // a household's stored water goes with its last barrel (#1966)
+    ("building", crate::building::step),       // snow on roofs, and roofs that lose their wall
     ("nav", nav::step),
     ("projects", projects::step), // what people want done, proposed with why
     ("aims", crate::aims::step),  // what each is reaching for (OST-324)
