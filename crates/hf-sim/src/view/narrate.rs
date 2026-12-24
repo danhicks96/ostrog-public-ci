@@ -1769,6 +1769,22 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *from),
             named_as(w, e.tick, *against)
         ),
+        TieFormed { a, b, kind } => {
+            let (a, b) = (named_as(w, e.tick, *a), named_as(w, e.tick, *b));
+            if kind == "enemy" {
+                format!("{a} now counts {b} an enemy.")
+            } else {
+                format!("{a} and {b} became {kind}.")
+            }
+        }
+        TieEnded { a, b, kind } => {
+            let (a, b) = (named_as(w, e.tick, *a), named_as(w, e.tick, *b));
+            if kind == "enemy" {
+                format!("{a} no longer counts {b} an enemy.")
+            } else {
+                format!("{a} and {b} are {kind} no longer.")
+            }
+        }
         FeudEnded { a, b, how, by } => {
             let by = by.map(|j| format!(" {}", named_as(w, e.tick, j))).unwrap_or_default();
             format!(

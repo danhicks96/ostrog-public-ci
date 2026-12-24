@@ -468,6 +468,7 @@ pub fn step(w: &mut World) {
     }
     fade_ties(w);
     label_ties(w);
+    announce_ties(w);
 }
 
 /// Transfer exactly one portion from an already validated stack. Both
@@ -569,6 +570,69 @@ pub fn label_ties(w: &mut World) {
                 }
             }
         }
+    }
+}
+
+/// At most one telling of a pair's ties in this many ticks (OST-107).
+pub const TELL_GAP: u64 = 10 * TICKS_PER_DAY;
+
+/// Once a day, after the labelling: the feed is told when two people are close friends (both hold
+/// it) or one counts the other an enemy, and when that is over (OST-107). At most one telling per
+/// pair per ten days, so a tie wavering about its threshold is not narrated each time; the
+/// state told is kept on the lower-id side's relation. Only pairs both here (not away). No rng.
+pub fn announce_ties(w: &mut World) {
+    let tick = w.meta.tick;
+    let ix: std::collections::BTreeMap<AgentId, usize> = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| a.alive)
+        .map(|(i, a)| (a.id, i))
+        .collect();
+    let mut told: Vec<(usize, AgentId, u8, bool, &'static str)> = Vec::new();
+    for (&a, &i) in &ix {
+        for (&b, r) in &w.agents[i].relationships {
+            if a >= b {
+                continue;
+            }
+            let Some(&j) = ix.get(&b) else { continue };
+            let back = w.agents[j].relationships.get(&a);
+            let close =
+                r.has(TieKind::CloseFriend) && back.is_some_and(|x| x.has(TieKind::CloseFriend));
+            let enemy = r.has(TieKind::Enemy) || back.is_some_and(|x| x.has(TieKind::Enemy));
+            if tick.saturating_sub(r.told_at) < TELL_GAP && r.told_at != 0 {
+                continue;
+            }
+            for (bit, now, kind) in [(1u8, close, "close friends"), (2u8, enemy, "enemy")] {
+                let was = r.told & bit != 0;
+                if now != was {
+                    told.push((i, b, bit, now, kind));
+                    break;
+                }
+            }
+        }
+    }
+    for (i, b, bit, now, kind) in told {
+        let a = w.agents[i].id;
+        if let Some(r) = w.agents[i].relationships.get_mut(&b) {
+            r.told = if now { r.told | bit } else { r.told & !bit };
+            r.told_at = tick;
+        }
+        let ev = if now {
+            EventKind::TieFormed {
+                a,
+                b,
+                kind: kind.into(),
+            }
+        } else {
+            EventKind::TieEnded {
+                a,
+                b,
+                kind: kind.into(),
+            }
+        };
+        w.events
+            .push(tick, Some(w.agents[i].pos), Severity::Notable, ev);
     }
 }
 

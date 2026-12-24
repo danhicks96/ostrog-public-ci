@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — The feed tells of a close friendship or an enmity (OST-107, #24)
+
+- What: `social::announce_ties`, after the daily labelling, pushes `TieFormed` ("close friends": both
+  hold CloseFriend; "enemy": either holds Enemy) and `TieEnded` (Notable), at most one telling per
+  pair per ten days. What was told is kept on the lower-id side's relation (`told`, `told_at`,
+  `serde(default)`). Narrated in `view/narrate.rs`; both events are in the history's Lives group.
+- Stacked on the tie kinds (OST-403). No decision reads the labels.
+- Guards: `tests/tie_kinds.rs` (`a_close_friendship_is_told_once` and others).
+
 ## 2026-12-24 — Ties carry named kinds, derived daily (OST-403, foundation for #24 and #25)
 
 - What: a relation now holds `kinds`, a bit set over the append-only `TieKind` (Friend,

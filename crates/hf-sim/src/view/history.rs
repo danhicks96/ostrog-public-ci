@@ -199,9 +199,9 @@ impl RecordGroup {
             | "let_in" | "fostered" | "came_of_age" | "first_word" | "last_one" | "went_away"
             | "came_back" | "came_over" | "laid_to_rest" | "proposed" | "kin_met"
             | "sought_kin" | "rival_made" | "rival_met" | "rival_returned" | "rival_fell"
-            | "made_up" | "repaid" | "grudge_set_aside" | "gave_ring" | "recognised"
-            | "recovered" | "healed" | "tended" | "limb_made" | "new_clothes" | "role"
-            | "role_left" | "chose" | "aim_taken" => RecordGroup::Lives,
+            | "tie_formed" | "tie_ended" | "made_up" | "repaid" | "grudge_set_aside"
+            | "gave_ring" | "recognised" | "recovered" | "healed" | "tended" | "limb_made"
+            | "new_clothes" | "role" | "role_left" | "chose" | "aim_taken" => RecordGroup::Lives,
             "raided"
             | "attacked"
             | "band_set_out"

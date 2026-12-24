@@ -458,6 +458,13 @@ pub struct Relation {
     /// cleared after `CLEAR_DAYS`, so a good or a bad day moves nothing (OST-403).
     #[serde(default)]
     pub streak: [u8; 4],
+    /// Which kinds the feed has told of for this pair: bit 0 close friends, bit 1 enemy. Kept on
+    /// the lower-id side only (OST-107).
+    #[serde(default)]
+    pub told: u8,
+    /// When the feed last told of this pair's ties, for the once-in-ten-days limit (OST-107).
+    #[serde(default)]
+    pub told_at: u64,
 }
 
 impl Relation {

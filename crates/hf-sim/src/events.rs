@@ -1662,6 +1662,19 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// OST-107. Two people are now close friends (both hold it) or one counts the other an enemy;
+    /// `kind` is "close friends" or "enemy".
+    TieFormed {
+        a: AgentId,
+        b: AgentId,
+        kind: String,
+    },
+    /// OST-107. That tie is over; `kind` as for `TieFormed`.
+    TieEnded {
+        a: AgentId,
+        b: AgentId,
+        kind: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1772,7 +1785,9 @@ impl Event {
             DeepPact { against, child, .. } => [*against].into_iter().chain(*child).collect(),
             SocietyExposed { against, .. } => vec![*against],
             FeudInherited { agent, from, .. } => vec![*agent, *from],
-            FeudEnded { a, b, .. } => vec![*a, *b],
+            FeudEnded { a, b, .. } | TieFormed { a, b, .. } | TieEnded { a, b, .. } => {
+                vec![*a, *b]
+            }
             Killing { agent, by } | Maiming { agent, by, .. } => vec![*agent, *by],
             BrokeIn { beast, .. } => vec![*beast],
             RelicMade { of, .. } => vec![*of],
@@ -2147,6 +2162,8 @@ impl Event {
             SocietyExposed { .. } => "society_exposed",
             FeudInherited { .. } => "feud_inherited",
             FeudEnded { .. } => "feud_ended",
+            TieFormed { .. } => "tie_formed",
+            TieEnded { .. } => "tie_ended",
             Killing { .. } => "killing",
             Maiming { .. } => "maiming",
             BrokeIn { .. } => "broke_in",

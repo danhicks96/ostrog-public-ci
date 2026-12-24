@@ -128,3 +128,104 @@ fn friend_label_needs_time_and_holds_through_a_bad_day() {
     );
     assert!(!hold(&mut w, 0.2, 1).has(TieKind::Friend), "a week does");
 }
+
+// OST-107: the feed is told of a close friendship or an enmity once, and when it ends.
+
+fn both(opinion: f32) -> World {
+    let mut w = pair(opinion);
+    let (a, b) = (w.agents[0].id, w.agents[1].id);
+    w.agents[1].relationships.insert(
+        a,
+        Relation {
+            opinion,
+            familiarity: 0.8,
+            ..Relation::default()
+        },
+    );
+    let _ = b;
+    w
+}
+
+fn days(w: &mut World, n: u64, opinion: Option<f32>) {
+    let start = w.meta.tick / hf_sim::time::TICKS_PER_DAY;
+    for d in 0..n {
+        if let Some(o) = opinion {
+            for ag in w.agents.iter_mut().take(2) {
+                for r in ag.relationships.values_mut() {
+                    r.opinion = o;
+                }
+            }
+        }
+        w.meta.tick =
+            (start + d + 1) * hf_sim::time::TICKS_PER_DAY + 12 * hf_sim::time::TICKS_PER_HOUR + 41;
+        hf_sim::social::step(w);
+    }
+}
+
+fn told(w: &World) -> Vec<(bool, String)> {
+    use hf_sim::events::EventKind::{TieEnded, TieFormed};
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            TieFormed { kind, .. } => Some((true, kind.clone())),
+            TieEnded { kind, .. } => Some((false, kind.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_close_friendship_is_told_once() {
+    let mut w = both(0.8);
+    days(&mut w, 25, Some(0.8));
+    assert_eq!(told(&w), vec![(true, "close friends".to_string())]);
+}
+
+#[test]
+fn a_one_sided_friendship_is_not_told_but_one_sided_enmity_is() {
+    let mut w = both(0.8);
+    for r in w.agents[1].relationships.values_mut() {
+        r.opinion = 0.0;
+    }
+    for r in w.agents[0].relationships.values_mut() {
+        r.opinion = 0.8;
+    }
+    for d in 0..25u64 {
+        w.agents[1]
+            .relationships
+            .values_mut()
+            .for_each(|r| r.opinion = 0.0);
+        days(&mut w, 1, None);
+        let _ = d;
+    }
+    assert!(told(&w).is_empty(), "only one side holds it");
+    let mut w = both(0.0);
+    for r in w.agents[0].relationships.values_mut() {
+        r.opinion = -0.8;
+    }
+    days(&mut w, 25, None);
+    assert_eq!(told(&w), vec![(true, "enemy".to_string())]);
+}
+
+#[test]
+fn an_ended_friendship_is_told_and_a_wavering_one_not_over_and_over() {
+    let mut w = both(0.8);
+    days(&mut w, 25, Some(0.8));
+    days(&mut w, 25, Some(0.0));
+    assert_eq!(
+        told(&w),
+        vec![
+            (true, "close friends".to_string()),
+            (false, "close friends".to_string())
+        ]
+    );
+    for k in 0..30 {
+        days(&mut w, 1, Some(if k % 12 < 6 { 0.9 } else { 0.0 }));
+    }
+    assert!(
+        told(&w).len() <= 5,
+        "at most one telling a pair in ten days: {:?}",
+        told(&w)
+    );
+}
