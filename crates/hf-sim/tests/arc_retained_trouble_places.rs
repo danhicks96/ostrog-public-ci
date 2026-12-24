@@ -310,3 +310,124 @@ fn a_save_from_before_the_places_were_kept_still_loads_and_names_none() {
     let back = serde_json::to_string(&arc).unwrap();
     assert!(!back.contains("places"), "{back}");
 }
+
+/// A valley with a single settlement of `n` fed, well, unhurt people, at the same hour as `two`.
+fn one(seed: u64, n: usize) -> (World, Vec<usize>) {
+    let mut w = World::generate(seed, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.found_party(n);
+    assert_eq!(w.communities.len(), 1, "one settlement in the valley");
+    let home = w.communities[0].id;
+    w.meta.tick = 40 * TICKS_PER_DAY + 9 * TICKS_PER_HOUR + 31;
+    w.weather.temperature_c = 10.0;
+    w.fires.clear();
+    let mut of = Vec::new();
+    for (i, p) in w.agents.iter_mut().enumerate() {
+        if p.species != Species::Person {
+            continue;
+        }
+        p.alive = true;
+        p.band = None;
+        p.needs.hunger = 1.0;
+        p.body.illness = None;
+        p.body.wounds.clear();
+        assert_eq!(p.community, Some(home));
+        of.push(i);
+    }
+    assert_eq!(of.len(), n);
+    (w, of)
+}
+
+/// The single-settlement control (#1931): where the valley has one settlement, a trouble held
+/// over still explains the new one, for each of the three held troubles.
+#[test]
+fn in_a_single_settlement_held_hunger_still_explains_a_fever() {
+    for seed in SEEDS {
+        let (mut w, of) = one(seed, 5);
+        starve(&mut w, of[0]);
+        starve(&mut w, of[1]);
+        begin(&mut w);
+        feed(&mut w, of[0]);
+        feed(&mut w, of[1]);
+        assert!(look(&mut w).is_empty());
+        assert!(
+            !hf_sim::arcs::troubles(&w).contains(&hf_sim::arcs::Trouble::Hunger),
+            "the houses show no hunger now"
+        );
+        fall_ill(&mut w, of[2]);
+        let because = only(look(&mut w), "fever in the houses", "hunger");
+        assert_eq!(
+            because.as_deref(),
+            Some("people are weak from hunger"),
+            "seed {seed}"
+        );
+    }
+}
+
+#[test]
+fn in_a_single_settlement_held_fever_still_explains_hunger() {
+    for seed in SEEDS {
+        let (mut w, of) = one(seed, 5);
+        fall_ill(&mut w, of[0]);
+        begin(&mut w);
+        recover(&mut w, of[0]);
+        assert!(look(&mut w).is_empty());
+        starve(&mut w, of[1]);
+        starve(&mut w, of[2]);
+        let because = only(look(&mut w), "hunger", "fever in the houses");
+        assert_eq!(
+            because.as_deref(),
+            Some("the sick cannot work"),
+            "seed {seed}"
+        );
+    }
+}
+
+#[test]
+fn in_a_single_settlement_held_wounds_still_explain_a_fever() {
+    for seed in SEEDS {
+        let (mut w, of) = one(seed, 5);
+        fall(&mut w, of[0]);
+        fall(&mut w, of[1]);
+        begin(&mut w);
+        mend(&mut w, of[0]);
+        mend(&mut w, of[1]);
+        assert!(look(&mut w).is_empty());
+        fall_ill(&mut w, of[2]);
+        let because = only(look(&mut w), "fever in the houses", "people hurt");
+        assert_eq!(because.as_deref(), Some("wounds went bad"), "seed {seed}");
+    }
+}
+
+/// Once the stretch lets the held trouble go, a later one in the same lone settlement is not
+/// blamed on it.
+#[test]
+fn in_a_single_settlement_a_trouble_let_go_explains_nothing() {
+    for seed in SEEDS {
+        let (mut w, of) = one(seed, 5);
+        starve(&mut w, of[0]);
+        starve(&mut w, of[1]);
+        begin(&mut w);
+        feed(&mut w, of[0]);
+        feed(&mut w, of[1]);
+        // Nine hours unseen: past the eight a hunger is held.
+        for _ in 0..9 {
+            look(&mut w);
+        }
+        assert!(
+            !w.arc
+                .now
+                .iter()
+                .any(|x| x.0 == hf_sim::arcs::Trouble::Hunger),
+            "hunger is let go"
+        );
+        fall_ill(&mut w, of[2]);
+        let turns = look(&mut w);
+        assert!(
+            turns
+                .iter()
+                .all(|t| t.2.as_deref() != Some("people are weak from hunger")),
+            "seed {seed}: {turns:?}"
+        );
+    }
+}
