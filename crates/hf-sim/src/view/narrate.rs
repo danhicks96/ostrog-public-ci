@@ -984,8 +984,17 @@ pub fn line(w: &World, e: &Event) -> String {
             named_as(w, e.tick, *of)
         ),
         ValleyFallow { .. } => "The region lies empty.".to_string(),
-        WentThroughIce { agent, .. } => {
-            format!("{} went through the ice.", named_as(w, e.tick, *agent))
+        WentThroughIce {
+            agent, survived, ..
+        } => {
+            if *survived {
+                format!(
+                    "{} went through the ice and crawled out.",
+                    named_as(w, e.tick, *agent)
+                )
+            } else {
+                format!("{} went through the ice.", named_as(w, e.tick, *agent))
+            }
         }
         CameToFear { agent, of } => {
             let what = match of {

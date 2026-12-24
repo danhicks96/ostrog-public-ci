@@ -104,7 +104,8 @@ fn an_ice_death_is_recorded_at_the_water() {
         .filter(|k| matches!(k, EventKind::WentThroughIce { agent, .. } | EventKind::Died { agent, .. } if *agent == who))
         .collect();
     assert!(
-        matches!(rows.as_slice(), [EventKind::WentThroughIce { at, survived: false, .. }, EventKind::Died { cause, .. }] if *at == spot && cause.contains("through the ice")),
+        // Falls lived through (OST-349) may come first; the death is the last two rows.
+        matches!(rows.as_slice(), [.., EventKind::WentThroughIce { at, survived: false, .. }, EventKind::Died { cause, .. }] if *at == spot && cause.contains("through the ice")),
         "rows for the fisher: {rows:?}"
     );
 }
@@ -376,5 +377,94 @@ fn the_starving_are_still_ordered_onto_the_ice() {
     assert!(
         at.iter().any(|p| hf_sim::fish::is_ice(&w, *p)),
         "an order went out onto the ice: {at:?}"
+    );
+}
+
+/// A frozen pond and one fisher with company, for the ice-fall tests (OST-349).
+fn frozen_pond() -> (World, usize, TilePos) {
+    let mut found = None;
+    for seed in 0..20u64 {
+        let w = World::opening_world(seed);
+        let home = w.communities[0].home;
+        if let Some(spot) = hf_sim::fish::spot(&w, home) {
+            found = Some((w, spot));
+            break;
+        }
+    }
+    let (mut w, spot) = found.expect("water near a landing in twenty seeds");
+    w.weather.temperature_c = -8.0;
+    assert!(w.temp_at(spot) < -2.0);
+    let i = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    (w, i, spot)
+}
+
+/// OST-349: a fall through the ice can be lived through. The fisher is recorded as having gone
+/// through (survived), is chilled, remembers the water and lives.
+#[test]
+fn a_fall_through_the_ice_can_be_survived_and_is_recorded() {
+    let (mut w, i, spot) = frozen_pond();
+    let who = w.agents[i].id;
+    let warmth = w.agents[i].needs.warmth;
+    let mut mornings = 0;
+    loop {
+        mornings += 1;
+        assert!(mornings < 5_000, "nobody ever lived through a fall");
+        w.meta.tick += 1;
+        hf_sim::fish::caught(&mut w, i, spot);
+        if !w.agents[i].alive {
+            w.agents[i].alive = true;
+            w.events.pending.clear();
+            continue;
+        }
+        if let Some(row) = w
+            .events
+            .pending
+            .iter()
+            .find(|e| matches!(e.kind, EventKind::WentThroughIce { survived: true, .. }))
+        {
+            assert_eq!(row.at, Some(spot));
+            assert!(
+                w.agents[i].needs.warmth < warmth || warmth < 0.5,
+                "chilled by the water"
+            );
+            assert!(
+                w.agents[i].memories.short.iter().any(|m| matches!(
+                    m.subject,
+                    hf_sim::mind::Subject::Place(p) if p == spot
+                ) && m.valence < 0.0),
+                "they remember the hole"
+            );
+            assert!(w.agents[i].alive && w.agents[i].id == who);
+            break;
+        }
+        w.events.pending.clear();
+    }
+}
+
+/// OST-349: surviving some falls keeps ice deaths near one morning in a hundred.
+#[test]
+fn ice_deaths_per_morning_stay_near_one_in_a_hundred() {
+    let (mut w, i, spot) = frozen_pond();
+    let mut deaths = 0u32;
+    // Fishing practises the skill, which would raise the odds as the mornings go; hold it.
+    let skills = w.agents[i].skills.clone();
+    for _ in 0..10_000 {
+        w.agents[i].skills = skills.clone();
+        w.meta.tick += 1;
+        hf_sim::fish::caught(&mut w, i, spot);
+        if !w.agents[i].alive {
+            deaths += 1;
+            w.agents[i].alive = true;
+        }
+        w.events.pending.clear();
+    }
+    let rate = deaths as f32 / 10_000.0;
+    assert!(
+        (0.007..=0.013).contains(&rate),
+        "ice deaths a morning: {rate}"
     );
 }

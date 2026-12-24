@@ -137,6 +137,31 @@ pub fn is_ice(w: &World, p: TilePos) -> bool {
     w.temp_at(p) < -2.0
 }
 
+/// The chance a fisher on ice goes through it in a morning (OST-349), twice the old one in a
+/// hundred; with `ice_survival` the deaths stay near one morning in a hundred.
+pub const ICE_FALL_CHANCE: f64 = 0.02;
+
+/// How likely `i` lives through a fall: half, a tenth more for a hale body, a tenth for each ten
+/// levels of Animals (at most two tenths), two tenths less when nobody is within 4 tiles.
+pub fn ice_survival(w: &World, i: usize) -> f32 {
+    let a = &w.agents[i];
+    let mut c = 0.5;
+    if !a.body.hurt() {
+        c += 0.1;
+    }
+    c += (a.skills.level(crate::mind::Skill::Animals) / 10.0 * 0.1).min(0.2);
+    let alone = !w.agents.iter().any(|o| {
+        o.alive
+            && o.id != a.id
+            && o.species == crate::agents::Species::Person
+            && o.pos.dist(a.pos) <= 4
+    });
+    if alone {
+        c -= 0.2;
+    }
+    c
+}
+
 /// A morning's fishing at `water` by `i` is done.
 pub fn caught(w: &mut World, i: usize, water: TilePos) {
     let tick = w.meta.tick;
@@ -147,7 +172,12 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
         &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xF15A],
     );
     let ice = is_ice(w, water);
-    if ice && r.gen_bool(0.01) {
+    if ice && r.gen_bool(ICE_FALL_CHANCE) {
+        // OST-349: a fall is not always a drowning. The survival draw is on the same stream, so
+        // nothing else moves; deaths stay near one morning in a hundred (twice the falls, about
+        // half of them lived through).
+        let chance = ice_survival(w, i);
+        let survived = r.gen::<f32>() < chance;
         // OST-606: where the ice gave way, before the death, so the water can be pointed at.
         w.events.push(
             tick,
@@ -156,10 +186,26 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
             crate::events::EventKind::WentThroughIce {
                 agent: who,
                 at: water,
-                survived: false,
+                survived,
             },
         );
-        crate::systems::life::die(w, who, "drowned through the ice".into());
+        if !survived {
+            crate::systems::life::die(w, who, "drowned through the ice".into());
+            return;
+        }
+        // A near miss: soaked and shaking, they go home, remembering the hole.
+        let a = &mut w.agents[i];
+        a.needs.warmth = (a.needs.warmth - 0.5).max(0.0);
+        a.thoughts
+            .add(crate::mind::thoughts::ThoughtKind::Cold, tick, None);
+        a.remember(
+            tick,
+            crate::mind::MemKind::Hardship,
+            crate::mind::Subject::Place(water),
+            -0.7,
+            0.9,
+            None,
+        );
         return;
     }
     let s = stock(w, water);

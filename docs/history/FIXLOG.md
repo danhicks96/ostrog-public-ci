@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-24 — A fall through the ice can be lived through (#524)
+
+- Symptom: every fall through the ice was a drowning, so no one ever crawled out and no near miss
+  could be seen, feared or told.
+- Cause: `fish::caught` killed on the one-in-a-hundred ice roll with no other outcome.
+- Fix: the fall chance is 0.02 (`ICE_FALL_CHANCE`); a survival draw on the same stream follows
+  (`ice_survival`: 0.5, +0.1 unhurt, +0.1 per 10 levels of Animals up to +0.2, -0.2 with nobody
+  within 4 tiles). A survivor is recorded as `WentThroughIce { survived: true }`, loses 0.5 warmth,
+  gets a Cold thought and a Hardship memory of the water, and goes home; the feed reads "went
+  through the ice and crawled out". Deaths stay near one morning in a hundred. A sim change: ice
+  mornings only.
+- Tests (`tests/fishing.rs`): `a_fall_through_the_ice_can_be_survived_and_is_recorded` fails on the old
+  code; `ice_deaths_per_morning_stay_near_one_in_a_hundred` (10,000 mornings, 0.7 to 1.3%). Two staging
+  helpers (`an_ice_death_is_recorded_at_the_water`, `fears.rs::through_the_ice`) now skip falls lived
+  through.
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

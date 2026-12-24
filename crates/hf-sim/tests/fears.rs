@@ -116,6 +116,10 @@ fn through_the_ice(p: &mut Pond) -> EventId {
         assert!(mornings < 5_000, "the ice never gave way");
         p.w.meta.tick += 1;
         hf_sim::fish::caught(&mut p.w, i, p.spot);
+        if p.w.agents[i].alive {
+            // A fall lived through (OST-349) is not the drowning this helper stages.
+            p.w.events.pending.clear();
+        }
     }
     p.w.step();
     let who = p.w.agents[i].id;
