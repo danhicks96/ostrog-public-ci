@@ -296,11 +296,7 @@ pub fn plan(w: &mut World, cid: CommunityId, _home: TilePos) {
             continue;
         }
         // The tile was free when the route was found; if it is not now, the cut stops here.
-        let blocked = !w.grid.in_bounds(q)
-            || !w.grid.walkable(q)
-            || w.grid.get(q).is_water()
-            || w.structures.iter().any(|s| s.pos == q);
-        if blocked {
+        if blocked(w, q) {
             w.channels[k].gave_up = true;
             w.channels[k].ended = tick;
             finish(
@@ -315,6 +311,25 @@ pub fn plan(w: &mut World, cid: CommunityId, _home: TilePos) {
         let d = crate::systems::settlement::make(w, crate::work::DesignationKind::DigChannel, q, 3);
         w.designations.push(d);
     }
+}
+
+/// Whether the tile `q` of a cut can no longer be dug: off the map, no ground to stand on,
+/// under water, or built on.
+fn blocked(w: &World, q: TilePos) -> bool {
+    !w.grid.in_bounds(q)
+        || !w.grid.walkable(q)
+        || w.grid.get(q).is_water()
+        || w.structures.iter().any(|s| s.pos == q)
+}
+
+/// Whether the tile at `pos` is still one to dig (#1936): a tile of a cut that is still open, and
+/// free as the planner requires it to be. Asked when the digging is finished, since the way may
+/// have been built over, or the cut ended, while the digger was at it.
+pub fn still_open(w: &World, pos: TilePos) -> bool {
+    w.channels
+        .iter()
+        .any(|c| c.open() && c.tiles.contains(&pos))
+        && !blocked(w, pos)
 }
 
 /// The hook from the work system when the tile at `pos` has been dug: record the cut.
