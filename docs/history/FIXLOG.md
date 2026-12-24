@@ -171,6 +171,28 @@ and one or none now. News of food at the place that is newer than the note clear
   so a lone patch beside a crowded chamber never spread. Only patches the same open ground reaches
   count. `mushrooms_across_solid_rock_do_not_crowd_a_chamber`; `mushrooms_in_one_open_chamber_still_crowd_each_other`
   keeps the cap. All in `tests/supply_reach_checks.rs`.
+## 2026-12-23 — Animals and wild plants: births, fruit, cutting and the deity's notice of a killing (#1696, #1624, #1923, #1634)
+
+- #1696 (OST-1664): `animals::breed_and_age` took the species count once, so every eligible
+  parent compared against it and one pass could queue births past the cap. Each queued birth now
+  fills a slot. Test: `one_pass_cannot_birth_past_the_cap` (`tests/wild_birth_cap.rs`, 29 hares
+  against a cap of 24 on the old code).
+- #1624 (OST-1601): fruit only fell out of season once growth reached 0.6, yet a plant is made
+  with fruit equal to its growth, so a young hazel kept harvestable nuts all winter. Out-of-season
+  fruit now falls at any growth, at the same rate (a day to shed a full crop, so never instant);
+  in-season bearing still waits for 0.6. Tests: `young_hazel_sheds_fruit_out_of_season`,
+  `a_grown_hazel_in_season_still_bears` (`tests/young_fruit_falls.rs`).
+- #1923: wild fibre, dye and medicine plants (and thatch reed) were posted and cut at any
+  growth, paying the full yield from a seedling. They are posted and cut only from growth 0.6
+  (`Plant::cuttable`); the harvest work refuses a seedling that was posted anyway, leaving it to
+  grow. Crops are unchanged. Test: `a_seedling_nettle_is_not_cut_for_fibre` (`tests/work.rs`, two
+  cuts on the old code, one now).
+- #1634 (OST-1608): `deity::step` decided a death was a killing from the words "fight", "killed"
+  or "stranger" in its cause, so a person who bled out of another's blow was missed. It now reads
+  the dead's wounds: a death with a killer's blow behind it is a killing, whatever the words say,
+  and the words alone with no blow are not. A beast felled in a fight still counts, as #405
+  intends; which creature deaths should is left as a design question. Tests:
+  `tests/deity_killing.rs`; `tests/combat.rs` still passes.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 

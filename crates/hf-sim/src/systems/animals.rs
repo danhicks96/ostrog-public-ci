@@ -1253,7 +1253,8 @@ fn breed_and_age(w: &mut World) {
         } else {
             chance
         };
-        let n = counts(w, species);
+        // Births queued in this pass fill the cap's slots as they are queued (#1696).
+        let mut n = counts(w, species);
         for a in w.agents.iter().filter(|a| a.alive && a.species == species) {
             let mut r = stream(
                 seed,
@@ -1273,6 +1274,7 @@ fn breed_and_age(w: &mut World) {
                 && crate::ecology::fit_to_bear(a, tick)
             {
                 births.push((species, a.pos));
+                n += 1;
             }
         }
     }
