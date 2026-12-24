@@ -8,14 +8,19 @@
 - Cause: OST-507 keeps the belief from moving anyone who had heard it this year, and tells it again
   for any one sitter who had not, but the `HearthTale` row named every sitter as listening, so each
   telling for one newcomer re-listed the whole circle.
-- Fix: a lived-belief telling names, and builds the teller's ties to, only the sitters who had not
-  heard it from that teller this year. Everyone still records the telling; the telling is not
-  suppressed, so who hears what is unchanged.
+- Fix: (1) a lived-belief telling names, and builds the teller's ties to, only the sitters who had
+  not heard it from that teller this year; everyone still records the telling. (2) A teller's lived
+  belief now scores by the share of the circle that lacks it (0.25 plus 0.75 times that share, nothing
+  when no one lacks it), so the evening's teller is the one with most to give, and a belief most
+  have heard gives way. The teller works from who is sitting and whom they have told, as before; no
+  saved field is added.
 - Guard: `tests/culture.rs::a_retold_lived_belief_names_only_those_who_had_not_heard_it` (the first
-  evening names three; the retelling for a newcomer names only the newcomer; fails without the fix).
-  Digests of worlds with a hearth change, since the listed ties differ.
-- Not measured after the fix: a 300-day rerun on seeds 1-4 is left to CI. How often one teller tells
-  the same belief (any one sitter lacking it starts a telling) is unchanged.
+  evening names three; the retelling for a newcomer names only the newcomer; fails without fix 1).
+  Digests of worlds with a hearth change.
+- Measured at 300 days, main vs this branch, share of named hearings already heard from that
+  teller: seed 1 63% to 41%, seed 2 65% to 13%. Seed 1 tellings 784 to 807 and days with a telling
+  288 of 300 on both, so the hearth is not quieter; the most times one listener was named for one
+  telling fell from 52 to 12 on seed 1 (4 on seed 2). Seeds 3 and 4 were not rerun.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 

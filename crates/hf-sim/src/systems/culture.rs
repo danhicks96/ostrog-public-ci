@@ -253,13 +253,17 @@ fn hearth_evening(w: &mut World) {
             // teller this year (OST-507).
             let key = lived.as_ref().map(|b| b.topic);
             let teller_id = w.agents[t].id;
-            let wanted = sitting
+            // The teller sees who is sitting and who has been told: they offer what the most
+            // of the circle lack, so a belief most have heard gives way to one fewer have.
+            let lacking = sitting
                 .iter()
-                .any(|&l| l != t && !heard_lately(&w.agents[l], teller_id, key, tick));
-            let own = if !wanted || !grown {
+                .filter(|&&l| l != t && !heard_lately(&w.agents[l], teller_id, key, tick))
+                .count();
+            let others = (sitting.len().max(2) - 1) as f32;
+            let own = if lacking == 0 || !grown {
                 0.0
             } else if lived.is_some() {
-                1.0
+                0.25 + 0.75 * (lacking as f32 / others)
             } else {
                 0.2
             };

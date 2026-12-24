@@ -1123,10 +1123,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:955 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:979 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:998 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:1043 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:967 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:991 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:1010 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:1055 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -3803,28 +3803,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/crafts.rs:376 | refused to learn {} from {} |
 | systems/crafts.rs:384 | taught by {} |
 | systems/culture.rs:209 | how their people tell it: {telling} |
-| systems/culture.rs:301 | one who is gone |
-| systems/culture.rs:331 | how {dname} {said} |
-| systems/culture.rs:343 | told by {tname} at the hearth |
-| systems/culture.rs:351 | the tale that {} |
-| systems/culture.rs:373 | how they came to hold that {} |
-| systems/culture.rs:376 | what they remember of the other side of the portal |
-| systems/culture.rs:428 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:685 | hold that {} |
-| systems/culture.rs:948 | first |
-| systems/culture.rs:949 | second |
-| systems/culture.rs:950 | third |
-| systems/culture.rs:951 | fourth |
-| systems/culture.rs:952 | fifth |
-| systems/culture.rs:953 | {n}th |
-| systems/culture.rs:974 | starvation |
-| systems/culture.rs:1205 | ale |
-| systems/culture.rs:1207 | berry wine |
-| systems/culture.rs:1210 | drunk |
-| systems/culture.rs:1249 | kept the region fed |
-| systems/culture.rs:1250 | stood against strangers |
-| systems/culture.rs:1251 | saw the dead laid to rest |
-| systems/culture.rs:1252 | stood by the hurt and the lonely |
+| systems/culture.rs:305 | one who is gone |
+| systems/culture.rs:335 | how {dname} {said} |
+| systems/culture.rs:347 | told by {tname} at the hearth |
+| systems/culture.rs:355 | the tale that {} |
+| systems/culture.rs:385 | how they came to hold that {} |
+| systems/culture.rs:388 | what they remember of the other side of the portal |
+| systems/culture.rs:440 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
+| systems/culture.rs:697 | hold that {} |
+| systems/culture.rs:960 | first |
+| systems/culture.rs:961 | second |
+| systems/culture.rs:962 | third |
+| systems/culture.rs:963 | fourth |
+| systems/culture.rs:964 | fifth |
+| systems/culture.rs:965 | {n}th |
+| systems/culture.rs:986 | starvation |
+| systems/culture.rs:1217 | ale |
+| systems/culture.rs:1219 | berry wine |
+| systems/culture.rs:1222 | drunk |
+| systems/culture.rs:1261 | kept the region fed |
+| systems/culture.rs:1262 | stood against strangers |
+| systems/culture.rs:1263 | saw the dead laid to rest |
+| systems/culture.rs:1264 | stood by the hurt and the lonely |
 | systems/decide.rs:200 | someone |
 | systems/decide.rs:204 | search_for_the_lost |
 | systems/decide.rs:205 | look for the missing on less explored ground near {at} |
