@@ -1,4 +1,4 @@
-//! OST-574: an exile may come back, rarely, and only if someone in the valley still loves them;
+//! OST-574: an exile may come back, rarely, and only if someone in the territory still loves them;
 //! coming back is not being trusted.
 
 use hf_sim::events::EventKind;
@@ -136,4 +136,18 @@ fn the_place_that_took_them_in_loses_the_head_when_they_come_home() {
         .unwrap()
         .people;
     assert_eq!(after, before - 1);
+}
+
+#[test]
+fn only_those_who_knew_them_hold_a_doubt_of_the_returned() {
+    let (mut w, ids) = party();
+    let ex = ids[0];
+    exile(&mut w, ex);
+    opine(&mut w, ids[1], ex, 0.9);
+    assert!(!w.agents[ix(&w, ids[2])].relationships.contains_key(&ex));
+    assert!(wait(&mut w, 20 * 400).is_some());
+    assert!(
+        !w.agents[ix(&w, ids[2])].relationships.contains_key(&ex),
+        "someone who never met them has no opinion made up for them"
+    );
 }

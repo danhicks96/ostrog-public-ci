@@ -18450,11 +18450,11 @@ and dressed stone.
 
 ## 2026-12-24 — an exile may come home, rarely, and is not trusted (OST-574)
 
-Everyone sent out of the valley stayed gone for good. Once a day, each exile now has a small
-chance of coming back (about 5 percent a year), and only if someone still in the valley holds
+Everyone sent out of the territory stayed gone for good. Once a day, each exile now has a small
+chance of coming back (about 5 percent a year), and only if someone still in the territory holds
 them dear (opinion above 0.3). They return at the edge nearest the place they were sent, no
 longer exiled, and are told as "came back after being sent out, and is not trusted yet". Return
-is not trust: the valley's opinion of them is set down to a doubtful -0.15 (a little warmer, 0.1,
+is not trust: the territory's opinion of them is set down to a doubtful -0.15 (a little warmer, 0.1,
 for those who loved them), grudges already held are left as they are, and the rest has to be
 earned by meeting them. They are then judged like any stranger at the camp. Someone who left of
 their own accord is not an exile and does not return this way.

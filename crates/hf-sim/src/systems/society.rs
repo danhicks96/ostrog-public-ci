@@ -359,18 +359,18 @@ fn leavers(w: &mut World) {
     }
 }
 
-/// How likely an exile is to come back in a year, when someone in the valley still loves them.
+/// How likely an exile is to come back in a year, when someone in the territory still loves them.
 pub const EXILE_RETURN_PER_YEAR: f64 = 0.05;
 /// An opinion above this is love enough to wait for someone.
 pub const LOVE_ENOUGH: f32 = 0.3;
-/// What the valley holds of a returned exile at first: most hold them in doubt, those who love
+/// What the territory holds of a returned exile at first: most hold them in doubt, those who love
 /// them only a little warmer. Grudges already held stay as they are. Trust is earned back by
 /// meeting them (`social`), and for some it never comes.
 pub const RETURNED_DOUBT: f32 = -0.15;
 pub const RETURNED_LOVED: f32 = 0.1;
 
-/// OST-574: once a day, each exile gone from the valley has a small chance of coming home, only
-/// if someone of the valley still holds them dear. They come back at the edge nearest the place
+/// OST-574: once a day, each exile gone from the territory has a small chance of coming home, only
+/// if someone of the territory still holds them dear. They come back at the edge nearest the place
 /// they were sent, no longer an exile, but distrusted: return is not trust.
 pub fn exiles_return(w: &mut World) {
     let tick = w.meta.tick;
@@ -432,8 +432,14 @@ pub fn exiles_return(w: &mut World) {
         a.activity = Activity::Idle;
         a.activity_ticks = 0;
         a.needs.hunger = a.needs.hunger.min(0.4);
-        // Not trusted: the valley's opinion of them starts low, whoever held them well before.
-        for m in w.agents.iter_mut().filter(|m| m.alive && m.id != who) {
+        // Not trusted: the territory's opinion of them starts low, whoever held them well before.
+        // Only people who knew them hold an opinion to lower: strangers and animals never met them.
+        for m in w.agents.iter_mut().filter(|m| {
+            m.alive
+                && m.id != who
+                && m.species == Species::Person
+                && m.relationships.contains_key(&who)
+        }) {
             let op = m.opinion_of(who);
             let cap = if op > LOVE_ENOUGH {
                 RETURNED_LOVED

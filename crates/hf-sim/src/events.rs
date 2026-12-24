@@ -1662,7 +1662,7 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
-    /// Appended (OST-574): someone sent out of the valley came back, distrusted.
+    /// Appended (OST-574): someone sent out of the territory came back, distrusted.
     ExileReturned {
         agent: AgentId,
     },
