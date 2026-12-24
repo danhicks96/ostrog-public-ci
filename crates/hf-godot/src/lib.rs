@@ -121,7 +121,7 @@ use hf_sim::view::director::settlement_centre;
 /// #485: the work-sound code of a Tend order; the client draws the tending cycle for it. It has
 /// no sound or work accent of its own (sound.gd and effects.gd take codes 1 to 7).
 const WORK_TEND: i32 = 8;
-use hf_sim::view::pose::{POSE_SIT, POSE_TALK, POSE_WARM};
+use hf_sim::view::pose::POSE_TALK;
 
 fn rendered_shape(w: &World, a: &hf_sim::agents::Agent) -> hf_sim::agents::Species {
     // C75: Beast-hunger changes the rendered creature, not just the person's body sheet.
@@ -4614,6 +4614,7 @@ mod tests {
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
     use hf_sim::view::pose::{POSE_DAZED, POSE_DRINK, POSE_EAT, POSE_LOOK};
+    use hf_sim::view::pose::{POSE_SIT, POSE_WARM};
 
     /// FIXLOG 2026-12-16 (#1460): a load asked for while the worker is still writing reads what
     /// it writes, not the copy before it, and the write's outcome is still there to report.
