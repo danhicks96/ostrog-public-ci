@@ -38,6 +38,25 @@ pub fn step(w: &mut World) {
         hollow: bool,
     }
 
+    // Light for crops (#1786): a crop under a roof or rock, or beside a mature green tree, grows
+    // at `CROP_SHADE` of its rate, as wild plants lose to shade. The trees are listed only when
+    // this stripe has a crop to ask about.
+    const CROP_SHADE: f32 = 0.6;
+    let canopy: Vec<crate::ids::TilePos> = if w
+        .plants
+        .iter()
+        .skip(stripe)
+        .step_by(stride)
+        .any(|p| p.alive && p.kind.is_crop())
+    {
+        w.plants
+            .iter()
+            .filter(|q| q.alive && q.kind.is_green_tree() && q.mature())
+            .map(|q| q.pos)
+            .collect()
+    } else {
+        Vec::new()
+    };
     let sites: Vec<Site> = w
         .plants
         .iter()
@@ -64,7 +83,14 @@ pub fn step(w: &mut World) {
                     1.0
                 };
                 let weed = if crowded { 0.5 } else { 1.0 };
-                crop_fit = ground
+                let shaded = crate::building::roofed(w, p.pos)
+                    || crate::building::walled_over(w, p.pos)
+                    || canopy.iter().any(|t| {
+                        t.z == p.pos.z && (t.x - p.pos.x).abs() <= 1 && (t.y - p.pos.y).abs() <= 1
+                    });
+                let light = if shaded { CROP_SHADE } else { 1.0 };
+                crop_fit = light
+                    * ground
                     * material_factor
                     * thirst
                     * weed

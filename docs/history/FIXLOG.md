@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-23 — A crop needs light (#1786)
+
+- Symptom (#1786, seed 4601): grain grew the same in the open, beside a mature tree and under a
+  roof, while a wild shrub beside the tree grew at about 60%.
+- Cause: crop growth read ground, water, weeds and season only; the shade pass excluded crops.
+- Fix: a crop under a roof or rock, or beside a mature green tree, grows at 0.6 of its rate
+  (`CROP_SHADE`, `systems/plants.rs`). Assumption: one tolerance for every crop, the wild plants'
+  multiplier, easy to tune. Guards: `tests/crop_shade.rs`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
