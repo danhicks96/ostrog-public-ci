@@ -61,6 +61,15 @@
 - Tests (`tests/sealed_observance.rs`, 2; one fails on the old code): a follower sealed in granite eight tiles off is not counted and gains no belief; control: the same follower unsealed attends.
 - The #1705 test `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` expected a leader sealed inside the shrine's ring to lead people 18 tiles away; #1926's acceptance says a separated leader cannot lead the outside group remotely, so it is now `one_sealed_in_with_the_walled_shrine_cannot_lead_the_rest_from_there` and expects the three outside to keep it among themselves (2 came, not at the shrine).
 - Not shown: a sealed leader staged on its own beyond that test.
+## 2026-12-23 — A cellar is dug for a reason (#1783)
+
+- Symptom (#1783, seed 112): a finished first house and six people ordered cellar stairs on the
+  first pass with no food in the stores; a five-person control did not.
+- Cause: the planner began the stairs at house completion and six residents; stored food only sized
+  the room after it opened.
+- Fix: the stairs are begun only when the stores hold `CELLAR_FOOD_STACKS` (6) stacks of food, or a
+  cellar was begun before (so an unfinished one resumes). Assumption: stored food is the one
+  justifying need for now. Guards: `tests/cellar_needs_a_reason.rs`.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
