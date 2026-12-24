@@ -1,7 +1,5 @@
 //! The world grid: chunk map plus per-column ground heights.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 use super::chunk::{Chunk, CHUNK_SIZE};
@@ -45,7 +43,7 @@ pub struct WorldGrid {
     /// The great chambers of the middle stratum (world/gen/caverns.rs).
     #[serde(default)]
     pub caverns: Vec<crate::world::gen::caverns::Cavern>,
-    pub chunks: BTreeMap<ChunkKey, Chunk>,
+    pub chunks: super::chunk_map::ChunkMap,
     pub materials: MaterialTable,
     /// Biome per column, as chosen at generation (world/gen/biome.rs). Empty in saves from
     /// before biomes existed and in hand-built grids.
@@ -73,7 +71,7 @@ impl WorldGrid {
             bands: Vec::new(),
             soil: Vec::new(),
             caverns: Vec::new(),
-            chunks: BTreeMap::new(),
+            chunks: super::chunk_map::ChunkMap::new(),
             materials: MaterialTable::default(),
             biome: Vec::new(),
         }
