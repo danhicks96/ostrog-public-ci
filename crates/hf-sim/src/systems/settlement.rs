@@ -1257,7 +1257,23 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .or_else(|| crate::houses::layout(&plan, crate::houses::bed_gap(w, cid)).stair)
     });
     if let (Some(origin), Some(stair_top)) = (house, stair) {
-        if house_complete(w, origin) && people >= 6 {
+        // A cellar needs a reason (#1783): the stairs are begun only when the stores already hold
+        // `CELLAR_FOOD_STACKS` stacks of food, or a cellar was begun before (stairs or digging
+        // there), so a finished house with six people and nothing stored digs nothing.
+        let begun = {
+            let floor_layer = stair_top.offset(0, 0, -1);
+            let ground = stair_top.offset(0, 0, -2);
+            w.grid.get(floor_layer).shape != Shape::Wall
+                || w.designations
+                    .iter()
+                    .any(|d| d.pos == floor_layer || d.pos == ground)
+        };
+        let stored = w
+            .items
+            .iter()
+            .filter(|it| it.kind.is_food() && here.holds_item(it))
+            .count();
+        if house_complete(w, origin) && people >= 6 && (begun || stored >= CELLAR_FOOD_STACKS) {
             // Two levels down: through the floor layer, into the rock, so the house floor
             // above the room keeps its support.
             let floor_layer = stair_top.offset(0, 0, -1);
@@ -3816,6 +3832,9 @@ pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -
 /// Hours of hunger a person's food must satisfy in a day: hunger empties in six hours awake
 /// (sixteen of them) and a quarter as fast asleep (mind/needs.rs).
 pub const EATING_HOURS_A_DAY: f32 = 18.0;
+
+/// Stacks of food in a community's stores before it digs a cellar to keep them in (#1783).
+pub const CELLAR_FOOD_STACKS: usize = 6;
 
 /// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its
 /// members carry, against `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether
