@@ -1,6 +1,7 @@
 # Fix log
 
 ## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
+## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954)
 
 - Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,
   asleep, across the valley or underground, and placed where the accused stood.
@@ -19,6 +20,17 @@
 
 - A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
 - If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
+The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
+failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
+Traced: on both builds the same band sets out at the same tick with the same members. The test then
+put the raider on the settler's tile; the band walks its members on before the settler's chase is
+read, so the settler must follow an unseen raider on what they last knew, and whether they did
+depended on where the run's settlers stood. On main they followed, fought and the hurt raider
+left; with food rotting a little differently they did not, and the raider stayed in its band, alive
+and hurt. That is a shift in the run, not a change in how a hurt raider is treated. The test now
+puts the settler beside the raider where the band left them, so the confrontation no longer
+depends on the run; it checks the same thing (a hurt raider leaves the valley and is never judged
+a newcomer) and passes on both main and this change.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
