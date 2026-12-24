@@ -17,6 +17,8 @@
   (justice, deep_gate, feuds, feud_away_kin) now bring the judge and accused to the hearth with
   `justice::convene_and_judge`.
 
+- A summons also rouses a sleeping judge or accused who is not worn out (rest at least 0.3), so most evening absences were sleepers, not refusals.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
