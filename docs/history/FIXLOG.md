@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — The alive report measures the idle pose from the one pose map (OST-457)
+
+- Symptom: `standing_share` counted a hearth sitter or a person at prayer as standing about, though
+  they are now drawn sitting, and nothing measured the share of awake hours drawn in the plain idle
+  pose that OST-811 exists to lower.
+- Fix: the pose for an activity is `view::pose::pose_of`, used by the bridge and by the report; the
+  new key `pose_zero_share` is the share of awake sampled hours drawn idle. No change to the game.
+  Guard test: `pose_zero_share_counts_idle_hours`.
+
 ## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
 
 - Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.

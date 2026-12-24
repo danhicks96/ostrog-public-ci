@@ -118,19 +118,10 @@ fn personal_past(s: &Session, id: AgentId) -> Option<Vec<String>> {
 /// Where the settlement is: the centroid of built structures, else the founding site.
 use hf_sim::view::director::settlement_centre;
 
-const POSE_TALK: i32 = 10;
-const POSE_EAT: i32 = 11;
-/// #485: drinking (Activity::Drinking only): bent to the water, cupped hands to the mouth.
-const POSE_DRINK: i32 = 12;
-/// OST-812: standing still for a reason. Sat (hearth, prayer, rite, withdrawn), looking round
-/// (searching), dazed or sulking, and warming at a fire. Presentation only.
-const POSE_SIT: i32 = 13;
-const POSE_LOOK: i32 = 14;
-const POSE_DAZED: i32 = 15;
-const POSE_WARM: i32 = 16;
 /// #485: the work-sound code of a Tend order; the client draws the tending cycle for it. It has
 /// no sound or work accent of its own (sound.gd and effects.gd take codes 1 to 7).
 const WORK_TEND: i32 = 8;
+use hf_sim::view::pose::{POSE_SIT, POSE_TALK, POSE_WARM};
 
 fn rendered_shape(w: &World, a: &hf_sim::agents::Agent) -> hf_sim::agents::Species {
     // C75: Beast-hunger changes the rendered creature, not just the person's body sheet.
@@ -161,41 +152,15 @@ fn person_pose(w: &World, a: &hf_sim::agents::Agent, carrying: bool, body: Optio
         } else {
             1
         }
+    } else if rendered_shape(w, a) == hf_sim::agents::Species::Person {
+        hf_sim::view::pose::pose_of(&a.activity, carrying)
     } else {
         match &a.activity {
             hf_sim::mind::Activity::Sleeping { .. } => 4,
             hf_sim::mind::Activity::Foraging { .. } => 2,
-            hf_sim::mind::Activity::Eating { .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                POSE_EAT
-            }
             // Rendered animals, including beast-shaped people, keep the established eating bob.
             hf_sim::mind::Activity::Eating { .. } => 5,
             hf_sim::mind::Activity::Talking { .. } => POSE_TALK,
-            hf_sim::mind::Activity::Drinking { .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                POSE_DRINK
-            }
-            hf_sim::mind::Activity::Staying { why, .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                use hf_sim::mind::Stay;
-                match why {
-                    Stay::AtHearth
-                    | Stay::Withdrawn
-                    | Stay::Praying
-                    | Stay::StudyingThin
-                    | Stay::CatchingBreath
-                    | Stay::AtObservance => POSE_SIT,
-                    Stay::Searching | Stay::LookingAbout => POSE_LOOK,
-                    Stay::Dazed | Stay::Sulking => POSE_DAZED,
-                    Stay::Warming => POSE_WARM,
-                    Stay::Parleying => POSE_TALK,
-                    _ => 0,
-                }
-            }
             hf_sim::mind::Activity::Working { plan } => match plan.current() {
                 Some(hf_sim::work::Step::Work { .. }) => 2,
                 _ => {
@@ -4639,6 +4604,7 @@ mod tests {
     use super::*;
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
+    use hf_sim::view::pose::{POSE_DAZED, POSE_DRINK, POSE_EAT, POSE_LOOK};
 
     /// FIXLOG 2026-12-16 (#1460): a load asked for while the worker is still writing reads what
     /// it writes, not the copy before it, and the write's outcome is still there to report.

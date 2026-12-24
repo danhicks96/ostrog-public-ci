@@ -534,6 +534,9 @@ pub struct AliveTally {
     /// Sampled hours in each activity, pooled: `[children, everyone else]` (OST-554). A person
     /// counts in the first while `Agent::is_child` at the sampled tick.
     stage_hours: [[u64; ACTIVITIES]; 2],
+    /// Awake sampled hours, and those drawn in the plain idle pose (`view::pose::pose_of`), for
+    /// `pose_zero_share` (OST-457).
+    pose_hours: [u64; 2],
     /// The people ever sampled as a child, and as not a child, for the table's head counts.
     stage_people: [BTreeSet<AgentId>; 2],
     /// Per person who has dispositions: their hours sampled while not a child, by activity, and
@@ -792,6 +795,7 @@ impl AliveTally {
             feed_rows: Vec::new(),
             feed_days: Vec::new(),
             stage_hours: [[0; ACTIVITIES]; 2],
+            pose_hours: [0; 2],
             stage_people: [BTreeSet::new(), BTreeSet::new()],
             grown_hours: BTreeMap::new(),
             family_hours: BTreeMap::new(),
@@ -843,6 +847,11 @@ impl AliveTally {
             .collect();
         for a in &people {
             let k = slot(&a.activity);
+            if k != SLEEPING {
+                self.pose_hours[0] += 1;
+                self.pose_hours[1] +=
+                    u64::from(crate::view::pose::pose_of(&a.activity, false) == 0);
+            }
             self.activity_hours.entry(a.id).or_default()[k] += 1;
             if let Activity::Working { plan } = &a.activity {
                 if let Some(d) = w.designations.iter().find(|d| d.id == plan.designation) {
@@ -1586,6 +1595,14 @@ impl AliveTally {
             ("mood_term_thoughts", self.term_mean(3)),
             ("mood_term_temperament", self.term_mean(4)),
             ("standing_share", standing),
+            (
+                "pose_zero_share",
+                if self.pose_hours[0] == 0 {
+                    0.0
+                } else {
+                    self.pose_hours[1] as f64 / self.pose_hours[0] as f64
+                },
+            ),
             ("unreadable_share", unreadable),
             ("work_share", work),
             ("talk_share", talk),

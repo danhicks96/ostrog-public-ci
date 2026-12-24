@@ -149,6 +149,7 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "mood_term_thoughts",
             "mood_term_temperament",
             "standing_share",
+            "pose_zero_share",
             "unreadable_share",
             "work_share",
             "talk_share",
@@ -2845,4 +2846,31 @@ fn glance_sees_a_fresh_event() {
         .get("glance_eventful")
         .unwrap_or_else(|| panic!("no key glance_eventful"));
     assert!((got - 1.0 / 3.0).abs() < 1e-9, "glance_eventful {got}");
+}
+
+#[test]
+fn pose_zero_share_counts_idle_hours() {
+    // Three people loitering and one talking, for a day: three in four hours are the plain idle
+    // pose. A fifth sleeps and a sixth sits at the hearth: neither is an idle hour, the sleeper
+    // is not awake and the sitter is drawn sitting.
+    let (mut w, p) = party(6);
+    for &i in &p[..3] {
+        w.agents[i].activity = loitering();
+    }
+    w.agents[p[3]].activity = Activity::Talking {
+        with: w.agents[p[0]].id,
+        ticks_left: 100,
+    };
+    w.agents[p[4]].activity = sleeping();
+    w.agents[p[5]].activity = Activity::Staying {
+        ticks_left: 600,
+        why: hf_sim::mind::Stay::AtHearth,
+    };
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..24 {
+        tally.observe_hour(&w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let share = tally.report().get("pose_zero_share").expect("key");
+    assert!((share - 0.6).abs() < TOL, "3 of 5 awake hours, got {share}");
 }
