@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — A beast gets out of a rising flood before it is under (#1609)
+
+- Symptom (#1609, staged at seed 2851): a person beside an approaching flood set out for high ground;
+  a goat, deer, bear, duck, crow and newborn hare did not, and met the water only in the drowning pass.
+- Cause: `hazards::flee_step` skipped every agent that was not a person.
+- Fix: beasts flee too (`flees_rising_flood`), except one built to swim. The "already on the way out"
+  skip (`on_flood_errand`) counts a beast only when it is on its own errand for higher ground, since a
+  wandering beast is a Going too. The breath timer is untouched.
+- Tests (`tests/beast_flood_flight.rs`): who flees, and who counts as on the way out.
+  Neighbouring flood, hazard, problem-solving and wildlife suites pass.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
