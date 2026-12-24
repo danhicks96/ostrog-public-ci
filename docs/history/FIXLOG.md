@@ -18,6 +18,7 @@
   `justice::convene_and_judge`.
 
 - A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
+- If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 

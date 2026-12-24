@@ -779,3 +779,35 @@ fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
     justice::step(&mut w3);
     assert!(!w3.agents[k3].activity.is_asleep(), "tired is not critical");
 }
+
+/// #204: when the judge is the one who does not come, the accused who did is judged by one who
+/// is there, not "(did not come)", and is not charged an extra offence for it.
+#[test]
+fn a_judge_who_does_not_come_does_not_make_the_accused_absent() {
+    let (mut w, p) = meadow(2047, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    // The judge is away on the far side of the valley, awake; the rest are at the hearth.
+    w.agents[ji].pos = w.grid.surface(hearth.x + 28, hearth.y);
+    // Two evenings, as the old rule would have judged them absent.
+    for d in 1..=2u64 {
+        w.meta.tick = (d + 1) * TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        if d == 1 {
+            // Held to the second evening by the rule under test only if it is not yet judged.
+            let _ = judged_rows(&w);
+        }
+    }
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(!rows[0].1.contains("did not come"), "{}", rows[0].1);
+}
