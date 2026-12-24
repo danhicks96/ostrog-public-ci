@@ -115,6 +115,8 @@ enum Goal {
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
     Shade(TilePos),
+    /// Appended (OST-305): a child plays at the work they watched, near the camp.
+    Play(TilePos, Stay),
 }
 
 impl Goal {
@@ -131,6 +133,7 @@ impl Goal {
             | Goal::VisitGrave(..)
             | Goal::StudyThin(_)
             | Goal::Chore(..)
+            | Goal::Play(..)
             | Goal::Study(..) => true,
             Goal::Search(..)
             | Goal::EatItem(..)
@@ -244,6 +247,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             ("work", format!("work: {what}"))
         }
         Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
+        Goal::Play(at, why) => ("play", format!("{} at {at}", why.words().1)),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
@@ -1072,6 +1076,7 @@ pub fn step(w: &mut World) {
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
             Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
+            Some(Goal::Play(to, why)) => pause(to, 20 * TICKS_PER_MINUTE as u32, why),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -3992,6 +3997,26 @@ fn choose(
         if !night {
             if let Some(spot) = super::learn::observation_spot(w, i) {
                 consider(0.45 * dist_discount(spot), Goal::Seek(spot));
+            }
+        }
+        // A child who watched grown people work in the last three days plays at it near the
+        // camp when nothing presses (OST-305): practising what they saw, where it can be seen.
+        if let Some((skill, seen)) = a.watched {
+            if !night
+                && hunger_p < 0.4
+                && now.saturating_sub(seen) < 3 * TICKS_PER_DAY
+                && !a.activity.is_asleep()
+            {
+                if let Some(home) = a
+                    .community
+                    .and_then(|c| w.communities.iter().find(|x| x.id == c))
+                    .map(|c| c.home)
+                {
+                    let at = edge_of_camp(w, home, me, GROUP_RANGE / 2);
+                    if nav.reach(me, at) {
+                        consider(0.9, Goal::Play(at, Stay::playing_at(skill)));
+                    }
+                }
             }
         }
         // Children keep close to a parent who is away; otherwise they play (wander) and talk.

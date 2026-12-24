@@ -98,6 +98,7 @@ pub fn step(w: &mut World) {
             } else {
                 (crate::systems::work::skill_for(kind), 0.15)
             };
+            w.agents[i].watched = Some((skill, tick));
             let before = w.agents[i].skills.get(skill).xp;
             w.agents[i].skills.practise(skill, lesson);
             if let Some(lives) = &mut w.meta.lives {
@@ -127,6 +128,13 @@ pub fn step(w: &mut World) {
                         w.agents[i].techniques.learn(t, Learned::Watched, 0.1, tick);
                     }
                 }
+            }
+        }
+        // Playing at the work they watched: a quarter of the watching rate (OST-305).
+        if let crate::mind::Activity::Staying { why, .. } = &w.agents[i].activity {
+            if let Some(skill) = why.played_skill() {
+                let skill = w.agents[i].watched.map_or(skill, |(s, _)| s);
+                w.agents[i].skills.practise(skill, 0.15 * 0.25);
             }
         }
         // Playing with another child near.

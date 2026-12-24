@@ -111,3 +111,80 @@ fn childhood_has_three_stages_scaled_to_each_kind() {
     at(&mut w, 20.0);
     assert!(w.agents[c].old_enough_for(Older, t));
 }
+
+/// OST-305: a child who watched a build later plays at building near the camp, `describe()` says
+/// so, and playing practises the skill.
+#[test]
+fn a_child_plays_at_the_work_they_watched() {
+    use hf_sim::mind::{Activity, Stay};
+    let (mut w, adult, child) = party();
+    let t = w.meta.tick - w.meta.tick % TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    w.meta.tick = t;
+    w.agents[child].born = t as i64 - 9 * TICKS_PER_YEAR as i64;
+    w.agents[child].age_scale = 1.0;
+    w.agents[child].activity = Activity::Idle;
+    let at = w.grid.surface(32, 30);
+    w.agents[adult].pos = at;
+    w.agents[child].pos = at.offset(1, 0, 0);
+    let d =
+        hf_sim::systems::settlement::make(&mut w, hf_sim::work::DesignationKind::BuildDoor, at, 5);
+    let did = d.id;
+    w.designations.push(d);
+    w.agents[adult].activity = Activity::Working {
+        plan: hf_sim::work::Plan {
+            designation: did,
+            steps: vec![],
+            cursor: 0,
+            label: "building".into(),
+        },
+    };
+    w.meta.tick = t - t % TICKS_PER_HOUR + 222;
+    hf_sim::systems::childhood::step(&mut w);
+    let (skill, _) = w.agents[child]
+        .watched
+        .expect("they remember what they watched");
+    assert_eq!(skill, Skill::Construction);
+    // The adult goes off; the child, fed and rested, plays at it near the camp.
+    w.agents[adult].activity = Activity::Idle;
+    w.agents[adult].pos = at.offset(25, 0, 0);
+    w.designations.retain(|x| x.id != did);
+    w.meta.autoplan = false;
+    let c = &mut w.agents[child];
+    c.needs.hunger = 1.0;
+    c.needs.thirst = 1.0;
+    c.needs.rest = 1.0;
+    c.needs.warmth = 1.0;
+    let mut played = false;
+    for _ in 0..600 {
+        w.step();
+        if matches!(
+            w.agents[child].activity,
+            Activity::Staying {
+                why: Stay::PlayingAtBuilding,
+                ..
+            }
+        ) || matches!(&w.agents[child].activity, Activity::Going { then, .. }
+                if matches!(**then, Activity::Staying { why: Stay::PlayingAtBuilding, .. }))
+        {
+            played = true;
+            break;
+        }
+        w.agents[child].needs.hunger = 1.0;
+    }
+    assert!(played, "never played: {:?}", w.agents[child].activity);
+    assert!(
+        w.agents[child].activity.describe().contains("building")
+            || matches!(w.agents[child].activity, Activity::Going { .. }),
+        "{}",
+        w.agents[child].activity.describe()
+    );
+    // Playing practises the skill, at a quarter of the watching rate, on the hour.
+    w.agents[child].activity = Activity::Staying {
+        ticks_left: 1000,
+        why: Stay::PlayingAtBuilding,
+    };
+    let before = w.agents[child].skills.get(Skill::Construction).xp;
+    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_HOUR + TICKS_PER_HOUR + 222;
+    hf_sim::systems::childhood::step(&mut w);
+    assert!(w.agents[child].skills.get(Skill::Construction).xp > before);
+}

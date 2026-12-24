@@ -110,11 +110,39 @@ pub enum Stay {
     KeepingWatch,
     TakingCover,
     CoolingOff,
+    /// Appended (OST-305): a child playing at the work they watched grown people do.
+    PlayingAtBuilding,
+    PlayingAtCooking,
+    PlayingAtCrafting,
+    PlayingAtWork,
 }
 
 impl Stay {
+    /// The play a watched skill gives (OST-305): building, cooking, making things, or work.
+    pub fn playing_at(skill: crate::mind::Skill) -> Self {
+        use crate::mind::Skill as S;
+        match skill {
+            S::Construction => Self::PlayingAtBuilding,
+            S::Cooking => Self::PlayingAtCooking,
+            S::Crafting => Self::PlayingAtCrafting,
+            _ => Self::PlayingAtWork,
+        }
+    }
+
+    /// The skill a child practises playing this way, if it is play.
+    pub fn played_skill(self) -> Option<crate::mind::Skill> {
+        use crate::mind::Skill as S;
+        match self {
+            Self::PlayingAtBuilding => Some(S::Construction),
+            Self::PlayingAtCooking => Some(S::Cooking),
+            Self::PlayingAtCrafting => Some(S::Crafting),
+            Self::PlayingAtWork => Some(S::Hauling),
+            _ => None,
+        }
+    }
+
     /// A short name for the roster and the words for a closer look.
-    fn words(self) -> (&'static str, &'static str) {
+    pub(crate) fn words(self) -> (&'static str, &'static str) {
         match self {
             Self::AtHearth => ("at the hearth", "sitting at the hearth"),
             Self::Warming => ("warming", "warming by the fire"),
@@ -137,6 +165,10 @@ impl Stay {
             Self::KeepingWatch => ("on watch", "keeping watch"),
             Self::CoolingOff => ("cooling off", "resting out of the heat"),
             Self::TakingCover => ("under cover", "taking shelter under a roof"),
+            Self::PlayingAtBuilding => ("playing", "playing at building"),
+            Self::PlayingAtCooking => ("playing", "playing at cooking"),
+            Self::PlayingAtCrafting => ("playing", "playing at making things"),
+            Self::PlayingAtWork => ("playing", "playing at work"),
         }
     }
 
@@ -162,7 +194,11 @@ impl Stay {
             | Self::Waiting
             | Self::KeepingWatch
             | Self::TakingCover
-            | Self::CoolingOff => true,
+            | Self::CoolingOff
+            | Self::PlayingAtBuilding
+            | Self::PlayingAtCooking
+            | Self::PlayingAtCrafting
+            | Self::PlayingAtWork => true,
         }
     }
 }

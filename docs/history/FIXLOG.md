@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — Children play at the work they watched (#481)
+
+- Symptom: a child near grown people at work practised its skill but kept no memory of it, and
+  never played at it; "playing at building" is a picture a watcher reads at once.
+- Fix: a child remembers the skill of the last work they watched (`Agent.watched`, appended, empty
+  and unwritten until then). For three days after, when fed, rested and by day, they may choose
+  `Goal::Play` near the camp: a `Stay` (appended: playing at building, cooking, making things, or
+  work) for twenty minutes, which the inspect panel reads as "playing at building". Each hour of
+  play practises the skill at a quarter of the watching rate. Stored as a skill, not the
+  designation kind the issue names, so crafts and trades share one word. Default policy.
+- Test: `a_child_plays_at_the_work_they_watched` (`tests/childhood.rs`).
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

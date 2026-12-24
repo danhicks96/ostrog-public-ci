@@ -50,6 +50,7 @@ impl Goal {
             Self::Loiter => (P::Rest, here, None),
             Self::Work(id) => (P::Work, work.map_or(here, |d| d.pos), Some(id.0)),
             Self::Shade(p) => (P::Rest, p, None),
+            Self::Play(p, _) => (P::Rest, p, None),
             Self::Warm(p) => (P::Warm, p, None),
             Self::Respond(p, _) => (P::Respond, p, None),
             Self::Flee(p) => (P::Flee, p, None),

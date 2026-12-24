@@ -587,6 +587,7 @@ impl Identity {
             named_at: None,
             told: Vec::new(),
             home_from_road: 0,
+            watched: None,
             fears: Default::default(),
             heard_cry: None,
             conscience: Default::default(),

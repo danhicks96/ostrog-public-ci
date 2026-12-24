@@ -495,6 +495,13 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
                     | (Stay::Sheltering, P::Flee)
                     | (Stay::Confronting, P::Confront)
                     | (Stay::Parleying, P::Welcome)
+                    | (
+                        Stay::PlayingAtBuilding
+                            | Stay::PlayingAtCooking
+                            | Stay::PlayingAtCrafting
+                            | Stay::PlayingAtWork,
+                        P::Rest
+                    )
             )
         }
         // Earlier saves can still have any of these walks ending in Loitering.

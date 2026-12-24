@@ -67,6 +67,10 @@ pub enum Parted {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Agent {
+    /// Appended (OST-305): the skill of the last grown work a child watched, and when; it
+    /// seeds their play for three days. Not written while empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watched: Option<(crate::mind::Skill, u64)>,
     pub id: AgentId,
     pub name: String,
     pub species: Species,

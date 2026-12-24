@@ -4895,6 +4895,8 @@ RimWorld's children play at work; DF's learn by imitation. Playing at building i
 
 **Released 19 December.** Not startable as written: `mind/leisure.rs` has only `Stroll`, and the activity by which a child takes up a pastime belongs to OST-286. Start it once that activity exists.
 
+**Built 24 December** on `fix/children-play-at-the-work-they-watched`, with a `Stay` and `Goal::Play` instead of a `Pastime` (the pastime table is not yet read by `decide`).
+
 ### OST-306 · Children's days do not look like childhood: a quarter or more of their hours are spent loitering
 
 **Milestone:** Make the valley feel alive · **State:** Waiting on dependencies · **Developer:** None · **Public PR:** None
