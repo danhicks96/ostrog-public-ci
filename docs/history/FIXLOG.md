@@ -18405,3 +18405,10 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — a haunting keeps its death in the culture log (#1664)
+
+The culture log keeps the newest 200 Major events. Once 200 later ones were recorded, the death
+behind a restless dead's haunting fell out of it, so the engraving chooser could no longer find
+it and the haunting was never laid by a carving. The log now keeps the death behind any
+unrested condition until that condition ends, and ages out everything else as before.
