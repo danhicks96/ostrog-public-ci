@@ -278,7 +278,8 @@ fn mourn(w: &mut World, i: usize, dead: AgentId, tie: Tie, death: EventId) {
         w,
         i,
         crate::mind::core_shift::Axis::Sociability,
-        crate::mind::core_shift::GRIEF_SOCIABILITY,
+        // Weighed by how close the two were and how heavily this person takes a death.
+        crate::mind::core_shift::GRIEF_SOCIABILITY * bond * g.clamp(0.5, 1.5),
         src,
     );
 }
