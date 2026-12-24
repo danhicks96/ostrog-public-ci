@@ -204,6 +204,7 @@ pub fn form_caravan_led(
         materials,
         qualities,
         rations,
+        hungry_days: 0,
         lost: 0,
         state: CaravanState::Forming,
         formed: tick,
@@ -338,6 +339,7 @@ fn travel_day(w: &mut World) {
         let mut log = c.log.clone();
         let mut cargo = c.cargo.clone();
         let mut rations = c.rations;
+        let mut hungry_days = c.hungry_days;
         let mut members = c.members.clone();
         let mut hurt: Vec<AgentId> = Vec::new();
         let mut lost_members: Vec<AgentId> = Vec::new();
@@ -443,6 +445,9 @@ fn travel_day(w: &mut World) {
                 }
                 // The day's walk costs a meal a head, the rate a stranded party eats at
                 // (FIXLOG 2026-12-16 #1451: only the stranded ate).
+                if rations < members.len() as u32 {
+                    hungry_days += 1;
+                }
                 rations = rations.saturating_sub(members.len() as u32);
                 if let Some(s) = stranded {
                     s
@@ -626,6 +631,7 @@ fn travel_day(w: &mut World) {
             cc.log = log;
             cc.cargo = cargo;
             cc.rations = rations;
+            cc.hungry_days = hungry_days;
             cc.lost += lost_whole;
             cc.members = members.clone();
             cc.state = new_state.clone();
@@ -727,7 +733,14 @@ fn arrive(w: &mut World, ci: usize) {
             a.path.clear();
             a.activity = Activity::Idle;
             a.activity_ticks = 0;
-            a.needs.hunger = (a.needs.hunger - 0.25).max(0.12);
+            // The road costs hunger by how long they were away and how much of it they had no
+            // meal a head for (#1451: it was a flat 0.25 whatever the length of the trip or the
+            // food). A road day without a meal costs five times a fed day, so a long hungry road
+            // comes home hungrier than a short one, and a party that ate its last ration on the
+            // way home pays only for the days it went without.
+            let hungry = c.hungry_days.min(days);
+            let cost = 0.05 * hungry as f32 + 0.01 * (days - hungry) as f32;
+            a.needs.hunger = (a.needs.hunger - cost).max(0.12);
             a.needs.rest = (a.needs.rest - 0.3).max(0.1);
             a.skills.practise(Skill::Hauling, 4.0);
             a.remember(

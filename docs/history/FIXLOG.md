@@ -18634,3 +18634,12 @@ The present-tense Legends line "The region lies among the …" picked the people
 site, living or ruined, so a burned-out ruin of a vanished people could stand for the valley's
 neighbours. It now uses the nearest settlement still lived in, and says nothing when none is
 near. The ruin stays listed as a ruin, and the valley's own history still uses the nearest site.
+## 2026-12-23 — The hunger a party comes home with follows its road and its food (#1451)
+
+The rations are eaten on the road since 2026-12-16, but every traveller still came home with hunger
+lowered by a flat 0.25, whether the trip was one day or thirty and whether they had eaten or not.
+A caravan now counts the road days it could not give every head a meal. On return each traveller
+pays 0.05 for each such day and 0.01 for each other day away, so a long hungry road costs more than
+a short one and a party that ate its last ration on the way home pays only for the days it went
+without. The new field is not saved while zero. A test compares fed and unfed parties, a short road
+and a long one, and a party that ran out one day before home.
