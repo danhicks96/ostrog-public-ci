@@ -2963,7 +2963,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | spells.rs:39 | A haze closed over the sun and the days went dim. |
 | spells.rs:40 | A sour wind came across the region, and people began to cough. |
 | spells.rs:41 | Everything that grew seemed to grow faster. |
-| storyteller.rs:202 | old age |
+| storyteller.rs:229 | old age |
 | structures.rs:58 | bed |
 | structures.rs:59 | table |
 | structures.rs:60 | chair |
@@ -3044,29 +3044,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:512 | a stranger |
-| threat.rs:795 | the last of them went to {} |
-| threat.rs:805 | their family's memory in {} |
-| threat.rs:1005 | bled out |
-| threat.rs:1011 | fever |
-| threat.rs:1204 | raided |
-| threat.rs:1204 | carried off |
-| threat.rs:1360 | raided |
-| threat.rs:1720 | in a fight with a stranger |
-| threat.rs:1740 | in a fight with a stranger |
-| threat.rs:1929 | here |
-| threat.rs:1933 | east |
-| threat.rs:1934 | north-east |
-| threat.rs:1935 | north |
-| threat.rs:1936 | north-west |
-| threat.rs:1937 | west |
-| threat.rs:1938 | south-west |
-| threat.rs:1939 | south |
-| threat.rs:1940 | south-east |
-| threat.rs:1951 | near |
-| threat.rs:1953 | The strangers from {} are leaving. |
-| threat.rs:1956 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1960 | , told they may eat |
-| threat.rs:1962 | , and have taken {} from the stores |
+| threat.rs:799 | the last of them went to {} |
+| threat.rs:809 | their family's memory in {} |
+| threat.rs:1009 | bled out |
+| threat.rs:1015 | fever |
+| threat.rs:1208 | raided |
+| threat.rs:1208 | carried off |
+| threat.rs:1364 | raided |
+| threat.rs:1724 | in a fight with a stranger |
+| threat.rs:1744 | in a fight with a stranger |
+| threat.rs:1933 | here |
+| threat.rs:1937 | east |
+| threat.rs:1938 | north-east |
+| threat.rs:1939 | north |
+| threat.rs:1940 | north-west |
+| threat.rs:1941 | west |
+| threat.rs:1942 | south-west |
+| threat.rs:1943 | south |
+| threat.rs:1944 | south-east |
+| threat.rs:1955 | near |
+| threat.rs:1957 | The strangers from {} are leaving. |
+| threat.rs:1960 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1964 | , told they may eat |
+| threat.rs:1966 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |

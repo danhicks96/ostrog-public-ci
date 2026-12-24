@@ -41,6 +41,33 @@ pub const POINTS_PER_GROWN: f32 = 0.25;
 /// `Storyteller::points` is this many days of the base accrual (D205).
 pub const POINTS_CAP_DAYS: f32 = 12.0;
 
+/// Days the valley is left to bury its dead after a crisis ends (OST-124): ten under Aun, five
+/// under Hask (none while a community is failing, which Hask does not press anyway), and under
+/// Mirre a draw from none to fifteen, keyed by the crisis's own day.
+pub fn recovery_days(engine: crate::engine::Engine, seed: u64, crisis_day: u64) -> u64 {
+    use crate::engine::Engine;
+    use rand::Rng;
+    match engine {
+        Engine::Steady => 10,
+        Engine::Relentless => 5,
+        Engine::Whimsical => crate::rng::stream(
+            seed,
+            &[crate::rng::purpose::STORYTELLER, 0x7EC0, crisis_day],
+        )
+        .gen_range(0..=15),
+    }
+}
+
+/// Is the valley inside the recovery window of its latest crisis (OST-124)?
+pub fn recovering(w: &World) -> bool {
+    let end = w.storyteller.last_crisis_end;
+    if end == 0 {
+        return false;
+    }
+    let days = recovery_days(w.meta.engine, w.meta.seed, end / TICKS_PER_DAY);
+    w.meta.tick < end + days * TICKS_PER_DAY
+}
+
 /// How a deity leans the threat points a valley is given (OST-113): the multiplier on the base
 /// accrual for one day, and the multiplier on the cap. Aun gives the same every day; Hask gives
 /// half as much again and lets half as much again be held; Mirre's day is drawn from its own

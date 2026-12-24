@@ -169,3 +169,45 @@ fn a_host_is_as_big_as_its_might_can_pay_for() {
         "the full host when it can"
     );
 }
+
+#[test]
+fn a_valley_is_left_to_bury_its_dead_after_a_crisis() {
+    use hf_sim::engine::Engine;
+    let (mut w, id) = hungry_place(3, true);
+    w.meta.engine = Engine::Steady;
+    w.bands.retain(|b| b.site != id);
+    w.storyteller.last_crisis_end = w.meta.tick;
+    let end = w.meta.tick;
+    let mut first = None;
+    for _ in 0..30 * TICKS_PER_DAY {
+        {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == id).unwrap();
+            s.might = 1000.0;
+            s.food = -50.0;
+            s.known_grown = 0;
+        }
+        w.step();
+        if w.bands.iter().any(|b| b.site == id) {
+            first = Some(w.meta.tick);
+            break;
+        }
+    }
+    let first = first.expect("once the window passes, the place sends");
+    assert!(
+        first >= end + 10 * TICKS_PER_DAY,
+        "nothing comes inside ten days under a steady deity: {} days",
+        (first - end) / TICKS_PER_DAY
+    );
+}
+
+#[test]
+fn the_recovery_window_follows_the_deity() {
+    use hf_sim::engine::Engine;
+    use hf_sim::storyteller::recovery_days;
+    assert_eq!(recovery_days(Engine::Steady, 1, 5), 10);
+    assert_eq!(recovery_days(Engine::Relentless, 1, 5), 5);
+    let draws: Vec<u64> = (0..40)
+        .map(|d| recovery_days(Engine::Whimsical, 1, d))
+        .collect();
+    assert!(draws.iter().all(|d| *d <= 15) && draws.iter().min() != draws.iter().max());
+}

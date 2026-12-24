@@ -665,6 +665,10 @@ fn sites_daily(w: &mut World) {
             continue;
         }
         let mut sized = None;
+        if w.meta.storyteller && crate::storyteller::recovering(w) {
+            // The valley is being left to bury its dead: the place keeps its hunger or grudge.
+            continue;
+        }
         if w.meta.storyteller {
             sized = afford(w, id, host);
             if sized.is_none() {
