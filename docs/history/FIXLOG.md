@@ -853,6 +853,14 @@
 - Fix: the same reading plus the parent's own news: a sighting of the child newer than the want and no older than an hour (the span a sighting counted for when the want was formed). A sighting passed on by someone who had one carries the teller's own sighting time and counts the same, so a child tended by another and told of is a relief too. Nothing is stored; no save changes.
 - Tests (`tests/care_needs_news.rs`, 7; three fail on the old code, four controls pass on both): a parent who has just seen the child well is relieved, and the morning look closes the want; a child well where the parent has not looked since the want was taken up, or whom they have never laid eyes on, leaves it open; a sighting from the day before is not news of this morning; a sighting of a child still sick leaves it open; word from someone who saw the child well relieves them; a child who has died does not.
 - Not shown: how often a parent is in sight of a recovered child at the morning look in play, so how many wants now run out instead of being met; the time the child stopped needing care is not recorded.
+## 2026-12-24 — A lamp sealed behind rock lights no gallery (#1654, D329)
+
+- Symptom (#1654, staged, seed 2851): with two tiles of solid granite between a settler's pocket and a lit lamp sealed in its own, the underground light (0.333), the sight radius (4) and the missing Dark thought were the same as with the lamp three tiles off in an open gallery, though neither the path nor the sight line between them was open.
+- Cause: `underground::lit` took each source's fall-off from the same-level distance alone and never asked whether anything stood between; perception reads that light for the sight radius, so it was more than a drawing fault.
+- Fix: `underground::glow` gives a source's fall-off only along a ray not shut off by a solid tile (the rule of `line_of_sight`, traced without counting as a look); the cave slime and the centipede flee only from a fire whose light reaches them. Fuel, levels, hearth heat and the surface are unchanged.
+- Tests (`tests/sealed_lamp.rs`, 9; three fail on the old code, a fourth, the slime, fails on the old animal step, five controls pass on both): the open lamp three tiles off still gives 0.333, sight 4 and no Dark thought; the sealed lamp gives 0, the dark's sight of 3 and the Dark thought, and reads as no lamp at all; opening the gallery brings 0.333 back at the same distance; an unlit lamp and a lamp one level up give nothing; a lamp in the settler's own pocket or tile still lights it; the fall-off still dims with each tile; a cave slime creeps from the fire that lights it, not a nearer sealed one.
+- Not shown: how many lamps in play stand behind rock; a closed door counts as solid, as it does for sight.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
