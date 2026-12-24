@@ -1,5 +1,13 @@
 # Fix log
 
+
+## 2026-12-24 — A fight nobody else saw or heard is not grounds for exile (#444, D48)
+
+- Symptom: the evening's judgement took the victim's word alone. A fight with nobody else about counted toward a third offence and exile as much as one the whole camp watched.
+- Cause: nothing recorded who besides the two had seen or heard a fight, so the judge could not weigh it.
+- Fix: `offence` records, on the accusation, who of the community besides the two was awake within twelve tiles (eyes within eight, ears within twelve). A fight with none is settled as "to make amends" at most and is not added to the accused's record, so it never counts toward exile. Older saves and offences that are not fights carry no list and are judged as before.
+- Guard: `justice.rs::an_unwitnessed_fight_is_not_grounds_for_exile` (the same three fights exile one nobody likes when the others are awake and about, and do not when they sleep).
+
 ## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
 
 - Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,

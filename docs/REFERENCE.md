@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4597 strings (click to open)</summary>
+<details><summary>4598 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2202,22 +2202,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:293 | fight |
-| justice.rs:446 | missing food |
-| justice.rs:459 | let the deep's people up |
-| justice.rs:461 | setting a fire |
-| justice.rs:465 | a killing |
-| justice.rs:467 | maiming |
-| justice.rs:999 | fight |
-| justice.rs:1004 | exiled |
-| justice.rs:1006 | pardoned |
-| justice.rs:1008 | to make amends |
-| justice.rs:1013 | {verdict} (did not come) |
-| justice.rs:1055 | to make amends |
-| justice.rs:1062 | exiled |
-| justice.rs:1091 | pardoned |
-| justice.rs:1103 | exiled |
-| justice.rs:1172 | the wilds |
+| justice.rs:299 | fight |
+| justice.rs:341 | fight |
+| justice.rs:463 | missing food |
+| justice.rs:476 | let the deep's people up |
+| justice.rs:478 | setting a fire |
+| justice.rs:482 | a killing |
+| justice.rs:484 | maiming |
+| justice.rs:1033 | fight |
+| justice.rs:1040 | exiled |
+| justice.rs:1042 | pardoned |
+| justice.rs:1044 | to make amends |
+| justice.rs:1049 | {verdict} (did not come) |
+| justice.rs:1093 | to make amends |
+| justice.rs:1100 | exiled |
+| justice.rs:1129 | pardoned |
+| justice.rs:1141 | exiled |
+| justice.rs:1210 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | a wall of the old camp, fallen with the weather |
 | left_sites.rs:268 | their own fear |
