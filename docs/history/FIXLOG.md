@@ -1,5 +1,10 @@
 # Fix log
 
+## 2026-12-24 — A refused fetch-water order is retired or counted, and a curse-lifting order has its own client code (#1937, #413)
+
+- Symptom: a fetch-water order refused at completion (no barrel, or no vessel) was left live with no work left, drawing every worker back; the client drew a curse-lifting order as a change of clothes (both used work-kind code 31).
+- Fix: `work::refuse` retires the order when the barrel is gone for good and puts the work back with three failures when only a vessel or water is missing; `Unbind` is code 32 in the client's work table and in `world_view.gd`. Guards: the two fetch tests in `work.rs`.
+
 ## 2026-12-24 — A lost limb is mourned and a made one welcomed (#200)
 
 - Symptom (#200): a person whose rotten leg was taken at the bedside was as cheerful next morning as before;

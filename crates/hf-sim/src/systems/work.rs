@@ -1497,6 +1497,22 @@ fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
     })
 }
 
+/// An order whose effect is refused at completion (#1935, #1936, #1937, #1946): a refusal that
+/// cannot come right (`permanent`: the site is gone, flooded or built over) retires the order; a
+/// refusal that may (a neighbour's last way out, a missing vessel) puts the work back and counts
+/// three failures, so the order is retried and abandoned past twelve, as `roof_allows_cut` does.
+/// Without either the order stayed live with nothing left to do and drew every worker back.
+fn refuse(w: &mut World, dix: usize, permanent: bool) -> bool {
+    let d = &mut w.designations[dix];
+    if permanent {
+        d.done = true;
+    } else {
+        d.work_left = d.work_total;
+        d.failures += 3;
+    }
+    false
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -2255,7 +2271,12 @@ fn apply_effect(
             let cid = w.designations[dix].community.or(w.agents[i].community);
             // No barrel, source or vessel left: no water is made (#1937).
             if !cid.is_some_and(|cid| crate::water::fetch_can_complete(w, cid)) {
-                return false;
+                // The barrel gone for good retires the order; a missing vessel or a dry
+                // source may come right, so the work is put back and counted.
+                let gone = cid
+                    .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+                    .is_none_or(|c| crate::water::barrel(w, c.home).is_none());
+                return refuse(w, dix, gone);
             }
             if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
                 c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
@@ -3329,5 +3350,18 @@ mod fetch_water_tests {
             .retain(|it| it.kind != crate::items::ItemKind::Bucket);
         assert!(!apply_effect(&mut w, i, id, None));
         assert_eq!(water(&w, cid), 0);
+        // With the barrel gone for good the order is retired, not left live to pull workers.
+        assert!(w.designations.iter().find(|d| d.id == id).unwrap().done);
+    }
+
+    #[test]
+    fn a_fetch_with_only_the_vessel_gone_is_put_back_and_counted() {
+        let (mut w, i, id, cid) = staged();
+        w.items
+            .retain(|it| it.kind != crate::items::ItemKind::Bucket);
+        assert!(!apply_effect(&mut w, i, id, None));
+        assert_eq!(water(&w, cid), 0);
+        let d = w.designations.iter().find(|d| d.id == id).unwrap();
+        assert!(!d.done && d.failures >= 3 && d.work_left == d.work_total);
     }
 }

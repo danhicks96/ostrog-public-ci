@@ -4156,7 +4156,7 @@ impl SimHost {
                     K::Mend(_) | K::MendTool(_) => 28,
                     K::Sweep(_) => 29,
                     K::TakeLimb(_) => 30,
-                    K::Unbind(_) => 31,
+                    K::Unbind(_) => 32,
                     K::TakeUp(_) => 31,
                 };
                 let progress = d
