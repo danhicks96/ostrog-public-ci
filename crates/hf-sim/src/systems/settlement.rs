@@ -156,7 +156,7 @@ pub fn step(w: &mut World) {
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
         !d.done
-            && (d.failures <= 12 || fey_works.contains(&d.id))
+            && (d.failures <= crate::work::SET_ASIDE_AFTER || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow

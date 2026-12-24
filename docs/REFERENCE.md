@@ -5814,28 +5814,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:716 | current_day |
 | view/summary.rs:717 | previous_season |
 | view/summary.rs:718 | current_season |
-| view/waiting.rs:20 | Planned: {} ({}) |
-| view/waiting.rs:38 | {n} has taken it |
-| view/waiting.rs:41 | set aside after {} failed tries |
-| view/waiting.rs:48 | {n}'s own undertaking, not yet begun |
-| view/waiting.rs:49 | the one who took it on is gone |
-| view/waiting.rs:64 | nobody of {} is left to do it |
-| view/waiting.rs:65 | nobody is left to do it |
-| view/waiting.rs:70 | are children |
-| view/waiting.rs:71 | will not dig into the deep |
-| view/waiting.rs:72 | will not fell a living tree |
-| view/waiting.rs:73 | do not know the craft |
-| view/waiting.rs:74 | gave up on it lately |
-| view/waiting.rs:96 | {n} {what} |
-| view/waiting.rs:100 | nobody can: {} |
-| view/waiting.rs:103 | it waits for morning |
-| view/waiting.rs:106 | 1 could take it; other work weighs more for now |
-| view/waiting.rs:108 | {able} could take it; other work weighs more for now |
-| view/waiting.rs:163 | waiting for {need} {what}; none lies anywhere in the region |
-| view/waiting.rs:177 | are children |
-| view/waiting.rs:177 | is a child |
-| view/waiting.rs:178 | do not know the craft |
-| view/waiting.rs:178 | does not know the craft |
+| view/waiting.rs:17 | Planned: {} ({}) |
+| view/waiting.rs:35 | {n} has taken it |
+| view/waiting.rs:38 | set aside after {} failed tries |
+| view/waiting.rs:45 | {n}'s own undertaking, not yet begun |
+| view/waiting.rs:46 | the one who took it on is gone |
+| view/waiting.rs:61 | nobody of {} is left to do it |
+| view/waiting.rs:62 | nobody is left to do it |
+| view/waiting.rs:67 | are children |
+| view/waiting.rs:68 | will not dig into the deep |
+| view/waiting.rs:69 | will not fell a living tree |
+| view/waiting.rs:70 | do not know the craft |
+| view/waiting.rs:71 | gave up on it lately |
+| view/waiting.rs:93 | {n} {what} |
+| view/waiting.rs:97 | nobody can: {} |
+| view/waiting.rs:100 | it waits for morning |
+| view/waiting.rs:103 | 1 could take it; other work weighs more for now |
+| view/waiting.rs:105 | {able} could take it; other work weighs more for now |
+| view/waiting.rs:160 | waiting for {need} {what}; none lies anywhere in the region |
+| view/waiting.rs:174 | are children |
+| view/waiting.rs:174 | is a child |
+| view/waiting.rs:175 | do not know the craft |
+| view/waiting.rs:175 | does not know the craft |
 | view/watcher.rs:25 | someone |
 | view/watcher.rs:32 | Sleep near family at {at} |
 | view/watcher.rs:33 | Have a sheltered place of their own |
