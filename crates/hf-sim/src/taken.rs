@@ -105,6 +105,14 @@ fn breach_sealed(w: &World, cavern: usize) -> bool {
         .is_some_and(|b| w.grid.get(b).shape.is_solid())
 }
 
+/// Whether someone met and turned back is kept above by a sealed way (#1698). They are not
+/// walking out of the territory: they see to their needs like anyone and wait at the stone.
+pub fn waits_at_stone(w: &World, id: AgentId) -> bool {
+    w.gone_below.iter().any(|r| {
+        r.child == id && r.stage == Stage::Seeking && r.going_back && breach_sealed(w, r.cavern)
+    })
+}
+
 /// The valley's side of a cavern's way down.
 fn stand_of(w: &World, cavern: usize) -> Option<TilePos> {
     let c = w.grid.caverns.get(cavern)?;
@@ -685,16 +693,25 @@ fn seeking(w: &mut World, k: usize) {
     };
     let at = w.agents[i].pos;
     if rec.going_back {
-        if !breach_sealed(w, rec.cavern) && (at.dist(rec.stand) <= 1 || tick >= rec.back_at) {
+        let sealed = breach_sealed(w, rec.cavern);
+        if sealed {
+            // Sealed since they came up, they wait at the way down rather than go through it;
+            // the day running out does not put them through stone either. The day they have to
+            // walk back in starts again when the way opens.
+            // scaffold: forces them to come back to the stone whenever they are free, for as
+            // long as it stays shut, whatever their ties or what they know. Their needs come
+            // first: `decide` serves those as it does anyone's (`waits_at_stone`).
+            w.gone_below[k].back_at = tick + TICKS_PER_DAY;
+        } else if at.dist(rec.stand) <= 1 || tick >= rec.back_at {
             down_again(w, k);
-        } else if at.dist(rec.stand) > 1
-            && w.agents[i].path.is_empty()
+            return;
+        }
+        let a = &w.agents[i];
+        if at.dist(rec.stand) > 1
+            && a.path.is_empty()
+            && (!sealed || a.activity.is_free_to_walk_off())
             && w.path_agent_to(i, rec.stand)
         {
-            // Sealed since they came up, they wait at the way down rather than go through it;
-            // the day running out does not put them through stone either.
-            // scaffold: forces them to wait at the stone for as long as it stays shut, whatever
-            // their hunger, the cold, their ties or what they know.
             w.agents[i].activity = Activity::Wandering { to: rec.stand };
         }
         return;

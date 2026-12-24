@@ -921,3 +921,161 @@ fn a_way_cleared_by_another_hand_is_open_whatever_the_seal_record_says() {
     assert_eq!(w.gone_below[0].stage, Stage::Seeking);
     assert!(w.agents.iter().any(|a| a.id == child));
 }
+
+/// Flat ground with a pond and berry bushes a short walk from a walled way down, and one grown
+/// below standing at the wall, met and turned back, with every need full.
+fn waiting_by_a_pond() -> (World, AgentId, TilePos, TilePos) {
+    use hf_sim::world::gen::GenParams;
+    use hf_sim::world::{Shape, TileFlags};
+    let mut w = World::generate(1791, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = 9 * TICKS_PER_HOUR;
+    for y in 20..=24 {
+        for x in 20..=24 {
+            let pond = Tile {
+                material: Material::WATER,
+                shape: Shape::Floor,
+                flags: TileFlags(TileFlags::WATER),
+            };
+            w.grid.set(TilePos::new(x, y, 2), pond);
+        }
+    }
+    for n in 0..12 {
+        w.plants.push(hf_sim::plants::Plant::new(
+            TilePos::new(30 + n, 24, 2),
+            hf_sim::plants::PlantKind::BerryBush,
+            1.0,
+            n as u32,
+        ));
+    }
+    let breach = TilePos::new(33, 30, 2);
+    let stand = TilePos::new(32, 30, 2);
+    w.grid.set(breach, Tile::solid(Material::STONE_BLOCK));
+    w.rebuild_caches();
+    hf_sim::floods::survey(&mut w);
+    let child = w.found_party(1)[0];
+    w.meta.autoplan = false;
+    w.ensure_nav();
+    // Only the way down matters here, so the chamber is one nothing rises from.
+    let mut chamber = World::from_setup(&hf_sim::setup::WorldSetup::new(52))
+        .grid
+        .caverns[0]
+        .clone();
+    chamber.deep = false;
+    chamber.breach = Some(breach);
+    chamber.sealed = true;
+    w.grid.caverns = vec![chamber];
+    let i = w.agents.iter().position(|a| a.id == child).unwrap();
+    let community = w.agents[i].community.unwrap();
+    let a = &mut w.agents[i];
+    a.pos = stand;
+    a.community = None;
+    a.leaving = true;
+    a.needs.hunger = 1.0;
+    a.needs.thirst = 1.0;
+    a.needs.rest = 1.0;
+    a.needs.social = 1.0;
+    a.needs.comfort = 1.0;
+    a.needs.warmth = 1.0;
+    w.gone_below.push(hf_sim::taken::Taken {
+        child,
+        community,
+        site: "below".into(),
+        cavern: 0,
+        taken: 0,
+        party: Vec::new(),
+        stand,
+        since: w.meta.tick,
+        back_at: w.meta.tick + TICKS_PER_DAY,
+        stage: Stage::Seeking,
+        opener: None,
+        accused: Vec::new(),
+        going_back: true,
+    });
+    let mut wx = hf_sim::systems::weather::current(&w);
+    wx.temperature_c = 18.0;
+    wx.sky = hf_sim::systems::weather::Sky::Clear;
+    w.force_weather = Some(wx);
+    w.weather = wx;
+    (w, child, breach, stand)
+}
+
+/// #1698: the wait at a sealed way is not a sentence of death. With water and food a short
+/// walk off they go and drink, eat and sleep as they need, and come back to the stone after;
+/// they do not walk off the map meanwhile; and once the way is open they walk to it and go.
+#[test]
+fn one_waiting_at_a_sealed_way_still_drinks_eats_and_sleeps() {
+    use hf_sim::mind::Activity;
+    let (mut w, child, breach, stand) = waiting_by_a_pond();
+    let (mut drank, mut ate, mut slept, mut back) = (false, false, false, false);
+    // How dry they were when they first set about drinking.
+    let mut dry = None;
+    for t in 0..4 * TICKS_PER_DAY {
+        w.step();
+        let a = w
+            .agents
+            .iter()
+            .find(|a| a.id == child && a.alive)
+            .unwrap_or_else(|| panic!("dead or gone after {} hours", t / TICKS_PER_HOUR));
+        if matches!(a.activity, Activity::Drinking { .. }) {
+            drank = true;
+            dry.get_or_insert(a.needs.thirst);
+        }
+        ate |= matches!(a.activity, Activity::Eating { .. });
+        slept |= a.activity.is_asleep();
+        back |= drank && ate && slept && a.pos.dist(stand) <= 1;
+    }
+    assert!(drank && ate && slept, "{drank} {ate} {slept}");
+    // As anyone would, before it is critical: a leaver on the road drinks only below 0.15.
+    let dry = dry.unwrap();
+    assert!(dry > 0.15, "let themselves go parched first: {dry}");
+    assert!(back, "they come back to the stone once their needs are met");
+    assert_eq!(w.gone_below[0].stage, Stage::Seeking);
+
+    // Opened while they are away at the pond, they walk back to it rather than vanish there.
+    let i = w.agents.iter().position(|a| a.id == child).unwrap();
+    w.agents[i].pos = TilePos::new(26, 26, 2);
+    w.agents[i].path.clear();
+    w.agents[i].activity = Activity::Idle;
+    w.grid.set(breach, Tile::AIR);
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+    w.step();
+    assert!(w.agents.iter().any(|a| a.id == child), "still on their way");
+    let mut hours = 0;
+    while w.gone_below[0].stage == Stage::Seeking {
+        assert!(hours < 48, "never went below again");
+        for _ in 0..TICKS_PER_HOUR {
+            w.step();
+        }
+        hours += 1;
+    }
+    assert!(w.overworld.away.iter().any(|a| a.id == child));
+}
+
+/// #1698: kept above, they are not on their way out of the territory. Water or a stroll that
+/// takes them to its edge is not a departure, as it is for someone leaving for good.
+#[test]
+fn one_waiting_at_a_sealed_way_does_not_leave_over_the_edge() {
+    for waiting in [true, false] {
+        let (mut w, child, ..) = waiting_by_a_pond();
+        if !waiting {
+            w.gone_below.clear();
+        }
+        let i = w.agents.iter().position(|a| a.id == child).unwrap();
+        w.agents[i].pos = w.grid.surface(30, 1);
+        while !w.meta.tick.is_multiple_of(200) {
+            w.meta.tick += 1;
+        }
+        hf_sim::systems::society::step(&mut w);
+        let left = w
+            .events
+            .pending
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Left { agent } if agent == child));
+        assert_eq!(left, !waiting, "waiting: {waiting}");
+    }
+}

@@ -296,6 +296,10 @@ fn leavers(w: &mut World) {
         if !a.alive || !a.leaving || a.community.is_some() {
             continue;
         }
+        // One kept waiting at a sealed way down is not walking out (taken.rs).
+        if crate::taken::waits_at_stone(w, a.id) {
+            continue;
+        }
         let p = a.pos;
         if at_edge(p) {
             let id = a.id;
