@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
+
+- Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.
+- Fix: the agents row gives poses 13 and 16 the facing toward the nearest finished hearth within
+  six tiles on their level, else the sim's facing. Presentation only. Guard test:
+  `hearth_sitters_face_the_hearth`.
+
 ## 2026-12-24 — A person standing still for a reason is drawn as that reason (OST-811 slices OST-812, OST-813, OST-814)
 
 - Symptom: people at the hearth, warming, praying, searching or dazed all stood in the one idle loop.

@@ -280,6 +280,23 @@ pub(crate) fn relationship_lines_core(
     out
 }
 
+/// OST-815: which way a sitter or warmer faces. Toward the nearest finished hearth within six
+/// tiles on their level, so a circle faces inward; otherwise as the sim has them. Presentation
+/// only: nothing is written to the world.
+fn row_facing(w: &World, a: &hf_sim::agents::Agent, pose: i32) -> u8 {
+    if pose != POSE_SIT && pose != POSE_WARM {
+        return a.facing;
+    }
+    w.structures
+        .iter()
+        .filter(|s| s.kind == hf_sim::structures::StructureKind::Hearth && s.progress >= 1.0)
+        .filter(|s| s.pos != a.pos && s.pos.z == a.pos.z && s.pos.dist(a.pos) <= 6)
+        .min_by_key(|s| s.pos.dist(a.pos))
+        .map_or(a.facing, |s| {
+            hf_sim::agents::Agent::facing_toward(a.pos, s.pos)
+        })
+}
+
 pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 27] {
     let lk = hf_sim::view::look::look(w, a);
     let carrying = w
@@ -373,7 +390,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         a.pos.y,
         a.pos.z,
         rendered_shape(w, a) as i32,
-        a.facing as i32,
+        row_facing(w, a, pose) as i32,
         lk.body as i32,
         lk.skin as i32,
         lk.hair as i32,
@@ -4904,6 +4921,46 @@ mod tests {
         assert_eq!(person_pose(&w, &w.agents[0], false, None), 1);
         assert_eq!(person_pose(&w, &w.agents[0], true, None), 3);
         assert_eq!(person_pose(&w, &w.agents[0], false, Some(9)), 9);
+    }
+
+    #[test]
+    fn hearth_sitters_face_the_hearth() {
+        use hf_sim::mind::Stay;
+        let mut w = World::opening_world(815);
+        let p = w.agents[0].pos;
+        w.agents[0].path.clear();
+        w.agents[0].from = p;
+        w.agents[0].move_ticks = 0;
+        w.agents[0].move_total = 0;
+        w.agents[0].fought_at = 0;
+        w.agents[0].body.wounds.clear();
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::AtHearth,
+        };
+        let mut h = w.structures[0].clone();
+        h.kind = hf_sim::structures::StructureKind::Hearth;
+        h.progress = 1.0;
+        h.pos = p.offset(-3, 1, 0);
+        w.structures.push(h);
+        let a = w.agents[0].clone();
+        w.agents[0].facing = 0;
+        assert_eq!(
+            agent_row(&w, &a, None)[5],
+            1,
+            "a hearth to the west is faced"
+        );
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::KeepingWatch,
+        };
+        w.agents[0].facing = 2;
+        let a = w.agents[0].clone();
+        assert_eq!(
+            agent_row(&w, &a, None)[5],
+            2,
+            "a watcher keeps their facing"
+        );
     }
 
     #[test]
