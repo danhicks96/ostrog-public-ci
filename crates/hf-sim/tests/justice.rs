@@ -811,3 +811,33 @@ fn a_judge_who_does_not_come_does_not_make_the_accused_absent() {
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert!(!rows[0].1.contains("did not come"), "{}", rows[0].1);
 }
+
+/// #204: an accused who cannot come (here, hurt) is not judged in absence however many evenings
+/// pass; the case is kept.
+#[test]
+fn a_hurt_accused_is_not_judged_in_absence() {
+    let (mut w, p) = meadow(2049, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    w.agents[p[2]].pos = w.grid.surface(hearth.x + 28, hearth.y);
+    hf_sim::systems::health::wound(
+        &mut w,
+        p[2],
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Cut,
+        0.5,
+        0.0,
+        "test",
+        None,
+    );
+    assert!(w.agents[p[2]].body.needs_care(), "the wound needs care");
+    for d in 1..=4u64 {
+        w.meta.tick = (d + 1) * TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+    }
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+}

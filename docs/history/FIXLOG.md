@@ -20,6 +20,7 @@
 
 - A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
 - If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
+- An accused who cannot come (hurt, in critical need, away, a child) is never judged in absence: the case is kept, no evening is counted and no absence is held against them (`justice.rs::a_hurt_accused_is_not_judged_in_absence`).
 The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
 failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
 Traced: on both builds the same band sets out at the same tick with the same members. The test then
