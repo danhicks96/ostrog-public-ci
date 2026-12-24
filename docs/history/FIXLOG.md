@@ -889,6 +889,13 @@
 - Fix: `arcs::step` records the settlements each of the three is felt in (`ArcState::places`, a new field that defaults to empty and is not written when empty) while it is held and drops them with it; `together` reads the houses and, for a trouble no longer in them, the recorded places. A held trouble from another settlement still explains nothing.
 - Tests (`tests/arc_retained_trouble_places.rs`, 8; four fail on the old reading, four controls pass): held hunger then a fever in the same settlement names it, held fever then hunger and held wounds then a fever likewise; hunger last felt in the second settlement is not blamed for a fever in the first; controls for the other settlement, a trouble still felt, places forgotten when the stretch lets the trouble go, and an old arc state that loads with none.
 - Not shown: how often a trouble is held over and then followed in play; stretches already told are not re-told.
+## 2026-12-24 — A settlement with no wood looks as far as sixty tiles for a tree (#1922, D336)
+
+- Symptom (#1922): `chop_candidates` offered a surface tree only within forty tiles of home. With the nearest mature tree at forty-one, no felling order was ever posted however badly the wood was needed; in a 300-day soak the hearth stayed unlit and people died of thirst and cold with one fuel order open, and from a saved day orders hand-posted out to sixty tiles saw no thirst deaths.
+- Cause: the planner's felling radius of forty was a fixed rule whatever the circumstances, while the caverns' fungus trees were already sought at sixty.
+- Fix: `far_chop_candidates` (`FAR_FELLING` = 60) offers the mature surface trees past forty and within sixty that have a reachable side and no order on them, nearest first. Step 3 of the settlement planner asks for them only when nothing nearer could be felled, the stores hold no log and no firewood, and no felling is open.
+- Tests (`tests/far_trees_are_felled_when_there_is_no_wood.rs`, 10; five fail with the far look switched off, one more fails with its reach test removed; the rest are controls): trees at forty-one, fifty-five and sixty are ordered, one at sixty-one is not, the nearest far tree comes first; a log or firewood in the stores, a tree at twenty, or a felling already ordered nearer keeps the far trees unordered; a tree walled into a pocket nobody can reach is never ordered.
+- Not shown: whether the far orders are taken, or how often settlements run out of wood with the nearest tree past forty; the trade-fetch planner's own reach check (`want_wood`) is unchanged.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

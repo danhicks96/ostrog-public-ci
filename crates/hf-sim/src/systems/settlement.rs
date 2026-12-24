@@ -519,7 +519,17 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .count() as u32;
     if logs + chops_open * 3 < logs_wanted {
         let needed = ((logs_wanted - logs) / 3 + 1).min(4);
-        let trees = chop_candidates(w, home);
+        let mut trees = chop_candidates(w, home);
+        // No tree within reach and not a log or a billet of firewood in the stores, nor a felling
+        // under way: look past forty tiles for one (#1922). With wood in hand, or a nearer tree,
+        // nobody is sent so far.
+        if trees.is_empty()
+            && logs == 0
+            && chops_open == 0
+            && count_kind(w, &here, ItemKind::Firewood) == 0
+        {
+            trees = far_chop_candidates(w, home);
+        }
         for p in trees.into_iter().take(needed as usize) {
             post(w, DesignationKind::Chop, p, 6);
         }
@@ -4302,6 +4312,42 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .collect();
     }
+    trees.sort_by_key(|p| home.dist(*p));
+    trees
+}
+
+/// How far a settlement with no wood at all will send for a tree (#1922): the sixty tiles the
+/// caverns' fungus trees are sought at (C58), past the forty the planner usually keeps to.
+pub const FAR_FELLING: i32 = 60;
+
+/// The trees a settlement with no wood would fell when none stands within forty tiles (#1922):
+/// mature, with a reachable side and no order on them, past forty and within sixty. Nearest
+/// first. Empty when anything nearer could be felled, so the farther ones are only ever asked
+/// for when `chop_candidates` has nothing; whether anyone goes is theirs to weigh.
+pub fn far_chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
+    if !chop_candidates(w, home).is_empty() {
+        return Vec::new();
+    }
+    let nav = w.nav.as_ref();
+    let mut trees: Vec<TilePos> = w
+        .plants
+        .iter()
+        .filter(|p| {
+            p.alive
+                && p.kind.is_tree()
+                && p.mature()
+                && home.dist(p.pos) > 40
+                && home.dist(p.pos) <= FAR_FELLING
+        })
+        .map(|p| p.pos)
+        .filter(|p| {
+            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                let q = p.offset(*dx, *dy, 0);
+                w.grid.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
+            })
+        })
+        .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
+        .collect();
     trees.sort_by_key(|p| home.dist(*p));
     trees
 }
