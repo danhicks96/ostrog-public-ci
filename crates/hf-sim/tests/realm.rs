@@ -365,3 +365,25 @@ fn the_wizard_shows_the_ground_the_world_will_have() {
     assert!(same * 100 >= n * 99, "{same} of {n} columns as previewed");
     assert_eq!(w.meta.founding_site, p.founding);
 }
+
+#[test]
+fn the_region_lies_among_the_living_not_the_nearest_ruin() {
+    // #1669: the nearest site may be a ruin of a people nobody near lives among now. The
+    // present-tense neighbours come from the nearest settlement still lived in.
+    let w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(1));
+    let region = w.meta.setup.as_ref().unwrap().region.unwrap();
+    let r = &w.realm;
+    let n = r.map_size;
+    let d2 = |reg: usize| {
+        let (x, y) = ((reg % n) as i64, (reg / n) as i64);
+        let (vx, vy) = ((region % n) as i64, (region / n) as i64);
+        (x - vx).pow(2) + (y - vy).pow(2)
+    };
+    let living = r
+        .sites
+        .iter()
+        .filter(|s| !s.deep && s.alive())
+        .min_by_key(|s| (d2(s.region), s.id))
+        .map(|s| s.people);
+    assert_eq!(r.nearest_living_people(region).map(|p| p.id), living);
+}

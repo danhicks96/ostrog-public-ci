@@ -18613,3 +18613,9 @@ tenth each. It happened only when the poor, small place was listed first, so rev
 changed the result. An offer that pays for less than one unit now makes no exchange, in either
 order. Payment otherwise rounds as before, and player-region caravans are untouched. A test stages
 the pair in both orders and checks both stores and both exchange records stay as they were.
+## 2026-12-24 — Legends names the people who live nearby, not a ruin's (#1669)
+
+The present-tense Legends line "The region lies among the …" picked the people of the nearest
+site, living or ruined, so a burned-out ruin of a vanished people could stand for the valley's
+neighbours. It now uses the nearest settlement still lived in, and says nothing when none is
+near. The ruin stays listed as a ruin, and the valley's own history still uses the nearest site.
