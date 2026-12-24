@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4592 strings (click to open)</summary>
+<details><summary>4593 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3043,29 +3043,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:488 | a stranger |
-| threat.rs:728 | the last of them went to {} |
-| threat.rs:738 | their family's memory in {} |
-| threat.rs:938 | bled out |
-| threat.rs:944 | fever |
-| threat.rs:1142 | raided |
-| threat.rs:1142 | carried off |
-| threat.rs:1310 | raided |
-| threat.rs:1670 | in a fight with a stranger |
-| threat.rs:1690 | in a fight with a stranger |
-| threat.rs:1900 | here |
-| threat.rs:1904 | east |
-| threat.rs:1905 | north-east |
-| threat.rs:1906 | north |
-| threat.rs:1907 | north-west |
-| threat.rs:1908 | west |
-| threat.rs:1909 | south-west |
-| threat.rs:1910 | south |
-| threat.rs:1911 | south-east |
-| threat.rs:1922 | near |
-| threat.rs:1924 | The strangers from {} are leaving. |
-| threat.rs:1927 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1931 | , told they may eat |
-| threat.rs:1933 | , and have taken {} from the stores |
+| threat.rs:680 | rations for the road |
+| threat.rs:763 | the last of them went to {} |
+| threat.rs:773 | their family's memory in {} |
+| threat.rs:973 | bled out |
+| threat.rs:979 | fever |
+| threat.rs:1177 | raided |
+| threat.rs:1177 | carried off |
+| threat.rs:1345 | raided |
+| threat.rs:1705 | in a fight with a stranger |
+| threat.rs:1725 | in a fight with a stranger |
+| threat.rs:1935 | here |
+| threat.rs:1939 | east |
+| threat.rs:1940 | north-east |
+| threat.rs:1941 | north |
+| threat.rs:1942 | north-west |
+| threat.rs:1943 | west |
+| threat.rs:1944 | south-west |
+| threat.rs:1945 | south |
+| threat.rs:1946 | south-east |
+| threat.rs:1957 | near |
+| threat.rs:1959 | The strangers from {} are leaving. |
+| threat.rs:1962 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1966 | , told they may eat |
+| threat.rs:1968 | , and have taken {} from the stores |
 | trade.rs:607 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3190,7 +3191,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:96 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:512 | the flux from foul water |
+| water.rs:542 | the flux from foul water |
 | wells.rs:137 | found no place by home to dig it |
 | wells.rs:175 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:191 | dug {depth} levels down to the hard rock and found it dry |
