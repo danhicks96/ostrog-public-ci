@@ -78,7 +78,7 @@ pub fn kind_of(k: DesignationKind) -> Option<Role> {
         K::Cook => Role::Cook,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel => Role::Miner,
         K::Haul | K::FuelHearth(_) | K::FuelLamp(_) | K::FetchWater => Role::Hauler,
-        K::Tend(_) | K::TakeLimb(_) => Role::Healer,
+        K::Tend(_) | K::TakeLimb(_) | K::Unbind(_) => Role::Healer,
         _ => return None,
     })
 }
@@ -108,7 +108,7 @@ pub fn fit(held: &[Role], k: DesignationKind) -> f32 {
         K::Cook if own(Role::Cook) => 1.6,
         K::Mine | K::DigStairs | K::DigEarth | K::DigChannel if own(Role::Miner) => 1.5,
         K::Haul | K::FuelHearth(_) | K::FuelLamp(_) | K::FetchWater if own(Role::Hauler) => 1.5,
-        K::Tend(_) | K::TakeLimb(_) if own(Role::Healer) => 1.5,
+        K::Tend(_) | K::TakeLimb(_) | K::Unbind(_) if own(Role::Healer) => 1.5,
         _ if specialised => 0.8,
         _ => 1.0,
     }

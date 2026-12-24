@@ -183,7 +183,7 @@ fn the_true_dream_is_suspected_and_the_suspicion_is_wrong() {
 }
 
 #[test]
-fn the_unbinding_lifts_the_true_dream_from_one_suspected() {
+fn the_unbinding_of_the_true_dream_is_posted_for_the_healer_not_done_at_a_distance() {
     let mut w = World::opening_world(61);
     let cid = w.communities[0].id;
     let who = w
@@ -229,19 +229,21 @@ fn the_unbinding_lifts_the_true_dream_from_one_suspected() {
         0.5,
         w.meta.tick,
     );
-    // The unbinding runs in the morning pass.
-    at(&mut w, 75, 6);
-    assert!(
-        !hf_sim::conditions::has(&w, i, C::TrueDream),
-        "the healer lifted the true-dream from the one they suspected"
-    );
-    assert!(
-        pending(
-            &w,
-            |k| matches!(k, EventKind::Unbound { agent, condition, .. }
-            if *agent == who && condition == "the true-dream")
-        ) > 0,
-        "the lifting is recorded"
+    w.ensure_nav();
+    // The unbinding is posted in the morning pass and done when the healer has walked to them
+    // (#413).
+    w.agents[h].activity = hf_sim::mind::Activity::Idle;
+    at(&mut w, 75, 10);
+    assert!(w.designations.iter().any(|d| !d.done
+        && d.owner == Some(healer)
+        && d.kind == hf_sim::work::DesignationKind::Unbind(who)));
+    // Nothing is lifted across the valley at the pass: the order stands for the healer to walk
+    // to them and is worked at their side (`conditions.rs::the_unbinding_lifts_a_curse_from_one_suspected`).
+    assert!(hf_sim::conditions::has(&w, i, C::TrueDream));
+    assert_eq!(
+        pending(&w, |k| matches!(k, EventKind::Unbound { .. })),
+        0,
+        "not lifted at a distance"
     );
 }
 

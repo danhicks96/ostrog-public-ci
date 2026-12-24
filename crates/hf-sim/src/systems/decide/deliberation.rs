@@ -407,6 +407,7 @@ impl Ranking {
                                         | DesignationKind::BeatOut
                                         | DesignationKind::Tend(_)
                                         | DesignationKind::TakeLimb(_)
+                                        | DesignationKind::Unbind(_)
                                         | DesignationKind::Hunt(_)
                                 )
                         })
