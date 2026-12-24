@@ -1814,6 +1814,9 @@ pub fn send_envoy(w: &mut World, settler: AgentId, band: u32) {
     }
 }
 
+/// How near the camp a band member must be to hear an envoy's welcome (#1663).
+const ENVOY_HEARD: i32 = 12;
+
 /// An envoy who reaches the camp says it.
 fn envoys(w: &mut World, k: usize) {
     let camp = w.bands[k].camp;
@@ -1822,10 +1825,28 @@ fn envoys(w: &mut World, k: usize) {
     let mut keep = Vec::new();
     for e in list {
         let Some(i) = idx(w, e) else { continue };
-        if w.agents[i].pos.dist(camp) <= 4 {
+        // Someone has to be there to be welcomed (#1663): the envoy awake at the camp, and members
+        // on the camp's level within a call of it. An empty camp, or an envoy asleep, says nothing.
+        let present: Vec<AgentId> = w.bands[k]
+            .members
+            .iter()
+            .copied()
+            .filter(|m| {
+                idx(w, *m).is_some_and(|j| {
+                    w.agents[j].alive
+                        && w.agents[j].pos.z == camp.z
+                        && w.agents[j].pos.dist(camp) <= ENVOY_HEARD
+                })
+            })
+            .collect();
+        if w.agents[i].pos.dist(camp) <= 4
+            && w.agents[i].pos.z == camp.z
+            && !w.agents[i].activity.is_asleep()
+            && !present.is_empty()
+        {
             welcome(w, e, id);
             // Those who are welcomed think better of the one who came.
-            let members = w.bands[k].members.clone();
+            let members = present;
             let tick = w.meta.tick;
             for m in members {
                 if let Some(j) = idx(w, m) {
