@@ -229,3 +229,19 @@ fn an_ended_friendship_is_told_and_a_wavering_one_not_over_and_over() {
         told(&w)
     );
 }
+
+#[test]
+fn the_feed_is_told_of_ties_only_on_every_tenth_day() {
+    use hf_sim::mind::memory::TieKind;
+    let tpd = hf_sim::time::TICKS_PER_DAY;
+    let mut w = both(0.0);
+    for r in w.agents[0].relationships.values_mut() {
+        r.set_kind(TieKind::Enemy, true);
+    }
+    w.meta.tick = 13 * tpd;
+    hf_sim::social::announce_ties(&mut w);
+    assert!(told(&w).is_empty(), "day 13 is not a telling day");
+    w.meta.tick = 20 * tpd;
+    hf_sim::social::announce_ties(&mut w);
+    assert_eq!(told(&w), vec![(true, "enemy".to_string())]);
+}

@@ -576,6 +576,8 @@ pub fn label_ties(w: &mut World) {
 
 /// At most one telling of a pair's ties in this many ticks (OST-107).
 pub const TELL_GAP: u64 = 10 * TICKS_PER_DAY;
+/// The feed is told of a tie only on every this-many-th day, one telling at most (OST-107).
+pub const TELL_EVERY_DAYS: u64 = 10;
 
 /// Once a day, after the labelling: the feed is told when two people are close friends (both hold
 /// it) or one counts the other an enemy, and when that is over (OST-107). At most one telling per
@@ -613,6 +615,25 @@ pub fn announce_ties(w: &mut World) {
             }
         }
     }
+    // The feed gets one telling per ten days at most (OST-107: 5 to 60 per 600 days). Waiting
+    // tellings stay unmarked, so they come out on later telling days; the strongest tie first.
+    if !(tick / TICKS_PER_DAY).is_multiple_of(TELL_EVERY_DAYS) {
+        told.clear();
+    }
+    told.sort_by(|x, y| {
+        let w_of = |t: &(usize, AgentId, u8, bool, &'static str)| {
+            let r = w.agents[t.0]
+                .relationships
+                .get(&t.1)
+                .map_or(0.0, |r| r.opinion.abs());
+            (r * 1000.0) as i64
+        };
+        w_of(y)
+            .cmp(&w_of(x))
+            .then(x.0.cmp(&y.0))
+            .then(x.1.cmp(&y.1))
+    });
+    told.truncate(1);
     for (i, b, bit, now, kind) in told {
         let a = w.agents[i].id;
         if let Some(r) = w.agents[i].relationships.get_mut(&b) {
