@@ -18460,7 +18460,7 @@ comparison and any tuning that follows it are not part of this change.
 
 Across seeds 1 to 5 at 700 days the road took 35 lives ("lost on the road": 6, 4, 1, 16, 8), above the
 bound of 14 the issue sets, because the danger values predate robbers, fog and losses being separate
-causes. The table now reads ruin 0.08, mine 0.04, any other place 0.02, a third of before. On seeds 1, 2,
-4 and 5 (34 deaths before) the same census gave 8 after (1, 3, 3, 1); trouble events fell by about
-two thirds. Seed 3 (1 death before) was still running when this was written. The change and its
+causes. The table now reads ruin 0.08, mine 0.04, any other place 0.02, a third of before. On the same five
+seeds the census gave 8 deaths after (1, 3, 0, 3, 1); trouble events fell by about
+two thirds. The change and its
 reasons are in DECISIONS D327. The test names the new values.
