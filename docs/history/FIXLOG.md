@@ -18568,7 +18568,7 @@ took the work. A roof was laid with its supporting wall gone. A wall, door or be
 flooding or over a hearth. Engraving, a snare and a channel were cut on open air, a wall or a
 second trap. Sowing used up seed in water, in a wall or on a hearth. Harvest, Mend and DigEarth
 reported success on an empty target, and a seedling gave a full harvest. A goat another
-settlement had begun keeping was taken from it.
+settlement had begun keeping was taken from it (the taming part is also covered by D319, #1938, which main carries; this entry's taming guard stands as a control).
 
 Each effect now re-reads the tile at completion. When it is spoiled, nothing is built or
 spent, no work is credited, and the attempt counts as a failure. Valid sites, and a wall

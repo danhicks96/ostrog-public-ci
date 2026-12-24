@@ -138,7 +138,7 @@ pub fn observe(w: &mut World) {
             continue;
         }
         // The water follows the open space from the cut (#1615): the tunnel joined to it, within
-        // the box around the cut, fills; a chamber shut off by solid rock does not.
+        // the block of space around the cut, fills; a chamber shut off by solid rock does not.
         let mut filled = 0;
         let mut seen: BTreeSet<TilePos> = BTreeSet::new();
         let mut queue = std::collections::VecDeque::new();
