@@ -76,7 +76,15 @@ pub fn step(w: &mut World) {
             rate *= 0.15;
         } else if p.is_some_and(|p| crate::building::roofed(w, p)) {
             rate *= 0.35;
-        } else if raining && !rain_at.is_some_and(|q| crate::building::walled_over(w, q)) {
+        } else if raining
+            && !rain_at.is_some_and(|q| {
+                crate::building::walled_over(w, q) || crate::building::roofed(w, q)
+            })
+        {
+            // Rain falls on food only where nothing stands over it: not under rock or a wall
+            // above (#1631), nor under a built roof, which a carrier standing there shares
+            // (#1954). A carrier keeps the ordinary open rate; the roofed storage rate is for
+            // food that lies on the tile.
             rate *= 1.5;
         }
         // The cold that preserves is the cold where the food lies (#268): carried food

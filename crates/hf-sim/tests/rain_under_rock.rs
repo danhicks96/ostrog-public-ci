@@ -147,3 +147,41 @@ fn a_shaft_open_to_the_sky_is_not_a_ceiling() {
         assert!(carried_wet > carried_dry * 1.4, "seed {seed}");
     }
 }
+
+/// #1954: a carrier standing under an intact built roof shares its cover from the rain. The
+/// carried food ages at the ordinary rate in rain as in clear weather, not the rainy one; it does
+/// not get the slower rate of food lying under the roof, and carried food in the open is as before.
+#[test]
+fn rain_does_not_rot_food_carried_under_a_built_roof_faster() {
+    const ROOF: TilePos = TilePos { x: 50, y: 10, z: 2 };
+    for seed in SEEDS {
+        let roofed = |sky| {
+            let mut w = carried_at(seed, ROOF);
+            w.roofs.insert(
+                ROOF,
+                hf_sim::building::Roof {
+                    material: Material::WOOD,
+                    quality: 0.7,
+                    built: 0,
+                    snow: 0.0,
+                },
+            );
+            rot_after(w, sky)
+        };
+        let (clear, rain) = (roofed(Sky::Clear), roofed(Sky::Rain));
+        assert!(
+            (clear - rain).abs() < 1e-6,
+            "seed {seed}: {clear} clear, {rain} rain"
+        );
+        let open_clear = rot_after(carried_at(seed, OPEN), Sky::Clear);
+        assert!(
+            (clear - open_clear).abs() < 1e-6,
+            "ordinary carried rate, not storage"
+        );
+        let open_rain = rot_after(carried_at(seed, OPEN), Sky::Rain);
+        assert!(
+            open_rain > open_clear + 0.05,
+            "open air still rots faster in rain"
+        );
+    }
+}

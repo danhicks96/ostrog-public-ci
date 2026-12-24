@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954, held)
+
+Food carried by someone standing under an intact built roof took the rainy rate (half as fast
+again), while food lying under the same roof took the slow roofed rate, and a carrier under rock
+took neither. A carrier whose tile is roofed or walled over now keeps the ordinary rate in rain
+as in clear weather; carried food in the open still rots faster in rain, and the roofed storage
+rate stays for food that lies on the tile. `rain_does_not_rot_food_carried_under_a_built_roof_faster`
+(`tests/rain_under_rock.rs`, two seeds) fails on the old code.
+
+Held: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer` fails
+("out of the band", `threats.rs:713`) where it passes on main, as D307 recorded for the wider
+first attempt. The test runs a 20-day world (`hungry_neighbour(7)`) until a band sets out, so any
+change to how food rots moves when and how the band forms; the cause of the first divergence has
+not been traced. Do not merge until that is decided.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
