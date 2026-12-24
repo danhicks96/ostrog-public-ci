@@ -18582,3 +18582,10 @@ settlement had begun keeping was taken from it.
 Each effect now re-reads the tile at completion. When it is spoiled, nothing is built or
 spent, no work is credited, and the attempt counts as a failure. Valid sites, and a wall
 turned into a door, work as before. Guard tests stage each case in the work module.
+## 2026-12-24 — what a trapped person carries burns with the fire (#1672)
+
+A person who could not step off a burning tile was burned again and again while their carried
+logs, hides and cloth stayed whole, though the same goods on the ground burned. After the fire's
+step aside, a person still on the burning tile now loses the flammable goods they carry, by
+name when the thing has a story. Stone and other goods that do not burn are kept, and a person
+who steps out keeps all. Injury tuning is unchanged.
