@@ -187,6 +187,16 @@ pub fn can_carve(w: &World, i: usize) -> bool {
     craft_to_carve(w, i).is_some() || choose(w, i).is_some()
 }
 
+/// Whether the tile `p` is a wall that can take a carving now (#1936): a wall of timber or
+/// block that has no carving on it. Asked when a carving is planned and again when it is cut,
+/// since the wall may be gone, or carved by another hand, since the carver set out.
+pub fn carvable(w: &World, p: TilePos) -> bool {
+    let t = w.grid.get(p);
+    t.shape == Shape::Wall
+        && matches!(t.material, Material::STONE_BLOCK | Material::WOOD)
+        && !w.engravings.contains_key(&p)
+}
+
 /// A wall of a house that can take a carving: built of timber or block, standing beside a
 /// floor someone can stand on, not already carved. The houses are those of `cid`, the
 /// community that carves, and of any that has been left empty (a ruin); never the walls of
@@ -208,12 +218,7 @@ pub fn wall_to_carve(
         let plan = crate::houses::plan(w, *site);
         for (p, _) in crate::houses::walls(&plan.floor) {
             {
-                let t = w.grid.get(p);
-                if t.shape != Shape::Wall
-                    || !matches!(t.material, Material::STONE_BLOCK | Material::WOOD)
-                    || w.engravings.contains_key(&p)
-                    || w.designations.iter().any(|d| d.pos == p)
-                {
+                if !carvable(w, p) || w.designations.iter().any(|d| d.pos == p) {
                     continue;
                 }
                 let open = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(x, y)| {
