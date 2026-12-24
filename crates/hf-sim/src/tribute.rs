@@ -19,9 +19,10 @@ use serde::{Deserialize, Serialize};
 /// The `band` mark an envoy carries: not one of a band, so no camp to keep to.
 pub const HERALD: u32 = u32::MAX;
 /// Portions asked for each grown member of the valley, and the most asked.
+/// scaffold: fixed numbers, not weighed by the place's need or the valley's means (D330).
 pub const PER_MEMBER: u32 = 4;
 pub const MOST: u32 = 40;
-/// How long a paid place lets its grudge lie: two years.
+/// How long a paid place lets its grudge lie: two years. scaffold (D330).
 pub const SET_ASIDE_DAYS: u64 = 2 * 365;
 /// Days an envoy keeps walking before giving the errand up.
 const PATIENCE_DAYS: u64 = 8;
@@ -32,6 +33,9 @@ pub enum Stage {
     Coming,
     /// Walking home with the answer: paid (food in hand) or refused.
     Home { paid: bool },
+    /// Walking home with no answer: nobody was found to speak to, or the errand was given up.
+    /// The place's grudge is untouched, since nobody was asked.
+    GaveUp,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -135,18 +139,21 @@ pub fn step(w: &mut World) {
                 };
                 let (cid, home) = (c.id, c.home);
                 let Some(l) = spokesman(w, cid) else {
-                    turn_home(w, k, i, false);
+                    w.heralds[k].stage = Stage::GaveUp;
                     k += 1;
                     continue;
                 };
                 if tick.saturating_sub(h.since) > PATIENCE_DAYS * TICKS_PER_DAY {
-                    turn_home(w, k, i, false);
+                    w.heralds[k].stage = Stage::GaveUp;
                     k += 1;
                     continue;
                 }
                 let lp = w.agents[l].pos;
                 if pos.dist(lp) <= 2 {
-                    speak(w, k, i, l, cid, home);
+                    // A sleeper is not bargained with: the envoy waits until they are up.
+                    if !w.agents[l].activity.is_asleep() {
+                        speak(w, k, i, l, cid, home);
+                    }
                 } else if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to.dist(lp) <= 2)
                     && !go(w, i, lp)
                 {
@@ -156,9 +163,13 @@ pub fn step(w: &mut World) {
                     continue;
                 }
             }
-            Stage::Home { paid } => {
+            Stage::Home { .. } | Stage::GaveUp => {
                 if pos.dist(h.edge) <= 2 {
-                    arrive_home(w, &h, paid);
+                    let answer = match h.stage {
+                        Stage::Home { paid } => Some(paid),
+                        _ => None,
+                    };
+                    arrive_home(w, &h, answer);
                     crate::systems::society::leave_valley(w, i);
                     w.heralds.remove(k);
                     continue;
@@ -173,10 +184,6 @@ pub fn step(w: &mut World) {
         }
         k += 1;
     }
-}
-
-fn turn_home(w: &mut World, k: usize, _i: usize, paid: bool) {
-    w.heralds[k].stage = Stage::Home { paid };
 }
 
 /// The envoy has reached the one they came to speak to: the demand is made and answered there.
@@ -201,6 +208,8 @@ fn speak(w: &mut World, k: usize, i: usize, l: usize, cid: crate::ids::Community
         .map(|it| (it.id, it.kind, it.count))
         .collect();
     let held: u32 = stock.iter().map(|x| x.2).sum();
+    // scaffold: the one spoken to pays if they lean against violence at all and the stores hold
+    // twice the price; otherwise they refuse. Fixed rules, not weighed (D330).
     let peaceable = w.agents[l].beliefs.lean(Topic::Violence) < 0.0;
     let pay = peaceable && h.portions > 0 && held >= 2 * h.portions;
     let envoy = w.agents[i].id;
@@ -262,16 +271,19 @@ fn speak(w: &mut World, k: usize, i: usize, l: usize, cid: crate::ids::Community
     w.heralds[k].stage = Stage::Home { paid: pay };
 }
 
-/// The envoy is home with the answer: the place lets its grudge go, or keeps it and adds to it.
-fn arrive_home(w: &mut World, h: &Herald, paid: bool) {
+/// The envoy is home. With an answer, the place lets its grudge go (paid), or keeps it and adds to
+/// it (refused). With none (`None`: nobody was asked) the grudge is as it was.
+fn arrive_home(w: &mut World, h: &Herald, answer: Option<bool>) {
     let tick = w.meta.tick;
     let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == h.site) else {
         return;
     };
-    if paid {
-        s.grudge = 0;
-        s.grudge_set_aside_until = tick + SET_ASIDE_DAYS * TICKS_PER_DAY;
-    } else {
-        s.grudge = s.grudge.saturating_add(2);
+    match answer {
+        Some(true) => {
+            s.grudge = 0;
+            s.grudge_set_aside_until = tick + SET_ASIDE_DAYS * TICKS_PER_DAY;
+        }
+        Some(false) => s.grudge = s.grudge.saturating_add(2),
+        None => {}
     }
 }

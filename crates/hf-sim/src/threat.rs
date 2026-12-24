@@ -557,6 +557,7 @@ fn sites_daily(w: &mut World) {
         if s.people == 0 {
             continue;
         }
+        let mut asking = false;
         let mut r = stream(seed, &[purpose::THREATS, s.id as u64, day]);
         if s.food == 0.0 && s.hungry_days == 0 && s.last_band == 0 {
             // First look at them: a store that lasts a good while, more or less.
@@ -592,8 +593,10 @@ fn sites_daily(w: &mut World) {
         {
             // Beaten three times, a place may instead send word asking a price to let it go
             // (#37): the valley's leader answers below, after the loop.
+            // scaffold: one day in three, a fixed roll with nothing to change the odds (D330).
             s.beaten.clear();
             demands.push(s.id);
+            asking = true;
         } else if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
             s.grudge = 0;
             s.grudge_set_aside_until = tick + GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
@@ -608,6 +611,8 @@ fn sites_daily(w: &mut World) {
             );
         }
         let set_aside = tick < s.grudge_set_aside_until;
+        // A place waiting for an answer to its demand sends no band meanwhile.
+        let asking = asking || w.heralds.iter().any(|h| h.site == s.id);
         if s.food < 0.0 {
             s.hungry_days += 1;
         } else {
@@ -626,10 +631,17 @@ fn sites_daily(w: &mut World) {
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
         // (Not in the first days after the portal: nobody out there knows of the valley yet.)
-        if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
+        if s.grudge >= GRUDGE_HOST
+            && !set_aside
+            && !busy
+            && !asking
+            && rested
+            && settled
+            && r.gen_bool(0.25)
+        {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
-        } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
+        } else if s.hungry_days >= 2 && !busy && !asking && rested && settled && r.gen_bool(0.35) {
             set_out.push((s.id, false));
         }
     }

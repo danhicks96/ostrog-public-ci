@@ -1,7 +1,9 @@
 # Fix log
 
-## A place beaten three times may ask a price (#37)
+## 2026-12-24 — A place beaten three times may ask a price (#37)
+
 - Part of #37: one time in three, a place beaten three times in a year sends an envoy instead of quietly setting its grudge aside (`tribute.rs`). The envoy walks in from the place's own side to the valley's keeper, else its eldest grown member, who decides from what they hold: they pay if the stores hold twice the demand (four portions for each grown member, at most forty) and they lean against violence; otherwise they refuse. If they pay, the food is put into the envoy's hands and walks out with them; the place hears the answer only when the envoy is home (grudge dropped and set aside two years, or raised by two). An envoy who dies on the road means the demand never arrives or the answer never gets home. Those standing near the answer remember it. New events `TributeDemanded`, `TributePaid`, `TributeRefused` (appended). Guards in `tests/sieges.rs`: arrival on foot and payment carried, refusal, envoy lost, and a staged three-defeats run.
+- Review changes: a place waiting for its envoy's answer sends no band meanwhile (`a_place_waiting_for_an_answer_sends_no_band`); the envoy waits until the one they came to speak to is awake (`an_envoy_waits_until_the_one_they_came_to_speak_to_is_awake`); an envoy who gives up with nobody asked goes home as no answer, so the grudge is not raised and no refusal is recorded (`an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was`, new `Stage::GaveUp`); the player-facing lines say "the territory"; the refusal reads "refused ... demand", not "unanswered". The roll, the price and the pay rule are scaffold (D330).
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions

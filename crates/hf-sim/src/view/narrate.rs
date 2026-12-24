@@ -1312,10 +1312,10 @@ pub fn line(w: &World, e: &Event) -> String {
             format!("Word came from {site}: {portions} portions of food, or the grudge goes on.")
         }
         TributePaid { site, portions } => {
-            format!("The valley paid {site} {portions} portions of food to be left alone.")
+            format!("The territory paid {site} {portions} portions of food to be left alone.")
         }
         TributeRefused { site, .. } => {
-            format!("The valley sent {site}'s demand back unanswered.")
+            format!("The territory refused {site}'s demand.")
         }
         Shifted { agent } => format!(
             "Under the full moon {} went out in a beast's shape.",

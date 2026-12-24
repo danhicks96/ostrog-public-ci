@@ -1655,3 +1655,120 @@ fn three_defeats_can_send_an_envoy_who_comes_home_with_the_answer() {
         .iter()
         .any(|k| matches!(k, EventKind::TributePaid { .. })));
 }
+
+/// Review of #1993: an envoy who gives up the errand, with nobody asked, goes home as no answer:
+/// the place's grudge is not raised and no refusal is recorded.
+#[test]
+fn an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was() {
+    let (mut w, site) = tribute_stage(true);
+    hf_sim::tribute::send(&mut w, site);
+    let t0 = w.meta.tick;
+    // Eight days walking and nobody spoken to.
+    w.heralds[0].since = t0.saturating_sub(9 * TICKS_PER_DAY);
+    let mut seen = Vec::new();
+    for _ in 0..8 * TICKS_PER_DAY {
+        w.step();
+        seen.extend(told(&w, t0));
+        if w.heralds.is_empty() {
+            break;
+        }
+    }
+    assert!(w.heralds.is_empty(), "the envoy gets home");
+    assert_eq!(
+        grudge(&w, site),
+        5,
+        "nobody was asked: the grudge is as it was"
+    );
+    assert!(!seen.iter().any(|k| matches!(
+        k,
+        EventKind::TributeDemanded { .. }
+            | EventKind::TributePaid { .. }
+            | EventKind::TributeRefused { .. }
+    )));
+}
+
+/// Review of #1993: a place waiting for an answer to its demand sends no band meanwhile. The
+/// valley sleeps so the envoy waits, and the place's grudge is deep enough to send a host on any
+/// day the daily roll allows it.
+#[test]
+fn a_place_waiting_for_an_answer_sends_no_band() {
+    use hf_sim::mind::Activity;
+    let (mut w, site) = tribute_stage(true);
+    for _ in 0..3 * TICKS_PER_DAY {
+        w.step();
+    }
+    hf_sim::tribute::send(&mut w, site);
+    let envoy = w.heralds[0].agent;
+    let t0 = w.meta.tick;
+    for _ in 0..20 * TICKS_PER_DAY {
+        let tick = w.meta.tick;
+        if w.heralds.is_empty() {
+            // The test has power only if the envoy lasted several rolls of the daily dice.
+            assert!(
+                tick - t0 >= 5 * TICKS_PER_DAY,
+                "the envoy was lost too soon"
+            );
+            break;
+        }
+        w.heralds[0].since = tick;
+        for a in w.agents.iter_mut().filter(|a| a.alive) {
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.needs.rest = 1.0;
+            if a.id != envoy {
+                a.activity = Activity::Sleeping {
+                    bed: None,
+                    until: tick + 1000,
+                };
+            }
+        }
+        {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+            s.grudge = 9;
+            s.grudge_set_aside_until = 0;
+            s.last_band = 0;
+        }
+        w.step();
+        assert!(
+            !w.bands.iter().any(|b| b.site == site),
+            "a band set out while the envoy was waiting for an answer"
+        );
+    }
+}
+
+/// Review of #1993: an envoy does not bargain with someone asleep; they wait until they wake.
+#[test]
+fn an_envoy_waits_until_the_one_they_came_to_speak_to_is_awake() {
+    use hf_sim::mind::Activity;
+    let (mut w, site) = tribute_stage(true);
+    hf_sim::tribute::send(&mut w, site);
+    let t0 = w.meta.tick;
+    let envoy = w.heralds[0].agent;
+    let mut asked_asleep = false;
+    for _ in 0..TICKS_PER_DAY {
+        let tick = w.meta.tick;
+        for a in w.agents.iter_mut().filter(|a| a.alive && a.id != envoy) {
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.activity = Activity::Sleeping {
+                bed: None,
+                until: tick + 1000,
+            };
+        }
+        w.step();
+        asked_asleep |= told(&w, t0)
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. }));
+    }
+    assert!(!asked_asleep, "the demand was made to someone asleep");
+    for _ in 0..4 * TICKS_PER_DAY {
+        w.step();
+        if told(&w, t0)
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. }))
+        {
+            return;
+        }
+    }
+    panic!("the demand was never made once they woke");
+}
