@@ -384,6 +384,54 @@ impl crate::agents::Agent {
     }
 }
 
+/// The named kind of a tie one person holds to another (OST-402, OST-403). Append-only: a kind's
+/// bit is its position, and saves keep the bits. Friend, CloseFriend, Rival and Enemy are derived
+/// from opinion daily by `social::label_ties`; Mentor, Apprentice, Lover and Ex are set by the
+/// work that gives them a meaning (OST-404, OST-419, OST-424) and are only stored here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum TieKind {
+    Friend,
+    CloseFriend,
+    Rival,
+    Enemy,
+    Mentor,
+    Apprentice,
+    Lover,
+    Ex,
+}
+
+impl TieKind {
+    pub const ALL: [TieKind; 8] = [
+        TieKind::Friend,
+        TieKind::CloseFriend,
+        TieKind::Rival,
+        TieKind::Enemy,
+        TieKind::Mentor,
+        TieKind::Apprentice,
+        TieKind::Lover,
+        TieKind::Ex,
+    ];
+
+    /// The bit this kind holds in `Relation::kinds`.
+    pub const fn bit(self) -> u16 {
+        1 << self as u16
+    }
+
+    /// A word for the kind, for narration and the inspect panel.
+    pub const fn label(self) -> &'static str {
+        match self {
+            TieKind::Friend => "friend",
+            TieKind::CloseFriend => "close friend",
+            TieKind::Rival => "rival",
+            TieKind::Enemy => "enemy",
+            TieKind::Mentor => "mentor",
+            TieKind::Apprentice => "apprentice",
+            TieKind::Lover => "lover",
+            TieKind::Ex => "former partner",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Relation {
     /// -1 hostile .. +1 close
@@ -401,6 +449,33 @@ pub struct Relation {
     /// not `last_contact`.
     #[serde(default)]
     pub met: u64,
+    /// The kinds of tie held to this person, a bit set over `TieKind` (OST-403). Zero in an old
+    /// save until the next daily labelling.
+    #[serde(default)]
+    pub kinds: u16,
+    /// Daily checks in a row the opinion has disagreed with each derived kind (Friend,
+    /// CloseFriend, Rival, Enemy, in that order): a label is set after `SET_DAYS` of them and
+    /// cleared after `CLEAR_DAYS`, so a good or a bad day moves nothing (OST-403).
+    #[serde(default)]
+    pub streak: [u8; 4],
+}
+
+impl Relation {
+    /// Whether this tie is of `kind`.
+    pub fn has(&self, kind: TieKind) -> bool {
+        self.kinds & kind.bit() != 0
+    }
+
+    /// Sets or clears `kind`; returns whether the bit changed.
+    pub fn set_kind(&mut self, kind: TieKind, on: bool) -> bool {
+        let was = self.has(kind);
+        if on {
+            self.kinds |= kind.bit();
+        } else {
+            self.kinds &= !kind.bit();
+        }
+        was != on
+    }
 }
 
 pub const RELATION_CAP: usize = 32;

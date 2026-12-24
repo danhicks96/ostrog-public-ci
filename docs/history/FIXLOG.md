@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-24 — Ties carry named kinds, derived daily (OST-403, foundation for #24 and #25)
+
+- What: a relation now holds `kinds`, a bit set over the append-only `TieKind` (Friend,
+  CloseFriend, Rival, Enemy, Mentor, Apprentice, Lover, Ex), and `streak`, the days its opinion has
+  disagreed with each derived kind. `social::label_ties`, run in the daily social step after the
+  fade, sets Friend (opinion 0.4), CloseFriend (0.8 and familiarity 0.5), Rival (-0.3) and Enemy
+  (-0.7) after five daily checks in a row that call for it, and clears them (0.25, 0.6, -0.15,
+  -0.5) after seven that do not. The other four kinds are only stored, for OST-404, OST-419 and
+  OST-424.
+- No behaviour change: nothing reads or announces the labels (OST-107 and OST-108 do next). The
+  thresholds are guesses until the tie census (OST-391) measures them. Old saves read as no kinds.
+- Guards: `tests/tie_kinds.rs` (`friend_label_needs_time_and_holds_through_a_bad_day` is OST-403's
+  acceptance test), including no flicker around a threshold and an old save.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

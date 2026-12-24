@@ -8,6 +8,7 @@
 
 use crate::events::{EventKind, Severity};
 use crate::ids::AgentId;
+use crate::mind::memory::TieKind;
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::World;
@@ -466,6 +467,7 @@ pub fn step(w: &mut World) {
         }
     }
     fade_ties(w);
+    label_ties(w);
 }
 
 /// Transfer exactly one portion from an already validated stack. Both
@@ -496,6 +498,77 @@ pub(crate) fn give_portion(w: &mut World, ix: usize, to: AgentId) -> crate::ids:
     } else {
         w.items[ix].place = crate::items::ItemPlace::Carried(to);
         w.items[ix].id
+    }
+}
+
+/// Opinion at which a tie becomes, and stops being, each derived kind (OST-403). The gap between
+/// the two is the hysteresis: a label is set at the first and only cleared past the second, so an
+/// opinion wandering about a threshold does not flicker the label. Guesses until the tie census
+/// (OST-391) measures them.
+pub const FRIEND_SET: f32 = 0.4;
+pub const FRIEND_CLEAR: f32 = 0.25;
+pub const CLOSE_SET: f32 = 0.8;
+pub const CLOSE_CLEAR: f32 = 0.6;
+/// A close friend is also well known: familiarity at least this to be set.
+pub const CLOSE_FAMILIARITY: f32 = 0.5;
+pub const RIVAL_SET: f32 = -0.3;
+pub const RIVAL_CLEAR: f32 = -0.15;
+pub const ENEMY_SET: f32 = -0.7;
+pub const ENEMY_CLEAR: f32 = -0.5;
+/// Days in a row the opinion must call for a label before it is set, and before it is cleared.
+pub const SET_DAYS: u8 = 5;
+pub const CLEAR_DAYS: u8 = 7;
+
+/// What `kind` becomes for a tie with this opinion and familiarity, given whether it holds it now:
+/// the set threshold when it does not, the clear threshold when it does (OST-403).
+pub fn derived(kind: TieKind, held: bool, opinion: f32, familiarity: f32) -> bool {
+    match kind {
+        TieKind::Friend => opinion >= if held { FRIEND_CLEAR } else { FRIEND_SET },
+        TieKind::CloseFriend => {
+            if held {
+                opinion >= CLOSE_CLEAR
+            } else {
+                opinion >= CLOSE_SET && familiarity >= CLOSE_FAMILIARITY
+            }
+        }
+        TieKind::Rival => opinion <= if held { RIVAL_CLEAR } else { RIVAL_SET },
+        TieKind::Enemy => opinion <= if held { ENEMY_CLEAR } else { ENEMY_SET },
+        _ => held,
+    }
+}
+
+/// Once a day: label every tie of the people here and away with the kinds its opinion gives
+/// (Friend, CloseFriend, Rival, Enemy), with hysteresis and persistence: a kind is set after
+/// `SET_DAYS` daily checks in a row that call for it and cleared after `CLEAR_DAYS` that do not
+/// (OST-403). The other kinds are left as
+/// they are. No rng, and nothing reads the labels yet: announcing them is OST-107, and the
+/// decisions that use them come after.
+pub fn label_ties(w: &mut World) {
+    const DERIVED: [TieKind; 4] = [
+        TieKind::Friend,
+        TieKind::CloseFriend,
+        TieKind::Rival,
+        TieKind::Enemy,
+    ];
+    for a in w.agents.iter_mut().chain(w.overworld.away.iter_mut()) {
+        if !a.alive {
+            continue;
+        }
+        for r in a.relationships.values_mut() {
+            for (n, kind) in DERIVED.into_iter().enumerate() {
+                let held = r.has(kind);
+                let want = derived(kind, held, r.opinion, r.familiarity);
+                if want == held {
+                    r.streak[n] = 0;
+                    continue;
+                }
+                r.streak[n] = r.streak[n].saturating_add(1);
+                if r.streak[n] >= if want { SET_DAYS } else { CLEAR_DAYS } {
+                    r.set_kind(kind, want);
+                    r.streak[n] = 0;
+                }
+            }
+        }
     }
 }
 

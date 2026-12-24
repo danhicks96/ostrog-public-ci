@@ -2360,6 +2360,8 @@ Give contributors a linked, text-first architecture map from the README. Start w
 
 Relationships have only a number and an inferred label. Store append-only tie kinds with defaulted state and derive friendship, close friendship, rivalry and enmity daily with the proposed hysteresis and persistence. Add no behavior reader in this slice. Tracking issue: [#328](https://github.com/danhicks96/ostrog-public-ci/issues/328).
 
+**Progress:** the kinds, the daily labelling and its guards are on branch `feat/tie-kinds` (the acceptance test is `tests/tie_kinds.rs::friend_label_needs_time_and_holds_through_a_bad_day`).
+
 **Acceptance:** Test `crates/hf-sim/tests/social.rs::friend_label_needs_time_and_holds_through_a_bad_day`: opinion held at 0.5 gives Friend on day 5, not day 4; one day at 0.3 does not clear it; a week at 0.2 does. Done when the test passes and the digest is unchanged apart from the stored labels (no behaviour reads them).
 
 ### OST-405 · Whom someone chooses to talk to takes no account of close friends versus rivals, so they look the same on screen
