@@ -39,7 +39,9 @@ impl NightDrift {
     }
 
     /// Weigh the night just past: move the drift, and start the next count.
-    pub fn weigh(&mut self) {
+    /// `base_h` is the starting rhythm's offset: the sum is capped where it is used (`time.rs`
+    /// clamps it to -2..1.5 h), so no drift builds up where it would show nothing.
+    pub fn weigh(&mut self, base_h: f32) {
         if self.up_late >= LATE_HOURS {
             self.drift_h += STEP_H;
         } else if self.early {
@@ -49,6 +51,10 @@ impl NightDrift {
             self.drift_h -= d * self.drift_h.signum();
         }
         self.drift_h = self.drift_h.clamp(-LIMIT_H, LIMIT_H);
+        let (lo, hi) = (-2.0 - base_h, 1.5 - base_h);
+        if lo <= hi {
+            self.drift_h = self.drift_h.clamp(lo, hi);
+        }
         self.up_late = 0;
         self.early = false;
         self.slept = false;
@@ -68,7 +74,8 @@ pub fn hourly(w: &mut World) {
         a.alive && a.species == crate::agents::Species::Person && !a.species_def().nocturnal()
     }) {
         if weigh {
-            a.night.weigh();
+            let base = a.rhythm.map_or(0.0, |r| r.offset_h);
+            a.night.weigh(base);
             continue;
         }
         let asleep = matches!(a.activity, crate::mind::Activity::Sleeping { .. });

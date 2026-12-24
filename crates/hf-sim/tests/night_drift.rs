@@ -118,3 +118,23 @@ fn rising_early_is_not_sitting_up_late() {
         w.agents[ix(&w, early)].night.drift_h
     );
 }
+
+#[test]
+fn drift_never_builds_up_past_what_the_rhythm_can_show() {
+    let (mut w, late, _) = two();
+    let i = ix(&w, late);
+    w.agents[i].rhythm = Some(hf_sim::genetics::Rhythm {
+        offset_h: 1.0,
+        need_h: 8.0,
+        light: 0.5,
+    });
+    for d in 0..8 {
+        night(&mut w, d, late, true);
+    }
+    let a = &w.agents[ix(&w, late)];
+    assert!(
+        a.night.drift_h + 1.0 <= 1.5 + 1e-5,
+        "starting at +1 h, only half an hour of drift can show: {}",
+        a.night.drift_h
+    );
+}
