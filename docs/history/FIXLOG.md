@@ -810,6 +810,13 @@
 - Fix: `tamed` returns whether anything was tamed: no if the goat is gone or already kept (by anyone), or if the tamer's settlement has dissolved. The Tame completion in `systems/work.rs` marks the order done and counts the work as rejected when it did not.
 - Tests (`tests/tame_revalidated.rs`, 5; four fail on the old behaviour): a wild goat still tames and teaches the tamer; a goat another settlement keeps meanwhile stays theirs with no event, the order spent; the rejected work earns less skill than the taming; a goat this settlement keeps meanwhile is not tamed again; the call itself refuses a kept goat, a dead goat and a dissolved settlement.
 - Not shown: how often a goat is kept by another settlement while an order for it stands in play.
+## 2026-12-23 — A haul is set down only where the stockpile still takes it (#1917, D320)
+
+- Symptom (#1917): a porter with a lot in hand set it down on the stockpile tile, credited and recorded as hauled, even if the tile had flooded, the stockpile had been taken down or was unfinished, or the tile had been filled or taken by another kind since the lot was picked up.
+- Cause: the arrival step for a stockpile haul (a drop with no building site) did not ask again what the planner had asked before the pickup. The bench delivery beside it already failed cleanly when its site took none of the load.
+- Fix: `work::planner::stockpile_takes` is the planner's rule (`stockpile_slot`'s room check is shared with it as `fits_on`) asked of the tile on arrival; asked only of a porter the planner sent (it holds the lease on the tile; a plan put together by hand, as the chest-stowage and legacy-plan tests make, holds none and drops as before); when it says no the haul fails with no credit and no Hauled event, and the lot is set down as any put-down is on the tile if it is dry (a storied lot still never joins a stack), else on dry ground beside the porter.
+- Tests (`tests/stockpile_arrival.rs`, 8; five fail on the old code): a stockpile flooded, taken down, unfinished, filled to the stack and taken by another kind on the walk takes nothing; an intact stockpile, and one holding part of a same-kind stack, still take the lot and credit the porter; a hand-made plan with no lease drops on a tile that is no stockpile as before.
+- Not shown: how often a stockpile changes under a porter in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
