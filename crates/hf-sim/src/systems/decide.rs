@@ -4754,7 +4754,9 @@ impl Shortlist {
 }
 
 /// How long a sighting of someone hurt stays good enough to go to them (#148).
-const HURT_NEWS: u64 = 6 * TICKS_PER_HOUR;
+const HURT_NEWS: u64 = 12 * TICKS_PER_HOUR;
+/// How far the cry of someone badly hurt carries, in tiles (#148).
+const CRY_RANGE: i32 = 15;
 
 /// Whether `i` knows `p` is hurt or sick (#148, rule 8): they can see them now; or they saw them
 /// (or were told, `experience::tell`) at or after the trouble began and not long ago; or, being
@@ -4765,6 +4767,15 @@ pub fn knows_hurt(w: &World, i: usize, p: &crate::agents::Agent, kin: bool) -> b
     if me.pos.z == p.pos.z
         && me.pos.dist(p.pos) <= crate::systems::perceive::sight_radius(w, me, now)
         && crate::mind::perception::line_of_sight(&w.grid, me.pos, p.pos)
+    {
+        return true;
+    }
+    // The badly hurt cry out: anyone awake within fifteen tiles on the level hears it, wall or
+    // no wall (#148 follow-up: sight alone left too many unnoticed).
+    if me.pos.z == p.pos.z
+        && !me.activity.is_asleep()
+        && me.pos.dist(p.pos) <= CRY_RANGE
+        && (p.body.worst_wound() >= 0.5 || p.body.ill() >= 0.6)
     {
         return true;
     }
