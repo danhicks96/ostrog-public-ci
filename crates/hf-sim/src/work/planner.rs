@@ -390,11 +390,12 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
         .is_none_or(|(kind, _, want)| find_known_item(w, a.id, a.pos, kind, want, true).is_some())
 }
 
-/// Why an order to harvest, dig earth or mend has nothing left to act on (#1940): no plant there
-/// that gives anything when cut, or a field crop not yet ripe; no clay, mud or sand below the
-/// tile; or the thing to be mended is gone. `None` while the order's target stands. Planning
-/// asks it, the work asks it again before it makes any progress, and the sweep lets go of an
-/// order nobody holds for which it says so.
+/// Why an order to harvest, dig earth, mend, quarry, cut stairs, clear a roof or sweep has nothing
+/// left to act on (#1940): no plant there that gives anything when cut, or a field crop not yet
+/// ripe; no clay, mud or sand below the tile; the thing to be mended gone; no rock left at the
+/// tile to quarry or to cut stairs in; no snow on the roofs within reach; or a floor with no dirt
+/// on it. `None` while the order's target stands. Planning asks it, the work asks it again before
+/// it makes any progress, and the sweep lets go of an order nobody holds for which it says so.
 pub(crate) fn target_gone(w: &World, d: &Designation) -> Option<&'static str> {
     match d.kind {
         DesignationKind::Harvest if harvest_target(w, d.pos).is_none() => {
@@ -406,8 +407,27 @@ pub(crate) fn target_gone(w: &World, d: &Designation) -> Option<&'static str> {
         DesignationKind::Mend(sid) if !w.structures.iter().any(|s| s.id == sid) => {
             Some("the thing to mend is gone")
         }
+        DesignationKind::Mine | DesignationKind::DigStairs
+            if w.grid.get(d.pos).shape != crate::world::Shape::Wall =>
+        {
+            Some("there is no rock left to cut here")
+        }
+        DesignationKind::ClearRoof if !snow_in_reach(w, d.pos) => {
+            Some("there is no snow left to clear")
+        }
+        DesignationKind::Sweep(heart) if !crate::houses::dirty(w, heart) => {
+            Some("there is nothing to sweep")
+        }
         _ => None,
     }
+}
+
+/// Whether any roof within reach of the ladder at `pos` (the tiles the work of clearing a roof
+/// takes the snow from, #1940) has snow lying on it.
+pub(crate) fn snow_in_reach(w: &World, pos: TilePos) -> bool {
+    w.roofs
+        .iter()
+        .any(|(p, r)| p.z == pos.z && p.dist(pos) <= 3 && r.snow > 0.0)
 }
 
 /// The plant a Harvest order at `pos` would cut: a living plant there that gives something when

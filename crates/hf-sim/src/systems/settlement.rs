@@ -136,9 +136,11 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Plant(d.pos))
                 .is_none();
-        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, or a
-        // mend of something gone that no worker holds is let go, and what was delivered to it
-        // comes back (#1940). One a worker holds ends by their own check at the site.
+        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, a mend
+        // of something gone, a quarry or stair where the rock is gone, snow to clear that has
+        // gone, or a floor to sweep that is clean, that no worker holds, is let go, and what was
+        // delivered to it comes back (#1940). One a worker holds ends by their own check at the
+        // site.
         let stale_target = !d.done
             && crate::work::planner::target_gone(w, d).is_some()
             && w.reservations
