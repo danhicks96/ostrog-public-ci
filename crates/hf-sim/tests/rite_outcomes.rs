@@ -327,6 +327,95 @@ fn the_mourning_in_absence_route_still_needs_someone_able() {
     )));
 }
 
+/// `camp`, with the dead at (30, 30) and the fourth of them, `child_years` old, shut in together
+/// by a ring of granite two high. The partner and the stranger are awake outside, with no way in.
+fn walled_in_with_the_dead(child_years: u64) -> (World, [usize; 4]) {
+    use hf_sim::world::material::Material;
+    use hf_sim::world::tile::Tile;
+
+    let (mut w, [dead, partner, stranger, child]) = camp(1731, true, child_years);
+    stand(&mut w, dead, 30, 30);
+    stand(&mut w, child, 31, 30);
+    stand(&mut w, stranger, 36, 30);
+    stand(&mut w, partner, 38, 30);
+    let z = w.agents[dead].pos.z;
+    for x in 28..=33 {
+        for y in 28..=32 {
+            if x == 28 || x == 33 || y == 28 || y == 32 {
+                for up in 0..2 {
+                    w.grid
+                        .set(TilePos::new(x, y, z + up), Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    let nav = w.nav.as_ref().unwrap();
+    let body = w.agents[dead].pos;
+    assert!(nav.reach(w.agents[child].pos, body));
+    assert!(!nav.reach(w.agents[partner].pos, body));
+    assert!(!nav.reach(w.agents[stranger].pos, body));
+    (w, [dead, partner, stranger, child])
+}
+
+/// The dead dies and the rite step runs `after` ticks later. Returns who gave the rite and
+/// whether it was in absence, if it was given.
+fn rite_given(w: &mut World, dead: usize, after: u64) -> Option<(AgentId, bool)> {
+    let id = w.agents[dead].id;
+    hf_sim::systems::life::die(w, id, "a test".into());
+    w.events.pending.clear();
+    w.meta.tick += after;
+    hf_sim::systems::rites::step(w);
+    w.events.pending.iter().find_map(|e| match &e.kind {
+        EventKind::LaidToRest {
+            agent,
+            by,
+            in_absence,
+            ..
+        } if *agent == id => Some((*by, *in_absence)),
+        _ => None,
+    })
+}
+
+#[test]
+fn a_small_child_shut_in_with_the_dead_does_not_hold_up_the_mourning_at_home() {
+    use hf_sim::systems::rites::MOURN_AFTER;
+
+    let (w, [dead, _, _, child]) = walled_in_with_the_dead(2);
+    let child_id = w.agents[child].id;
+    let early = rite_given(&mut w.clone(), dead, MOURN_AFTER - 1);
+    assert_eq!(early, None, "not before the wait is up");
+    let (by, in_absence) =
+        rite_given(&mut w.clone(), dead, MOURN_AFTER).expect("mourned at home after the wait");
+    assert!(in_absence, "nobody who could give the rite could get there");
+    assert_ne!(by, child_id, "one of the two outside mourns them");
+}
+
+#[test]
+fn one_old_enough_asleep_beside_the_dead_is_waited_for() {
+    use hf_sim::systems::rites::MOURN_AFTER;
+
+    // Control: the same ring, with a grown one asleep in the child's place.
+    let (mut w, [dead, _, _, sleeper]) = walled_in_with_the_dead(25);
+    w.agents[sleeper].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + MOURN_AFTER + TICKS_PER_HOUR,
+    };
+    assert_eq!(rite_given(&mut w, dead, MOURN_AFTER), None);
+    let dead_id = w.agents[dead].id;
+    assert!(w.rites_due.iter().any(|r| r.dead == dead_id));
+    // Awake, they give it there themselves.
+    let sleeper_id = w.agents[sleeper].id;
+    w.agents[sleeper].activity = hf_sim::mind::Activity::Idle;
+    w.meta.tick += 1;
+    hf_sim::systems::rites::step(&mut w);
+    assert!(w.events.pending.iter().any(|e| matches!(
+        &e.kind, EventKind::LaidToRest { agent, by, in_absence: false, .. }
+            if *agent == dead_id && *by == sleeper_id
+    )));
+}
+
 #[test]
 fn an_adult_in_the_childs_place_is_sent_as_before() {
     // Control: the nearest awake adult who keeps the rite, with nobody kin.

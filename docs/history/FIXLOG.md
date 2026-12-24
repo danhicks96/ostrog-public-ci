@@ -12,11 +12,20 @@
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+
 ## 2026-12-21 — Wait for someone able to give a funeral rite (#1725 follow-up)
 
-- A small child is not sent to give the rite when capable people are unavailable.
+- A small child is not sent to give the rite when capable people are unavailable:
+  `a_small_child_waits_for_an_able_doer_or_the_dead_are_left_unrested`.
 - Keep the existing deadline and prefer eligible kin, including the widowed partner.
-- Preserve mourning and the in-absence rite with an eligible officiant.
+- Preserve mourning and the in-absence rite with an eligible officiant:
+  `the_mourning_in_absence_route_still_needs_someone_able`.
+- A small child who is the only one able to reach the body does not hold up the mourning at home:
+  `a_small_child_shut_in_with_the_dead_does_not_hold_up_the_mourning_at_home`, where two adults
+  are walled out; without the check the body lay unrested. Someone old enough who is asleep beside
+  it is still waited for: `one_old_enough_asleep_beside_the_dead_is_waited_for`. All four are in
+  `tests/rite_outcomes.rs`.
+- Scaffold: the age for giving the rite is a fixed cutoff.
 
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 

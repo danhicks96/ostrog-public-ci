@@ -100,10 +100,10 @@ pub fn step(w: &mut World) {
         };
         // Only somebody able to give the rite can be sent (#1725). A child may still
         // mourn with the others; if nobody can come, leave the body unrested at the deadline.
-        let ready = |i: usize| {
-            let a = &w.agents[i];
-            a.old_enough_for(crate::agents::Childhood::Older, tick) && !a.activity.is_asleep()
-        };
+        // scaffold: forces a fixed age for giving the rite, with no weighing of who else there is
+        // or how long the body has lain.
+        let able = |i: usize| w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick);
+        let ready = |i: usize| able(i) && !w.agents[i].activity.is_asleep();
         let best = living
             .iter()
             .copied()
@@ -132,8 +132,9 @@ pub fn step(w: &mut World) {
             .or(best);
         r.doer = doer.map(|i| w.agents[i].id);
         let Some(i) = doer else {
-            // Nobody can get there: mourned at home, by the nearest who keeps the rite.
-            let reachable = living.iter().any(|&i| can_reach(w, i));
+            // Nobody able to give it can get there: mourned at home, by one who keeps the rite. A
+            // small child beside the body is no reason to wait; someone able who is asleep is.
+            let reachable = living.iter().any(|&i| able(i) && can_reach(w, i));
             if !reachable && tick.saturating_sub(r.since) >= MOURN_AFTER {
                 let by = living
                     .iter()
