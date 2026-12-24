@@ -1396,7 +1396,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4591 strings (click to open)</summary>
+<details><summary>4599 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2741,9 +2741,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:321 | {name}'s family is at feud with theirs |
+| social.rs:323 | they think ill of {name} |
+| social.rs:331 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3294,6 +3294,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/leisure.rs:139 | {p:?} fit weights must sum to about one |
 | mind/leisure.rs:144 | {p:?} is missing from Pastime::ALL |
 | mind/leisure.rs:152 | ../../../../data/peoples/leisure.toml |
+| mind/memory.rs:423 | friend |
+| mind/memory.rs:424 | close friend |
+| mind/memory.rs:425 | rival |
+| mind/memory.rs:426 | enemy |
+| mind/memory.rs:427 | mentor |
+| mind/memory.rs:428 | apprentice |
+| mind/memory.rs:429 | lover |
+| mind/memory.rs:430 | former partner |
 | mind/problems.rs:45 | dangerous water |
 | mind/problems.rs:46 | flooding |
 | mind/problems.rs:47 | food spoiling |
