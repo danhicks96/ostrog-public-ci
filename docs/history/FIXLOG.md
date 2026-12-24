@@ -18455,3 +18455,12 @@ robbers, fog and losses, which are now separate causes. The values are unchanged
 0.12, anything else 0.06) but now live in `ROAD_ROUGHNESS` and `road_roughness`, so they can be tuned
 against the road census in one place. A test checks each kind's danger against the table. The census
 comparison and any tuning that follows it are not part of this change.
+
+## 2026-12-24 — Roads are a third as rough as they were (#81)
+
+Across seeds 1 to 5 at 700 days the road took 35 lives ("lost on the road": 6, 4, 1, 16, 8), above the
+bound of 14 the issue sets, because the danger values predate robbers, fog and losses being separate
+causes. The table now reads ruin 0.08, mine 0.04, any other place 0.02, a third of before. On seeds 1, 2,
+4 and 5 (34 deaths before) the same census gave 8 after (1, 3, 3, 1); trouble events fell by about
+two thirds. Seed 3 (1 death before) was still running when this was written. The change and its
+reasons are in DECISIONS D327. The test names the new values.
