@@ -714,8 +714,14 @@ pub fn step(w: &mut World) {
             w.agents[i]
                 .work_cooldowns
                 .insert(FIRE_ALARM_KEY, tick + TICKS_PER_HOUR);
+            // They will not fight it, but they do not carry on as if it were not there: by
+            // temperament the wary get away and the curious step back and look on (nobody is
+            // ordered, #440). The incurious carry on.
             if !matches!(goal, Some(Goal::Respond(..)) | Some(Goal::Flee(_))) {
-                continue;
+                goal = fire_reaction(w, i);
+                if goal.is_none() {
+                    continue;
+                }
             }
         }
         // Try at most three plans. An unsuccessful atomic lease leaves nothing to unwind.
@@ -1438,6 +1444,44 @@ pub fn opportunity(greeting: bool, fire: bool) -> Option<Interrupt> {
         Some(Interrupt::Fire)
     } else {
         greeting.then_some(Interrupt::Arrival)
+    }
+}
+
+/// How someone who will not fight the fire in sight meets it, by temperament (#440): the wary
+/// (caution 0.5 or more) get well away from it (`Goal::Flee`), the diligent carry on (None), and
+/// the rest step back to about nine tiles and look on (`Goal::Investigate` with `Observe`). Either walk must be reachable.
+fn fire_reaction(w: &World, i: usize) -> Option<Goal> {
+    let a = &w.agents[i];
+    let nav = w.nav.as_ref()?;
+    let fire = w
+        .fires
+        .iter()
+        .map(|f| f.pos)
+        .filter(|&p| super::hazards::can_locate_flame(w, a, p))
+        .min_by_key(|p| p.dist(a.pos))?;
+    let d = a.current_dispositions().unwrap_or_default();
+    let me = a.pos;
+    let (dx, dy) = ((me.x - fire.x).signum(), (me.y - fire.y).signum());
+    let (dx, dy) = if dx == 0 && dy == 0 { (1, 0) } else { (dx, dy) };
+    let go = |far: i32| {
+        let to = w.grid.surface(
+            (me.x + dx * far).clamp(1, w.grid.width - 2),
+            (me.y + dy * far).clamp(1, w.grid.height - 2),
+        );
+        (w.grid.walkable(to) && nav.reach(me, to)).then_some(to)
+    };
+    if d.caution >= 0.5 {
+        go(12).map(Goal::Flee)
+    } else if a.traits.has(crate::mind::Trait::Industrious) {
+        // The diligent keep at their work.
+        None
+    } else {
+        let back = (9 - fire.dist(me)).max(0);
+        if back == 0 {
+            Some(Goal::Investigate(me, crate::experience::Response::Observe))
+        } else {
+            go(back).map(|to| Goal::Investigate(to, crate::experience::Response::Observe))
+        }
     }
 }
 

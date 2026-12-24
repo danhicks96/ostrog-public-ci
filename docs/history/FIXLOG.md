@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-24 — Those who will not fight a fire get away or look on (#440)
+
+- Symptom: of 98 busy people with a fire in plain sight, 13 took it up and the rest, who neither
+  knew how nor were the sort to try, carried on with their chores in plain view of it.
+- Fix: when a fire stops someone (`Interrupt::Fire`) and they do not take it up or flee it, they meet
+  it by temperament (`decide::fire_reaction`): caution 0.5 or more gets well away (12 tiles), the
+  diligent (Industrious) carry on, and the rest step back to about nine tiles and look on for
+  three minutes. Nobody is ordered. Default policy, no new saved state.
+- Test: `those_who_will_not_fight_a_fire_get_away_or_look_on_by_temperament` (`tests/techniques.rs`)
+  fails without it; the probe `probe_fire_in_sight_is_answered_within_ten_minutes` prints the split.
 ## 2026-12-24 — A fire in sight stops someone at a task (#440 slice 3)
 
 - Symptom: only an idle person re-decided, so someone talking, hauling or sitting at the hearth
