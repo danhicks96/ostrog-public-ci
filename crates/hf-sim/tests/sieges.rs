@@ -549,6 +549,124 @@ fn a_siege_weighs_on_the_valley_and_its_end_is_a_relief() {
     }
 }
 
+/// Three days of a real siege against a walled settlement, beside the same world where the host
+/// turned round as it camped: how much lower the grown members' mood was on each day (not a
+/// number for a day the siege did not reach), and whether the siege's end was on record. `None` if fewer than six grown people were there.
+fn besieged_beside_quiet(seed: u64) -> Option<([f32; 3], bool)> {
+    use hf_sim::ids::AgentId;
+    use hf_sim::mind::{MemKind, Subject, ThoughtKind};
+    use hf_sim::threat::BandState;
+    use hf_sim::time::TICKS_PER_HOUR;
+    let (mut w, _) = aggrieved(seed);
+    let k = until_host(&mut w, 12).expect("a host");
+    let band = w.bands[k].id;
+    // It came for more than the stores hold, so it does not go home sated.
+    w.bands[k].want = 1_000_000;
+    let c = &mut w.communities[0];
+    c.palisade = Some(hf_sim::society::Palisade {
+        ring: vec![],
+        gate: c.home,
+        begun: w.meta.tick,
+        stood: Some(w.meta.tick),
+        closed: true,
+    });
+    let camped = |w: &World| {
+        let b = w.bands.iter().find(|b| b.id == band)?;
+        matches!(b.state, BandState::Camped(_)).then_some(b.camp)
+    };
+    for _ in 0..3 * TICKS_PER_DAY {
+        if camped(&w).is_some() {
+            break;
+        }
+        w.step();
+    }
+    let mut camp = camped(&w).expect("the host camps");
+    let onset = w.meta.tick;
+    let mut quiet = w.clone();
+    let b = quiet.bands.iter_mut().find(|b| b.id == band).unwrap();
+    b.state = BandState::Leaving;
+    let people: Vec<AgentId> = hf_sim::siege::besieged(&w, camp)
+        .iter()
+        .map(|&i| w.agents[i].id)
+        .collect();
+    if people.len() < 6 {
+        return None;
+    }
+    let of = |w: &World, id: AgentId| w.agents.iter().position(|a| a.id == id && a.alive);
+    // The siege's weight first falls at noon, so each day is read hourly from then on.
+    let mut felt = false;
+    let mut days = [(0.0f32, 0u32); 3];
+    while let Some(at) = camped(&w) {
+        camp = at;
+        w.step();
+        quiet.step();
+        let t = w.meta.tick - onset;
+        assert!(t <= 4 * TICKS_PER_DAY, "seed {seed}: the siege goes on");
+        felt |= w.meta.tick % TICKS_PER_DAY > 12 * TICKS_PER_HOUR;
+        if t % TICKS_PER_HOUR != 0 || !felt || camped(&w).is_none() {
+            continue;
+        }
+        // Whoever is alive and at home in both.
+        let pairs: Vec<(usize, usize)> = people
+            .iter()
+            .filter_map(|&id| Some((of(&w, id)?, of(&quiet, id)?)))
+            .collect();
+        let day = &mut days[((t / TICKS_PER_DAY) as usize).min(2)];
+        for (i, j) in pairs {
+            let a = &w.agents[i];
+            assert!(a.thoughts.has(ThoughtKind::UnderSiege), "{}", a.name);
+            day.0 += quiet.agents[j].mood - a.mood;
+            day.1 += 1;
+        }
+    }
+    let on_record = w
+        .last_events
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::SiegeLifted { .. }));
+    if on_record {
+        for i in hf_sim::siege::besieged(&w, camp) {
+            let a = &w.agents[i];
+            assert!(
+                a.memories.short.iter().any(|r| r.kind == MemKind::Hardship
+                    && r.subject == Subject::Place(camp)
+                    && r.valence < 0.0),
+                "seed {seed}: {} remembers the camp",
+                a.name
+            );
+        }
+    }
+    Some((days.map(|(sum, n)| sum / n as f32), on_record))
+}
+
+/// OST-517 (#149): on every day of a siege the grown members hold its weight, and over seeds
+/// 1-8 their mood is at least 0.25 lower than in the same worlds without the host. One world
+/// alone does not say: people already as low as mood goes cannot fall further.
+#[test]
+fn a_siege_weighs_on_the_valley_while_it_lasts() {
+    let seen: Vec<_> = std::thread::scope(|s| {
+        let runs: Vec<_> = (1..=8)
+            .map(|seed| s.spawn(move || besieged_beside_quiet(seed)))
+            .collect();
+        runs.into_iter().map(|r| r.join().unwrap()).collect()
+    });
+    println!("how much lower by day, end on record: {seen:.3?}");
+    let seen: Vec<_> = seen.into_iter().flatten().collect();
+    assert!(seen.len() >= 5, "{} sieges to pool", seen.len());
+    assert!(seen.iter().any(|x| x.1), "a siege with its end on record");
+    for day in 0..3 {
+        // A siege broken early has no later days to read.
+        let gaps: Vec<f32> = seen
+            .iter()
+            .map(|x| x.0[day])
+            .filter(|g| g.is_finite())
+            .collect();
+        assert!(gaps.len() >= 5, "day {}: {} sieges", day + 1, gaps.len());
+        let gap = gaps.iter().sum::<f32>() / gaps.len() as f32;
+        println!("day {}: {gap:.3} lower", day + 1);
+        assert!(gap >= 0.25, "day {}: {gap:.3}", day + 1);
+    }
+}
+
 /// OST-513: the census reports a captive's partner as kin, from the reading taken before the
 /// capture.
 #[test]
