@@ -126,7 +126,7 @@ fn lose(opinion: f32) -> f32 {
 fn losing_a_partner_quiets_the_widow_a_little_for_good() {
     let moved = lose(0.9);
     assert!(
-        moved < 0.0 && moved >= GRIEF_SOCIABILITY * 1.5 - 1e-5,
+        (GRIEF_SOCIABILITY * 1.5 - 1e-5..0.0).contains(&moved),
         "{moved}"
     );
 }
