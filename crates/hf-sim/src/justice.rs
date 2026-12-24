@@ -628,6 +628,10 @@ pub fn step(w: &mut World) {
     let first = 18 * TICKS_PER_HOUR + HEARING_FIRST;
     let last = 21 * TICKS_PER_HOUR;
     if (first..=last).contains(&in_day) && (in_day - first).is_multiple_of(HEARING_EVERY) {
+        if in_day != last {
+            // Anyone who has since eaten, drunk or got up is called again.
+            hearing_gather(w);
+        }
         judge_all(w, in_day == last);
     }
     if tick.is_multiple_of(TICKS_PER_DAY) {
@@ -743,13 +747,23 @@ pub fn hearing_place(w: &World, cid: CommunityId) -> Option<TilePos> {
     })
 }
 
-/// Whether `k` can be called to a hearing: awake, of the community, not away on a band or a
-/// journey or leaving, and (for the accuser, who has a choice) with food and shelter in hand.
+/// A need so pressing that it outranks a summons: the same lines `decide` draws for breaking off
+/// what one is doing (starving, parched, out on their feet, freezing asleep).
+fn critical(a: &crate::agents::Agent) -> bool {
+    a.needs.hunger < 0.08
+        || a.needs.thirst < 0.15
+        || a.needs.rest < 0.05
+        || (a.needs.warmth < 0.25 && a.activity.is_asleep())
+}
+
+/// Whether `k` can be called to a hearing: of the community, not away on a band or a journey or
+/// leaving, not hurt, and no need so pressing that it must come first (a summons is answered
+/// until the case is judged, whatever the hour or the tiredness: #204). The accuser, who has a
+/// choice, must also have food and shelter in hand.
 fn can_attend(w: &World, k: usize, accuser: bool, days: f32) -> bool {
     let a = &w.agents[k];
     let tick = w.meta.tick;
     a.alive
-        && !a.activity.is_asleep()
         && a.band.is_none()
         && a.caravan.is_none()
         && !a.leaving
@@ -758,10 +772,11 @@ fn can_attend(w: &World, k: usize, accuser: bool, days: f32) -> bool {
             a.activity,
             crate::mind::Activity::Eating { .. } | crate::mind::Activity::Drinking { .. }
         )
+        && !critical(a)
         && if accuser {
-            crate::systems::decide::secured(w, a, Some(days)).all()
+            !a.activity.is_asleep() && crate::systems::decide::secured(w, a, Some(days)).all()
         } else {
-            a.needs.hunger > 0.3 && a.needs.thirst > 0.3 && !a.body.needs_care()
+            !a.body.needs_care()
         }
 }
 
@@ -805,16 +820,29 @@ fn hearing_gather(w: &mut World) {
         called.sort();
         called.dedup();
         for (n, (k, accuser)) in called.into_iter().enumerate() {
-            // A summons rouses a sleeper who is not worn out, as a cry does: it outranks the
-            // night's rest but not a body that cannot do without it.
-            if !accuser && w.agents[k].needs.rest >= 0.3 {
+            // A summons rouses a sleeper, as a cry does: it outranks the night's rest but not a
+            // body that cannot do without it (`critical`).
+            if !accuser && !critical(&w.agents[k]) {
                 if let crate::mind::Activity::Sleeping { bed, until } = w.agents[k].activity {
                     crate::intent::failed(w, k, crate::intent::Outcome::Interrupted);
                     crate::systems::act::rise(w, k, until, bed);
                 }
             }
+            // Already on the way, or there.
+            if matches!(
+                &w.agents[k].activity,
+                Activity::Going { then, .. } if matches!(**then, Activity::Staying { why: Stay::AtMeeting, .. })
+            ) || matches!(
+                w.agents[k].activity,
+                Activity::Staying {
+                    why: Stay::AtMeeting,
+                    ..
+                }
+            ) {
+                continue;
+            }
             if w.agents[k].community != Some(cid)
-                || w.agents[k].pos.dist(at) <= 2
+                || (w.agents[k].pos.z == at.z && w.agents[k].pos.dist(at) <= 2)
                 || !can_attend(w, k, accuser, days)
             {
                 continue;
@@ -845,10 +873,12 @@ fn hearing_gather(w: &mut World) {
     }
 }
 
-/// Whether `k` is awake and within `HEARING_NEAR` of `at` on its level.
+/// Whether `k` is awake and within `HEARING_NEAR` of `at` in the plane, no more than a step up
+/// or down from it (a ledge by the fire is still the hearth).
 fn standing_at(w: &World, k: usize, at: TilePos) -> bool {
     let a = &w.agents[k];
-    a.alive && !a.activity.is_asleep() && a.pos.z == at.z && a.pos.dist(at) <= HEARING_NEAR
+    let flat = (a.pos.x - at.x).abs().max((a.pos.y - at.y).abs());
+    a.alive && !a.activity.is_asleep() && (a.pos.z - at.z).abs() <= 1 && flat <= HEARING_NEAR
 }
 
 /// Judge what is waiting: a case whose judge and accused both stand at the hearth now. At the

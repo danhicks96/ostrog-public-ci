@@ -17,7 +17,7 @@
   (justice, deep_gate, feuds, feud_away_kin) now bring the judge and accused to the hearth with
   `justice::convene_and_judge`.
 
-- A summons also rouses a sleeping judge or accused who is not worn out (rest at least 0.3), so most evening absences were sleepers, not refusals.
+- A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 

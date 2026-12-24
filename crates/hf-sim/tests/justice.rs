@@ -718,8 +718,8 @@ fn one_who_never_comes_is_judged_in_their_absence() {
     assert!(rows[0].1.contains("(did not come)"), "{}", rows[0].1);
 }
 
-/// #204: a summons rouses an accused who is asleep and not worn out, so they come to the hearth
-/// and are judged that evening, not in their absence.
+/// #204: a summons rouses an accused who is asleep, tired or not, so they come to the hearth and
+/// are judged that evening, not in their absence; only a body at its limit sleeps on.
 #[test]
 fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
     let (mut w, p) = meadow(2043, 5);
@@ -743,7 +743,7 @@ fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
         "the summons woke them: {}",
         w.agents[k].activity.describe()
     );
-    // A worn-out sleeper is left to sleep.
+    // One at the limit of exhaustion is left to sleep.
     let (mut w2, p2) = meadow(2043, 5);
     let (by2, of2) = (w2.agents[p2[1]].id, w2.agents[p2[2]].id);
     let at2 = w2.agents[p2[1]].pos;
@@ -751,7 +751,7 @@ fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
     justice::accuse(&mut w2, cid, by2, of2, of2, "starting a fight", at2);
     let k2 = p2[2];
     w2.agents[k2].pos = w2.grid.surface(hearth.x + 7, hearth.y);
-    w2.agents[k2].needs.rest = 0.1;
+    w2.agents[k2].needs.rest = 0.03;
     w2.agents[k2].activity = hf_sim::mind::Activity::Sleeping {
         bed: None,
         until: 2 * TICKS_PER_DAY,
@@ -760,6 +760,22 @@ fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
     justice::step(&mut w2);
     assert!(
         w2.agents[k2].activity.is_asleep(),
-        "worn out, they sleep on"
+        "out on their feet, they sleep on"
     );
+    // Merely tired (0.1) they are woken too.
+    let (mut w3, p3) = meadow(2043, 5);
+    let (by3, of3) = (w3.agents[p3[1]].id, w3.agents[p3[2]].id);
+    let at3 = w3.agents[p3[1]].pos;
+    w3.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w3, cid, by3, of3, of3, "starting a fight", at3);
+    let k3 = p3[2];
+    w3.agents[k3].pos = w3.grid.surface(hearth.x + 7, hearth.y);
+    w3.agents[k3].needs.rest = 0.1;
+    w3.agents[k3].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w3.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w3);
+    assert!(!w3.agents[k3].activity.is_asleep(), "tired is not critical");
 }
