@@ -18405,3 +18405,14 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — A healer goes only to a hurt they know of (#148)
+
+The tend choice looked at every community member within 25 tiles who needed care,
+with no sight or knowledge check, so healers walked to people they could not have
+known were hurt. The patient filter now needs `decide::knows_hurt`: the chooser sees
+them now; or saw them (or was told, `social::tell_hurt` passing the sighting) at or
+after their trouble began and within six hours; or, as kin, has had contact with them
+since it began. Guards: `nobody_tends_a_hurt_they_never_saw_or_heard_of`,
+`kin_know_after_contact_since_it_began`, `word_of_a_hurt_passes_in_talk`.
+Soak (600 days, seeds 1-3, release, deaths_probe) is mixed: see the PR text.
