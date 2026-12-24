@@ -18438,3 +18438,7 @@ for those who loved them), grudges already held are left as they are, and the re
 earned by meeting them. They are then judged like any stranger at the camp. Someone who left of
 their own accord is not an exile and does not return this way.
 
+Follow-up (OST-602): sending someone out counts them at the nearest inhabited place
+(`justice.rs`), and a return never took them off, so that place stayed one head high. The return
+now takes the head off the same place.
+

@@ -383,16 +383,17 @@ pub fn exiles_return(w: &mut World) {
     let Some(home) = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home) else {
         return;
     };
-    let Some(edge) = w
+    let Some(host) = w
         .overworld
         .sites
         .iter()
         .filter(|s| s.people > 0)
         .min_by_key(|s| (s.days, s.id))
-        .map(|s| s.edge)
+        .map(|s| (s.id, s.edge))
     else {
         return;
     };
+    let (host, edge) = host;
     let Some(at) = crate::systems::expedition::edge_tile(w, edge, home) else {
         return;
     };
@@ -442,6 +443,10 @@ pub fn exiles_return(w: &mut World) {
             if op > cap {
                 m.relationships.entry(who).or_default().opinion = cap;
             }
+        }
+        // The place that took them in no longer holds them (justice.rs counted them there).
+        if let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == host) {
+            st.people = st.people.saturating_sub(1);
         }
         w.events.push(
             tick,

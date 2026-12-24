@@ -4275,19 +4275,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
 | systems/society.rs:353 | found no way out |
-| systems/society.rs:475 | carried off |
-| systems/society.rs:600 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:612 | strangers are not taken in |
-| systems/society.rs:630 | there is not enough food to share |
-| systems/society.rs:791 | hunger and bad blood |
-| systems/society.rs:793 | bad blood between the factions |
-| systems/society.rs:912 | {:?} a{} b{} |
-| systems/society.rs:969 | trade |
-| systems/society.rs:971 | nothing |
-| systems/society.rs:982 | trade |
-| systems/society.rs:984 | {back} {} |
-| systems/society.rs:1012 | {moved} {} |
-| systems/society.rs:1077 | trade |
+| systems/society.rs:480 | carried off |
+| systems/society.rs:605 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:617 | strangers are not taken in |
+| systems/society.rs:635 | there is not enough food to share |
+| systems/society.rs:796 | hunger and bad blood |
+| systems/society.rs:798 | bad blood between the factions |
+| systems/society.rs:917 | {:?} a{} b{} |
+| systems/society.rs:974 | trade |
+| systems/society.rs:976 | nothing |
+| systems/society.rs:987 | trade |
+| systems/society.rs:989 | {back} {} |
+| systems/society.rs:1017 | {moved} {} |
+| systems/society.rs:1082 | trade |
 | systems/spoil.rs:101 | rotted |
 | systems/spoil.rs:113 | {n} {k} |
 | systems/strain.rs:491 | hunger |

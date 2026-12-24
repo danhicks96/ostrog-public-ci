@@ -110,3 +110,30 @@ fn a_return_is_not_trust_and_grudges_stay() {
         "a grudge is not softened by the return"
     );
 }
+
+#[test]
+fn the_place_that_took_them_in_loses_the_head_when_they_come_home() {
+    let (mut w, ids) = party();
+    let ex = ids[0];
+    exile(&mut w, ex);
+    opine(&mut w, ids[1], ex, 0.8);
+    // justice.rs counted them at the nearest inhabited place when they were sent out.
+    let host = w
+        .overworld
+        .sites
+        .iter_mut()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .unwrap();
+    host.people += 1;
+    let (id, before) = (host.id, host.people);
+    assert!(wait(&mut w, 20 * 400).is_some());
+    let after = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.id == id)
+        .unwrap()
+        .people;
+    assert_eq!(after, before - 1);
+}
