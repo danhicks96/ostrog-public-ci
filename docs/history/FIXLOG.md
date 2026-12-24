@@ -18463,4 +18463,4 @@ bound of 14 the issue sets, because the danger values predate robbers, fog and l
 causes. The table now reads ruin 0.08, mine 0.04, any other place 0.02, a third of before. On the same five
 seeds the census gave 8 deaths after (1, 3, 0, 3, 1); trouble events fell by about
 two thirds. The change and its
-reasons are in DECISIONS D327. The test names the new values.
+reasons are in the proposed decision, no number, in DECISIONS. The test names the new values.
