@@ -317,6 +317,22 @@ impl World {
             if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
                 return crate::systems::life::take_up_still_valid(self, d);
             }
+            // An order to lift a curse (#413) waits through meals and sleep as the morning request
+            // does: it is the healer's own undertaking and the suspicion that posted it may have
+            // left their short memory by the time they wake. It ends when the curse is lifted or
+            // the healer is gone, leaving or changed settlement.
+            if let crate::work::DesignationKind::Unbind(target) = d.kind {
+                let cursed = agents
+                    .iter()
+                    .find(|p| p.id == target && p.alive)
+                    .is_some_and(crate::conditions::cursed);
+                return cursed
+                    && a.species == crate::agents::Species::Person
+                    && !a.leaving
+                    && a.caravan.is_none()
+                    && a.journey.is_none()
+                    && a.community == d.community;
+            }
             // A personal build often needs several separate delivery plans.
             // Retain progress through meals and sleep, but never after departure.
             if self.policy.projects && crate::initiative::is_project(d) {
@@ -980,7 +996,9 @@ fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::min
     let started = to.is_some_and(|to| {
         matches!(&w.agents[i].activity, crate::mind::Activity::Going { to: t, .. } if *t == to)
     });
-    let event = if started {
+    // A beast gets out of the water without a record in the feed: it is not a choice anyone
+    // reads, and fourteen animals a day filled the feed (#1609).
+    let event = if started && w.agents[i].species == Species::Person {
         announcement(w, i, kind)
     } else {
         None

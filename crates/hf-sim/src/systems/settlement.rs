@@ -3893,6 +3893,8 @@ pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -
 pub const EATING_HOURS_A_DAY: f32 = 18.0;
 
 /// Stacks of food in a community's stores before it digs a cellar to keep them in (#1783).
+// scaffold: six stacks of any food is a fixed threshold; what should make people dig a cellar
+// (food spoiling, nowhere to store it) is a design question on the board (#1783).
 pub const CELLAR_FOOD_STACKS: usize = 6;
 
 /// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its

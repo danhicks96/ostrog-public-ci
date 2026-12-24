@@ -1,5 +1,11 @@
 # Fix log
 
+
+## 2026-12-24 — Review changes to bundle 3: beds at a moved camp, curse orders, flood records (#1927, #413, #1609, #1926)
+
+- Fix: the home, hearth and fuel planners ignore fittings left at an old camp as the settlement planner does (`holds_fitting`); an order to lift a curse waits through the healer's sleep while the curse is on and the healer stays; fleeing beasts write no feed record; goods lost only from a flooded site are recorded as carried off; the observance row and its fix-log line now say what the code does (the largest group that can walk to one another). The cellar threshold, crop shade, kill scraps and unbinding hours are tagged `// scaffold:` with rows; the cellar and shade questions are on the board.
+- Tests: `a_camp_that_moved_away_from_its_beds_proposes_a_home`, the sleep case in `the_unbinding_of_the_true_dream_is_posted_for_the_healer_not_done_at_a_distance`, `a_beast_beside_rising_water_flees_and_leaves_no_record`, the record assertion in `a_spate_carries_off_what_was_delivered_to_a_site_in_its_flood`.
+
 ## 2026-12-24 — A refused fetch-water order is retired or counted, and a curse-lifting order has its own client code (#1937, #413)
 
 - Symptom: a fetch-water order refused at completion (no barrel, or no vessel) was left live with no work left, drawing every worker back; the client drew a curse-lifting order as a change of clothes (both used work-kind code 31).
@@ -62,7 +68,7 @@
 
 - Symptom (#1926, seed 2853): a follower ringed by granite, with neither path nor sight to the shrine, was counted as attending the noon observance and gained belief (.36 to .38); a sealed leader still conducted it.
 - Cause: participation was counted by level, distance and wakefulness only.
-- Fix: a follower or leader must be able to walk to the place of the gathering (`observances::joins`, a navigation component lookup).
+- Fix: a follower or leader must be able to walk to the place of the gathering (`observances::together`, which keeps the largest group that can walk to one another, a navigation component lookup).
 - Tests (`tests/sealed_observance.rs`, 2; one fails on the old code): a follower sealed in granite eight tiles off is not counted and gains no belief; control: the same follower unsealed attends.
 - The #1705 test `one_who_is_with_the_walled_shrine_attends_it_for_the_rest` expected a leader sealed inside the shrine's ring to lead people 18 tiles away; #1926's acceptance says a separated leader cannot lead the outside group remotely, so it is now `one_sealed_in_with_the_walled_shrine_cannot_lead_the_rest_from_there` and expects the three outside to keep it among themselves (2 came, not at the shrine).
 - Not shown: a sealed leader staged on its own beyond that test.

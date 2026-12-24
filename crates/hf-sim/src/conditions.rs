@@ -167,7 +167,8 @@ pub fn step(w: &mut World) {
         marked(w);
         true_dreams(w);
     }
-    // By day, hourly: a healer who is awake can take up the order (#413); at six most sleep.
+    // scaffold: the hours 6 to 18 stand for when a healer is awake to take up the order (#413); it
+    // should be the healer's own waking and what they are about. By day, hourly.
     if (6..=18).contains(&hour) {
         unbinding(w);
     }

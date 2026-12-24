@@ -944,11 +944,20 @@ fn a_spate_carries_off_what_was_delivered_to_a_site_in_its_flood() {
         r.material = Material::OAK;
         w.designations.push(d);
     }
+    // Nothing loose to be carried off: only the delivered goods go, and that is still recorded.
+    w.items
+        .retain(|it| !matches!(it.place, hf_sim::items::ItemPlace::Ground(_)));
     weather(&mut w, Sky::Storm, 20.0);
+    let mut carried = false;
     for _ in 0..14 * TICKS_PER_HOUR {
         w.step();
+        carried |= w
+            .last_events
+            .iter()
+            .any(|e| matches!(e.kind, hf_sim::events::EventKind::CarriedOff { .. }));
     }
     assert!(w.waters.full.contains(&plain), "the plain is in spate");
+    assert!(carried, "goods lost from a site alone leave a record");
     let held = |w: &World, at| {
         w.designations
             .iter()

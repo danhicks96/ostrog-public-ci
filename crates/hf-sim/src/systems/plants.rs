@@ -41,6 +41,8 @@ pub fn step(w: &mut World) {
     // Light for crops (#1786): a crop under a roof or rock, or beside a mature green tree, grows
     // at `CROP_SHADE` of its rate, as wild plants lose to shade. The trees are listed only when
     // this stripe has a crop to ask about.
+    // scaffold: one flat 0.6 for every crop; what shade costs a crop is a design question on the
+    // board (#1786), not a tuning decision.
     const CROP_SHADE: f32 = 0.6;
     let canopy: Vec<crate::ids::TilePos> = if w
         .plants

@@ -91,6 +91,7 @@ pub fn carrion_near(w: &World, p: TilePos, reach: i32) -> Option<TilePos> {
 }
 
 /// How long what a hunter leaves of a harvested kill lasts (#1691).
+// scaffold: scraps of a kill last a flat six hours whatever the kill or the weather.
 const SCRAPS: u64 = 6 * TICKS_PER_HOUR;
 
 pub fn step(w: &mut World) {

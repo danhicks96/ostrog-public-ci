@@ -66,3 +66,35 @@ fn a_wandering_beast_is_not_on_the_way_out_but_its_own_errand_is() {
     };
     assert!(on_flood_errand(&w.agents[p], true));
 }
+
+/// #1609: with water rising beside it, a goat sets out for higher ground, and nothing about it
+/// is written to the feed; a person in the same place still is.
+#[test]
+fn a_beast_beside_rising_water_flees_and_leaves_no_record() {
+    let chose = |species: Species| {
+        let mut w = World::generate(2851, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.autoplan = false;
+        let i = agent_of(&mut w, species);
+        w.agents[i].activity = Activity::Idle;
+        let p = w.agents[i].pos;
+        w.waters.full.insert(p.offset(1, 0, 0));
+        w.waters.full.insert(p.offset(2, 0, 0));
+        w.rebuild_caches();
+        w.ensure_nav();
+        while w.meta.tick % hf_sim::systems::hazards::FLEE_STEP != 50 {
+            w.meta.tick += 1;
+        }
+        hf_sim::systems::hazards::step(&mut w);
+        let set_out = matches!(w.agents[i].activity, Activity::Going { .. });
+        let recorded = w.events.pending.iter().any(|e| {
+            matches!(&e.kind, hf_sim::events::EventKind::Chose { agent, .. } if *agent == w.agents[i].id)
+        });
+        (set_out, recorded)
+    };
+    let (goat_out, goat_record) = chose(Species::Goat);
+    assert!(goat_out, "the goat sets out for higher ground");
+    assert!(!goat_record, "a fleeing beast writes no record");
+    let (person_out, person_record) = chose(Species::Person);
+    assert!(person_out && person_record, "a person is still recorded");
+}

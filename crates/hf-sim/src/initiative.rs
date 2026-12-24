@@ -782,7 +782,8 @@ pub fn step(w: &mut World) {
             };
             let what = format!("changed the materials for the {}", d.label());
             // The order keeps its identity (#1446): its id, creation, failure record and the
-            // work done so far stay with it, so what is keyed to the id is not orphaned.
+            // work done so far stay with it, so what is keyed to the id is not orphaned. Only an order
+            // nobody has started on is switched; one with work done is left as it is.
             d.priority = old.priority;
             d.id = old.id;
             d.created = old.created;

@@ -245,6 +245,20 @@ fn the_unbinding_of_the_true_dream_is_posted_for_the_healer_not_done_at_a_distan
         0,
         "not lifted at a distance"
     );
+    // The healer lies down to sleep for hours: the order is theirs still, and is not dropped
+    // at the hour for want of anyone working on it (#413).
+    w.agents[h].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + 8 * TICKS_PER_HOUR,
+    };
+    w.meta.tick += 3 * TICKS_PER_HOUR;
+    w.clear_stale_undertakings();
+    assert!(
+        w.designations.iter().any(|d| !d.done
+            && d.owner == Some(healer)
+            && d.kind == hf_sim::work::DesignationKind::Unbind(who)),
+        "the order waits through the healer's sleep"
+    );
 }
 
 #[test]
