@@ -2590,7 +2590,14 @@ fn apply_effect(
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
         DesignationKind::Snare => crate::traps::set(w, i, d.pos),
-        DesignationKind::Tame(beast) => crate::livestock::tamed(w, i, beast),
+        DesignationKind::Tame(beast) => {
+            // A goat that has since been kept, or has died, is not tamed (#1938): the order is
+            // spent and earns the tamer nothing.
+            if !crate::livestock::tamed(w, i, beast) {
+                w.designations[dix].done = true;
+                return false;
+            }
+        }
         DesignationKind::Hunt(prey) => {
             // A body that is not a skeleton is not taken at a stroke (#423): only when the
             // hunter's blows leave too little of it to live; else it gets away.
