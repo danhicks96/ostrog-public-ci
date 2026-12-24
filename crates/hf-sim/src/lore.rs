@@ -538,11 +538,25 @@ pub fn step(w: &mut World) {
             .iter()
             .find(|(_, _, _, why)| why == &format!("the last of them went to {from}"));
         let Some((_, c, name, _)) = kin else { continue };
-        let near = members.iter().any(|m| {
-            w.agents
-                .iter()
-                .any(|a| a.id == *m && a.alive && a.pos.z == c.z && a.pos.dist(*c) <= 10)
-        });
+        // The telling is of graves, so a site with none is not one a band remembers (#1647).
+        let graves_there = w
+            .history
+            .graves
+            .iter()
+            .any(|g| g.pos.z == c.z && g.pos.dist(*c) <= 6);
+        let near = graves_there
+            && members.iter().any(|m| {
+                w.agents.iter().any(|a| {
+                    a.id == *m
+                        && a.alive
+                        && a.pos.z == c.z
+                        && a.pos.dist(*c) <= 10
+                        // An actual visit (#1647): awake, and with a way to the site, not
+                        // asleep or walled in nearby.
+                        && !a.activity.is_asleep()
+                        && (a.pos == *c || w.nav.as_ref().is_none_or(|nav| nav.reach(a.pos, *c)))
+                })
+            });
         if near {
             if let Some(b) = w.bands.iter_mut().find(|b| b.id == bid) {
                 b.remembered = true;

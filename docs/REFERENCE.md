@@ -1641,7 +1641,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:222 | drenched |
 | cascade.rs:272 | roof |
 | cascade.rs:358 | spoiled by the rain |
-| cascade.rs:483 | bitten by vermin |
+| cascade.rs:487 | bitten by vermin |
 | channels.rs:283 | the water runs {n} paces to the field |
 | channels.rs:310 | the way was built over before the ditch was cut |
 | channels.rs:343 | finished the channel |
@@ -1719,16 +1719,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1351 | Shared food with {other} |
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
-| creatures.rs:347 | the White Hart |
-| creatures.rs:375 | trophy |
-| creatures.rs:381 | the White Hart's hide |
-| creatures.rs:383 | {name}'s pelt |
-| creatures.rs:386 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:389 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:390 | person |
-| creatures.rs:390 | people |
-| creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:524 | eaten by a beast in the stores |
+| creatures.rs:351 | the White Hart |
+| creatures.rs:379 | trophy |
+| creatures.rs:385 | the White Hart's hide |
+| creatures.rs:387 | {name}'s pelt |
+| creatures.rs:390 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:393 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:394 | person |
+| creatures.rs:394 | people |
+| creatures.rs:397 | taken from {name} by {hname} |
+| creatures.rs:528 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -3053,20 +3053,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | threat.rs:1288 | raided |
 | threat.rs:1648 | in a fight with a stranger |
 | threat.rs:1668 | in a fight with a stranger |
-| threat.rs:1857 | here |
-| threat.rs:1861 | east |
-| threat.rs:1862 | north-east |
-| threat.rs:1863 | north |
-| threat.rs:1864 | north-west |
-| threat.rs:1865 | west |
-| threat.rs:1866 | south-west |
-| threat.rs:1867 | south |
-| threat.rs:1868 | south-east |
-| threat.rs:1879 | near |
-| threat.rs:1881 | The strangers from {} are leaving. |
-| threat.rs:1884 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1888 | , told they may eat |
-| threat.rs:1890 | , and have taken {} from the stores |
+| threat.rs:1878 | here |
+| threat.rs:1882 | east |
+| threat.rs:1883 | north-east |
+| threat.rs:1884 | north |
+| threat.rs:1885 | north-west |
+| threat.rs:1886 | west |
+| threat.rs:1887 | south-west |
+| threat.rs:1888 | south |
+| threat.rs:1889 | south-east |
+| threat.rs:1900 | near |
+| threat.rs:1902 | The strangers from {} are leaving. |
+| threat.rs:1905 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1909 | , told they may eat |
+| threat.rs:1911 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |

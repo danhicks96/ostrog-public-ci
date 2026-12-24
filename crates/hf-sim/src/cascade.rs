@@ -454,6 +454,10 @@ fn bite(w: &mut World) {
                     && a.activity.is_asleep()
                     && a.pos.z == site.z
                     && a.pos.dist(site) <= BITE_REACH
+                    // Only a sleeper the outbreak can reach is a candidate, so a sealed one
+                    // neither is bitten nor takes the bite an open one would (#1652).
+                    && (a.pos == site
+                        || w.nav.as_ref().is_none_or(|nav| nav.reach(site, a.pos)))
             })
             .min_by_key(|&j| (w.agents[j].pos.dist(site), w.agents[j].id))
         else {

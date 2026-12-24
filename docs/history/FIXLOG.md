@@ -18391,3 +18391,21 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-23 — A person walled in behind stone is not present, does not see, and is not reached (#1644 #1647 #1648 #1652 #1663)
+
+Five checks counted a settler by distance and wakefulness alone, so one sealed in granite got the
+same result as one in the open.
+
+- The White Hart is sighted only by a settler with sight and a clear line to it (#1644); a walled-in
+  settler no longer records a sighting or spends its ten-day cooldown.
+- A faction's observance counts a follower only if they can get to the leader (#1648).
+- A vermin outbreak considers only sleepers it can reach, so a sealed sleeper is neither bitten nor
+  takes the bite an open one would (#1652).
+- A band's one return to its ancestral graves needs an awake member with a way to the site, and
+  graves there to stop at (#1647); a false encounter no longer spends the one-shot.
+- An envoy's welcome needs the envoy awake at the camp and a band member within twelve tiles of it;
+  only those present gain the opinion and familiarity (#1663).
+
+Where no pathing map is built yet, a person counts as reachable, as before. `tests/walled_in.rs`
+stages each case open, sealed in granite, and opened again.
