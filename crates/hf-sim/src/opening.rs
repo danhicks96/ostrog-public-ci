@@ -575,6 +575,7 @@ impl Identity {
             immune: Vec::new(),
             shuns: Vec::new(),
             owes: Vec::new(),
+            saw_courting: Vec::new(),
             suspects: Vec::new(),
             rival: None,
             feelings: Default::default(),

@@ -415,6 +415,9 @@ pub struct Agent {
     /// #295: those this person owes a good turn, and since when (tended, taught).
     #[serde(default)]
     pub owes: Vec<(AgentId, u64)>,
+    /// OST-571: courtships this person watched and has not yet told, as (courter, courted, tick).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub saw_courting: Vec<(AgentId, AgentId, u64)>,
     /// #322: who they suspect of letting the deep's people up, and how sure (0 to 1); passed
     /// on by talk (social.rs `tell_suspicion`).
     #[serde(default)]

@@ -108,6 +108,8 @@ pub fn observe(w: &mut World) {
                 tell_look_alike(w, b, a);
                 tell_how(w, a, b);
                 tell_how(w, b, a);
+                crate::courting::told(w, a, b);
+                crate::courting::told(w, b, a);
                 make_up(w, a, b, warmth);
                 crate::fears::told(w, a, b); // a fear told to the trusted (OST-352)
                 crate::fears::told(w, b, a);

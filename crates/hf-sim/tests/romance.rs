@@ -1,94 +1,85 @@
-//! OST-108 and OST-833: courting is the stage before partners.
+//! OST-571 (#580): a partner asleep while their partner was courted never sees it, but one who
+//! watched can tell them. Told, they are jealous at half weight and think less of the courter;
+//! the teller's record is spent, so a second talk adds nothing.
 
-use hf_sim::events::EventKind;
-use hf_sim::ids::{AgentId, TilePos};
-use hf_sim::mind::ThoughtKind;
-use hf_sim::time::TICKS_PER_DAY;
+use hf_sim::agents::Species;
+use hf_sim::ids::TilePos;
+use hf_sim::mind::activity::Activity;
+use hf_sim::mind::thoughts::ThoughtKind;
+use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn pair() -> (World, AgentId, AgentId) {
-    let mut w = World::generate(8331, GenParams::small());
+fn scene() -> (World, [usize; 4]) {
+    let mut w = World::generate(580, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
-    w.meta.founding_site = TilePos::new(30, 30, 2);
-    w.meta.tick = hf_sim::time::TICKS_PER_YEAR * 30;
+    w.plants.clear();
+    w.agents.retain(|a| a.species != Species::Person);
+    w.meta.tick = TICKS_PER_HOUR * 8;
     w.rebuild_caches();
-    let ids = w.found_party(2);
-    w.meta.autoplan = false;
-    (w, ids[0], ids[1])
-}
-
-fn at(w: &World, id: AgentId) -> usize {
-    w.agents.iter().position(|a| a.id == id).unwrap()
-}
-
-fn on_the_stripe(w: &mut World, days_on: u64) {
-    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_DAY
-        + days_on * TICKS_PER_DAY
-        + 12 * hf_sim::time::TICKS_PER_HOUR
-        + 41;
-}
-
-#[test]
-fn courting_is_announced_and_lapses_untended() {
-    let (mut w, a, b) = pair();
-    let t = w.meta.tick;
-    for (p, q) in [(a, b), (b, a)] {
-        let i = at(&w, p);
-        let r = w.agents[i].relationships.entry(q).or_default();
-        r.romance = 0.5;
-        r.met = t;
+    let mut ix = [0; 4];
+    // A (B's partner), B, C the courter, D the watcher five tiles off.
+    for (n, (x, y)) in [(20, 20), (30, 30), (31, 30), (35, 30)]
+        .into_iter()
+        .enumerate()
+    {
+        let id = w.spawn_agent(Species::Person, TilePos::new(x, y, 2));
+        ix[n] = w.agents.iter().position(|a| a.id == id).unwrap();
     }
-    on_the_stripe(&mut w, 1);
-    hf_sim::courting::step(&mut w);
-    let courting = |w: &World| {
-        w.events
-            .pending
-            .iter()
-            .filter(|e| matches!(e.kind, EventKind::Courting { .. }))
-            .count()
+    let (a, b) = (w.agents[ix[0]].id, w.agents[ix[1]].id);
+    w.agents[ix[0]].partner = Some(b);
+    w.agents[ix[1]].partner = Some(a);
+    w.agents[ix[0]].activity = Activity::Sleeping {
+        bed: None,
+        until: u64::MAX,
     };
-    assert_eq!(courting(&w), 1);
-    assert!(w.agents[at(&w, a)].relationships[&b].has(hf_sim::mind::memory::TieKind::Lover));
-    // Said once.
-    on_the_stripe(&mut w, 1);
-    hf_sim::courting::step(&mut w);
-    assert_eq!(courting(&w), 1);
-    // Thirty days apart ends it.
-    for _ in 0..32 {
-        on_the_stripe(&mut w, 1);
-        hf_sim::courting::step(&mut w);
+    // B warm to C, so the court is welcome.
+    let c = w.agents[ix[2]].id;
+    for (p, q) in [(ix[1], c), (ix[2], b)] {
+        w.agents[p].relationships.entry(q).or_default().attraction = Some(0.9);
     }
-    assert!(!w.agents[at(&w, a)].relationships[&b].has(hf_sim::mind::memory::TieKind::Lover));
-    assert!(w
-        .events
-        .pending
+    (w, ix)
+}
+
+fn jealous(w: &World, i: usize) -> Option<f32> {
+    w.agents[i]
+        .thoughts
+        .list
         .iter()
-        .any(|e| matches!(e.kind, EventKind::CourtshipEnded { .. })));
+        .find(|t| t.kind == ThoughtKind::Jealous)
+        .map(|t| t.weight)
 }
 
 #[test]
-fn courting_builds_romance_only_when_welcome() {
-    let (mut w, a, b) = pair();
-    for (p, q) in [(a, b), (b, a)] {
-        let i = at(&w, p);
-        w.agents[i].relationships.entry(q).or_default().attraction = Some(0.9);
-    }
-    for _ in 0..10 {
-        assert!(hf_sim::courting::court(&mut w, a, b));
-    }
-    assert!(w.agents[at(&w, a)].relationships[&b].romance > 0.5);
-    assert!(w.agents[at(&w, b)].relationships[&a].romance > 0.5);
+fn a_partner_told_of_a_courtship_is_jealous_at_half() {
+    let (mut w, [a, b, c, d]) = scene();
+    let (ida, idb, idc, idd) = (
+        w.agents[a].id,
+        w.agents[b].id,
+        w.agents[c].id,
+        w.agents[d].id,
+    );
+    assert!(hf_sim::courting::court(&mut w, idc, idb));
+    assert_eq!(jealous(&w, a), None, "asleep: saw nothing");
+    assert_eq!(w.agents[d].saw_courting.len(), 1, "the watcher kept it");
+    let before = w.agents[a].opinion_of(idc);
+    hf_sim::courting::told(&mut w, idd, ida);
+    let full = ThoughtKind::Jealous.shape().0;
+    assert_eq!(jealous(&w, a), Some(full / 2.0));
+    assert!((w.agents[a].opinion_of(idc) - (before - 0.2)).abs() < 1e-5);
+    assert!(w.agents[d].saw_courting.is_empty());
+    // A second talk adds nothing.
+    hf_sim::courting::told(&mut w, idd, ida);
+    assert_eq!(jealous(&w, a), Some(full / 2.0));
+    assert!((w.agents[a].opinion_of(idc) - (before - 0.2)).abs() < 1e-5);
+}
 
-    // The receiver is not drawn: told no, and the one who asked holds Rebuffed.
-    let (mut w, a, b) = pair();
-    let bi = at(&w, b);
-    w.agents[bi].relationships.entry(a).or_default().attraction = Some(0.1);
-    for _ in 0..10 {
-        hf_sim::courting::court(&mut w, a, b);
-    }
-    let ai = at(&w, a);
-    assert!(w.agents[ai].relationships[&b].romance < 0.1);
-    assert!(w.agents[bi].relationships[&a].romance < 0.1);
-    assert!(w.agents[ai].thoughts.has(ThoughtKind::Rebuffed));
+#[test]
+fn an_awake_partner_who_sees_it_is_jealous_in_full() {
+    let (mut w, [a, b, c, _]) = scene();
+    w.agents[a].activity = Activity::Idle;
+    w.agents[a].pos = TilePos::new(28, 30, 2);
+    let (idc, idb) = (w.agents[c].id, w.agents[b].id);
+    hf_sim::courting::court(&mut w, idc, idb);
+    assert_eq!(jealous(&w, a), Some(ThoughtKind::Jealous.shape().0));
 }

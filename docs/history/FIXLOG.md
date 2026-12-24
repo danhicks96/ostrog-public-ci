@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-24 — A courted person's partner can be jealous, seen or told (OST-571, #580)
+
+- New `Jealous` thought. A welcome court is now seen by every awake person within 6 tiles
+  (`Agent.saw_courting`, three kept). The courted one's partner, if there awake, is jealous in full
+  and thinks 0.2 less of the courter; anyone else keeps it, and on a talk with that partner
+  (`courting::told`, called from `social::observe`) the partner is jealous at half weight with the
+  same 0.2 drop, and the teller's record is spent. Guard:
+  `a_partner_told_of_a_courtship_is_jealous_at_half` and
+  `an_awake_partner_who_sees_it_is_jealous_in_full` (`tests/romance.rs`). Stacked on
+  `feat/courting-tie-kind`. Not measured: the jealousy census is a related item's.
+
 ## 2026-12-24 — Courting before pairing, as a tie kind (OST-108, #25)
 
 - What: the courting work from `feat/courtship` (OST-833, OST-108: `romance`, `attraction`, `Courting`,

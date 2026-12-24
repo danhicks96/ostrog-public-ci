@@ -71,7 +71,69 @@ pub fn court(w: &mut World, x: AgentId, y: AgentId) -> bool {
         r.romance = (r.romance + WARM_PER_DAY).min(1.0);
         let _ = p;
     }
+    witness(w, x, y);
     true
+}
+
+/// How far off a court is seen.
+pub const SEEN_AT: i32 = 6;
+/// Courtships a watcher keeps to tell.
+const KEPT: usize = 3;
+
+/// A welcome court is seen by those awake near it (OST-571). The courted one's partner, if awake
+/// and near, is jealous on the spot; anyone else keeps it to tell, and a partner told later is
+/// jealous at half (`told`).
+fn witness(w: &mut World, x: AgentId, y: AgentId) {
+    let tick = w.meta.tick;
+    let Some(pos) = index(w, x).map(|i| w.agents[i].pos) else {
+        return;
+    };
+    let partner = index(w, y).and_then(|i| w.agents[i].partner);
+    for a in w.agents.iter_mut() {
+        if !a.alive
+            || a.id == x
+            || a.id == y
+            || a.species != crate::agents::Species::Person
+            || a.activity.is_asleep()
+            || a.pos.z != pos.z
+            || a.pos.dist(pos) > SEEN_AT
+        {
+            continue;
+        }
+        if Some(a.id) == partner {
+            a.thoughts
+                .add_about(ThoughtKind::Jealous, Some(x), tick, None);
+            a.relate(x, -0.2, 0.0, tick);
+        } else {
+            if a.saw_courting.len() >= KEPT {
+                a.saw_courting.remove(0);
+            }
+            a.saw_courting.push((x, y, tick));
+        }
+    }
+}
+
+/// `teller` and `hearer` talk: a courtship of the hearer's partner that the teller saw is told.
+/// The hearer is jealous at half and thinks less of the courter; the teller's record is spent.
+pub fn told(w: &mut World, teller: AgentId, hearer: AgentId) {
+    let tick = w.meta.tick;
+    let (Some(t), Some(h)) = (index(w, teller), index(w, hearer)) else {
+        return;
+    };
+    let mine = w.agents[h].partner;
+    let Some(at) = w.agents[t]
+        .saw_courting
+        .iter()
+        .position(|&(_, y, _)| Some(y) == mine)
+    else {
+        return;
+    };
+    let (x, _, _) = w.agents[t].saw_courting.remove(at);
+    let (weight, days) = ThoughtKind::Jealous.shape();
+    w.agents[h]
+        .thoughts
+        .add_shaped(ThoughtKind::Jealous, weight / 2.0, days, tick);
+    w.agents[h].relate(x, -0.2, 0.0, tick);
 }
 
 /// Both sides warm enough and not yet courting: announce it once.

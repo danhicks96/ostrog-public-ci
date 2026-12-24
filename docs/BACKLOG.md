@@ -4060,7 +4060,7 @@ Theft under hunger, and the accusation that follows, is the darker side of the h
 
 ### OST-571 · A partner asleep while someone courted their partner never hears of it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** In review · **Developer:** None · **Public PR:** None
 
 Most partners will not be standing there. Being told is how a courtship under someone's nose usually comes out, and a related item's discovery of an affair reads this same path. Tracking issue: [#580](https://github.com/danhicks96/ostrog-public-ci/issues/580).
 
