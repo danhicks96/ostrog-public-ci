@@ -861,6 +861,13 @@
 - Tests (`tests/sealed_lamp.rs`, 9; three fail on the old code, a fourth, the slime, fails on the old animal step, five controls pass on both): the open lamp three tiles off still gives 0.333, sight 4 and no Dark thought; the sealed lamp gives 0, the dark's sight of 3 and the Dark thought, and reads as no lamp at all; opening the gallery brings 0.333 back at the same distance; an unlit lamp and a lamp one level up give nothing; a lamp in the settler's own pocket or tile still lights it; the fall-off still dims with each tile; a cave slime creeps from the fire that lights it, not a nearer sealed one.
 - Not shown: how many lamps in play stand behind rock; a closed door counts as solid, as it does for sight.
 
+## 2026-12-24 — A trouble held over keeps the settlements it was felt in (#1931, D334)
+
+- Symptom (#1931): the Chronicle held hunger, fever and wounds in a stretch for hours after they stopped showing in the houses, but named the cause of a new trouble from the present houses alone (#1619), so a fever that came an hour after hunger eased in the same settlement was not blamed on it.
+- Cause: `cause` asked `together(w, t, k)`, which compared `felt_in` for each trouble right now; a trouble held over (`arc.now`, kept 8 hours, 18 for cold) is by then felt nowhere.
+- Fix: `arcs::step` records the settlements each of the three is felt in (`ArcState::places`, a new field that defaults to empty and is not written when empty) while it is held and drops them with it; `together` reads the houses and, for a trouble no longer in them, the recorded places. A held trouble from another settlement still explains nothing.
+- Tests (`tests/arc_retained_trouble_places.rs`, 8; four fail on the old reading, four controls pass): held hunger then a fever in the same settlement names it, held fever then hunger and held wounds then a fever likewise; hunger last felt in the second settlement is not blamed for a fever in the first; controls for the other settlement, a trouble still felt, places forgotten when the stretch lets the trouble go, and an old arc state that loads with none.
+- Not shown: how often a trouble is held over and then followed in play; stretches already told are not re-told.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
