@@ -343,6 +343,20 @@ impl Overworld {
     }
 }
 
+/// How rough the road to a place is: the chance per travel day of trouble on it (a fall, a
+/// turn-back). The one table of the values (#81): they were first chosen when danger also stood for
+/// robbers, fog and losses, which are now separate causes, so they are kept here to be tuned
+/// against the road census rather than found in a `match` inside `Site::new`.
+pub const ROAD_ROUGHNESS: [(SiteKind, f32); 2] = [(SiteKind::Ruin, 0.25), (SiteKind::Mine, 0.12)];
+
+/// The roughness of the road to a site of `kind`; every kind not in the table is 0.06.
+pub fn road_roughness(kind: SiteKind) -> f32 {
+    ROAD_ROUGHNESS
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map_or(0.06, |(_, d)| *d)
+}
+
 impl Site {
     /// A place beyond the valley: what it offers and wants and how dangerous the road is come
     /// from its kind.
@@ -383,11 +397,7 @@ impl Site {
             days,
             offers,
             wants,
-            danger: match kind {
-                SiteKind::Ruin => 0.25,
-                SiteKind::Mine => 0.12,
-                _ => 0.06,
-            },
+            danger: road_roughness(kind),
             known_by: Vec::new(),
             people,
             // Spring stores are low after the winter: the hungry gap.
