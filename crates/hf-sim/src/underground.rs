@@ -375,11 +375,35 @@ pub fn dark(w: &World, p: TilePos) -> bool {
     below(w, p) && light_at(w, p) < 0.15
 }
 
+/// Whether a lamp, hearth, smelter or fire has been lit or put out since the lights were last
+/// listed (#1666): the list is rebuilt then, not at the next hour. Fungus glow is left to the
+/// hourly rebuild.
+fn lamps_changed(w: &World) -> bool {
+    let live = w
+        .structures
+        .iter()
+        .filter(|s| s.kind.emits_light() && s.active_on(&w.grid))
+        .map(|s| s.pos)
+        .chain(w.fires.iter().map(|f| f.pos))
+        .filter(|p| p.z < w.grid.ground_z(p.x, p.y) + 1);
+    let mut cached = w
+        .lights
+        .iter()
+        .filter(|(_, _, fire)| *fire)
+        .map(|(p, _, _)| *p);
+    for p in live {
+        if cached.next() != Some(p) {
+            return true;
+        }
+    }
+    cached.next().is_some()
+}
+
 /// Hourly: rebuild the lights. Every ten minutes: people below ground in the dark feel it, and
 /// the bats stir when people come into their cavern. Every two hours the burrower digs on.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
-    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.lights.is_empty() {
+    if tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.lights.is_empty() || lamps_changed(w) {
         rebuild_lights(w);
     }
     if !tick.is_multiple_of(200) {

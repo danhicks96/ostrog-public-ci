@@ -61,10 +61,12 @@ pub struct ArcState {
     pub lost: u32,
     /// When the last trouble cleared.
     pub clear_since: u64,
-    /// The settlements each trouble now going was last felt in (#1931), kept with it through
-    /// the hours it is held unseen, so a cause is still read against the same settlement.
-    /// An old save has none and reads the troubles as they are now.
-    #[serde(default)]
+    /// The settlements a trouble felt settlement by settlement (fever, hunger, wounds) was
+    /// last felt in, kept while the trouble is held in `now` (#1931). A trouble held over for
+    /// hours after it was last seen no longer shows in the houses, but the stretch still knows
+    /// where it was, so a new trouble in the same settlement can still be blamed on it. An old
+    /// save has none, and a trouble held over then names no settlement.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub places: Vec<(Trouble, Vec<crate::ids::CommunityId>)>,
 }
 
@@ -86,6 +88,15 @@ pub fn step(w: &mut World) {
         return;
     }
     let seen_now = troubles(w);
+    for t in &seen_now {
+        if matches!(t, Trouble::Fever | Trouble::Hunger | Trouble::Hurt) {
+            let at = felt_in(w, *t);
+            match w.arc.places.iter_mut().find(|p| p.0 == *t) {
+                Some(p) => p.1 = at,
+                None => w.arc.places.push((*t, at)),
+            }
+        }
+    }
     let before: Vec<Trouble> = w.arc.now.iter().map(|x| x.0).collect();
     let mut news = Vec::new();
     for t in &seen_now {
@@ -98,13 +109,6 @@ pub fn step(w: &mut World) {
             x.2 = tick;
         }
     }
-    for t in &seen_now {
-        let here = felt_in(w, *t);
-        match w.arc.places.iter_mut().find(|p| p.0 == *t) {
-            Some(p) => p.1 = here,
-            None => w.arc.places.push((*t, here)),
-        }
-    }
     // Strangers and fire have clear ends; cold, hunger, fever and wounds come and go by the hour.
     w.arc.now.retain(|x| {
         let hold = match x.0 {
@@ -115,17 +119,16 @@ pub fn step(w: &mut World) {
         };
         tick - x.2 <= hold
     });
-    let kept: Vec<Trouble> = w.arc.now.iter().map(|x| x.0).collect();
-    w.arc
-        .places
-        .retain(|p| kept.contains(&p.0) || news.contains(&p.0));
     for t in &news {
         w.arc.now.push((*t, tick, tick));
         if !w.arc.seen.contains(t) {
             w.arc.seen.push(*t);
         }
     }
-    let current: Vec<Trouble> = w.arc.now.iter().map(|x| x.0).collect();
+    // Where a trouble was felt is kept only while it is held.
+    let held: Vec<Trouble> = w.arc.now.iter().map(|x| x.0).collect();
+    w.arc.places.retain(|p| held.contains(&p.0));
+    let current: Vec<Trouble> = held;
     if !current.is_empty() {
         if w.arc.since == 0 {
             w.arc.since = tick;
@@ -269,21 +272,26 @@ pub fn troubles(w: &World) -> Vec<Trouble> {
     out
 }
 
-/// Where a trouble already going was last felt (#1931): as of the last hour it was seen, which
-/// is not now when it is only being held through its hours unseen.
-fn felt_before(w: &World, t: Trouble) -> Vec<crate::ids::CommunityId> {
-    match w.arc.places.iter().find(|p| p.0 == t) {
-        Some(p) => p.1.clone(),
-        None => felt_in(w, t),
-    }
+/// Whether two troubles going on are felt in one settlement (#1619): a fever fed by hunger,
+/// hunger fed by fever, a fever from wounds gone bad all need the same people's houses.
+fn together(w: &World, a: Trouble, b: Trouble) -> bool {
+    let here = places_of(w, a);
+    places_of(w, b).iter().any(|c| here.contains(c))
 }
 
-/// Whether a trouble felt now and one already going are felt in one settlement (#1619): a fever
-/// fed by hunger, hunger fed by fever, a fever from wounds gone bad all need the same people's
-/// houses. The earlier one is read where it was last seen (#1931).
-fn together(w: &World, now: Trouble, before: Trouble) -> bool {
-    let here = felt_in(w, now);
-    felt_before(w, before).iter().any(|c| here.contains(c))
+/// The settlements a trouble is felt in, or, for one held over in the stretch after it was last
+/// seen, where it was last felt (#1931).
+fn places_of(w: &World, t: Trouble) -> Vec<crate::ids::CommunityId> {
+    let now = felt_in(w, t);
+    if !now.is_empty() {
+        return now;
+    }
+    w.arc
+        .places
+        .iter()
+        .find(|p| p.0 == t)
+        .map(|p| p.1.clone())
+        .unwrap_or_default()
 }
 
 /// Whether someone in a settlement now hurt has a wound that a person struck, not a fall (#1934).
