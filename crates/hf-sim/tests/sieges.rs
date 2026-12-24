@@ -1474,3 +1474,71 @@ fn a_beaten_town_sets_its_grudge_aside() {
     // Once the forty days are out, the grudge sends a host again.
     assert!(host_after.is_some(), "a host after the forty days");
 }
+
+/// #37: a place beaten three times may send word asking food; the valley's own leader answers
+/// from what they hold, and nobody is ordered.
+#[test]
+fn a_tribute_envoy_asks_and_is_answered() {
+    use hf_sim::mind::beliefs::{Source, Topic};
+    for (peaceable, full) in [(true, true), (false, true)] {
+        let mut w = World::opening_world(3);
+        w.meta.autoplan = true;
+        for _ in 0..2 * TICKS_PER_DAY {
+            w.step();
+        }
+        let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+        let tick = w.meta.tick;
+        let c = hf_sim::threat::target(&w).expect("a community");
+        let (cid, home) = (c.id, c.home);
+        for a in w.agents.iter_mut().filter(|a| a.community == Some(cid)) {
+            let stance = if peaceable { -0.8 } else { 0.8 };
+            a.beliefs
+                .hold(Topic::Violence, stance, 0.9, Source::Person(a.id), tick);
+        }
+        if full {
+            w.drop_item(hf_sim::items::ItemKind::Meal, 400, home);
+        }
+        w.overworld
+            .sites
+            .iter_mut()
+            .find(|s| s.id == site)
+            .unwrap()
+            .grudge = 5;
+        let n = w.events.pending.len();
+        hf_sim::threat::tribute(&mut w, site);
+        let kinds: Vec<_> = w
+            .events
+            .pending
+            .iter()
+            .skip(n)
+            .map(|e| e.kind.clone())
+            .collect();
+        assert!(kinds
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. })));
+        let g = w
+            .overworld
+            .sites
+            .iter()
+            .find(|s| s.id == site)
+            .unwrap()
+            .grudge;
+        if peaceable && full {
+            assert!(
+                kinds
+                    .iter()
+                    .any(|k| matches!(k, EventKind::TributePaid { .. })),
+                "{kinds:?}"
+            );
+            assert_eq!(g, 0);
+        } else {
+            assert!(
+                kinds
+                    .iter()
+                    .any(|k| matches!(k, EventKind::TributeRefused { .. })),
+                "{kinds:?}"
+            );
+            assert_eq!(g, 7);
+        }
+    }
+}

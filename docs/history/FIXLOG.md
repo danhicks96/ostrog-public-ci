@@ -1,5 +1,8 @@
 # Fix log
 
+## A place beaten three times may ask a price (#37)
+- Part of #37: one time in three, a place beaten three times in a year sends word asking food (four portions for each grown member of the valley, at most forty) instead of quietly setting its grudge aside. The valley's own keeper, else its eldest grown member, answers from what they hold: they pay if the stores hold twice the demand and they hold that violence is not the way; otherwise the demand is refused and the grudge rises by two. Paid food leaves the ledger as "tribute". New events `TributeDemanded`, `TributePaid`, `TributeRefused` (appended). Guard: `tests/sieges.rs::a_tribute_envoy_asks_and_is_answered`. No physical envoy walks yet.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

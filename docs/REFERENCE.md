@@ -639,6 +639,9 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | StoodAgainst | stood_against | Major | {by} and {by} / {by}, {by} and {others} / {who} stood against {b} and killed it. / {who} stood against {b} and drove it off. / The defenders / other / others |
 | Routed | routed | Major | The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home. / {fought} hurt in a fight / The strangers from {site} ran for home after losing {lost} of their number. / The strangers from {site} ran for home after losing {lost} of their number ({join(", ")}). |
 | GrudgeSetAside | grudge_set_aside | Major | {site} has had enough of the region's spears, for now. |
+| TributeDemanded | tribute_demanded | Major | Word came from {site}: {portions} portions of food, or the grudge goes on. |
+| TributePaid | tribute_paid | Major | The valley paid {site} {portions} portions of food to be left alone. |
+| TributeRefused | tribute_refused | Major | The valley sent {site}'s demand back unanswered. |
 | Shifted | shifted | Major | Under the full moon {agent} went out in a beast's shape. |
 | SpellBegan | spell_began | Major | how.clone() |
 | SpellLifted | spell_lifted | Notable | After {days}, {what} lifted from the region. |
@@ -1396,7 +1399,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4592 strings (click to open)</summary>
+<details><summary>4596 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3044,29 +3047,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:486 | a stranger |
-| threat.rs:726 | the last of them went to {} |
-| threat.rs:736 | their family's memory in {} |
-| threat.rs:936 | bled out |
-| threat.rs:942 | fever |
-| threat.rs:1135 | raided |
-| threat.rs:1135 | carried off |
-| threat.rs:1288 | raided |
-| threat.rs:1648 | in a fight with a stranger |
-| threat.rs:1668 | in a fight with a stranger |
-| threat.rs:1857 | here |
-| threat.rs:1861 | east |
-| threat.rs:1862 | north-east |
-| threat.rs:1863 | north |
-| threat.rs:1864 | north-west |
-| threat.rs:1865 | west |
-| threat.rs:1866 | south-west |
-| threat.rs:1867 | south |
-| threat.rs:1868 | south-east |
-| threat.rs:1879 | near |
-| threat.rs:1881 | The strangers from {} are leaving. |
-| threat.rs:1884 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1888 | , told they may eat |
-| threat.rs:1890 | , and have taken {} from the stores |
+| threat.rs:738 | the last of them went to {} |
+| threat.rs:748 | their family's memory in {} |
+| threat.rs:948 | bled out |
+| threat.rs:954 | fever |
+| threat.rs:1147 | raided |
+| threat.rs:1147 | carried off |
+| threat.rs:1300 | raided |
+| threat.rs:1660 | in a fight with a stranger |
+| threat.rs:1680 | in a fight with a stranger |
+| threat.rs:1869 | here |
+| threat.rs:1873 | east |
+| threat.rs:1874 | north-east |
+| threat.rs:1875 | north |
+| threat.rs:1876 | north-west |
+| threat.rs:1877 | west |
+| threat.rs:1878 | south-west |
+| threat.rs:1879 | south |
+| threat.rs:1880 | south-east |
+| threat.rs:1891 | near |
+| threat.rs:1893 | The strangers from {} are leaving. |
+| threat.rs:1896 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1900 | , told they may eat |
+| threat.rs:1902 | , and have taken {} from the stores |
+| threat.rs:1981 | tribute |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -5124,6 +5128,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:202 | made_up |
 | view/history.rs:202 | repaid |
 | view/history.rs:202 | grudge_set_aside |
+| view/history.rs:202 | tribute_demanded |
+| view/history.rs:202 | tribute_paid |
+| view/history.rs:202 | tribute_refused |
 | view/history.rs:202 | gave_ring |
 | view/history.rs:202 | recognised |
 | view/history.rs:203 | recovered |
@@ -5747,29 +5754,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2054 | It was over {}. |
-| view/narrate.rs:2060 | because they were  |
-| view/narrate.rs:2061 | the missing |
-| view/narrate.rs:2062 | They were worried about the people still missing. |
-| view/narrate.rs:2064 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2065 | They broke down {cause}. |
-| view/narrate.rs:2068 | No one could name the cause. |
-| view/narrate.rs:2100 | some {} |
-| view/narrate.rs:2101 | a torch |
-| view/narrate.rs:2102 | a sheaf of grain |
-| view/narrate.rs:2103 | a stone block |
-| view/narrate.rs:2119 | clothes |
-| view/narrate.rs:2120 | a set of clothes |
-| view/narrate.rs:2125 | aeiouAEIOU |
-| view/narrate.rs:2126 | {} {what} |
-| view/narrate.rs:2126 | an |
-| view/narrate.rs:2126 | a |
-| view/narrate.rs:2132 | first |
-| view/narrate.rs:2133 | second |
-| view/narrate.rs:2134 | third |
-| view/narrate.rs:2135 | fourth |
-| view/narrate.rs:2136 | fifth |
-| view/narrate.rs:2137 | {n}th |
+| view/narrate.rs:2063 | It was over {}. |
+| view/narrate.rs:2069 | because they were  |
+| view/narrate.rs:2070 | the missing |
+| view/narrate.rs:2071 | They were worried about the people still missing. |
+| view/narrate.rs:2073 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2074 | They broke down {cause}. |
+| view/narrate.rs:2077 | No one could name the cause. |
+| view/narrate.rs:2109 | some {} |
+| view/narrate.rs:2110 | a torch |
+| view/narrate.rs:2111 | a sheaf of grain |
+| view/narrate.rs:2112 | a stone block |
+| view/narrate.rs:2128 | clothes |
+| view/narrate.rs:2129 | a set of clothes |
+| view/narrate.rs:2134 | aeiouAEIOU |
+| view/narrate.rs:2135 | {} {what} |
+| view/narrate.rs:2135 | an |
+| view/narrate.rs:2135 | a |
+| view/narrate.rs:2141 | first |
+| view/narrate.rs:2142 | second |
+| view/narrate.rs:2143 | third |
+| view/narrate.rs:2144 | fourth |
+| view/narrate.rs:2145 | fifth |
+| view/narrate.rs:2146 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |

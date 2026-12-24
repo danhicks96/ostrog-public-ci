@@ -1662,6 +1662,21 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (#37): a place beaten three times in a year asks a price to let its grudge go.
+    TributeDemanded {
+        site: String,
+        portions: u32,
+    },
+    /// Appended (#37): the valley's leader paid it.
+    TributePaid {
+        site: String,
+        portions: u32,
+    },
+    /// Appended (#37): the valley's leader refused it.
+    TributeRefused {
+        site: String,
+        portions: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1741,7 +1756,11 @@ impl Event {
             }
             Shifted { agent } => vec![*agent],
             Rose { beast, .. } => vec![*beast],
-            Routed { .. } | GrudgeSetAside { .. } => vec![],
+            Routed { .. }
+            | GrudgeSetAside { .. }
+            | TributeDemanded { .. }
+            | TributePaid { .. }
+            | TributeRefused { .. } => vec![],
             SocietyFormed { against, .. } => vec![*against],
             Betrayed { by, to, .. } => vec![*by, *to],
             NewStone { agent, .. } => vec![*agent],
@@ -2106,6 +2125,9 @@ impl Event {
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
             GrudgeSetAside { .. } => "grudge_set_aside",
+            TributeDemanded { .. } => "tribute_demanded",
+            TributePaid { .. } => "tribute_paid",
+            TributeRefused { .. } => "tribute_refused",
             BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",

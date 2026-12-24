@@ -539,6 +539,7 @@ fn sites_daily(w: &mut World) {
     let season = cal.season;
     let Some(home) = home(w) else { return };
     let settled = w.since_party() >= 4 * TICKS_PER_DAY;
+    let mut demands: Vec<u32> = Vec::new();
     let mut set_out: Vec<(u32, bool)> = Vec::new();
     // What the deity is doing to each place's harvest (deity.rs).
     let harvest: Vec<f32> = w
@@ -585,7 +586,15 @@ fn sites_daily(w: &mut World) {
         // grudge is set aside for forty days, and does not rise or send a host meanwhile.
         s.beaten
             .retain(|&t| tick.saturating_sub(t) < crate::time::TICKS_PER_YEAR);
-        if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
+        if s.beaten.len() >= BEATEN_SET_ASIDE
+            && tick >= s.grudge_set_aside_until
+            && stream(seed, &[purpose::THREATS, 0x7B1B, s.id as u64, day]).gen_range(0..3) == 0
+        {
+            // Beaten three times, a place may instead send word asking a price to let it go
+            // (#37): the valley's leader answers below, after the loop.
+            s.beaten.clear();
+            demands.push(s.id);
+        } else if s.beaten.len() >= BEATEN_SET_ASIDE && tick >= s.grudge_set_aside_until {
             s.grudge = 0;
             s.grudge_set_aside_until = tick + GRUDGE_SET_ASIDE_DAYS * TICKS_PER_DAY;
             s.beaten.clear();
@@ -623,6 +632,9 @@ fn sites_daily(w: &mut World) {
         } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
             set_out.push((s.id, false));
         }
+    }
+    for id in demands {
+        tribute(w, id);
     }
     // #1282: Hask ("the strong are tested; the broken are let be") does not press a valley
     // that is already failing or collapsed (fate.rs stage >= 2) with more bands. A hungry or
@@ -1893,4 +1905,106 @@ pub fn status_line(w: &World, b: &Band) -> Option<String> {
             s
         }
     })
+}
+
+/// Portions a place asks to let its grudge go (#37): four for each grown member of the valley,
+/// at most forty.
+pub const TRIBUTE_PER_MEMBER: u32 = 4;
+pub const TRIBUTE_MOST: u32 = 40;
+/// How long a paid place lets its grudge lie: two years.
+pub const TRIBUTE_SET_ASIDE_DAYS: u64 = 2 * 365;
+
+/// A place that has been beaten three times in a year sends word asking a price (#37). No one is
+/// ordered: the valley's own leader, its keeper (else its eldest grown member), decides from
+/// what they know. They pay if the stores hold at least twice the demand and they hold that
+/// violence is not the way (`Topic::Violence` below zero); then the grudge is dropped and set
+/// aside for two years. Otherwise the demand is refused and the grudge rises by two.
+pub fn tribute(w: &mut World, site: u32) {
+    use crate::mind::beliefs::Topic;
+    let tick = w.meta.tick;
+    let Some(c) = target(w) else { return };
+    let (cid, home) = (c.id, c.home);
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| {
+            let a = &w.agents[i];
+            a.alive
+                && a.species == crate::agents::Species::Person
+                && a.community == Some(cid)
+                && !a.is_child(tick)
+        })
+        .collect();
+    let Some(name) = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.id == site)
+        .map(|s| s.name.clone())
+    else {
+        return;
+    };
+    let portions = (grown.len() as u32 * TRIBUTE_PER_MEMBER).min(TRIBUTE_MOST);
+    w.events.push(
+        tick,
+        None,
+        Severity::Major,
+        EventKind::TributeDemanded {
+            site: name.clone(),
+            portions,
+        },
+    );
+    let here = crate::systems::settlement::Here::of(w, cid, home);
+    let stock: Vec<(crate::ids::ItemId, u32)> = w
+        .items
+        .iter()
+        .filter(|it| it.kind.is_food() && !matches!(it.place, crate::items::ItemPlace::Carried(_)))
+        .filter(|it| here.holds_item(it))
+        .map(|it| (it.id, it.count))
+        .collect();
+    let held: u32 = stock.iter().map(|x| x.1).sum();
+    let leader = crate::keepers::keeper_of(w, cid)
+        .and_then(|id| w.agents.iter().position(|a| a.id == id))
+        .or_else(|| {
+            grown
+                .iter()
+                .copied()
+                .min_by_key(|&i| (w.agents[i].born, w.agents[i].id))
+        });
+    let peaceable = leader.is_some_and(|i| w.agents[i].beliefs.lean(Topic::Violence) < 0.0);
+    let pay = peaceable && portions > 0 && held >= 2 * portions;
+    let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
+        return;
+    };
+    if pay {
+        s.grudge = 0;
+        s.grudge_set_aside_until = tick + TRIBUTE_SET_ASIDE_DAYS * TICKS_PER_DAY;
+        let mut left = portions;
+        for (id, count) in stock {
+            if left == 0 {
+                break;
+            }
+            let n = count.min(left);
+            w.consume_item(id, n, "tribute");
+            left -= n;
+        }
+        w.events.push(
+            tick,
+            None,
+            Severity::Major,
+            EventKind::TributePaid {
+                site: name,
+                portions,
+            },
+        );
+    } else {
+        s.grudge = s.grudge.saturating_add(2);
+        w.events.push(
+            tick,
+            None,
+            Severity::Major,
+            EventKind::TributeRefused {
+                site: name,
+                portions,
+            },
+        );
+    }
 }

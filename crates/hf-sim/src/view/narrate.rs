@@ -1307,6 +1307,15 @@ pub fn line(w: &World, e: &Event) -> String {
         GrudgeSetAside { site } => {
             format!("{site} has had enough of the region's spears, for now.")
         }
+        TributeDemanded { site, portions } => {
+            format!("Word came from {site}: {portions} portions of food, or the grudge goes on.")
+        }
+        TributePaid { site, portions } => {
+            format!("The valley paid {site} {portions} portions of food to be left alone.")
+        }
+        TributeRefused { site, .. } => {
+            format!("The valley sent {site}'s demand back unanswered.")
+        }
         Shifted { agent } => format!(
             "Under the full moon {} went out in a beast's shape.",
             named_as(w, e.tick, *agent)
