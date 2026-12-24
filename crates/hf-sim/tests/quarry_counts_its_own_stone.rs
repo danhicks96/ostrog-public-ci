@@ -190,3 +190,30 @@ fn a_dissolved_neighbour_holds_no_stone() {
         "with no one else standing it is within the child's reach and counts"
     );
 }
+
+/// The radius is the quarry's own thirty tiles, kept as it was: a stack thirty tiles from the
+/// child's home (and no nearer the neighbour) still counts and stops the gallery.
+#[test]
+fn a_stack_thirty_tiles_out_still_counts() {
+    let (mut w, _, child) = camps(1943);
+    let at = TilePos::new(CHILD_HOME.x, CHILD_HOME.y + 30, CHILD_HOME.z);
+    assert_eq!(CHILD_HOME.dist(at), 30);
+    stack(&mut w, 24, at);
+    assert_eq!(gallery_orders(&mut w, child), 0);
+}
+
+/// Control: one tile past it is outside the radius and counts for nothing, so the count was not
+/// widened to the forty-five tiles of the ordinary store (and the stack is no nearer the
+/// neighbour either, so it is the radius alone that leaves it out).
+#[test]
+fn a_stack_thirty_one_tiles_out_is_outside_the_radius() {
+    let (mut w, _, child) = camps(1943);
+    let at = TilePos::new(CHILD_HOME.x, CHILD_HOME.y + 31, CHILD_HOME.z);
+    assert_eq!(CHILD_HOME.dist(at), 31);
+    assert!(
+        CHILD_HOME.dist(at) <= PARENT_HOME.dist(at),
+        "not nearer the neighbour"
+    );
+    stack(&mut w, 24, at);
+    assert_eq!(gallery_orders(&mut w, child), 3);
+}
