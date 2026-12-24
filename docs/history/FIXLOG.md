@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — A lost limb is mourned and a made one welcomed (#200)
+
+- Symptom (#200): a person whose rotten leg was taken at the bedside was as cheerful next morning as before;
+  nothing in their mind marked it.
+- Fix: a new appended thought `Maimed` (-0.4, ten days, "mourns what the wound took") and a Hardship memory when
+  a limb is taken; a made limb gives the wearer the existing `Tended` thought.
+- Test: `tests/limbs.rs::a_lost_limb_is_mourned_and_a_made_one_is_welcome` (on the old code it does not even
+  compile, as `Maimed` is new). Not done: the crooked-heal (`Scarred`) case the issue also names.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

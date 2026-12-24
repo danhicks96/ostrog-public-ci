@@ -1086,6 +1086,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Stench | a stench | -0.1 | 0.25 |
 | WadedCold | waded through cold water | -0.1 | 0.25 |
 | SplashedThrough | splashed through the ford | 0.1 | 0.25 |
+| Maimed | mourns what the wound took | -0.4 | 10.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -3316,18 +3317,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:328 | quarrelled with {name} |
-| mind/thoughts.rs:329 | grieving for {name} |
-| mind/thoughts.rs:330 | saw {name} die |
-| mind/thoughts.rs:331 | saw {name} break down |
-| mind/thoughts.rs:332 | afraid of {name} |
-| mind/thoughts.rs:333 | angry with {name} |
-| mind/thoughts.rs:334 | glad of {name} |
-| mind/thoughts.rs:335 | in awe of {name} |
-| mind/thoughts.rs:336 | ashamed before {name} |
-| mind/thoughts.rs:337 | mourning {name} |
-| mind/thoughts.rs:338 | reminded of {name} |
-| mind/thoughts.rs:339 | missing {name} |
+| mind/thoughts.rs:332 | quarrelled with {name} |
+| mind/thoughts.rs:333 | grieving for {name} |
+| mind/thoughts.rs:334 | saw {name} die |
+| mind/thoughts.rs:335 | saw {name} break down |
+| mind/thoughts.rs:336 | afraid of {name} |
+| mind/thoughts.rs:337 | angry with {name} |
+| mind/thoughts.rs:338 | glad of {name} |
+| mind/thoughts.rs:339 | in awe of {name} |
+| mind/thoughts.rs:340 | ashamed before {name} |
+| mind/thoughts.rs:341 | mourning {name} |
+| mind/thoughts.rs:342 | reminded of {name} |
+| mind/thoughts.rs:343 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -4082,9 +4083,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:685 | bled out |
 | systems/health.rs:688 | fever |
 | systems/health.rs:750 | taken to save them |
-| systems/health.rs:875 | a made limb |
-| systems/health.rs:877 | a wooden leg |
-| systems/health.rs:879 | a wooden hand |
+| systems/health.rs:877 | a made limb |
+| systems/health.rs:879 | a wooden leg |
+| systems/health.rs:881 | a wooden hand |
 | systems/learn.rs:407 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
