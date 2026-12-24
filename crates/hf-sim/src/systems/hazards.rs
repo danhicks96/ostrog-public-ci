@@ -447,6 +447,39 @@ fn burn_out(w: &mut World, p: TilePos) {
     }
 }
 
+/// What a person carries that burns goes up with them when they cannot leave a burning tile;
+/// whatever does not burn is kept. A named thing is recorded by name as it goes (#1672).
+fn burn_carried(w: &mut World, i: usize) {
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let at = w.agents[i].pos;
+    let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
+        .items
+        .iter()
+        .filter(|it| flammable_item(it.kind) && it.place == crate::items::ItemPlace::Carried(who))
+        .map(|it| {
+            let named = it.story.as_ref().map(|s| {
+                s.name
+                    .as_deref()
+                    .map(|n| n.trim_start_matches("the ").to_string())
+                    .unwrap_or_else(|| crate::legend::noun(it.kind, it.material))
+            });
+            (it.id, it.count, named)
+        })
+        .collect();
+    for (id, n, named) in ids {
+        w.consume_item(id, n, "burned");
+        if let Some(what) = named {
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Major,
+                EventKind::Burned { at, what },
+            );
+        }
+    }
+}
+
 fn fire_step(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -588,6 +621,10 @@ fn fire_step(w: &mut World) {
             burn_harm(w, i);
             let p = w.agents[i].pos;
             crate::systems::work::step_off_fire(w, p);
+            // Someone who cannot get off the tile holds what they carry in the flames (#1672).
+            if w.agents[i].pos == p {
+                burn_carried(w, i);
+            }
         }
         // A burn, a warning and a direct sighting are separate evidence. Keep the
         // location of each visible flame even if the observer moves between looks.

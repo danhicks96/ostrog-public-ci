@@ -18405,3 +18405,11 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — what a trapped person carries burns with the fire (#1672)
+
+A person who could not step off a burning tile was burned again and again while their carried
+logs, hides and cloth stayed whole, though the same goods on the ground burned. After the fire's
+step aside, a person still on the burning tile now loses the flammable goods they carry, by
+name when the thing has a story. Stone and other goods that do not burn are kept, and a person
+who steps out keeps all. Injury tuning is unchanged.
