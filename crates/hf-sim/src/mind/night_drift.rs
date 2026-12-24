@@ -27,6 +27,10 @@ pub struct NightDrift {
     pub up_late: u8,
     /// They lay down worn out, well before their night opened.
     pub early: bool,
+    /// They have already gone to bed this night: hours awake after getting up are an early
+    /// rising, not sitting up late.
+    #[serde(default)]
+    pub slept: bool,
 }
 
 impl NightDrift {
@@ -47,6 +51,7 @@ impl NightDrift {
         self.drift_h = self.drift_h.clamp(-LIMIT_H, LIMIT_H);
         self.up_late = 0;
         self.early = false;
+        self.slept = false;
     }
 }
 
@@ -68,7 +73,12 @@ pub fn hourly(w: &mut World) {
         }
         let asleep = matches!(a.activity, crate::mind::Activity::Sleeping { .. });
         let in_night = a.rest_time_at(tick);
-        if in_night && !asleep {
+        if in_night && asleep {
+            a.night.slept = true;
+        }
+        // Sitting up late is being awake before first going to bed, or on duty after (working).
+        let on_duty = matches!(a.activity, crate::mind::Activity::Working { .. });
+        if in_night && !asleep && (!a.night.slept || on_duty) {
             a.night.up_late = a.night.up_late.saturating_add(1);
         }
         if asleep

@@ -99,3 +99,22 @@ fn a_night_that_never_moved_is_not_saved() {
     let (w, who, _) = two();
     assert!(w.agents[ix(&w, who)].night.is_default());
 }
+
+#[test]
+fn rising_early_is_not_sitting_up_late() {
+    let (mut w, early, _) = two();
+    for d in 0..4 {
+        let i = ix(&w, early);
+        // Asleep for the first hours of their night, up again for the last ones.
+        for (h, up) in [(22u64, false), (23, false), (25, true), (26, true)] {
+            w.agents[i].activity = if up { Activity::Idle } else { asleep() };
+            at(&mut w, d + h / 24, h % 24);
+        }
+        at(&mut w, d + 1, 12);
+    }
+    assert!(
+        w.agents[ix(&w, early)].night.drift_h <= 0.0,
+        "an early riser's night does not move later: {}",
+        w.agents[ix(&w, early)].night.drift_h
+    );
+}
