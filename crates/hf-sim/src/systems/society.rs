@@ -359,6 +359,105 @@ fn leavers(w: &mut World) {
     }
 }
 
+/// How likely an exile is to come back in a year, when someone in the valley still loves them.
+pub const EXILE_RETURN_PER_YEAR: f64 = 0.05;
+/// An opinion above this is love enough to wait for someone.
+pub const LOVE_ENOUGH: f32 = 0.3;
+/// What the valley holds of a returned exile at first: most hold them in doubt, those who love
+/// them only a little warmer. Grudges already held stay as they are. Trust is earned back by
+/// meeting them (`social`), and for some it never comes.
+pub const RETURNED_DOUBT: f32 = -0.15;
+pub const RETURNED_LOVED: f32 = 0.1;
+
+/// OST-574: once a day, each exile gone from the valley has a small chance of coming home, only
+/// if someone of the valley still holds them dear. They come back at the edge nearest the place
+/// they were sent, no longer an exile, but distrusted: return is not trust.
+pub fn exiles_return(w: &mut World) {
+    let tick = w.meta.tick;
+    if tick % TICKS_PER_DAY != 5_000 {
+        return;
+    }
+    let day = tick / TICKS_PER_DAY;
+    w.ensure_nav();
+    let per_day = EXILE_RETURN_PER_YEAR / crate::time::DAYS_PER_YEAR as f64;
+    let Some(home) = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home) else {
+        return;
+    };
+    let Some(edge) = w
+        .overworld
+        .sites
+        .iter()
+        .filter(|s| s.people > 0)
+        .min_by_key(|s| (s.days, s.id))
+        .map(|s| s.edge)
+    else {
+        return;
+    };
+    let Some(at) = crate::systems::expedition::edge_tile(w, edge, home) else {
+        return;
+    };
+    let gone: Vec<AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| !a.alive && a.exiled && a.death.is_none() && a.species == Species::Person)
+        .map(|a| a.id)
+        .collect();
+    for who in gone {
+        let loved = w.agents.iter().any(|m| {
+            m.alive
+                && m.species == Species::Person
+                && m.community.is_some()
+                && m.opinion_of(who) > LOVE_ENOUGH
+        });
+        if !loved {
+            continue;
+        }
+        let mut r = stream(w.meta.seed, &[purpose::THREATS, 0xE817E, who.0 as u64, day]);
+        if !r.gen_bool(per_day) {
+            continue;
+        }
+        let Some(i) = w.agents.iter().position(|a| a.id == who) else {
+            continue;
+        };
+        let a = &mut w.agents[i];
+        a.alive = true;
+        a.exiled = false;
+        a.leaving = false;
+        a.bound_for = None;
+        a.community = None;
+        a.pos = at;
+        a.from = at;
+        a.path.clear();
+        a.activity = Activity::Idle;
+        a.activity_ticks = 0;
+        a.needs.hunger = a.needs.hunger.min(0.4);
+        // Not trusted: the valley's opinion of them starts low, whoever held them well before.
+        for m in w.agents.iter_mut().filter(|m| m.alive && m.id != who) {
+            let op = m.opinion_of(who);
+            let cap = if op > LOVE_ENOUGH {
+                RETURNED_LOVED
+            } else {
+                RETURNED_DOUBT
+            };
+            if op > cap {
+                m.relationships.entry(who).or_default().opinion = cap;
+            }
+        }
+        w.events.push(
+            tick,
+            Some(at),
+            Severity::Major,
+            EventKind::ExileReturned { agent: who },
+        );
+        if w.grid.walkable(home) && w.path_agent_to(i, home) {
+            w.agents[i].activity = Activity::Going {
+                to: home,
+                then: Box::new(Activity::Idle),
+            };
+        }
+    }
+}
+
 /// Someone walks off the map for good. They are kept, not alive, so the feed can still name
 /// them; what they carry, the tool in their hand and the clothes they wear go with them and
 /// out of the ledger (`consume_item`), so nothing is left in the hands of someone who is no

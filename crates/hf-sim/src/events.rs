@@ -1662,6 +1662,10 @@ pub enum EventKind {
         what: String,
         since: u64,
     },
+    /// Appended (OST-574): someone sent out of the valley came back, distrusted.
+    ExileReturned {
+        agent: AgentId,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1913,6 +1917,7 @@ impl Event {
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
             AimTaken { agent, .. } => vec![*agent],
+            ExileReturned { agent } => vec![*agent],
             WentThroughIce { agent, .. } => vec![*agent],
             CameToFear { agent, of } => match of {
                 crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
@@ -2062,6 +2067,7 @@ impl Event {
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
+            ExileReturned { .. } => "exile_returned",
             WentThroughIce { .. } => "through_ice",
             CameToFear { .. } => "came_to_fear",
             GaveFood { .. } => "gave_food",
