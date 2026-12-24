@@ -1,5 +1,5 @@
 //! Issue #267: the deep differs by region (basalt, gabbro, gneiss under the slate), and coal
-//! lies in flat seams through the sandstone, at one depth across a valley.
+//! lies in flat seams through the sandstone, at one depth across a territory.
 
 use hf_sim::world::gen::{strata, GenParams};
 use hf_sim::world::Material;

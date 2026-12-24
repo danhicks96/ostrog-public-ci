@@ -4,11 +4,11 @@
 //! the one they meet against may give them away, and the rest turn on the betrayer.
 //!
 //! The deep (#322, 2026-10-26 fix-322-taken): a society whose community holds a walled way down
-//! to the deep, with a people of the deep near enough under the valley, may come to terms with
+//! to the deep, with a people of the deep near enough under the territory, may come to terms with
 //! them against the one they hate: the deep's people take that one's child. One of them, the
 //! keeper of the way if the keeper is one of them, goes to the wall at midnight and cuts it
 //! out; two of the deep's people come up for the child and carry it down. In the morning the
-//! way is found open and the valley sets about walling it again.
+//! way is found open and the territory sets about walling it again.
 
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId};
@@ -57,12 +57,12 @@ pub struct Taking {
     pub members: Vec<AgentId>,
     pub child: AgentId,
     pub takers: Vec<AgentId>,
-    /// Someone of the valley, not of the society, awake by the wall when it was cut.
+    /// Someone of the territory, not of the society, awake by the wall when it was cut.
     pub seen_by: Option<AgentId>,
     pub opened: u64,
     pub taken: bool,
     pub found: bool,
-    /// Others of the valley awake and further off (within twenty tiles) who saw someone out by
+    /// Others of the territory awake and further off (within twenty tiles) who saw someone out by
     /// the way that night, not near enough to be sure who cut it: they suspect the opener.
     #[serde(default)]
     pub glimpsed_by: Vec<AgentId>,
@@ -332,7 +332,7 @@ fn seen_meeting(w: &mut World) {
     }
 }
 
-/// A child of `of`, alive, a child still and in the valley.
+/// A child of `of`, alive, a child still and in the territory.
 fn child_of(w: &World, of: AgentId) -> Option<AgentId> {
     let tick = w.meta.tick;
     let parent = w.agents.iter().find(|a| a.id == of && a.alive)?;
@@ -344,7 +344,7 @@ fn child_of(w: &World, of: AgentId) -> Option<AgentId> {
 }
 
 /// #322: of an evening, a society with no aim yet whose community holds a walled way down,
-/// with a people of the deep near enough under the valley and the one they hate a parent, may
+/// with a people of the deep near enough under the territory and the one they hate a parent, may
 /// come to terms with that people: one evening in eight.
 fn bargain(w: &mut World, day: u64) {
     let tick = w.meta.tick;
@@ -463,7 +463,7 @@ fn send_openers(w: &mut World) {
             };
             continue;
         }
-        // The valley's side of the wall.
+        // The territory's side of the wall.
         let stand = [(1, 0), (-1, 0), (0, 1), (0, -1)]
             .iter()
             .map(|(dx, dy)| b.offset(*dx, *dy, 0))
@@ -520,7 +520,7 @@ fn night(w: &mut World) {
             for id in &tk.takers {
                 if let Some(i) = w.agents.iter().position(|a| a.id == *id && a.alive) {
                     if c.contains(w.agents[i].pos) {
-                        crate::systems::society::leave_valley(w, i);
+                        crate::systems::society::leave_territory(w, i);
                     }
                 }
             }
@@ -557,7 +557,7 @@ fn let_up(w: &mut World, s: &Society, aim: &Aim, opener: AgentId) {
     let tick = w.meta.tick;
     let c = w.grid.caverns[aim.cavern].clone();
     let b = c.breach.unwrap_or(c.centre);
-    // Anyone of the valley, not of them, awake near enough to see who cut the wall.
+    // Anyone of the territory, not of them, awake near enough to see who cut the wall.
     let seen_by = w
         .agents
         .iter()
@@ -642,7 +642,7 @@ fn let_up(w: &mut World, s: &Society, aim: &Aim, opener: AgentId) {
     });
 }
 
-/// The child is carried off, down into the deep: out of the valley, to the site's people.
+/// The child is carried off, down into the deep: out of the territory, to the site's people.
 fn take(w: &mut World, t: usize, ci: usize) {
     let tick = w.meta.tick;
     let id = w.agents[ci].id;
@@ -681,7 +681,7 @@ fn take(w: &mut World, t: usize, ci: usize) {
 }
 
 /// #322: in the morning the way is found open, the child missed; the deep's people still up go
-/// back down; the valley sets about walling the way again, and the child's parents grieve.
+/// back down; the territory sets about walling the way again, and the child's parents grieve.
 fn dawn(w: &mut World) {
     let tick = w.meta.tick;
     for t in 0..w.takings.len() {
@@ -692,7 +692,7 @@ fn dawn(w: &mut World) {
         let tk = w.takings[t].clone();
         for id in &tk.takers {
             if let Some(i) = w.agents.iter().position(|a| a.id == *id && a.alive) {
-                crate::systems::society::leave_valley(w, i);
+                crate::systems::society::leave_territory(w, i);
             }
         }
         let c = w.grid.caverns[tk.cavern].clone();
@@ -852,7 +852,7 @@ pub fn in_it_together(w: &World, who: AgentId, of: AgentId) -> bool {
         .any(|s| s.members.contains(&who) && s.members.contains(&of))
 }
 
-/// #322 (2026-10-26 fix-322-rumour): of an evening, before the judging, someone of the valley
+/// #322 (2026-10-26 fix-322-rumour): of an evening, before the judging, someone of the territory
 /// who has come to be sure (0.8) from what they saw and what was said that a member of their
 /// community let the deep's people up, and who has not yet been accused of it, accuses them.
 /// One accusation a taking a day, by the surest.

@@ -51,7 +51,7 @@ fn generation_is_deterministic_per_seed() {
         assert_eq!(key(&a), key(&b), "seed {seed}: plants");
         assert_eq!(a.meta.founding_site, b.meta.founding_site);
     }
-    // A different seed is a different valley.
+    // A different seed is a different territory.
     let a = World::generate(3, GenParams::small());
     let b = World::generate(4, GenParams::small());
     assert_ne!(a.grid.biome, b.grid.biome);
@@ -313,7 +313,7 @@ fn share(w: &World, bs: &[Biome]) -> f32 {
 }
 
 #[test]
-fn character_changes_the_valley() {
+fn character_changes_the_territory() {
     let with = |wetness, warmth, stoniness| {
         let p = GenParams {
             character: Some(Character {
@@ -329,21 +329,21 @@ fn character_changes_the_valley() {
     let dry = with(-1.0, 0.0, -1.0);
     let stony = with(-0.3, 0.0, 1.0);
     let cold = with(0.0, -1.0, 0.0);
-    assert!(share(&wet, &[Biome::Fen]) > 0.3, "wet valley is fen");
+    assert!(share(&wet, &[Biome::Fen]) > 0.3, "wet territory is fen");
     assert!(
         share(&dry, &[Biome::Fen]) < 0.05,
-        "dry valley has almost no fen"
+        "dry territory has almost no fen"
     );
-    assert!(share(&dry, &[Biome::Heath]) > 0.3, "dry valley is heath");
+    assert!(share(&dry, &[Biome::Heath]) > 0.3, "dry territory is heath");
     assert!(
         share(&stony, &[Biome::Stony]) > 0.25,
-        "stony valley is stony"
+        "stony territory is stony"
     );
     assert!(
         share(&cold, &[Biome::Fell, Biome::Snowfield]) > 0.4,
-        "cold valley is fell and snow"
+        "cold territory is fell and snow"
     );
-    // A wet valley holds more water than a dry one with the same relief.
+    // A wet territory holds more water than a dry one with the same relief.
     let water = |w: &World| census(&w.grid, &w.plants).ground("water");
     assert!(water(&wet) > water(&dry));
     // Same seed, same relief: the character only changes what grows and lies on it.
@@ -569,7 +569,7 @@ fn client_draws_every_kind_and_family() {
             "grain" | "root" | "barley" | "oats" | "rye" | "peas" | "flax" => {
                 (0..4).map(|s| format!("{name}_{s}.png")).collect()
             }
-            // The valley's other trees (#286): three stages, and a winter sheet each.
+            // The territory's other trees (#286): three stages, and a winter sheet each.
             "alder" | "ash" | "yew" | "willow" | "crab_apple" => (0..3)
                 .flat_map(|s| [format!("{name}_{s}.png"), format!("{name}_{s}_winter.png")])
                 .collect(),
@@ -689,7 +689,7 @@ fn every_surface_family_blends() {
     }
 }
 
-/// Biome shares over land columns, Biome::ALL order: the whole valley, and within `r` tiles
+/// Biome shares over land columns, Biome::ALL order: the whole territory, and within `r` tiles
 /// (Euclidean) of a point.
 fn biome_mix(w: &World, around: Option<(TilePos, i32)>) -> [f32; Biome::ALL.len()] {
     let mut n = [0usize; Biome::ALL.len()];
@@ -710,23 +710,23 @@ fn biome_mix(w: &World, around: Option<(TilePos, i32)>) -> [f32; Biome::ALL.len(
     n.map(|k| k as f32 / total)
 }
 
-/// How much of the valley's mix the founding site's surroundings share: the sum over biomes of
-/// the smaller of the two shares (1 when the 15-tile circle is the valley in miniature).
+/// How much of the territory's mix the founding site's surroundings share: the sum over biomes of
+/// the smaller of the two shares (1 when the 15-tile circle is the territory in miniature).
 fn founding_resemblance(w: &World) -> f32 {
-    let valley = biome_mix(w, None);
+    let territory = biome_mix(w, None);
     let local = biome_mix(w, Some((w.meta.founding_site, 15)));
-    valley.iter().zip(local).map(|(a, b)| a.min(b)).sum()
+    territory.iter().zip(local).map(|(a, b)| a.min(b)).sum()
 }
 
-/// The founding site shows the valley's character and is still a place to live. Measured over
-/// seeds 1 to 24 with `founding_resemblance` (the share of the valley's biome mix that the
+/// The founding site shows the territory's character and is still a place to live. Measured over
+/// seeds 1 to 24 with `founding_resemblance` (the share of the territory's biome mix that the
 /// 15-tile circle around the site has in common with it): master at a7196a2 averaged 0.652
 /// (12 of 24 sites in woodland, seed 24 as low as 0.341); with the typical-ground terms in
 /// `flora::founding_site` the mean is 0.771 (3 in woodland, lowest 0.608). Survivability on
 /// this branch: water within 6 tiles of every site, at least 106 of the 169 columns within 6
 /// level with it, at least 26 food plants and 14 trees within 15 tiles (master: 106, 21, 31).
 #[test]
-fn founding_site_shows_the_valley() {
+fn founding_site_shows_the_territory() {
     let mut total = 0.0;
     for seed in SEEDS {
         let w = World::generate(seed, GenParams::default());
@@ -780,16 +780,16 @@ fn founding_site_shows_the_valley() {
     println!("mean resemblance {mean:.3}");
     assert!(
         mean > 0.72,
-        "founding sites resemble their valleys {mean:.3} on average (master 0.652)"
+        "founding sites resemble their territories {mean:.3} on average (master 0.652)"
     );
 }
 
-/// #698: the pass fires on the ground real valleys have. The opening valleys step one level
-/// at a time, so on each of seeds 1 to 4 the pass, given that valley's relief with every top
+/// #698: the pass fires on the ground real territories have. The opening territories step one level
+/// at a time, so on each of seeds 1 to 4 the pass, given that territory's relief with every top
 /// laid bare, must turn some knoll and ridge-edge tops loose (a few patches, not a rash),
 /// never a top with no step on two sides, and the same way twice.
 #[test]
-fn scree_lies_on_the_knolls_of_generated_valleys() {
+fn scree_lies_on_the_knolls_of_generated_territories() {
     use hf_sim::world::gen::scree;
     use hf_sim::world::{Material, Shape, Tile};
     for seed in 1..=4u64 {

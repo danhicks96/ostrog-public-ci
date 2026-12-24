@@ -8,14 +8,14 @@
 //! thinks the worse of the other and does not seek the other's company (systems/decide.rs).
 //!
 //! It passes on. A child born to one who holds it holds it too, and so does whoever pairs with
-//! one who holds it. When the one a side is named for dies or leaves the valley, the eldest of
+//! one who holds it. When the one a side is named for dies or leaves the territory, the eldest of
 //! their children who holds it takes it up, or failing a child the eldest who holds it.
 //!
 //! It ends with a marriage between the sides; with a reckoning, once each side has made amends
 //! to the other; by the judgement of the one followed in settling what is between people, when
 //! they judge a case between the sides and belong to neither; when five years pass with no new
 //! grievance between them (a quarrel or a fight between the sides is one); or when one side has
-//! nobody left in the valley.
+//! nobody left in the territory.
 
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId};
@@ -60,7 +60,7 @@ fn living(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
     w.agents.iter().find(|a| a.id == id && a.alive)
 }
 
-/// Anyone of the valley's people, wherever they are: on the map, or away on a journey, when
+/// Anyone of the territory's people, wherever they are: on the map, or away on a journey, when
 /// `overworld.away` holds them whole (#1767).
 fn anyone(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
     w.agents
@@ -143,7 +143,7 @@ pub fn grievance(
                     || (kw.contains(&r.0) && ko.contains(&r.1)))
         })
         .count();
-    // Each family needs someone still in the valley to hold it (an exile's kin, say).
+    // Each family needs someone still in the territory to hold it (an exile's kin, say).
     let held = |k: &[AgentId]| k.iter().any(|id| here(w, *id));
     if (grave || times >= 2) && held(&ko) && held(&kw) {
         begin(w, offender, wronged);
@@ -312,7 +312,7 @@ pub fn observe(w: &mut World) {
     }
 }
 
-/// In the valley: alive and of a community. Those away on a journey still count:
+/// In the territory: alive and of a community. Those away on a journey still count:
 /// `overworld.away` holds them whole while they are off the map, and a short trip must not read
 /// as nobody of the side being left.
 pub(crate) fn here(w: &World, id: AgentId) -> bool {

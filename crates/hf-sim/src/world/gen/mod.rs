@@ -34,7 +34,7 @@ pub struct GenParams {
     /// The world's character (wet/dry, warm/cold, stony/soft). None: drawn from the seed.
     #[serde(default)]
     pub character: Option<biome::Character>,
-    /// The lie of the land (#352): a valley unless the setup draws another.
+    /// The lie of the land (#352): a territory unless the setup draws another.
     #[serde(default)]
     pub landform: Landform,
     /// Which place in the wider world the ground is drawn for (#560): 0 is the seed's own
@@ -122,7 +122,7 @@ impl Landform {
             Landform::Marsh => "into the marsh",
         }
     }
-    /// Drawn from the seed: a valley half the time, each other a tenth.
+    /// Drawn from the seed: a territory half the time, each other a tenth.
     pub fn of_seed(seed: u64) -> Landform {
         match crate::rng::hash64(&[seed, 0x352]) % 10 {
             0 => Landform::Plain,
@@ -191,7 +191,7 @@ pub fn ground_seed(seed: u64, place: u64) -> u64 {
 }
 
 pub fn generate(seed: u64, p: &GenParams) -> Generated {
-    // The world's own draw of wild kinds (D65) is the world's, wherever in it the valley is.
+    // The world's own draw of wild kinds (D65) is the world's, wherever in it the territory is.
     let flora_draw = flora::FloraDraw::of_seed(seed);
     // FIXLOG 2026-11-02 (#560): the ground follows the chosen place, not the seed alone.
     let seed = ground_seed(seed, p.place);

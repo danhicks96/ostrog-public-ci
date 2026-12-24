@@ -27,7 +27,7 @@ fn meadow(seed: u64) -> World {
     w
 }
 
-/// A valley of three settlers fed and left to the night, with a band of two camped away from
+/// A territory of three settlers fed and left to the night, with a band of two camped away from
 /// them at eleven at night and nothing yet told them.
 fn camped_band(seed: u64) -> World {
     let mut w = meadow(seed);

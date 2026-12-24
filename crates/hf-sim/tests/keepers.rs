@@ -9,7 +9,7 @@ use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -66,7 +66,7 @@ fn spirit(w: &World, voter: AgentId, of: AgentId) -> f32 {
 
 #[test]
 fn the_one_followed_in_the_spirit_is_named_keeper_and_keeps_it_when_followed_less() {
-    let (mut w, ids) = valley(2981, 6);
+    let (mut w, ids) = territory(2981, 6);
     let cid = w.communities[0].id;
     defer(&mut w, &ids, ids[1], 0.5, &[]);
     evening(&mut w);
@@ -108,7 +108,7 @@ fn the_one_followed_in_the_spirit_is_named_keeper_and_keeps_it_when_followed_les
 
 #[test]
 fn a_rival_with_more_signs_borne_out_challenges_and_takes_the_keeping() {
-    let (mut w, ids) = valley(2982, 7);
+    let (mut w, ids) = territory(2982, 7);
     let cid = w.communities[0].id;
     let (keeper, rival) = (ids[0], ids[1]);
     defer(&mut w, &ids, keeper, 0.5, &[]);
@@ -159,7 +159,7 @@ fn a_rival_with_more_signs_borne_out_challenges_and_takes_the_keeping() {
 
 #[test]
 fn a_challenger_followed_closely_by_a_few_is_turned_back_by_the_rest() {
-    let (mut w, ids) = valley(2983, 7);
+    let (mut w, ids) = territory(2983, 7);
     let cid = w.communities[0].id;
     let (keeper, rival) = (ids[0], ids[1]);
     let tick = w.meta.tick;

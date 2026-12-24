@@ -678,7 +678,7 @@ pub fn step(w: &mut World) {
             let violent = a.beliefs.lean(crate::mind::beliefs::Topic::Violence) > 0.4;
             // One who came through within the day has nowhere to walk out to (#395,
             // FIXLOG 2026-11-01: the panic tail of the arrival breaks into wandering,
-            // withdrawal or a daze, not out of the valley for good).
+            // withdrawal or a daze, not out of the territory for good).
             let arrived_today = tick.saturating_sub(a.came) < TICKS_PER_DAY;
             let mut wt = [
                 3.0 + if industrious { 2.0 } else { 0.0 },        // tantrum
@@ -893,7 +893,7 @@ pub fn step(w: &mut World) {
                 }
             }
             Break::WalkOut => {
-                // Nobody holds them here: out of the valley, for good (society::leavers).
+                // Nobody holds them here: out of the territory, for good (society::leavers).
                 w.reservations.release_all(who);
                 w.leave_community(i);
                 w.agents[i].leaving = true;
@@ -1061,7 +1061,7 @@ pub fn fight(
     }
 }
 
-/// `y` strikes `x` in a fight between people of the valley. Mostly a bruise; now and then a
+/// `y` strikes `x` in a fight between people of the territory. Mostly a bruise; now and then a
 /// cut from whatever is to hand or a broken bone; a spear if `y` carries one and holds that
 /// force settles things. A blow on a part already hurt goes deeper (as `combat::blow`, #402).
 /// The wound names who struck it and that it was struck in anger (#404): a death or a lost limb
@@ -1118,7 +1118,7 @@ const AIM_REACH: i32 = 3;
 /// How far a tantrum aimed at nobody reaches from where it breaks out.
 const TANTRUM_REACH: i32 = 6;
 
-/// The one a tantrum can be over (OST-226): a living person of the valley who is here, not a
+/// The one a tantrum can be over (OST-226): a living person of the territory who is here, not a
 /// beast, not one of a band of outsiders, not the dead or the gone.
 fn resented(w: &World, x: AgentId) -> Option<&Agent> {
     w.agents
@@ -1235,7 +1235,7 @@ enum Break {
     Binge,
     /// #332: sits staring for a day, work let go.
     Daze,
-    /// #332: one with nobody close walks out of the valley for good.
+    /// #332: one with nobody close walks out of the territory for good.
     WalkOut,
     /// #332: one who holds that force settles things sets something alight.
     Firestart,

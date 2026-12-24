@@ -3,7 +3,7 @@ extends PanelContainer
 
 signal recording_changed(enabled: bool)
 signal use_current_requested
-signal valley_requested
+signal territory_requested
 signal close_requested
 
 var frames: Array = []
@@ -21,7 +21,7 @@ const Timelapse := preload("res://scripts/timelapse.gd")
 
 var record_button: Button
 var watch_button: Button
-var valley_button: Button
+var territory_button: Button
 var markers: Control
 var events_label: RichTextLabel
 var play_button: Button
@@ -65,9 +65,9 @@ func _ready() -> void:
 	watch_button = _button("Use current view", func(): use_current_requested.emit())
 	watch_button.tooltip_text = "Move the watched view to the current camera, level, zoom and knowledge filter"
 	header.add_child(watch_button)
-	valley_button = _button("Whole territory", func(): valley_requested.emit())
-	valley_button.tooltip_text = "Watch the whole territory at the settlement's level instead of one view"
-	header.add_child(valley_button)
+	territory_button = _button("Whole territory", func(): territory_requested.emit())
+	territory_button.tooltip_text = "Watch the whole territory at the settlement's level instead of one view"
+	header.add_child(territory_button)
 	header.add_child(_button("Close [T]", func(): close_requested.emit()))
 	status_label = Label.new()
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -226,7 +226,7 @@ func _sync_controls() -> void:
 	next_button.disabled = selected < 0 or selected >= frames.size() - 1
 	pin_button.disabled = selected < 0
 	watch_button.disabled = not recording
-	valley_button.disabled = not recording
+	territory_button.disabled = not recording
 	slider.max_value = maxi(0, frames.size() - 1)
 	slider.set_value_no_signal(maxi(0, selected))
 

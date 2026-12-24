@@ -94,7 +94,7 @@ class CatchUpClickMain:
 		shown_card = card
 		super._open_catch_up(card, span_id)
 
-## test_ methods that need frames: _init leaves them to _wizard_valley_tests.
+## test_ methods that need frames: _init leaves them to _wizard_territory_tests.
 const FRAME_TESTS := ["test_illustrated_people_and_chunk_versions_follow_the_rendered_snapshot", "test_since_you_looked_button_opens_spans"]
 
 var failed := 0
@@ -138,11 +138,11 @@ func _process(_d: float) -> bool:
 		if wizard != null:
 			wizard.free()
 			wizard = null
-		_wizard_valley_tests()
+		_wizard_territory_tests()
 	return false
 
 # The wizard tests that need frames: each runs in turn, then the totals are printed.
-func _wizard_valley_tests() -> void:
+func _wizard_territory_tests() -> void:
 	for n in ["wizard_seed_is_random_per_new_game_and_kept_across_pages", "wizard_preview_follows_the_place"] + FRAME_TESTS:
 		var before := failed
 		await call(n)
@@ -180,7 +180,7 @@ func _wait_preview(wz: Node) -> bool:
 		waited += 1
 	return not wz.preview_pending()
 
-# #559: the valley page always opened on seed 7 (the launcher's --seed) or 1. Each New game
+# #559: the territory page always opened on seed 7 (the launcher's --seed) or 1. Each New game
 # rolls its own seed; going back a page and returning keeps the seed and the place chosen.
 func wizard_seed_is_random_per_new_game_and_kept_across_pages() -> void:
 	var seeds := {}
@@ -217,9 +217,9 @@ func wizard_seed_is_random_per_new_game_and_kept_across_pages() -> void:
 	await process_frame
 	wz.goto(1)
 	await process_frame
-	check(wz.seed_v == seed, "back to the valley page: the same seed")
-	check(wz.region_v == picks[0], "back to the valley page: the same place")
-	check(wz.world_note.text == note, "back to the valley page: the same place's description")
+	check(wz.seed_v == seed, "back to the territory page: the same seed")
+	check(wz.region_v == picks[0], "back to the territory page: the same place")
+	check(wz.world_note.text == note, "back to the territory page: the same place's description")
 	var spin: SpinBox = null
 	for c in wz.body.get_child(0).get_child(0).get_child(0).get_children():
 		if c is SpinBox:
@@ -256,8 +256,8 @@ func wizard_preview_follows_the_place() -> void:
 			differ += 1
 	check(differ * 4 > a.size() / 3, "two places, two pictures: %d of %d pixels differ" % [differ, a.size() / 3])
 	# Not only their colours: the ground itself is the place's own.
-	var ha: PackedInt32Array = wz.sim.valley_preview(3, PackedFloat32Array(), picks[0])["heights"]
-	var hb: PackedInt32Array = wz.sim.valley_preview(3, PackedFloat32Array(), picks[1])["heights"]
+	var ha: PackedInt32Array = wz.sim.territory_preview(3, PackedFloat32Array(), picks[0])["heights"]
+	var hb: PackedInt32Array = wz.sim.territory_preview(3, PackedFloat32Array(), picks[1])["heights"]
 	var ground_differs := 0
 	for i in ha.size():
 		if ha[i] != hb[i]:
@@ -269,13 +269,13 @@ func wizard_preview_follows_the_place() -> void:
 	check(not wz.preview_pending(), "back to the first place: its picture at once, from the cache")
 	check(_preview_image(wz) == a, "back to the first place: the same picture")
 	print("GD_TEST_INFO wizard click back to a cached place took %.1f ms" % click_ms)
-	# A click on a new place returns before its valley is made (made off the main thread).
+	# A click on a new place returns before its territory is made (made off the main thread).
 	var picks3 := _other_regions(wz, 3)
 	t0 = Time.get_ticks_usec()
 	wz.choose_region(picks3[2])
 	click_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	print("GD_TEST_INFO wizard click on a new place took %.1f ms" % click_ms)
-	check(click_ms < 100.0, "a click on a new place does not wait for its valley (%.1f ms)" % click_ms)
+	check(click_ms < 100.0, "a click on a new place does not wait for its territory (%.1f ms)" % click_ms)
 	await _wait_preview(wz)
 	wz.free()
 
@@ -765,7 +765,7 @@ func test_history_year_expands_and_pages() -> void:
 	var d := {
 		"colony": [["Year 2", "", 1], ["Year 1", "born 1, died 2", 0]],
 		"lines": ["a record line"], "customs": ["a custom line"],
-		"valley": [["3 years before the portal", "lives lived 2"]],
+		"territory": [["3 years before the portal", "lives lived 2"]],
 		"world": [["Up to 99 years before the portal", "realms rose 1", PackedStringArray(["a realm rose"])]],
 	}
 	var panel = HistoryPanel.new()
@@ -815,7 +815,7 @@ func test_history_year_group_links_preserve_page_scope() -> void:
 	var panel := HistoryPanel.new()
 	var fixture := YearSim.new()
 	var d := {"colony": [["Year 1", "", 0], ["Year 2", "", 1]], "lines": ["recent line"],
-		"customs": [], "valley": [], "world": []}
+		"customs": [], "territory": [], "world": []}
 	check(panel.follow("year:0") and panel.follow("year:0:1"), "an unfiltered second page")
 	var unfiltered := panel.text(d, fixture)
 	for group in ["lives", "troubles", "customs", "building", "world"]:
@@ -947,9 +947,9 @@ func test_world_map_mark_shows_on_every_ground() -> void:
 	Setup.mark_place(edge, 0, 191)
 	check(edge.get_pixel(0, 191) == Color(1, 1, 1), "the mark's centre at the corner")
 
-# #562: those away are ringed on the Legends map of the present at the places the valley knows,
+# #562: those away are ringed on the Legends map of the present at the places the territory knows,
 # coloured by how it goes for them (threatened wins a shared place), and listed under it; one
-# whose place the valley does not know is listed but not drawn.
+# whose place the territory does not know is listed but not drawn.
 func test_away_marks_and_lines_on_the_world_map() -> void:
 	const AwayMap := preload("res://scripts/away_map.gd")
 	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
@@ -957,8 +957,8 @@ func test_away_marks_and_lines_on_the_world_map() -> void:
 	var before := img.duplicate()
 	var rows := [
 		{"name": "Ada", "place": "Ivouth", "region": 20 * 64 + 10, "reaction": "welcomed", "line": "at Ivouth to see it for themselves"},
-		{"name": "Bram", "place": "Ivouth", "region": 20 * 64 + 10, "reaction": "threatened", "line": "at Ivouth; they hold a grudge against the valley"},
-		{"name": "Cel", "place": "", "region": -1, "reaction": "threatened", "line": "held captive at a place the valley does not know"},
+		{"name": "Bram", "place": "Ivouth", "region": 20 * 64 + 10, "reaction": "threatened", "line": "at Ivouth; they hold a grudge against the territory"},
+		{"name": "Cel", "place": "", "region": -1, "reaction": "threatened", "line": "held captive at a place the territory does not know"},
 	]
 	AwayMap.draw(img, rows)
 	var got := img.get_pixel(10, 20)
@@ -1670,7 +1670,7 @@ func test_timelapse_byte_bound_order_and_replay() -> void:
 	var small := Image.create(640, 360, false, Image.FORMAT_RGBA8)
 	check(Timelapse.fit_capture(small).get_width() == 640, "a small capture is never scaled up")
 	check(Timelapse.fit_capture(shot).get_data() == fitted.get_data(), "the same viewport pixels always store the same image")
-	check(is_equal_approx(Timelapse.valley_zoom(Vector2(1280, 720), Vector2(8192, 8192)), 720.0 / 8192.0), "the valley zoom fits the whole map into the window")
+	check(is_equal_approx(Timelapse.territory_zoom(Vector2(1280, 720), Vector2(8192, 8192)), 720.0 / 8192.0), "the territory zoom fits the whole map into the window")
 
 # #484 finish: a series is read back from its own files (a resumed world goes on with it), and
 # the number of worlds keeping a series is bounded.
@@ -2054,14 +2054,14 @@ func test_music_hears_activity() -> void:
 	var night: Dictionary = Rules.music_activity(rows.call([[0, 4], [0, 4], [3, 0], [0, 9]]), st)
 	check(night["asleep"], "every person asleep is quiet, whatever the wolves do, a body lying too: %s" % night)
 	var one_up: Dictionary = Rules.music_activity(rows.call([[0, 4], [0, 2]]), st)
-	check(not one_up["asleep"], "one person awake is not a sleeping valley")
+	check(not one_up["asleep"], "one person awake is not a sleeping territory")
 	var talk: Dictionary = Rules.music_activity(rows.call([[0, 10], [0, 10], [0, 11], [1, 10]]), st)
 	check(talk["gathering"], "three people talking or eating is a gathering: %s" % talk)
 	var two: Dictionary = Rules.music_activity(rows.call([[0, 10], [0, 10], [1, 11]]), st)
 	check(not two["gathering"], "two people and a deer are not a gathering")
 	var fight: Dictionary = Rules.music_activity(rows.call([[0, 6], [0, 2]]), st)
 	check(fight["fight"], "a person who fought just now is a fight")
-	check(is_equal_approx(Rules.tension_target(0.1, true, 0.6), 0.6), "a fight lifts a calm valley's tension to the floor")
+	check(is_equal_approx(Rules.tension_target(0.1, true, 0.6), 0.6), "a fight lifts a calm territory's tension to the floor")
 	check(is_equal_approx(Rules.tension_target(0.9, true, 0.6), 1.0), "a fight never lowers high strain")
 	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6), 0.0), "without a fight, strain alone")
 
@@ -2095,7 +2095,7 @@ func test_portrait_identity_key_and_real_ramp_colour() -> void:
 
 ## #290 remainder (WP-08 8.8): a fire in view lifts the tension layer, less than a fight does.
 func test_a_fire_in_view_lifts_the_music() -> void:
-	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6, true, 0.45), 0.45), "a calm valley with a fire in view: the fire floor")
+	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6, true, 0.45), 0.45), "a calm territory with a fire in view: the fire floor")
 	check(is_equal_approx(Rules.tension_target(0.1, true, 0.6, true, 0.45), 0.6), "a fight outranks a fire")
 	check(is_equal_approx(Rules.tension_target(0.9, false, 0.6, true, 0.45), 1.0), "a fire never lowers high strain")
 	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6), 0.0), "no fire, no fight: strain alone (old callers unchanged)")
@@ -2136,7 +2136,7 @@ func test_waiting_work_row() -> void:
 		ids[it["id"]] = it
 	check(ids.has("waiting") and str(ids["waiting"]["key"]) == "K", "the bar opens Waiting work [K]")
 
-## #290 (WP-08 8.8 work bustle): the valley at work lifts the tension layer, gently.
+## #290 (WP-08 8.8 work bustle): the territory at work lifts the tension layer, gently.
 func test_music_hears_work_bustle() -> void:
 	var st := WorldView.AGENT_STRIDE
 	var rows := func(specs: Array) -> PackedInt32Array:
@@ -2150,7 +2150,7 @@ func test_music_hears_work_bustle() -> void:
 	check(not two["bustle"], "two at the work is not a bustle: %s" % two)
 	var beast: Dictionary = Rules.music_activity(rows.call([[1, 2], [0, 2], [0, 2], [0, 2]]), st)
 	check(beast["bustle"], "three people at the work is a bustle, whatever the deer is doing: %s" % beast)
-	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6, false, 0.45, true, 0.2), 0.2), "a calm working valley: the work floor")
+	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6, false, 0.45, true, 0.2), 0.2), "a calm working territory: the work floor")
 	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6, true, 0.45, true, 0.2), 0.45), "a fire outranks work")
 	check(is_equal_approx(Rules.tension_target(0.9, false, 0.6, false, 0.45, true, 0.2), 1.0), "work never lowers high strain")
 	check(is_equal_approx(Rules.tension_target(0.1, false, 0.6), 0.0), "no work, no fire, no fight: strain alone (old callers unchanged)")
@@ -2367,20 +2367,20 @@ func test_panel_manager_top_is_the_last_opened_still_open() -> void:
 	for n in [a, b, c]:
 		n.free()
 
-# FIXLOG 2026-11-14: the wizard's valley page spoke the describe command's lines ("character:
-# wetness +0.14 ...", "flora not drawn: ..."). It now says the valley in a player's words, from a
+# FIXLOG 2026-11-14: the wizard's territory page spoke the describe command's lines ("character:
+# wetness +0.14 ...", "flora not drawn: ..."). It now says the territory in a player's words, from a
 # real preview, so a change to those lines fails here rather than reaching the page.
-func test_the_wizard_says_the_valley_in_a_players_words() -> void:
+func test_the_wizard_says_the_territory_in_a_players_words() -> void:
 	var sim := SimHost.new()
-	var p: Dictionary = sim.valley_preview(1, PackedFloat32Array([0.14, 1.0, -0.36]), -1)
+	var p: Dictionary = sim.territory_preview(1, PackedFloat32Array([0.14, 1.0, -0.36]), -1)
 	check(not p.is_empty() and p.has("lines") and p.has("label"), "a preview with lines and a label")
-	var note: String = Rules.valley_note(Array(p["lines"]), str(p["label"]))
+	var note: String = Rules.territory_note(Array(p["lines"]), str(p["label"]))
 	for dev in ["character:", "wetness", "set by parameter", "biome mix", "flora", "not drawn", " of 22", "%"]:
 		check(not note.contains(dev), "no '%s' on the page: %s" % [dev, note])
 	check(note.begins_with("A ") and not note.begins_with("A a ") and not note.begins_with("A an "), "one article: %s" % note)
-	check(note.to_lower().begins_with(str(p["label"]).to_lower()) or note.to_lower().begins_with("a " + str(p["label"]).to_lower()), "it opens with the valley's kind: %s" % note)
+	check(note.to_lower().begins_with(str(p["label"]).to_lower()) or note.to_lower().begins_with("a " + str(p["label"]).to_lower()), "it opens with the territory's kind: %s" % note)
 	check(note.contains("Mostly ") and note.contains("Wild plants here: "), "the ground and the plants: %s" % note)
-	var made := Rules.valley_note(["biome mix: grassland 31%, fen 23%, heath 4%, fell <1%", "flora draw: 2 of 22 wild kinds: yews, hazels", "flora not drawn: alders"], "a mild valley")
+	var made := Rules.territory_note(["biome mix: grassland 31%, fen 23%, heath 4%, fell <1%", "flora draw: 2 of 22 wild kinds: yews, hazels", "flora not drawn: alders"], "a mild valley")
 	check(made == "A mild valley.\nMostly grassland and fen.\nWild plants here: yews, hazels.", "the wording: %s" % made)
 	sim.free()
 
@@ -2711,7 +2711,7 @@ func test_rust_renderer_rebuilds_only_what_changed() -> void:
 	v.free()
 	sim.free()
 
-# FIXLOG 2026-11-13 (DoD row 1 run): closing the window saves the valley first, but only a begun
+# FIXLOG 2026-11-13 (DoD row 1 run): closing the window saves the territory first, but only a begun
 # game that moved since its last autosave, never a review run, never headless without --ring, and
 # not when autosave is off.
 func test_closing_the_window_saves_only_a_running_game_that_moved() -> void:
@@ -2780,7 +2780,7 @@ func test_failed_close_save_offers_recovery_or_explicit_exit() -> void:
 	main._return_from_close()
 	check(main._quitting and main.close_popup.visible, "queued clicks cannot abandon a live write")
 	check(not main._close_save_allows_exit("save failed: write", true), "failed close does not permit automatic exit")
-	check(main.close_popup.visible and main.close_actions.visible and not main._quitting, "the valley stays open with the recovery choice visible")
+	check(main.close_popup.visible and main.close_actions.visible and not main._quitting, "the territory stays open with the recovery choice visible")
 	check(main.close_question_label.text == Rules.close_failure_text("save failed: write"), "the panel explains the actual failure")
 	check(main._close_save_allows_exit("ok", true), "a later successful save can close")
 	check(main._close_save_allows_exit("save failed: write", false), "headless CI retains its noninteractive exit")
@@ -2984,8 +2984,8 @@ func test_world_change_forgets_alerts_and_markers() -> void:
 	view.sim.free()
 	main.free()
 
-# #892: a ring with no readable checkpoint must not become the next valley's write target.
-func test_unreadable_autosaves_are_not_reused_by_a_new_valley() -> void:
+# #892: a ring with no readable checkpoint must not become the next territory's write target.
+func test_unreadable_autosaves_are_not_reused_by_a_new_territory() -> void:
 	var path := ProjectSettings.globalize_path("user://recovery-rings-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	check(DirAccess.make_dir_recursive_absolute(path) == OK, "isolated save directory")
 	var persist := _RecoveryPersist.new()
@@ -3012,13 +3012,13 @@ func test_unreadable_autosaves_are_not_reused_by_a_new_valley() -> void:
 		"an empty reservation alone cannot resume a new world")
 	var separate := persist.ring_base() + ".0.hfsave"
 	sim.stage_demo(42)
-	check(_recovery_fixture_save(sim, separate), "real checkpoint in the new valley's ring")
+	check(_recovery_fixture_save(sim, separate), "real checkpoint in the new territory's ring")
 	check(FileAccess.get_sha256(interrupted.path_join("world.bin")) == old_hash and not old_hash.is_empty(),
-		"saving the new valley kept the original bytes")
+		"saving the new territory kept the original bytes")
 	check(restart.select_ring(sim, true) == separate and sim.world_seed() == 42
 		and restart.ring_name == "auto-region-1", "a normal restart discovers the separate ring without settings")
 	check(restart.select_ring(sim, false).is_empty() and restart.start_separate_ring()
-		and restart.ring_name == "auto-region-2", "another explicit new valley does not reuse either ring")
+		and restart.ring_name == "auto-region-2", "another explicit new territory does not reuse either ring")
 	check(restart.manual_path() == path.path_join("manual.hfsave"), "manual save stays in the original place")
 	sim.free()
 	for dir in [separate, interrupted]:

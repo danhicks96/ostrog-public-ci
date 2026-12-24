@@ -46,7 +46,7 @@ impl Material {
     /// Deep rock shot through with rough gems: the deep stratum only (basalt, gabbro or gneiss,
     /// #267).
     pub const GEM_ROCK: Material = Material(27);
-    // M4 (C32): the rest of the valley's geology, metals, woods, fibres, hides and gems.
+    // M4 (C32): the rest of the territory's geology, metals, woods, fibres, hides and gems.
     // Appended; tiles use the stones and ores, items the rest.
     /// Limestone baked hard beside the granite: white, veined, prized for carving.
     pub const MARBLE: Material = Material(28);
@@ -93,7 +93,7 @@ impl Material {
     pub const GABBRO: Material = Material(63);
     /// Banded rock of the deep, squeezed and folded: the deep under the slate.
     pub const GNEISS: Material = Material(64);
-    // Appended (#286): the woods of the valley's other trees, and fibre and dye plants.
+    // Appended (#286): the woods of the territory's other trees, and fibre and dye plants.
     /// Light and soft-grained; it lasts in water (piles, sluices).
     pub const ALDER: Material = Material(65);
     /// Pale, tough and springy: hafts and handles.

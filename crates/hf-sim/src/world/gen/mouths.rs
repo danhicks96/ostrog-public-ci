@@ -58,7 +58,8 @@ fn cave_floor(grid: &WorldGrid, p: TilePos) -> bool {
 const MIN_CAVE_ROOM: usize = 8;
 
 /// Volume of every orthogonally connected, same-level cave-floor component. FIXLOG 2026-10-30,
-/// branch 482-cave-mouths: one isolated open tile is not a cave room worth opening to the valley.
+/// branch 482-cave-mouths: one isolated open tile is not a cave room worth opening to the
+/// territory.
 fn cave_rooms(grid: &WorldGrid) -> BTreeMap<TilePos, usize> {
     let mut volumes = BTreeMap::new();
     let mut seen = BTreeSet::new();

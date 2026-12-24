@@ -571,7 +571,7 @@ fn smells_the_body(nose: TilePos, body: TilePos, lain: u64, walls: &[i32], away:
 }
 
 /// D116: a body smells to 8 tiles, each solid tile on the line costs 1, on one level only,
-/// from half an hour after the death, and only while it lies in the valley.
+/// from half an hour after the death, and only while it lies in the territory.
 #[test]
 fn a_body_smells_to_its_reach_less_the_walls() {
     use hf_sim::systems::perceive::STINK_AFTER;
@@ -607,7 +607,7 @@ fn a_body_smells_to_its_reach_less_the_walls() {
     );
     assert!(
         !smells_the_body(nose, at(2), STINK_AFTER, &[], true),
-        "not a body lying away from the valley"
+        "not a body lying away from the territory"
     );
 }
 

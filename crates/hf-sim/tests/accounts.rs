@@ -10,7 +10,7 @@ use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(2, 2, 120, 120, 1);
     w.plants.clear();
@@ -50,7 +50,7 @@ fn died_row(w: &World, id: AgentId) -> (hf_sim::ids::EventId, String) {
 
 #[test]
 fn those_who_saw_a_death_hold_it_true_and_nobody_else_holds_it() {
-    let (mut w, ids) = valley(4521, 4);
+    let (mut w, ids) = territory(4521, 4);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 63, 60);
     put(&mut w, ids[2], 95, 95);
@@ -67,7 +67,7 @@ fn those_who_saw_a_death_hold_it_true_and_nobody_else_holds_it() {
     assert_eq!(near[0].how, How::Saw);
     assert!(
         w.agents[idx(&w, ids[2])].accounts.is_empty(),
-        "one across the valley did not see it and holds nothing"
+        "one across the territory did not see it and holds nothing"
     );
     assert!(
         w.agents[child].accounts.is_empty(),
@@ -90,7 +90,7 @@ fn tell_until(w: &mut World, t: AgentId, l: AgentId) {
 
 #[test]
 fn a_telling_keeps_its_teller_can_drift_and_never_changes_the_record() {
-    let (mut w, ids) = valley(4522, 12);
+    let (mut w, ids) = territory(4522, 12);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     for (k, id) in ids.iter().enumerate().skip(2) {
@@ -138,7 +138,7 @@ fn a_telling_keeps_its_teller_can_drift_and_never_changes_the_record() {
 
 #[test]
 fn only_one_who_holds_a_dark_account_is_uneasy_at_the_place() {
-    let (mut w, ids) = valley(4523, 4);
+    let (mut w, ids) = territory(4523, 4);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     put(&mut w, ids[2], 100, 30);
@@ -174,7 +174,7 @@ fn only_one_who_holds_a_dark_account_is_uneasy_at_the_place() {
 
 #[test]
 fn a_grave_is_read_by_one_who_came_after_and_the_reading_can_be_wrong() {
-    let (mut w, ids) = valley(4524, 6);
+    let (mut w, ids) = territory(4524, 6);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     for (k, id) in ids.iter().enumerate().skip(2) {
@@ -262,7 +262,7 @@ fn a_grave_is_read_by_one_who_came_after_and_the_reading_can_be_wrong() {
 /// words (dug with no one to write it) still only lets them guess "someone".
 #[test]
 fn a_marked_grave_tells_a_newcomer_who_lies_there() {
-    let (mut w, ids) = valley(4524, 6);
+    let (mut w, ids) = territory(4524, 6);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     for (k, id) in ids.iter().enumerate().skip(2) {
@@ -329,7 +329,7 @@ fn a_marked_grave_tells_a_newcomer_who_lies_there() {
 
 #[test]
 fn accounts_and_graves_survive_a_save() {
-    let (mut w, ids) = valley(4525, 4);
+    let (mut w, ids) = territory(4525, 4);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     let cid = w.agents[idx(&w, ids[1])].community.unwrap();
@@ -352,7 +352,7 @@ fn accounts_and_graves_survive_a_save() {
 /// believe of the death does not send a person back to read the same stone every few weeks.
 #[test]
 fn a_grave_is_read_once_even_when_its_account_is_forgotten() {
-    let (mut w, ids) = valley(4524, 5);
+    let (mut w, ids) = territory(4524, 5);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     for (k, id) in ids.iter().enumerate().skip(2) {
@@ -416,7 +416,7 @@ fn a_grave_is_read_once_even_when_its_account_is_forgotten() {
 fn a_small_child_is_not_told_of_a_death() {
     // OST-512: an adult holding an account talks over and over with a baby and with a ten-year-old
     // (grown at heart, here a grown stand-in); only the older one is told.
-    let (mut w, ids) = valley(4530, 6);
+    let (mut w, ids) = territory(4530, 6);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     for (k, id) in ids.iter().enumerate().skip(2) {
@@ -457,7 +457,7 @@ fn a_small_child_is_not_told_of_a_death() {
 /// partner away from the death heard of it five days on, after 24 others).
 #[test]
 fn kin_are_told_first() {
-    let (mut w, ids) = valley(2281, 6);
+    let (mut w, ids) = territory(2281, 6);
     let (dead, witness, partner) = (ids[0], ids[1], ids[2]);
     let others = [ids[3], ids[4], ids[5]];
     // Nobody is kin of anybody but the two partners.
@@ -545,7 +545,7 @@ fn kin_are_told_first() {
 /// witness, and the partner never heard).
 #[test]
 fn the_one_who_lays_the_dead_to_rest_carries_the_news() {
-    let (mut w, ids) = valley(2282, 4);
+    let (mut w, ids) = territory(2282, 4);
     let (dead, partner) = (ids[0], ids[1]);
     for a in w.agents.iter_mut() {
         a.partner = None;
@@ -621,7 +621,7 @@ fn account(
 /// died, a reader who read the grave's words, and a third who holds nothing. The death's id is
 /// returned with their indices.
 fn epitaph_camp(seed: u64) -> (World, hf_sim::ids::EventId, [usize; 4]) {
-    let (mut w, ids) = valley(seed, 4);
+    let (mut w, ids) = territory(seed, 4);
     let death = hf_sim::ids::EventId(7_001);
     let ix = [
         idx(&w, ids[0]),
@@ -753,7 +753,7 @@ fn an_epitaph_is_not_passed_to_one_who_already_holds_how_or_an_epitaph() {
 /// #1796: one person dies at (60, 60) with another beside them to bury them. `stage` changes the
 /// ground round the body (given its tile) first. Returns the world and the body's tile.
 fn buried_after(stage: impl FnOnce(&mut World, TilePos)) -> (World, TilePos) {
-    let (mut w, ids) = valley(7331, 3);
+    let (mut w, ids) = territory(7331, 3);
     put(&mut w, ids[0], 60, 60);
     put(&mut w, ids[1], 62, 60);
     put(&mut w, ids[2], 90, 20);

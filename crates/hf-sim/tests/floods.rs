@@ -1,5 +1,5 @@
 //! #393: the waters rise with the weather. Rain on a body's catchment raises it by what that
-//! ground gathers for its size: a stream fed by the whole valley floor rises fast and goes over
+//! ground gathers for its size: a stream fed by the whole territory rises fast and goes over
 //! its banks, a pond on a hilltop barely moves.
 
 use hf_sim::floods::{self, Body};
@@ -20,7 +20,7 @@ fn water_tile() -> Tile {
 
 /// The whole map flat at level 1 (people stand at 2); a stream two wide across it at y 30 and
 /// 31; a hill of three levels at x and y 10 to 14 with a pond three across on its top.
-fn valley(seed: u64) -> World {
+fn territory(seed: u64) -> World {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(0, 0, 64, 64, 1);
     w.plants.clear();
@@ -83,14 +83,14 @@ fn flooded_from(w: &World, p: TilePos) -> usize {
 
 #[test]
 fn the_stream_gathers_more_than_the_hilltop_pond() {
-    let w = valley(3931);
+    let w = territory(3931);
     let stream = body_at(&w, TilePos::new(30, 30, 2));
     let pond = body_at(&w, TilePos::new(12, 12, 5));
     assert_eq!(stream.kind, floods::WaterKind::Stream);
     assert_eq!(pond.kind, floods::WaterKind::Pond);
     assert!(
         stream.gathers() > 5.0 * pond.gathers(),
-        "the valley floor drains to the stream: it gathers {:.1} times its size, the pond {:.1}",
+        "the low ground drains to the stream: it gathers {:.1} times its size, the pond {:.1}",
         stream.gathers(),
         pond.gathers()
     );
@@ -98,7 +98,7 @@ fn the_stream_gathers_more_than_the_hilltop_pond() {
 
 #[test]
 fn the_same_storm_raises_the_stream_more_than_the_pond() {
-    let mut w = valley(3932);
+    let mut w = territory(3932);
     weather(&mut w, Sky::Storm, 20.0);
     hours(&mut w, 6);
     let s = TilePos::new(30, 30, 2);
@@ -119,7 +119,7 @@ fn the_same_storm_raises_the_stream_more_than_the_pond() {
         flooded_from(&w, p)
     );
     // A drizzle for the same hours raises the stream less than the storm did.
-    let mut d = valley(3932);
+    let mut d = territory(3932);
     weather(&mut d, Sky::Rain, 20.0);
     let mut wx = d.force_weather.unwrap();
     wx.drizzle = true;
@@ -147,7 +147,7 @@ thread_local! {
 
 /// Peak stage of the stream through `thaw` hours of spring after `snow` hours of snowfall.
 fn spring_after(snow: u64, thaw: u64) -> (f32, usize, f32) {
-    let mut w = valley(3933);
+    let mut w = territory(3933);
     let s = TilePos::new(30, 30, 2);
     weather(&mut w, Sky::Snow, -5.0);
     hours(&mut w, snow);
@@ -197,10 +197,10 @@ fn a_heavy_winter_brings_a_spring_flood() {
     );
 }
 
-/// The valley with a floodplain south of the stream: x 20 to 40, y 33 to 38, a level lower
+/// The territory with a floodplain south of the stream: x 20 to 40, y 33 to 38, a level lower
 /// than the ground round it (people stand at 1 there), joined to the stream at y 32.
 fn with_floodplain(seed: u64) -> World {
-    let mut w = valley(seed);
+    let mut w = territory(seed);
     for y in 32..=38 {
         for x in 20..=40 {
             let mut t = Tile::AIR;
@@ -300,7 +300,7 @@ fn a_spate_fills_the_floodplain_first_carries_off_what_lies_there_and_leaves_a_p
 #[test]
 fn a_creek_runs_dry_in_a_long_dry_spell_and_comes_back_after_rain() {
     use hf_sim::events::EventKind;
-    let mut w = valley(3935);
+    let mut w = territory(3935);
     let s = TilePos::new(30, 30, 2);
     let mut said = Vec::new();
     let watch = |w: &mut World, n: u64, said: &mut Vec<&'static str>| {
@@ -339,7 +339,7 @@ fn a_creek_runs_dry_in_a_long_dry_spell_and_comes_back_after_rain() {
 /// water does within sight of them.
 fn look_on(w: &mut World, at: TilePos, day_hours: u32) {
     w.meta.autoplan = false;
-    // Their camp is where they stand, so they have no reason to walk off to the valley's
+    // Their camp is where they stand, so they have no reason to walk off to the territory's
     // usual founding ground.
     w.meta.founding_site = at;
     let ids = w.found_party(1);
@@ -359,7 +359,7 @@ fn look_on(w: &mut World, at: TilePos, day_hours: u32) {
 
 #[test]
 fn people_keep_homes_and_fields_off_ground_they_have_seen_flooded() {
-    let mut w = valley(3936);
+    let mut w = territory(3936);
     let bank = TilePos::new(30, 28, 2);
     let far = TilePos::new(45, 50, 2);
     let none = std::collections::BTreeSet::new();
@@ -386,7 +386,7 @@ fn people_keep_homes_and_fields_off_ground_they_have_seen_flooded() {
 
 #[test]
 fn a_flood_nobody_saw_leaves_nothing_on_the_high_water_line() {
-    // #1711: the same storm and the same drain as above, with nobody in the valley to watch it.
+    // #1711: the same storm and the same drain as above, with nobody in the territory to watch it.
     // A party that comes later is shown no line it never saw: the bank is open ground and a
     // house goes where it would have.
     let bank = TilePos::new(30, 28, 2);
@@ -401,12 +401,12 @@ fn a_flood_nobody_saw_leaves_nothing_on_the_high_water_line() {
         assert!(!w.grid.get(bank).is_water(), "and it drained");
     };
     // Control: the same hours with no storm.
-    let mut calm = valley(3936);
+    let mut calm = territory(3936);
     weather(&mut calm, Sky::Clear, 20.0);
     hours(&mut calm, 80);
     let plan = hf_sim::houses::new_house(&calm, bank, far, 3, 1).expect("a house somewhere");
 
-    let mut empty = valley(3936);
+    let mut empty = territory(3936);
     storm_then_drain(&mut empty);
     assert!(
         empty.waters.high_water.is_empty(),
@@ -423,7 +423,7 @@ fn a_flood_nobody_saw_leaves_nothing_on_the_high_water_line() {
 fn water_still_standing_when_someone_comes_by_goes_on_the_line() {
     // #1711: a flood that nobody saw rise is seen if it is still there when a person is in
     // sight of it: they have seen it flooded, and the line takes it from that hour.
-    let mut w = valley(3936);
+    let mut w = territory(3936);
     let bank = TilePos::new(30, 28, 2);
     weather(&mut w, Sky::Storm, 20.0);
     hours(&mut w, 8);
@@ -445,7 +445,7 @@ fn water_still_standing_when_someone_comes_by_goes_on_the_line() {
 fn a_flood_out_of_sight_of_the_one_person_there_is_does_not_go_on_the_line() {
     // #1711: seeing is by sight: someone twenty-odd tiles from the water, with the whole of it
     // out of their reach to see, has not seen it flooded.
-    let mut w = valley(3936);
+    let mut w = territory(3936);
     let bank = TilePos::new(30, 28, 2);
     weather(&mut w, Sky::Storm, 20.0);
     hours(&mut w, 8);
@@ -476,7 +476,7 @@ fn spate_across(w: &mut World, way_round: bool) {
 #[test]
 fn nobody_sets_out_through_water_over_their_head() {
     // #418: on seed 2 people walked to bed and to meals through the stream in spate.
-    let mut w = valley(3937);
+    let mut w = territory(3937);
     let ids = w.found_party(1);
     let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
     let (near, far) = (TilePos::new(30, 27, 2), TilePos::new(30, 34, 2));
@@ -561,7 +561,7 @@ fn people_on_the_floodplain_get_out_of_the_rising_waters_way() {
 #[test]
 fn someone_caught_under_on_their_way_makes_for_the_nearest_dry_ground() {
     // #418: a man whose way to a meal went under kept walking on through the flood to it.
-    let mut w = valley(3939);
+    let mut w = territory(3939);
     let ids = w.found_party(1);
     let i = w.agents.iter().position(|a| a.id == ids[0]).unwrap();
     let mid = TilePos::new(30, 31, 2);
@@ -599,7 +599,7 @@ fn the_tired_sleep_on_high_ground_when_the_flood_covers_their_beds() {
     use hf_sim::events::EventKind;
     use hf_sim::mind::{Activity, Known};
     use hf_sim::structures::StructureKind;
-    let mut w = valley(3940);
+    let mut w = territory(3940);
     w.meta.autoplan = false;
     w.meta.tick = TICKS_PER_HOUR * 20;
     // The stream in spate (from 18:00, so it has been up two hours), its banks 2 tiles from
@@ -814,7 +814,7 @@ fn fleeing_the_water_leaves_mood_below_a_dry_ground_twin() {
 #[test]
 fn dry_shallows_stay_walkable_but_not_buildable() {
     use hf_sim::items::{ItemKind, ItemPlace};
-    let mut w = valley(3935);
+    let mut w = territory(3935);
     let p = TilePos::new(30, 30, 2);
     w.meta.founding_site = p.offset(0, 4, 0);
     weather(&mut w, Sky::Clear, 25.);
@@ -861,7 +861,7 @@ fn returning_water_respects_existing_builds_after_reload() {
         structures::StructureKind as K,
         work::DesignationKind as D,
     };
-    let mut w = valley(3935);
+    let mut w = territory(3935);
     weather(&mut w, Sky::Clear, 25.);
     w.run(120 * TICKS_PER_HOUR);
     let p = TilePos::new(30, 30, 2);

@@ -1,4 +1,4 @@
-//! The world the valley is part of (M3, docs/design-world.md): the region map.
+//! The world the territory is part of (M3, docs/design-world.md): the region map.
 
 #[path = "support/cpu.rs"]
 mod cpu;
@@ -103,11 +103,11 @@ fn a_world_has_many_kinds_of_country() {
 }
 
 #[test]
-fn the_valley_brings_its_region_s_climate() {
+fn the_territory_brings_its_region_s_climate() {
     let m = realm::generate(3, &RealmParams::default());
     let i = embark::default_region(3, &m);
     assert!(embark::habitable(&m, i));
-    // Wetter and warmer regions give wetter and warmer valleys.
+    // Wetter and warmer regions give wetter and warmer territories.
     let land: Vec<usize> = (0..m.size * m.size)
         .filter(|&j| embark::habitable(&m, j))
         .collect();
@@ -145,22 +145,24 @@ fn a_world_map_is_quick() {
 }
 
 #[test]
-fn the_valley_is_a_region_of_its_world() {
+fn the_territory_is_a_region_of_its_world() {
     use hf_sim::setup::WorldSetup;
     let s = WorldSetup::new(3);
     let w = hf_sim::World::from_setup(&s);
     let setup = w.meta.setup.clone().unwrap();
-    let region = setup.region.expect("the world chose the valley's region");
+    let region = setup
+        .region
+        .expect("the world chose the territory's region");
     let m = realm::generate(3, &RealmParams::default());
     assert!(embark::habitable(&m, region));
-    // The valley's climate is its region's.
+    // The territory's climate is its region's.
     let c = embark::character_of(&m, region);
     let got = setup.character.unwrap();
     assert_eq!(
         (got.wetness, got.warmth, got.stoniness),
         (c.wetness, c.warmth, c.stoniness)
     );
-    // The world beyond has peoples and settlements, and none of them stands on the valley.
+    // The world beyond has peoples and settlements, and none of them stands on the territory.
     assert!(w.realm.peoples.len() >= 4);
     assert!(
         w.realm.sites.len() > 50,
@@ -186,7 +188,7 @@ fn the_valley_is_a_region_of_its_world() {
 }
 
 #[test]
-fn the_valley_s_neighbours_are_the_world_s_nearest_places() {
+fn the_territory_s_neighbours_are_the_world_s_nearest_places() {
     use hf_sim::expedition::SiteKind;
     let w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(5));
     let sites = &w.overworld.sites;
@@ -194,7 +196,7 @@ fn the_valley_s_neighbours_are_the_world_s_nearest_places() {
         .iter()
         .filter(|s| s.kind == SiteKind::Village)
         .collect();
-    assert!(!villages.is_empty(), "no settlement near the valley");
+    assert!(!villages.is_empty(), "no settlement near the territory");
     for s in sites.iter().filter(|s| s.realm_site.is_some()) {
         let r = &w.realm.sites[s.realm_site.unwrap() as usize];
         assert_eq!(s.name, r.name, "a neighbour carries its own name");
@@ -215,7 +217,7 @@ fn the_valley_s_neighbours_are_the_world_s_nearest_places() {
 }
 
 #[test]
-fn the_valley_s_past_belongs_to_its_neighbours() {
+fn the_territory_s_past_belongs_to_its_neighbours() {
     // The old hamlets were founded by the people of the world's nearest settlement, named in
     // their tongue, and the founding says whose they were.
     let w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(3));
@@ -223,7 +225,7 @@ fn the_valley_s_past_belongs_to_its_neighbours() {
     let people = w
         .realm
         .nearest_people(region)
-        .expect("a people near the valley")
+        .expect("a people near the territory")
         .clone();
     let founded: Vec<_> = w
         .events
@@ -236,7 +238,7 @@ fn the_valley_s_past_belongs_to_its_neighbours() {
             _ => None,
         })
         .collect();
-    assert!(!founded.is_empty(), "the valley has a past");
+    assert!(!founded.is_empty(), "the territory has a past");
     for (site, p) in &founded {
         assert_eq!(p, &people.name);
         let (_, nuclei, _) = people.language.sounds();
@@ -249,7 +251,7 @@ fn the_valley_s_past_belongs_to_its_neighbours() {
 }
 
 #[test]
-fn the_wizard_shows_the_valley_the_world_will_have() {
+fn the_wizard_shows_the_territory_the_world_will_have() {
     // What the player sees before Begin is what they get: the same region and climate.
     for (seed, region) in [(3u64, None), (7, None), (3, Some(0usize))] {
         let p = hf_sim::setup::preview(seed, None, region);
@@ -289,7 +291,7 @@ fn other_regions(seed: u64, n: usize) -> (realm::RealmMap, usize, Vec<usize>) {
 }
 
 #[test]
-fn each_region_of_the_world_is_its_own_valley() {
+fn each_region_of_the_world_is_its_own_territory() {
     // #560: choosing another place on the world map chose only its climate, so the preview
     // showed the same ground with other colours. Each region now has its own ground.
     let seed = 3;
@@ -307,7 +309,7 @@ fn each_region_of_the_world_is_its_own_valley() {
         differ(&a.heights, &home.heights) > n / 4,
         "a region is not the seed's own ground"
     );
-    // The wild kinds the world drew (D65) are the world's, wherever the valley is in it.
+    // The wild kinds the world drew (D65) are the world's, wherever the territory is in it.
     let draw = |p: &hf_sim::setup::Preview| {
         p.lines
             .iter()
@@ -317,7 +319,7 @@ fn each_region_of_the_world_is_its_own_valley() {
     assert!(draw(&a).is_some());
     assert_eq!(draw(&a), draw(&b));
     assert_eq!(draw(&a), draw(&home));
-    // The same place is the same valley every time, and the seed's own region (chosen or not)
+    // The same place is the same territory every time, and the seed's own region (chosen or not)
     // keeps the seed's own ground, so worlds made without choosing a region are unchanged.
     let again = hf_sim::setup::preview(seed, None, Some(picks[0]));
     assert_eq!(a.tiles, again.tiles);

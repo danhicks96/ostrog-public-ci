@@ -1,4 +1,4 @@
-//! #455: a beast of the deep woken by a breach comes up because of the noise the valley makes
+//! #455: a beast of the deep woken by a breach comes up because of the noise the territory makes
 //! near the way, with a warning first, not on a day fixed at the breach (stirring.rs,
 //! docs/design-deep-ways.md).
 
@@ -8,7 +8,7 @@ use hf_sim::stirring::{RISE, WARN};
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::World;
 
-/// A world whose deep cavern a beast lairs near, breached by one of the valley standing in it.
+/// A world whose deep cavern a beast lairs near, breached by one of the territory standing in it.
 /// The cavern's index and the one who broke in.
 fn breached() -> (World, usize, usize) {
     let mut w = World::from_setup(&hf_sim::setup::WorldSetup::new(52));
@@ -52,7 +52,7 @@ fn far(w: &mut World, i: usize) {
 fn left_quiet_the_beast_does_not_come_up() {
     let (mut w, _, i) = breached();
     far(&mut w, i);
-    // The two of the deep's people who came up are not the valley's; move every valley person
+    // The two of the deep's people who came up are not the territory's; move every territory person
     // away from the way.
     for k in 0..w.agents.len() {
         if w.agents[k].community.is_some() {
@@ -78,7 +78,7 @@ fn left_quiet_the_beast_does_not_come_up() {
 fn noise_at_the_way_brings_a_warning_then_the_beast() {
     let (mut w, k, i) = breached();
     let at = w.grid.caverns[k].centre;
-    // Two more of the valley come to stand with the first.
+    // Two more of the territory come to stand with the first.
     let more: Vec<usize> = (0..w.agents.len())
         .filter(|&j| j != i && w.agents[j].alive && w.agents[j].community.is_some())
         .take(2)

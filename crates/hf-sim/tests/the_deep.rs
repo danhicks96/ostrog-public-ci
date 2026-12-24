@@ -116,7 +116,10 @@ fn middle_stratum_reads_a_sequence_as_a_shaft_digs() {
                 }
             }
         }
-        assert!(banded > 0, "seed {seed}: sub-bands somewhere in the valley");
+        assert!(
+            banded > 0,
+            "seed {seed}: sub-bands somewhere in the territory"
+        );
         assert!(both_rocks, "seed {seed}: a shaft crosses granite and slate");
     }
 }
@@ -543,7 +546,7 @@ fn the_crawler_hunts_in_the_dark_and_is_fought_off() {
         fought += a.iter().filter(|d| **d).count();
         lit += alone_with_the_crawler(seed, true).unwrap_or_default().len();
     }
-    assert!(tried >= 4, "{tried} valleys had a crawler to test");
+    assert!(tried >= 4, "{tried} territories had a crawler to test");
     assert!(dark >= 2, "it went for people in the dark: {dark}");
     assert!(fought >= 1, "and someone stood and drove it off");
     assert_eq!(lit, 0, "it never went for anyone a lamp reached");
@@ -605,7 +608,7 @@ fn cave_fauna_variants_keep_their_habitats() {
     }
 }
 
-/// Someone beside the blind bear of their valley, a few tiles off in its dark cavern; with
+/// Someone beside the blind bear of their territory, a few tiles off in its dark cavern; with
 /// `lamp`, a lit lamp beside them. Returns the bear's attacks over six hours.
 fn alone_with_the_blind_bear(seed: u64, lamp: bool) -> Option<Vec<bool>> {
     let mut w = World::opening_world(seed);
@@ -678,7 +681,7 @@ fn the_blind_bear_strikes_only_in_the_dark() {
             .unwrap_or_default()
             .len();
     }
-    assert!(tried >= 2, "{tried} valleys had a blind bear to test");
+    assert!(tried >= 2, "{tried} territories had a blind bear to test");
     assert!(
         dark >= 1,
         "it mauled someone who came at it in the dark: {dark}"
@@ -686,7 +689,7 @@ fn the_blind_bear_strikes_only_in_the_dark() {
     assert_eq!(lit, 0, "it never struck where a lamp reached");
 }
 
-/// Someone within reach of the valley's cave crocodile; `away` puts them where no tile
+/// Someone within reach of the territory's cave crocodile; `away` puts them where no tile
 /// beside them is water (not come to drink). Returns the crocodile's attacks over six hours.
 fn beside_the_cave_croc(seed: u64, away: bool) -> Option<Vec<bool>> {
     let mut w = World::opening_world(seed);
@@ -747,7 +750,10 @@ fn the_cave_croc_seizes_at_the_waters_edge() {
         edge += a.len();
         dry += beside_the_cave_croc(seed, true).unwrap_or_default().len();
     }
-    assert!(tried >= 2, "{tried} valleys had a cave crocodile to test");
+    assert!(
+        tried >= 2,
+        "{tried} territories had a cave crocodile to test"
+    );
     assert!(
         edge >= 1,
         "it seized someone who came down to the pool: {edge}"
@@ -933,7 +939,7 @@ fn hurt_party() -> (World, Vec<hf_sim::ids::AgentId>, String) {
     let party: Vec<_> = (0..3)
         .map(|_| w.spawn_agent(Species::Person, stand))
         .collect();
-    // Everyone is below: out of the valley and into the away list.
+    // Everyone is below: out of the territory and into the away list.
     for id in party.iter().chain([&child]) {
         let i = w.agents.iter().position(|a| a.id == *id).unwrap();
         let a = w.agents.remove(i);

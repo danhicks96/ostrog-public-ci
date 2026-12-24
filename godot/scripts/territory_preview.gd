@@ -1,5 +1,5 @@
 extends RefCounted
-## The wizard's picture of a valley (#560): the valley the world will be made on, seen from
+## The wizard's picture of a territory (#560): the territory the world will be made on, seen from
 ## above at one pixel a tile, in the colours the main view draws it with. Each ground, water
 ## and tree colour is the average of the sheet world_view.gd and entity_layer.gd draw (the
 ## flat colour world_view.gd falls back on where a sheet is missing), and each tile is lit
@@ -69,7 +69,7 @@ func _canopy(kind: int, x: int, y: int):
 		return null
 	return colour_of("plants/%s_2.png" % name, Color(0.16, 0.30, 0.14))
 
-## The picture of a preview from SimHost.valley_preview / valley_preview_take.
+## The picture of a preview from SimHost.territory_preview / territory_preview_take.
 func image(p: Dictionary) -> Image:
 	var w: int = int(p["width"])
 	var h: int = int(p["height"])

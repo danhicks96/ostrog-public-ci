@@ -1,6 +1,6 @@
 //! #743: a cook taken off the work by something other than the work's own finish or abort (a
 //! rite, an observance, a threat) kept the hearth leased for the rest of the plan's lease (two
-//! game hours), so in a hungry valley the hearth was always held by someone not cooking, and
+//! game hours), so in a hungry territory the hearth was always held by someone not cooking, and
 //! nobody cooked a meal all day (seed 2, day 400). Whoever is no longer at the work lets go.
 
 use hf_sim::ids::TilePos;

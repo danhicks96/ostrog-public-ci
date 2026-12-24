@@ -1,6 +1,6 @@
-//! A world with a past (Phase 17c, issue #50): the valley before the portal opened.
+//! A world with a past (Phase 17c, issue #50): the territory before the portal opened.
 //!
-//! When an opening world is made, the valley is simulated year by year for the history depth
+//! When an opening world is made, the territory is simulated year by year for the history depth
 //! (HISTORY_YEARS) at a coarse grain: hamlets are founded on good ground, their named people are
 //! born and die, good and bad years come, famine, fever, fire and raids from the places beyond
 //! strike, and in the end each hamlet empties: starved out, burned, or its last people gone to a
@@ -23,7 +23,7 @@ use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-/// The default depth of the valley's past (setup.rs offers others).
+/// The default depth of the territory's past (setup.rs offers others).
 pub const HISTORY_YEARS: u64 = crate::setup::HISTORY_DEFAULT;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -103,7 +103,7 @@ struct Watch {
 }
 
 /// Whether the deity answers what it sees at a hamlet this year: (trigger, lever, strength).
-/// The same motives as in the living valley: Aun lowers the high and lifts the low, Hask
+/// The same motives as in the living territory: Aun lowers the high and lifts the low, Hask
 /// presses whoever is strong, Mirre stirs a place that has been quiet too long.
 fn old_answer(
     engine: crate::engine::Engine,
@@ -192,7 +192,7 @@ pub(crate) fn hamlet_name(seed: u64, id: u32) -> String {
     )
 }
 
-/// The technique a craft of the old valley can teach (C13).
+/// The technique a craft of the old territory can teach (C13).
 pub fn craft_teaches(craft: &str) -> Option<crate::mind::techniques::Technique> {
     use crate::mind::techniques::Technique as T;
     Some(match craft {
@@ -235,18 +235,18 @@ pub fn run(w: &mut World, years: u64) {
     };
     // Who lived here: the people of the world's nearest settlement (M3), who name their
     // hamlets and children in their own tongue; in a world without a realm, the old tables.
-    let valley_people = w
+    let territory_people = w
         .meta
         .setup
         .as_ref()
         .and_then(|s| s.region)
         .and_then(|r| w.realm.nearest_people(r))
         .cloned();
-    let person_name = |id: u32| match &valley_people {
+    let person_name = |id: u32| match &territory_people {
         Some(p) => p.language.name(seed, "valley person", id as u64),
         None => crate::names::person_name(seed, 2_000_000 + id),
     };
-    let place_name = |id: u32| match &valley_people {
+    let place_name = |id: u32| match &territory_people {
         Some(p) => p.language.name(seed, "valley hamlet", id as u64),
         None => hamlet_name(seed, id),
     };
@@ -281,8 +281,8 @@ pub fn run(w: &mut World, years: u64) {
         }
         watch.resize(h.sites.len().max(watch.len()), Watch::default());
         let alive = h.sites.iter().filter(|s| s.ended.is_none()).count();
-        // A new hamlet, now and then, while the valley has room.
-        // Not in the last years: the valley empties before the portal opens.
+        // A new hamlet, now and then, while the territory has room.
+        // Not in the last years: the territory empties before the portal opens.
         if y > 15
             && alive < 3
             && h.sites.len() < most
@@ -339,7 +339,7 @@ pub fn run(w: &mut World, years: u64) {
                     EventKind::OldFounded {
                         site: name,
                         by: format!("{an} and {bn}"),
-                        people: valley_people
+                        people: territory_people
                             .as_ref()
                             .map(|p| p.name.clone())
                             .unwrap_or_default(),
@@ -354,7 +354,7 @@ pub fn run(w: &mut World, years: u64) {
             let centre = h.sites[k].centre;
             let name = h.sites[k].name.clone();
             let id = h.sites[k].id;
-            // The deity watches the old valley as it watches the living one: it leans the
+            // The deity watches the old territory as it watches the living one: it leans the
             // hamlet's year and sends nothing itself.
             watch.resize(h.sites.len(), Watch::default());
             let answer = old_answer(
@@ -539,7 +539,7 @@ pub fn run(w: &mut World, years: u64) {
             }
         }
     }
-    // Anything still standing in the last years empties before the portal (the valley is the
+    // Anything still standing in the last years empties before the portal (the territory is the
     // party's to find empty; its people are the neighbours now).
     for k in 0..h.sites.len() {
         if h.sites[k].ended.is_none() {
@@ -614,7 +614,7 @@ fn hamlet_spots(w: &World, r: &mut rand_chacha::ChaCha8Rng) -> Vec<Spot> {
         }
         out.push((centre, houses(o, r), None));
     }
-    // A valley with too little watered ground is settled where people can dig a well.
+    // A territory with too little watered ground is settled where people can dig a well.
     for (o, centre) in dry {
         if out.len() >= 2 {
             break;

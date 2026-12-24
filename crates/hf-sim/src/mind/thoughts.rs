@@ -109,18 +109,18 @@ pub enum ThoughtKind {
     /// Appended (OST-218): something brought the dead to mind (their grave, what they made or
     /// owned, their child).
     Reminded,
-    /// Appended (OST-517): a host is camped against the valley.
+    /// Appended (OST-517): a host is camped against the territory.
     UnderSiege,
     /// Appended (OST-518): got out of rising water.
     FledTheWater,
     /// Appended (OST-519): the fright is over (a siege lifted, the water gone, a beast slain,
     /// a fire out).
     Relieved,
-    /// Appended (OST-399): missing someone dear who is away or gone from the valley.
+    /// Appended (OST-399): missing someone dear who is away or gone from the territory.
     Longing,
     /// Appended (OST-545): five good days in a row, and the skill to use them.
     Inspired,
-    /// Appended (OST-431): someone dear was sent out of the valley.
+    /// Appended (OST-431): someone dear was sent out of the territory.
     LovedOneExiled,
     /// Appended (OST-313): sat down to a meal at a table.
     AteAtTable,

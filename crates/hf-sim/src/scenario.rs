@@ -23,7 +23,7 @@ impl World {
         let name = match species {
             // Checked against every name in `self.agents`, living or dead: a dead person's
             // record stays in the list rather than being removed, so a death does not free
-            // their name for reuse within this valley (#862).
+            // their name for reuse within this territory (#862).
             Species::Person => crate::names::unique_person_name(self.meta.seed, id.0, |n| {
                 self.agents
                     .iter()

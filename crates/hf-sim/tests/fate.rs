@@ -1,4 +1,4 @@
-//! #353: how a community is faring, its last survivor, and the account of a valley that died.
+//! #353: how a community is faring, its last survivor, and the account of a territory that died.
 
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;

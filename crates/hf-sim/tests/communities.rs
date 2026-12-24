@@ -1,4 +1,4 @@
-//! M4 review gates: a community plans with what it holds, not with what the whole valley holds.
+//! M4 review gates: a community plans with what it holds, not with what the whole territory holds.
 //! After a split, each community builds its own hearth and beds and counts its own stores.
 
 use hf_sim::ids::{CommunityId, TilePos};
@@ -38,7 +38,7 @@ fn split_homes() -> (World, CommunityId, CommunityId, TilePos) {
         owner: None,
         quality: 0.5,
     });
-    // Three of them go off to found their own across the valley.
+    // Three of them go off to found their own across the territory.
     let theirs = TilePos::new(50, 50, home.z);
     let second = w.found_community(theirs);
     for id in &ids[3..] {
@@ -94,7 +94,7 @@ fn a_house_is_built_of_stone_only_from_stone_the_community_holds() {
         .community
         .unwrap();
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
-    // Thirty blocks lie on the far side of the valley, beyond what this community holds.
+    // Thirty blocks lie on the far side of the territory, beyond what this community holds.
     let far = TilePos::new(home.x + 46, home.y + 30, home.z);
     w.create_item_of(
         hf_sim::items::ItemKind::StoneBlock,
@@ -153,7 +153,7 @@ fn a_workshop_is_built_on_the_communitys_own_ground() {
         .community
         .unwrap();
     let home = w.communities.iter().find(|c| c.id == first).unwrap().home;
-    // A neighbour's home across the valley, and this community's only house beside it.
+    // A neighbour's home across the territory, and this community's only house beside it.
     let other = TilePos::new(48, 48, home.z);
     w.found_community(other);
     let o = TilePos::new(44, 40, home.z);

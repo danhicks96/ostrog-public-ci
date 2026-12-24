@@ -122,7 +122,7 @@ fn pin_camp(w: &mut World) {
     w.items
         .retain(|it| !matches!(it.place, ItemPlace::Ground(p) if in_camp(p)));
     // The orchard, some trees at the camp's edge, and the pool: food, wood and water
-    // within reach, whatever the valley's draw gave this seed.
+    // within reach, whatever the territory's draw gave this seed.
     for dy in (-9..=9).step_by(3) {
         for dx in (-9..=9).step_by(3) {
             if dx == 0 && dy == 0 {
@@ -356,7 +356,7 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
         died.len(),
         left.len()
     );
-    // The living only: someone who walked out of the valley or died in the week is never pruned
+    // The living only: someone who walked out of the territory or died in the week is never pruned
     // and still holds the thought they had when they went.
     assert!(
         w.agents

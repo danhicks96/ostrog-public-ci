@@ -1380,7 +1380,7 @@ The inspect panel and arrival cards print traits and skills by their Rust names 
 
 #### Name parts (`names.rs`)
 
-People, valleys and communities are named from these syllables by seed, so any name on screen is made of them.
+People, territories and communities are named from these syllables by seed, so any name on screen is made of them.
 
 | array | parts |
 |---|---|
@@ -3541,7 +3541,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/language.rs:50 | lang |
 | realm/language.rs:94 | word |
 | realm/language.rs:100 | {kind}:{n} |
-| realm/live.rs:320 | site |
+| realm/live.rs:321 | site |
 | realm/map.rs:35 | ocean |
 | realm/map.rs:36 | lake |
 | realm/map.rs:37 | ice |
@@ -4127,19 +4127,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:374 | does not trust {leader_name} |
 | systems/moving.rs:376 | this is home |
 | systems/moving.rs:378 | saw no reason to go |
-| systems/moving.rs:580 | four |
-| systems/moving.rs:581 | five |
-| systems/moving.rs:582 | six |
-| systems/moving.rs:583 | seven |
-| systems/moving.rs:584 | eight |
-| systems/moving.rs:585 | nine |
-| systems/moving.rs:586 | ten |
-| systems/moving.rs:616 | left {} for {to} |
-| systems/moving.rs:627 | #last |
-| systems/moving.rs:634 | died out |
-| systems/moving.rs:636 | died out ({d}) |
-| systems/moving.rs:668 | {}: they {how}. |
-| systems/moving.rs:671 |  /  |
+| systems/moving.rs:581 | four |
+| systems/moving.rs:582 | five |
+| systems/moving.rs:583 | six |
+| systems/moving.rs:584 | seven |
+| systems/moving.rs:585 | eight |
+| systems/moving.rs:586 | nine |
+| systems/moving.rs:587 | ten |
+| systems/moving.rs:617 | left {} for {to} |
+| systems/moving.rs:628 | #last |
+| systems/moving.rs:635 | died out |
+| systems/moving.rs:637 | died out ({d}) |
+| systems/moving.rs:669 | {}: they {how}. |
+| systems/moving.rs:672 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
@@ -4251,23 +4251,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:380 | plain |
 | systems/settlement.rs:637 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:660 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:782 | added to |
-| systems/settlement.rs:794 | marked out |
-| systems/settlement.rs:1836 | gave up on the {} |
-| systems/settlement.rs:1839 | found no place for it on their own ground |
-| systems/settlement.rs:2507 | upper room for {} |
-| systems/settlement.rs:2893 | walls up |
-| systems/settlement.rs:2894 | mended |
-| systems/settlement.rs:2895 | roofed |
-| systems/settlement.rs:2910 | roofed |
-| systems/settlement.rs:2933 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3233 | east |
-| systems/settlement.rs:3234 | west |
-| systems/settlement.rs:3235 | south |
-| systems/settlement.rs:3236 | north |
-| systems/settlement.rs:4677 | a need for another room |
-| systems/settlement.rs:4679 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4746 | We {label}, as our first house was built. |
+| systems/settlement.rs:783 | added to |
+| systems/settlement.rs:795 | marked out |
+| systems/settlement.rs:1837 | gave up on the {} |
+| systems/settlement.rs:1840 | found no place for it on their own ground |
+| systems/settlement.rs:2508 | upper room for {} |
+| systems/settlement.rs:2894 | walls up |
+| systems/settlement.rs:2895 | mended |
+| systems/settlement.rs:2896 | roofed |
+| systems/settlement.rs:2911 | roofed |
+| systems/settlement.rs:2934 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3234 | east |
+| systems/settlement.rs:3235 | west |
+| systems/settlement.rs:3236 | south |
+| systems/settlement.rs:3237 | north |
+| systems/settlement.rs:4678 | a need for another room |
+| systems/settlement.rs:4680 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4747 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay {} |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay {} |
@@ -4672,20 +4672,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/away.rs:199 | away at {there} |
 | view/away.rs:205 | , {f} |
 | view/biography.rs:27 | Still living. |
-| view/biography.rs:168 |  (+{count} more {} of this kind{}) |
-| view/biography.rs:169 | entry |
-| view/biography.rs:169 | entries |
-| view/biography.rs:322 | {label} · {} |
-| view/biography.rs:335 | {} · Died |
-| view/biography.rs:358 | {} · Still living |
-| view/biography.rs:393 | A trouble |
-| view/biography.rs:394 | A role |
-| view/biography.rs:395 | A loss |
-| view/biography.rs:396 | A child |
-| view/biography.rs:397 | Paired |
-| view/biography.rs:399 | Died |
-| view/biography.rs:413 | Arrived |
-| view/biography.rs:420 | Born |
+| view/biography.rs:169 |  (+{count} more {} of this kind{}) |
+| view/biography.rs:170 | entry |
+| view/biography.rs:170 | entries |
+| view/biography.rs:323 | {label} · {} |
+| view/biography.rs:336 | {} · Died |
+| view/biography.rs:359 | {} · Still living |
+| view/biography.rs:394 | A trouble |
+| view/biography.rs:395 | A role |
+| view/biography.rs:396 | A loss |
+| view/biography.rs:397 | A child |
+| view/biography.rs:398 | Paired |
+| view/biography.rs:400 | Died |
+| view/biography.rs:414 | Arrived |
+| view/biography.rs:421 | Born |
 | view/block.rs:45 | Outside {} ({}, {}, z{}) |
 | view/block.rs:66 | {} · deposited {minutes} min ago |
 | view/block.rs:69 | mud tracked indoors |
@@ -6009,8 +6009,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | world/gen/mod.rs:120 | onto the ridge |
 | world/gen/mod.rs:121 | onto the coast |
 | world/gen/mod.rs:122 | into the marsh |
-| world/gen/mouths.rs:210 | mouths: want {want}, {} cave cells near, {} faces |
-| world/gen/mouths.rs:238 | mouths: {found} routes found, {failed} failed the walk, {apart} too near another, {} cut |
+| world/gen/mouths.rs:211 | mouths: want {want}, {} cave cells near, {} faces |
+| world/gen/mouths.rs:239 | mouths: {found} routes found, {failed} failed the walk, {apart} too near another, {} cut |
 
 </details>
 
@@ -6427,36 +6427,36 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/setup.gd:375 | _deity_page | c2d4da |
 | godot/scripts/setup.gd:380 | _deity_page | ✓  Selected |
 | godot/scripts/setup.gd:380 | _deity_page | Choose  |
-| godot/scripts/setup.gd:400 | _valley_page | World seed |
-| godot/scripts/setup.gd:409 | _valley_page | Another world |
-| godot/scripts/setup.gd:414 | _valley_page | Shape the land myself |
-| godot/scripts/setup.gd:418 | _valley_page | Wet |
-| godot/scripts/setup.gd:418 | _valley_page | Mild |
-| godot/scripts/setup.gd:418 | _valley_page | Stony |
-| godot/scripts/setup.gd:448 | _valley_page | How deep the territory's past runs |
-| godot/scripts/setup.gd:454 | _valley_page | %d years |
-| godot/scripts/setup.gd:461 | _valley_page | No recent hamlets or graves. Earlier works may still survive. |
-| godot/scripts/setup.gd:462 | _valley_page | A generation or two of hamlets; their ruins are still standing. |
-| godot/scripts/setup.gd:463 | _valley_page | Several lifetimes: hamlets founded, burned, emptied and settled again. |
-| godot/scripts/setup.gd:464 | _valley_page | Centuries: old foundations under newer ones, stone ruins, long-dead names. |
-| godot/scripts/setup.gd:468 | _valley_page | Annual world chronicles |
-| godot/scripts/setup.gd:474 | _valley_page | %d years |
-| godot/scripts/setup.gd:480 | _valley_page | Earlier ages before the annual chronicles |
-| godot/scripts/setup.gd:480 | _valley_page | efce8a |
-| godot/scripts/setup.gd:484 | _valley_page | None |
-| godot/scripts/setup.gd:484 | _valley_page | %d years |
-| godot/scripts/setup.gd:496 | _valley_page | TERRAIN |
-| godot/scripts/setup.gd:496 | _valley_page | efce8a |
-| godot/scripts/setup.gd:506 | _valley_page | cedeD9 |
-| godot/scripts/setup.gd:516 | _valley_page | f3ce8b |
-| godot/scripts/setup.gd:517 | _valley_page | WORLD ATLAS |
-| godot/scripts/setup.gd:521 | _valley_page | Show habitable land |
-| godot/scripts/setup.gd:525 | _valley_page | Fit world |
-| godot/scripts/setup.gd:532 | _valley_page | Click to settle     ·     Scroll to zoom     ·     Right-drag to pan |
-| godot/scripts/setup.gd:532 | _valley_page | acc7c6 |
-| godot/scripts/setup.gd:533 | _valley_page | efdab7 |
-| godot/scripts/setup.gd:540 | _valley_page | ARRIVAL REGION |
-| godot/scripts/setup.gd:541 | _valley_page | c5dcda |
+| godot/scripts/setup.gd:400 | _territory_page | World seed |
+| godot/scripts/setup.gd:409 | _territory_page | Another world |
+| godot/scripts/setup.gd:414 | _territory_page | Shape the land myself |
+| godot/scripts/setup.gd:418 | _territory_page | Wet |
+| godot/scripts/setup.gd:418 | _territory_page | Mild |
+| godot/scripts/setup.gd:418 | _territory_page | Stony |
+| godot/scripts/setup.gd:448 | _territory_page | How deep the territory's past runs |
+| godot/scripts/setup.gd:454 | _territory_page | %d years |
+| godot/scripts/setup.gd:461 | _territory_page | No recent hamlets or graves. Earlier works may still survive. |
+| godot/scripts/setup.gd:462 | _territory_page | A generation or two of hamlets; their ruins are still standing. |
+| godot/scripts/setup.gd:463 | _territory_page | Several lifetimes: hamlets founded, burned, emptied and settled again. |
+| godot/scripts/setup.gd:464 | _territory_page | Centuries: old foundations under newer ones, stone ruins, long-dead names. |
+| godot/scripts/setup.gd:468 | _territory_page | Annual world chronicles |
+| godot/scripts/setup.gd:474 | _territory_page | %d years |
+| godot/scripts/setup.gd:480 | _territory_page | Earlier ages before the annual chronicles |
+| godot/scripts/setup.gd:480 | _territory_page | efce8a |
+| godot/scripts/setup.gd:484 | _territory_page | None |
+| godot/scripts/setup.gd:484 | _territory_page | %d years |
+| godot/scripts/setup.gd:496 | _territory_page | TERRAIN |
+| godot/scripts/setup.gd:496 | _territory_page | efce8a |
+| godot/scripts/setup.gd:506 | _territory_page | cedeD9 |
+| godot/scripts/setup.gd:516 | _territory_page | f3ce8b |
+| godot/scripts/setup.gd:517 | _territory_page | WORLD ATLAS |
+| godot/scripts/setup.gd:521 | _territory_page | Show habitable land |
+| godot/scripts/setup.gd:525 | _territory_page | Fit world |
+| godot/scripts/setup.gd:532 | _territory_page | Click to settle     ·     Scroll to zoom     ·     Right-drag to pan |
+| godot/scripts/setup.gd:532 | _territory_page | acc7c6 |
+| godot/scripts/setup.gd:533 | _territory_page | efdab7 |
+| godot/scripts/setup.gd:540 | _territory_page | ARRIVAL REGION |
+| godot/scripts/setup.gd:541 | _territory_page | c5dcda |
 | godot/scripts/setup.gd:614 | choose_region | People cannot settle here. The gold pin still marks your region. |
 | godot/scripts/setup.gd:669 | _refresh_preview | Drawing the land... |
 | godot/scripts/setup.gd:689 | _collect_preview |  / The red mark is where the portal opens. |
@@ -9901,7 +9901,7 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 23 | ties | `crate::ties::step` | visits across a divided loyalty (#348) |
 | 24 | expedition | `expedition::step` | caravans form, leave, travel in day-steps, return (hourly) |
 | 25 | journeys | `crate::journeys::step` | away on their own and back, still one of them (#347) |
-| 26 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
+| 26 | threats | `crate::threat::step` | hungry places beyond the territory, and the bands they send |
 | 27 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
 | 28 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
 | 29 | perceive | `perceive::step` | local perception into knowledge (striped) |
@@ -9946,8 +9946,8 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 68 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
 | 69 | spoil | `spoil::step` | food left lying goes off |
 | 70 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
-| 71 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 72 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 71 | realm | `crate::realm::live::step` | the world goes on beyond the territory, once a year |
+| 72 | resettle | `crate::resettle::step` | an emptied territory starts its fallow clock (OST-129) |
 | 73 | fate | `crate::fate::step` | how each community is faring (#353) |
 | 74 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
 | 75 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
@@ -9969,7 +9969,7 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 91 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
 | 92 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
 | 93 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 94 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 94 | known_observe | `crate::known::observe` | the peoples beyond, as the territory has seen them (#349) |
 | 95 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
 | 96 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 

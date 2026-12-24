@@ -1,7 +1,7 @@
-//! Lore (Phase 17c, issue #50 part 3): what people tell each other about the valley's past, as
+//! Lore (Phase 17c, issue #50 part 3): what people tell each other about the territory's past, as
 //! against what happened (deep.rs, the chronicle).
 //!
-//! A tale is one version of how a hamlet of the old valley ended, held by someone, with who told
+//! A tale is one version of how a hamlet of the old territory ended, held by someone, with who told
 //! it to them. Tales come in three ways. Newcomers from a neighbouring place bring what their
 //! families remember: a place whose last people went to Mirewell is remembered in Mirewell, and
 //! told true. Settlers who stand in a ruin nobody has explained to them wonder, and a guess is
@@ -29,7 +29,7 @@ pub enum Claim {
     Plague,
     Lightning,
     DrivenOut(String),
-    // What the old valley noticed about whoever watches it (deep.rs OldAnswer): not how a
+    // What the old territory noticed about whoever watches it (deep.rs OldAnswer): not how a
     // hamlet ended but what kept happening there. `kind` is a lean toward better, not worse.
     Pattern {
         trigger: crate::deity::Trigger,
@@ -260,7 +260,7 @@ pub fn newcomers(w: &mut World, ids: &[AgentId]) {
                 kin: kin_site,
             },
         );
-        // And, often, what the old people at home say keeps happening in this valley.
+        // And, often, what the old people at home say keeps happening in this territory.
         if !sensed.is_empty() && r.gen_bool(0.5) {
             let (site, claim) = sensed[r.gen_range(0..sensed.len())].clone();
             w.agents[i].tales.push(Tale {
@@ -286,7 +286,7 @@ pub fn newcomers(w: &mut World, ids: &[AgentId]) {
     }
 }
 
-/// What the valley's people noticed about whoever watches it: each lean that came to pass at
+/// What the territory's people noticed about whoever watches it: each lean that came to pass at
 /// least twice, told of the last place it happened.
 pub fn sensed(w: &World) -> Vec<(u32, Claim)> {
     let mut seen: std::collections::BTreeMap<(u8, u8, bool), (u32, u32)> = Default::default();
@@ -561,7 +561,7 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// What someone has heard of the old valley, for inspect: "Whinwick was cursed and its crops
+/// What someone has heard of the old territory, for inspect: "Whinwick was cursed and its crops
 /// failed (told by Kella)".
 pub fn heard(w: &World, a: &crate::agents::Agent) -> Vec<String> {
     a.tales

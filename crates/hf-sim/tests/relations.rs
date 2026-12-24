@@ -1,7 +1,7 @@
-//! P9 gates (docs/design-peoples.md section 7): settlements beyond the valley trade with each
+//! P9 gates (docs/design-peoples.md section 7): settlements beyond the territory trade with each
 //! other at fair prices and the world's routes are recorded per decade; allies fight beside each
 //! other and never against; refugees flee with a recorded cause and carry their settlement into
-//! the valley; and a child of two kinds is one parent's kind whole.
+//! the territory; and a child of two kinds is one parent's kind whole.
 
 use hf_sim::realm::sites::RealmEventKind as K;
 use hf_sim::species::SpeciesId;
@@ -227,7 +227,7 @@ fn hybrid_takes_one_plan() {
         !hf_sim::species::fertile(human, grisk),
         "only kinds that list each other"
     );
-    // In the valley: a Hollin mother and a human father.
+    // In the territory: a Hollin mother and a human father.
     let mut w = World::opening_world(5);
     let p = hf_sim::ids::TilePos::new(30, 30, 2);
     let m = w.spawn_agent(hf_sim::agents::Species::Person, p);

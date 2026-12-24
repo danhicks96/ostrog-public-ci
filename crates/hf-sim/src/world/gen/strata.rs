@@ -3,7 +3,7 @@
 //! split into sub-bands that alternate the two hard rocks (#267), and the deep is basalt, or
 //! gabbro or gneiss by region (#267), with a coal seam lying flat
 //! through the sandstone in places. The breaks
-//! between them lie at nearly the same height across the valley, a step up or down here and
+//! between them lie at nearly the same height across the territory, a step up or down here and
 //! there, so a shaft shows recognisable layers and two shafts show the same ones.
 //!
 //! Over the rock lies the soil (#267, #268): three levels deep on the level ground of a plain
@@ -37,10 +37,10 @@ pub fn apply(seed: u64, p: &GenParams, grid: &mut WorldGrid) {
         .flat_map(|y| (0..p.width).map(move |x| (x, y)))
         .map(|(x, y)| soil_depth(p, grid, x, y))
         .collect();
-    // One seam height for the whole valley, between the surface and the middle stratum, so a
+    // One seam height for the whole territory, between the surface and the middle stratum, so a
     // seam found in one shaft is found at the same depth in the next.
     let seam_z = top + 1 + (hash64(&[s, 0x5EA]) % 3) as i32;
-    // #267: how many breaks split the middle stratum, one for the whole valley (two or
+    // #267: how many breaks split the middle stratum, one for the whole territory (two or
     // three sub-bands), so two shafts read the same sequence.
     let extra = 1 + (hash64(&[s, 0x6B1]) % 2) as i32;
     for y in 0..p.height {
@@ -112,7 +112,7 @@ pub fn apply(seed: u64, p: &GenParams, grid: &mut WorldGrid) {
                 for k in 1..=extra {
                     let b = deep_c + span * k / (extra + 1) + fold(0x53 + k as u64);
                     // Keep the breaks strictly ordered and clear of the stratum breaks, so
-                    // every band is actually dug through somewhere in the valley.
+                    // every band is actually dug through somewhere in the territory.
                     if b >= deep_c + 2
                         && b <= top_c - 2
                         && bands.last().is_none_or(|&(_, t)| b >= t as i32 + 2)

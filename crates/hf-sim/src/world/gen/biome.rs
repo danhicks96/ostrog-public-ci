@@ -30,8 +30,8 @@ impl Character {
     pub fn of_seed(seed: u64) -> Character {
         let mut r = stream(seed, &[purpose::WORLDGEN_CLIMATE]);
         // Wetness and stoniness are pushed away from the middle (square root of the magnitude)
-        // so that most valleys lean clearly one way; warmth is uniform, so frozen valleys stay
-        // the exception they should be.
+        // so that most territories lean clearly one way; warmth is uniform, so frozen territories
+        // stay the exception they should be.
         let mut axis = |push: bool| {
             let v: f32 = r.gen_range(-1.0..1.0);
             if push {
@@ -200,7 +200,7 @@ impl Biome {
     /// Low plants per biome and their chance per open column (after trees, reeds and vines).
     /// A kind is placed only within its warmth range and the world's flora draw (#486)
     /// (plants.rs `Lore::climate`, #286), so a
-    /// warm valley's meadow has madder and a cold one's has none.
+    /// warm territory's meadow has madder and a cold one's has none.
     pub fn flora(self) -> &'static [(PlantKind, f32)] {
         use PlantKind::*;
         match self {

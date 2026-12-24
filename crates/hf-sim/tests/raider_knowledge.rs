@@ -20,7 +20,7 @@ fn idx(w: &World, id: AgentId) -> usize {
     w.agents.iter().position(|a| a.id == id).unwrap()
 }
 
-/// A flat valley with one awake, fed resident (`ids[0]`) standing at the first tile of the
+/// A flat territory with one awake, fed resident (`ids[0]`) standing at the first tile of the
 /// founding spot, the rest of the party asleep far off, and a camped, already sighted band whose
 /// only member is a raider (returned) standing `dx` tiles east and `dy` tiles south of the
 /// resident. A wall of bare granite one tile across stands four tiles east of the resident from

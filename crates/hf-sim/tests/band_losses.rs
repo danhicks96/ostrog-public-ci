@@ -1,7 +1,7 @@
-//! #1613: a band that dwindles of something other than a fight is not credited to the valley.
+//! #1613: a band that dwindles of something other than a fight is not credited to the territory.
 //!
 //! A band that loses half its number goes home. Before, that loss was a bare count: a host that
-//! died of thirst was recorded as hurt and routed, the valley was credited with beating it, and
+//! died of thirst was recorded as hurt and routed, the territory was credited with beating it, and
 //! its people's grudge went up. The count now keeps what each loss came of, and the rout, the
 //! grudge, the beaten record and the chronicle's line follow the cause.
 
@@ -20,11 +20,11 @@ struct Stage {
     w: World,
     /// The members of the band, in order.
     members: Vec<AgentId>,
-    /// A settler of the valley, who can strike them.
+    /// A settler of the territory, who can strike them.
     settler: AgentId,
 }
 
-/// A band of `size` strangers camped in the valley, from the first site of the world.
+/// A band of `size` strangers camped in the territory, from the first site of the world.
 fn stage(seed: u64, size: usize, host: bool, welcomed: bool) -> Stage {
     let mut w = World::opening_world(seed);
     let tick = 12 * TICKS_PER_HOUR;
@@ -137,7 +137,7 @@ fn say(w: &World, e: &Event) -> String {
 }
 
 #[test]
-fn a_host_that_dies_of_thirst_retreats_and_the_valley_is_not_credited() {
+fn a_host_that_dies_of_thirst_retreats_and_the_territory_is_not_credited() {
     let mut s = stage(3, 6, true, false);
     for n in 0..3 {
         s.dies_of(n, "thirst");
@@ -157,7 +157,7 @@ fn a_host_that_dies_of_thirst_retreats_and_the_valley_is_not_credited() {
     assert_eq!(causes, &vec![("thirst".to_string(), 3)]);
     assert_eq!(s.w.bands[0].state, BandState::Leaving);
     // No grudge, no host beaten.
-    assert_eq!(s.grudge(), 0, "the valley did not wrong them");
+    assert_eq!(s.grudge(), 0, "the territory did not wrong them");
     assert_eq!(s.beaten(), 0, "nobody beat them");
     let text = say(&s.w, e);
     assert!(text.contains("3 of thirst"), "{text}");
@@ -165,7 +165,7 @@ fn a_host_that_dies_of_thirst_retreats_and_the_valley_is_not_credited() {
 }
 
 #[test]
-fn a_host_that_is_cut_down_by_the_valley_is_still_a_rout_with_its_credit() {
+fn a_host_that_is_cut_down_by_the_territory_is_still_a_rout_with_its_credit() {
     let mut s = stage(3, 6, true, false);
     for n in 0..3 {
         s.is_felled(n);
@@ -183,7 +183,7 @@ fn a_host_that_is_cut_down_by_the_valley_is_still_a_rout_with_its_credit() {
     };
     assert_eq!((*lost, *fought), (3, 3));
     assert!(causes.is_empty(), "{causes:?}");
-    assert_eq!(s.grudge(), 1, "the valley wronged them");
+    assert_eq!(s.grudge(), 1, "the territory wronged them");
     assert_eq!(s.beaten(), 1, "a host driven off is on record");
     let text = say(&s.w, e);
     assert_eq!(
@@ -222,7 +222,7 @@ fn a_death_of_thirst_is_not_a_fight_though_the_dead_was_once_cut() {
 }
 
 #[test]
-fn a_member_who_bled_out_of_a_beasts_wound_is_not_a_fight_with_the_valley() {
+fn a_member_who_bled_out_of_a_beasts_wound_is_not_a_fight_with_the_territory() {
     // Bled out of a wound a beast struck: a loss with a cause, but not the settlers' hand.
     let mut s = stage(3, 6, true, false);
     let beast = s.w.spawn_agent(Species::Wolf, s.w.bands[0].camp);
@@ -245,7 +245,7 @@ fn a_member_who_bled_out_of_a_beasts_wound_is_not_a_fight_with_the_valley() {
     let EventKind::Routed { fought, causes, .. } = &e.kind else {
         unreachable!()
     };
-    assert_eq!(*fought, 0, "a beast is not the valley's people");
+    assert_eq!(*fought, 0, "a beast is not the territory's people");
     assert_eq!(causes, &vec![("bled out".to_string(), 3)]);
     assert_eq!(s.grudge(), 0);
     assert_eq!(s.beaten(), 0);
@@ -340,7 +340,7 @@ fn a_welcomed_band_whose_members_died_of_fever_goes_home_in_peace() {
     // The two left walk off the map, and the band is gone at its next step.
     for m in s.members.clone().into_iter().skip(3) {
         let i = index(&s.w, m);
-        hf_sim::systems::society::leave_valley(&mut s.w, i);
+        hf_sim::systems::society::leave_territory(&mut s.w, i);
     }
     let seen = s.step_band();
     let left = seen
@@ -370,10 +370,10 @@ fn a_welcomed_band_that_lost_members_in_a_fight_is_not_peaceful() {
     }
     let seen = s.step_band();
     assert!(routed(&seen).is_some());
-    assert_eq!(s.grudge(), 4, "a fight with the valley is a wrong");
+    assert_eq!(s.grudge(), 4, "a fight with the territory is a wrong");
     for m in s.members.clone().into_iter().skip(3) {
         let i = index(&s.w, m);
-        hf_sim::systems::society::leave_valley(&mut s.w, i);
+        hf_sim::systems::society::leave_territory(&mut s.w, i);
     }
     let seen = s.step_band();
     let left = seen

@@ -25,14 +25,14 @@ pub struct Cavern {
     /// A deep cavern, in the basalt (P10), where the deep's peoples and beasts live.
     #[serde(default)]
     pub deep: bool,
-    /// Someone of the valley has stood in it (P10): its breach is recorded once.
+    /// Someone of the territory has stood in it (P10): its breach is recorded once.
     #[serde(default)]
     pub opened: bool,
     /// A deep cavern where the underworld's stone shows in the walls (P11): to stand first
     /// in it is to touch it.
     #[serde(default)]
     pub underworld: bool,
-    /// #273: the tile the valley broke in by, once it has.
+    /// #273: the tile the territory broke in by, once it has.
     #[serde(default)]
     pub breach: Option<TilePos>,
     /// #273: the breach walled up again.

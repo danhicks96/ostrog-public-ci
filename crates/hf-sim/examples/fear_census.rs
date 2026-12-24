@@ -1,4 +1,4 @@
-//! OST-256. Compare complete calendar days in the same valley, starting at the first
+//! OST-256. Compare complete calendar days in the same territory, starting at the first
 //! midnight after setup. Count events throughout each day and sample the people on the
 //! hour. A raid just before midnight still marks that whole day, only once.
 //!

@@ -189,7 +189,7 @@ pub fn line(r: &Realm, what: &RealmEventKind) -> String {
             site: s,
             parent: None,
         } => {
-            // #1322: "first home" only for a people's actual first site; a later valley
+            // #1322: "first home" only for a people's actual first site; a later territory
             // hamlet (also founded with no parent) is just founded.
             let first = r
                 .sites

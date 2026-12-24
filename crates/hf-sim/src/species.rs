@@ -503,7 +503,7 @@ pub fn give(
     }
 }
 
-/// The rare people living as households in a settlement beyond the valley (P5), if any.
+/// The rare people living as households in a settlement beyond the territory (P5), if any.
 pub fn minority_of_site(w: &crate::world_state::World, site: u32) -> Option<(SpeciesId, usize)> {
     let s = w.overworld.sites.iter().find(|s| s.id == site)?;
     let rs = w.realm.sites.get(s.realm_site? as usize)?;
@@ -512,7 +512,7 @@ pub fn minority_of_site(w: &crate::world_state::World, site: u32) -> Option<(Spe
     Some((p.species, pi))
 }
 
-/// The species and realm people of a settlement beyond the valley, if it is one of the world's.
+/// The species and realm people of a settlement beyond the territory, if it is one of the world's.
 pub fn of_site(w: &crate::world_state::World, site: u32) -> Option<(SpeciesId, usize)> {
     let s = w.overworld.sites.iter().find(|s| s.id == site)?;
     let rs = w.realm.sites.get(s.realm_site? as usize)?;
@@ -520,7 +520,7 @@ pub fn of_site(w: &crate::world_state::World, site: u32) -> Option<(SpeciesId, u
     Some((p.species, rs.people as usize))
 }
 
-/// The culture held at a settlement beyond the valley (P7), if it is one of the world's.
+/// The culture held at a settlement beyond the territory (P7), if it is one of the world's.
 pub fn culture_of_site(w: &crate::world_state::World, site: u32) -> Option<u32> {
     let s = w.overworld.sites.iter().find(|s| s.id == site)?;
     let rs = w.realm.sites.get(s.realm_site? as usize)?;

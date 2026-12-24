@@ -461,7 +461,7 @@ pub struct SimHost {
     /// The world's region map for the Legends browser, by seed (regenerated in milliseconds,
     /// never saved).
     realm_map: Option<(u64, hf_sim::realm::RealmMap)>,
-    /// The wizard's world map and valley previews (#560).
+    /// The wizard's world map and territory previews (#560).
     previews: PreviewJobs,
     /// The viewer's favourited people for this save (#413), mirrored in `chronicle.meta`.
     favourites: std::collections::BTreeSet<hf_sim::ids::AgentId>,
@@ -516,14 +516,14 @@ impl INode for SimHost {
     }
 }
 
-/// A valley preview asked for: seed, region (-1: the seed's) and the character's bits, if one
+/// A territory preview asked for: seed, region (-1: the seed's) and the character's bits, if one
 /// was given.
 type PreviewKey = (u64, i64, Option<[u32; 3]>);
 type PreviewSlots = std::sync::Arc<
     std::sync::Mutex<std::collections::BTreeMap<PreviewKey, Option<hf_sim::setup::Preview>>>,
 >;
 
-/// The wizard's valley previews (#560). A preview generates a whole valley (about 50 ms in a
+/// The wizard's territory previews (#560). A preview generates a whole territory (about 50 ms in a
 /// release build, several times that in a debug one), so each is made on its own thread and
 /// the wizard asks again each frame until it is there: a click on the world map never waits
 /// for one. The world map of the seed is kept, so a click does not make it again either.
@@ -797,7 +797,7 @@ impl SimHost {
         t.send(core, n);
     }
 
-    /// A new world: what is already waiting to be told (the valley's past, the arrival) goes
+    /// A new world: what is already waiting to be told (the territory's past, the arrival) goes
     /// into the chronicle and the feed now, so a world shown before its first tick is whole.
     fn attach(&mut self, world: World) {
         self.settle();
@@ -947,7 +947,7 @@ fn communities_line(w: &World) -> String {
 /// A wild animal's death: a creature that is not a person and in nobody's herd. The chronicle,
 /// the feed, the bodies and witnesses' accounts keep it; the camera director is not sent to it.
 /// Every death is a Major event (life::die), so a few bats lost to a slime pit in an unexplored
-/// cave sixteen levels down outscored the whole settlement at work, and a new valley's camera
+/// cave sixteen levels down outscored the whole settlement at work, and a new territory's camera
 /// opened on an empty cave (FIXLOG 2026-11-14, a follow-up to #797 finding 2).
 fn wild_death(w: &World, e: &hf_sim::events::Event) -> bool {
     let hf_sim::events::EventKind::Died { agent, .. } = &e.kind else {
@@ -1021,7 +1021,7 @@ fn publish(
             seen.sounds.push((name, at));
         }
         // The music's answer to a death or a welcome (#290, WP-08 8.8): carried on the sounds
-        // row with no place, since the score is heard across the valley; sound.gd hands it
+        // row with no place, since the score is heard across the territory; sound.gd hands it
         // to the music director instead of playing an effect.
         if let Some(m) = hf_sim::view::music::moment_of(w, e) {
             seen.sounds.push((m, TilePos::new(-1, -1, 0)));
@@ -1482,7 +1482,7 @@ impl SimHost {
         s.world.ignite(p, "set for a review")
     }
 
-    /// Review hook: the first inhabited place beyond the valley has run out of food (as if after
+    /// Review hook: the first inhabited place beyond the territory has run out of food (as if after
     /// a long hunger). Returns its name, or "" if there is none.
     #[func]
     fn starve_neighbour(&mut self) -> GString {
@@ -1844,8 +1844,8 @@ impl SimHost {
         out
     }
 
-    /// Those of the valley in another place (#562, view::away): name, place ("" when the
-    /// valley does not know where), region on the world map (-1 when not shown), reaction
+    /// Those of the territory in another place (#562, view::away): name, place ("" when the
+    /// territory does not know where), region on the world map (-1 when not shown), reaction
     /// ("welcomed", "threatened", ...) and a line saying what they are doing there.
     #[func]
     fn away_list(&self) -> VarArray {
@@ -1874,7 +1874,7 @@ impl SimHost {
             return d;
         };
         // The history panel's three parts (#203): the colony's years newest first, the
-        // valley's own past newest first, and the wider world a line per century, each as
+        // territory's own past newest first, and the wider world a line per century, each as
         // [label, summary] ([label, summary, year] for a colony year, which `history_year`
         // opens; [label, summary, named lines] for a century).
         let row = |label: &str, summary: String| {
@@ -1884,7 +1884,7 @@ impl SimHost {
             r
         };
         let mut colony = VarArray::new();
-        let mut valley = VarArray::new();
+        let mut territory = VarArray::new();
         let mut world = VarArray::new();
         if let Ok(o) = hf_sim::view::history::overview(&s.world, &s.chronicle) {
             for e in &o.colony {
@@ -1892,8 +1892,9 @@ impl SimHost {
                 r.push(&e.year.to_variant());
                 colony.push(&r.to_variant());
             }
-            for e in &o.valley {
-                valley.push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
+            for e in &o.territory {
+                territory
+                    .push(&row(&e.label, hf_sim::view::history::summary(&e.counts)).to_variant());
             }
             for c in &o.world {
                 let mut r = row(&c.label, hf_sim::view::history::summary(&c.counts));
@@ -1909,7 +1910,7 @@ impl SimHost {
             }
         }
         d.set("colony", &colony);
-        d.set("valley", &valley);
+        d.set("territory", &territory);
         d.set("world", &world);
         let mut lines = VarArray::new();
         if let Ok(list) =
@@ -2896,7 +2897,7 @@ impl SimHost {
         out
     }
 
-    /// Everyone of the valley's communities for the People panel (#351): the living here, then
+    /// Everyone of the territory's communities for the People panel (#351): the living here, then
     /// those away, each community's people together and by name.
     #[func]
     fn people(&self) -> VarArray {
@@ -3066,7 +3067,7 @@ impl SimHost {
             .unwrap_or_default()
     }
 
-    /// The valley's ending, once nobody of any community is left in it (C60): one line per
+    /// The territory's ending, once nobody of any community is left in it (C60): one line per
     /// community, how it ended. Empty until then.
     #[func]
     fn ending(&self) -> GString {
@@ -3198,7 +3199,7 @@ impl SimHost {
             Ok(e) => e,
             Err(e) => return GString::from(e.as_str()),
         };
-        // The deity is chosen before the world is made: it watches the valley's past too.
+        // The deity is chosen before the world is made: it watches the territory's past too.
         let mut setup = hf_sim::setup::WorldSetup::new(seed as u64);
         setup.chosen = picked;
         setup.rerolls = counts;
@@ -3247,15 +3248,15 @@ impl SimHost {
         out
     }
 
-    /// The valley a seed would make, before anything is simulated. `character` is
+    /// The territory a seed would make, before anything is simulated. `character` is
     /// [wetness, warmth, stoniness] each -1..1, or empty to draw it from the seed. Returns
     /// lines (character and biome mix), width, height, columns (biome index per column, 255
     /// for water), tiles (the packed tile seen from above per column, as `level`), heights
     /// (ground level per column), plants (PlantKind + 1 per column, 0 for none), the founding
-    /// site, region, label and character. Waits for the valley to generate; the wizard uses
-    /// `valley_preview_begin` and `valley_preview_take` instead.
+    /// site, region, label and character. Waits for the territory to generate; the wizard uses
+    /// `territory_preview_begin` and `territory_preview_take` instead.
     #[func]
-    fn valley_preview(
+    fn territory_preview(
         &mut self,
         seed: i64,
         character: PackedFloat32Array,
@@ -3271,10 +3272,10 @@ impl SimHost {
         ))
     }
 
-    /// Start making the valley preview `valley_preview` returns on a thread of its own (#560),
-    /// unless it is made or being made. True when it is ready for `valley_preview_take`.
+    /// Start making the territory preview `territory_preview` returns on a thread of its own
+    /// (#560), unless it is made or being made. True when it is ready for `territory_preview_take`.
     #[func]
-    fn valley_preview_begin(
+    fn territory_preview_begin(
         &mut self,
         seed: i64,
         character: PackedFloat32Array,
@@ -3284,10 +3285,10 @@ impl SimHost {
             .begin(seed as u64, character_arg(&character), region)
     }
 
-    /// The preview `valley_preview_begin` started, once it is made (handed over once); an
+    /// The preview `territory_preview_begin` started, once it is made (handed over once); an
     /// empty dictionary until then.
     #[func]
-    fn valley_preview_take(
+    fn territory_preview_take(
         &mut self,
         seed: i64,
         character: PackedFloat32Array,
@@ -3299,10 +3300,10 @@ impl SimHost {
             .unwrap_or_default()
     }
 
-    /// The character a valley has (character, label): the one given, else its region's climate,
-    /// without generating the valley.
+    /// The character a territory has (character, label): the one given, else its region's climate,
+    /// without generating the territory.
     #[func]
-    fn valley_character(
+    fn territory_character(
         &mut self,
         seed: i64,
         character: PackedFloat32Array,
@@ -3322,7 +3323,7 @@ impl SimHost {
         v
     }
 
-    /// The world a seed makes, for the wizard to choose the valley's region on: size (regions
+    /// The world a seed makes, for the wizard to choose the territory's region on: size (regions
     /// a side), rgb (size x size x 3) and the region the seed would choose.
     #[func]
     fn world_preview(&mut self, seed: i64) -> VarDictionary {
@@ -4508,7 +4509,7 @@ fn chosen_slots(chosen: &[i64]) -> [u8; hf_sim::opening::STARTING] {
 
 /// One person's row for the Favourites and People panels (#413, #351): name, where they are,
 /// what they are doing now, alive or dead, and which community they belong to. Someone away is
-/// listed as travelling, never as dead: the valley has no word of them yet.
+/// listed as travelling, never as dead: the territory has no word of them yet.
 fn person_row(w: &World, aid: hf_sim::ids::AgentId) -> Option<VarDictionary> {
     if hf_sim::view::known::is_unfound(w, aid) {
         return None;
@@ -4586,7 +4587,7 @@ fn person_row(w: &World, aid: hf_sim::ids::AgentId) -> Option<VarDictionary> {
         let mut row = VarDictionary::new();
         row.set("id", a.id.0 as i32);
         row.set("name", &GString::from(a.name.as_str()));
-        // The valley does not know whether someone away still lives (review of #739).
+        // The territory does not know whether someone away still lives (review of #739).
         row.set("alive", true);
         row.set("away", true);
         row.set("x", a.pos.x);
@@ -5114,7 +5115,7 @@ mod tests {
     }
 
     #[test]
-    fn valley_previews_are_made_off_the_caller_and_handed_over_once() {
+    fn territory_previews_are_made_off_the_caller_and_handed_over_once() {
         // #560: the wizard asks for a preview and goes on drawing; the preview arrives later,
         // the same as one made in place, and asking again while it is made starts no second.
         let mut jobs = PreviewJobs::default();
@@ -5128,15 +5129,15 @@ mod tests {
         let took = t.elapsed();
         assert!(!ready, "nothing is made before it is asked for");
         // The guard (#582): the CPU time of the calling thread, which a busy machine does not
-        // inflate, stays under 20 ms (making a valley here takes several hundred), and the preview is
-        // made on another thread. The wall-clock reading, which would also catch a begin that
-        // waited on a lock, is checked only when the machine is quiet enough for it to mean
+        // inflate, stays under 20 ms (making a territory here takes several hundred), and the
+        // preview is made on another thread. The wall-clock reading, which would also catch a begin
+        // that waited on a lock, is checked only when the machine is quiet enough for it to mean
         // anything, and never loosened.
         assert!(
             cpu.as_millis() < 20,
             "begin returns at once ({cpu:?} of the calling thread CPU)"
         );
-        if !too_busy_for_wall_time("valley_previews_are_made_off_the_caller") {
+        if !too_busy_for_wall_time("territory_previews_are_made_off_the_caller") {
             assert!(took.as_millis() < 20, "begin returns at once ({took:?})");
         }
         let mut got = None;

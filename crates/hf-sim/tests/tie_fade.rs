@@ -126,8 +126,8 @@ fn an_exiled_partner_fades_below_full_strength() {
     w.agents[me].relate(ex_id, 1.0, 1.0, start);
     w.agents[me].met(ex_id, start);
 
-    // What `justice::exile` and `society::leave_valley` do: sent out, unpaired, and gone from
-    // the valley alive (`alive = false`, `death = None`).
+    // What `justice::exile` and `society::leave_territory` do: sent out, unpaired, and gone from
+    // the territory alive (`alive = false`, `death = None`).
     w.unpair(ex_id, Parted::Exiled);
     w.agents[ex].alive = false;
     w.agents[ex].exiled = true;

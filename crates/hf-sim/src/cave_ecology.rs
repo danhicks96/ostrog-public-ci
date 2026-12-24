@@ -39,8 +39,8 @@ pub fn burrower_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
         .min_by_key(|c| (!profile(c).burrower, c.centre.z, c.centre.x, c.centre.y))
 }
 
-/// Pick the cavern for the valley's cave slime (#423): a wet one of the deep, else any wet one.
-/// None in a valley with no pool underground: a soft body dries out of the damp.
+/// Pick the cavern for the territory's cave slime (#423): a wet one of the deep, else any wet one.
+/// None in a territory with no pool underground: a soft body dries out of the damp.
 pub fn slime_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
     caverns
         .iter()
@@ -48,7 +48,7 @@ pub fn slime_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
         .min_by_key(|c| (!c.deep, c.centre.z, c.centre.x, c.centre.y))
 }
 
-/// Pick the cavern for the valley's cave centipede (#423): the shallowest one, where the bats
+/// Pick the cavern for the territory's cave centipede (#423): the shallowest one, where the bats
 /// it hunts roost nearest the surface.
 pub fn centipede_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
     caverns
@@ -57,7 +57,7 @@ pub fn centipede_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
         .min_by_key(|c| (-c.centre.z, c.centre.x, c.centre.y))
 }
 
-/// Pick the deepest cavern that supports the valley's one pale crawler.
+/// Pick the deepest cavern that supports the territory's one pale crawler.
 pub fn crawler_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
     caverns
         .iter()
@@ -65,9 +65,9 @@ pub fn crawler_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
         .min_by_key(|c| (c.centre.z, c.centre.x, c.centre.y))
 }
 
-/// Pick the cavern for the valley's blind cave bear (#336): a deep cavern that is not the pale
+/// Pick the cavern for the territory's blind cave bear (#336): a deep cavern that is not the pale
 /// crawler's own — the crawler keeps the deepest, the bear takes the shallowest other deep
-/// cavern. None in a valley whose only deep cavern is the crawler's: the control case.
+/// cavern. None in a territory whose only deep cavern is the crawler's: the control case.
 pub fn blind_bear_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
     let crawler = crawler_cavern(caverns).map(|c| (c.centre.x, c.centre.y, c.centre.z));
     caverns
@@ -77,8 +77,8 @@ pub fn blind_bear_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
         .max_by_key(|c| (c.centre.z, c.centre.x, c.centre.y))
 }
 
-/// Pick the cavern for the valley's cave crocodile (#336): the shallowest pool cavern, where
-/// something coming down to drink steps within reach. None in a valley with no pool underground.
+/// Pick the cavern for the territory's cave crocodile (#336): the shallowest pool cavern, where
+/// something coming down to drink steps within reach. None in a territory with no pool underground.
 pub fn croc_cavern(caverns: &[Cavern]) -> Option<&Cavern> {
     caverns
         .iter()

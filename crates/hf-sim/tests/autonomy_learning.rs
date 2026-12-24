@@ -10,7 +10,7 @@ use hf_sim::World;
 
 const HOME: TilePos = TilePos::new(20, 20, 2);
 
-fn valley() -> (World, [usize; 3]) {
+fn territory() -> (World, [usize; 3]) {
     let mut w = World::generate(5470, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -73,7 +73,7 @@ fn pick(w: &mut World, i: usize, pos: TilePos, fruit: f32) {
 
 #[test]
 fn repeated_failed_walks_affect_only_the_traveller_and_decay() {
-    let (mut w, [a, b, _]) = valley();
+    let (mut w, [a, b, _]) = territory();
     let to = HOME.offset(7, 0, 0);
     let mut last = 0.0;
     for _ in 0..2 {
@@ -97,7 +97,7 @@ fn repeated_failed_walks_affect_only_the_traveller_and_decay() {
 
 #[test]
 fn an_empty_bush_prompts_a_question_and_an_answer_can_change_the_plan() {
-    let (mut w, [a, b, _]) = valley();
+    let (mut w, [a, b, _]) = territory();
     let old = HOME.offset(1, 0, 0);
     let fresh = HOME.offset(7, 0, 0);
     berry(&mut w, a, old);
@@ -139,7 +139,7 @@ fn an_empty_bush_prompts_a_question_and_an_answer_can_change_the_plan() {
 
 #[test]
 fn reports_retain_the_original_sighting_and_only_useful_tips_earn_credit() {
-    let (mut w, [a, b, c]) = valley();
+    let (mut w, [a, b, c]) = territory();
     let pos = HOME.offset(5, 0, 0);
     berry(&mut w, a, pos);
     let key = Known::FoodPlant(pos);
@@ -164,7 +164,7 @@ fn reports_retain_the_original_sighting_and_only_useful_tips_earn_credit() {
 
 #[test]
 fn checking_a_report_in_person_prevents_recircularization() {
-    let (mut w, [a, b, _]) = valley();
+    let (mut w, [a, b, _]) = territory();
     let pos = HOME.offset(1, 0, 0);
     berry(&mut w, a, pos);
     talk(&mut w, a, b);
@@ -183,7 +183,7 @@ fn checking_a_report_in_person_prevents_recircularization() {
 
 #[test]
 fn people_age_faster_in_memory_than_water_and_baseline_leaves_both_unchanged() {
-    let (mut w, [a, b, _]) = valley();
+    let (mut w, [a, b, _]) = territory();
     let who = Known::Agent(w.agents[b].id);
     let water = Known::Water(HOME);
     for k in [who, water] {
@@ -201,7 +201,7 @@ fn people_age_faster_in_memory_than_water_and_baseline_leaves_both_unchanged() {
 
 #[test]
 fn hearing_prompts_a_bounded_check_without_revealing_the_source() {
-    let (mut w, [a, b, _]) = valley();
+    let (mut w, [a, b, _]) = territory();
     let pos = HOME.offset(5, 0, 0);
     w.agents[a].needs.warmth = 1.0;
     w.agents[a].needs.rest = 1.0;
@@ -225,7 +225,7 @@ fn hearing_prompts_a_bounded_check_without_revealing_the_source() {
 #[test]
 fn a_food_tip_respects_what_either_party_knows_about_the_species() {
     for warned in [None, Some(0usize), Some(1)] {
-        let (mut w, [a, b, _]) = valley();
+        let (mut w, [a, b, _]) = territory();
         let old = HOME.offset(1, 0, 0);
         berry(&mut w, a, old);
         pick(&mut w, a, old, 0.0);

@@ -1,7 +1,7 @@
 extends RefCounted
-## Those of the valley who are in another place (#562), on the Legends world map of the present
+## Those of the territory who are in another place (#562), on the Legends world map of the present
 ## and in the lines under it. Rows come from the bridge's away_list (hf_sim view::away): name,
-## place, region (-1 when the valley does not know where), reaction, line.
+## place, region (-1 when the territory does not know where), reaction, line.
 
 const Setup := preload("res://scripts/setup.gd")
 
@@ -18,7 +18,7 @@ const REACTION_COLOURS := {
 static func colour_of(reaction: String) -> Color:
 	return REACTION_COLOURS.get(reaction, Color(1, 1, 1))
 
-## Mark every place someone is at whose region the valley knows; with several at one place the
+## Mark every place someone is at whose region the territory knows; with several at one place the
 ## mark takes the first one's colour, threatened before the rest.
 static func draw(img: Image, rows: Array) -> void:
 	var n := img.get_width()

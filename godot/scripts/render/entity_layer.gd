@@ -14,7 +14,7 @@ var loads := {}
 var previous_loads := {}
 const Rules := preload("res://scripts/rules.gd")
 const TREE_SPECIES := ["oak", "birch", "pine"]
-## The valley's other trees (#286): each its own kind, drawn like the three species by stage,
+## The territory's other trees (#286): each its own kind, drawn like the three species by stage,
 ## with autumn and winter sheets; the yew is evergreen and only snowed on.
 const TREE_KINDS := ["alder", "ash", "yew", "willow", "crab_apple"]
 const EVERGREEN := ["pine", "yew"]
@@ -109,7 +109,7 @@ var person_heads := {}  # agent row -> head anchor in world pixels, for both art
 var animated := []   # [kind, node, data...] creatures, refreshed every frame
 var animated_static := []  # lit hearths and other animated structures
 # Relationship lines (#192, WP-08 8.4): the viewer asks who is bound to whom, and the
-# valley answers with what it knows — one line per pair, coloured by the from-side's
+# territory answers with what it knows — one line per pair, coloured by the from-side's
 # opinion band (the same thresholds as the inspect panel's "people:" line; when the two
 # sides disagree the lower row's colour stands, per the bridge's doc). Toggle: R.
 const REL_BAND_COLOUR := {
@@ -680,7 +680,7 @@ func _agent(i: int) -> void:
 		return
 	var p: Node2D = _take("person")
 	p.position = foot
-	# Strangers from beyond the valley: road dust and hunger on them, so they read apart from
+	# Strangers from beyond the territory: road dust and hunger on them, so they read apart from
 	# the settlers at a glance.
 	p.modulate = Color(0.86, 0.8, 0.72) if A[i + 21] != 0 else Color(1, 1, 1)
 	var body: int = A[i + 6]

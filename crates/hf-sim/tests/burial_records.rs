@@ -1,5 +1,5 @@
 //! #566: every death of a person ends in a record of what became of the body. The dead of a
-//! lost caravan are not in the valley: nobody walks to them, the death has no place on the
+//! lost caravan are not in the territory: nobody walks to them, the death has no place on the
 //! map, and they are mourned at home with `in_absence: true`.
 
 use hf_sim::chronicle::Chronicle;
@@ -54,7 +54,7 @@ fn the_dead_of_a_lost_caravan_are_mourned_in_their_absence() {
     }
     assert!(
         !s.world.overworld.away.is_empty(),
-        "the party has left the valley"
+        "the party has left the territory"
     );
     {
         let c = &mut s.world.overworld.caravans[0];
@@ -77,11 +77,14 @@ fn the_dead_of_a_lost_caravan_are_mourned_in_their_absence() {
             .any(|e| matches!(&e.kind, EventKind::CaravanLost { caravan, .. } if *caravan == id))
         {
             lost_at = Some(s.world.meta.tick);
-            // The deaths have no place: the bodies are not in the valley.
+            // The deaths have no place: the bodies are not in the territory.
             for e in s.world.last_events.iter() {
                 if let EventKind::Died { agent, .. } = &e.kind {
                     if party.contains(agent) {
-                        assert_eq!(e.at, None, "a death on the road has no place in the valley");
+                        assert_eq!(
+                            e.at, None,
+                            "a death on the road has no place in the territory"
+                        );
                     }
                 }
             }

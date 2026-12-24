@@ -15,8 +15,8 @@ use hf_sim::work::DesignationKind;
 use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
 
-/// A community of eight or more and a deep cavern in its valley.
-fn valley() -> (World, CommunityId, usize) {
+/// A community of eight or more and a deep cavern in its territory.
+fn territory() -> (World, CommunityId, usize) {
     for seed in 1..40 {
         let mut w = World::generate(seed, hf_sim::world::gen::GenParams::default());
         let Some(k) = w.grid.caverns.iter().position(|c| c.deep) else {
@@ -31,7 +31,7 @@ fn valley() -> (World, CommunityId, usize) {
             .unwrap();
         return (w, cid, k);
     }
-    panic!("no valley with a deep cavern and a community of eight");
+    panic!("no territory with a deep cavern and a community of eight");
 }
 
 /// Everyone of the community comes to hold (or deny) that the deep is there to be dug, and
@@ -184,7 +184,7 @@ fn sink(w: &mut World, cid: CommunityId, stop: impl Fn(&World, &delving::Mine) -
 
 /// The greedy community's mine down to a deep cavern beside its shaft, and the breach.
 fn to_the_breach(toward: f32) -> (World, CommunityId, usize) {
-    let (mut w, cid, k) = valley();
+    let (mut w, cid, k) = territory();
     lean(&mut w, cid, toward);
     let site = site_beside(&w, k, 8);
     w.communities
@@ -298,7 +298,7 @@ fn to_the_breach_cautious() -> (World, CommunityId, usize) {
 
 #[test]
 fn a_shaft_sunk_for_ore_stops_where_the_vein_shows_and_follows_it() {
-    let (mut w, cid, k) = valley();
+    let (mut w, cid, k) = territory();
     // Ore wanted and a smelter's craft known; none showing.
     let i = w
         .agents
@@ -506,7 +506,7 @@ fn the_quarry_gallery_cuts_stone_not_a_coal_seam() {
 
 #[test]
 fn the_mine_waits_while_food_is_short() {
-    let (mut w, cid, k) = valley();
+    let (mut w, cid, k) = territory();
     lean(&mut w, cid, 1.0);
     let site = site_beside(&w, k, 8);
     let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();

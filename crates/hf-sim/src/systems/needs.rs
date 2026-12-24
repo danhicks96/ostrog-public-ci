@@ -56,8 +56,8 @@ pub fn step(w: &mut World) {
     let stripe = (tick % STRIPE as u64) as usize;
     let mut events = Vec::new();
     // Heat dries a body faster (#433): half as fast again above 25 C, twice above 30.
-    // Reckoned where the person stands (#268): the heights run hotter than the valley floor.
-    let valley = w.weather.temperature_c;
+    // Reckoned where the person stands (#268): the heights run hotter than the low ground.
+    let territory = w.weather.temperature_c;
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
@@ -65,9 +65,9 @@ pub fn step(w: &mut World) {
         if !a.alive || i % STRIPE as usize != stripe {
             continue;
         }
-        let heat = if crate::thermal::lapse_c(valley, base, a.pos.z) > 30.0 {
+        let heat = if crate::thermal::lapse_c(territory, base, a.pos.z) > 30.0 {
             2.0
-        } else if crate::thermal::lapse_c(valley, base, a.pos.z) > 25.0 {
+        } else if crate::thermal::lapse_c(territory, base, a.pos.z) > 25.0 {
             1.5
         } else {
             1.0

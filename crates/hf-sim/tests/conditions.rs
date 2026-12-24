@@ -371,7 +371,7 @@ fn eating_ones_own_dead_brings_the_thirst_only_under_hask() {
         let mut w = World::opening_world(65);
         w.meta.engine = engine;
         let h = home(&w);
-        // A mother and child, strangers to the valley, of a people who hold eating the dead
+        // A mother and child, strangers to the territory, of a people who hold eating the dead
         // abhorrent; the child holds it less firmly than their people.
         let culture = w
             .realm

@@ -1,4 +1,4 @@
-//! Who died, of what, where and doing what, and who left the valley (#418). An opening is
+//! Who died, of what, where and doing what, and who left the territory (#418). An opening is
 //! stepped as `ostrog soak --opening` steps it; each death is printed with its cause, and a
 //! drowning with the last hours of the drowned person's track: where they stood, what they were
 //! doing, how far the nearest flood water was, and how high the water stood. Each death of
@@ -11,7 +11,7 @@
 //! tile they were set down on, and the farthest they have been from it is read at the 200-tick
 //! listings and at their death (a walk out and back between two listings is not seen). A band
 //! death is the death of anyone ever listed, including one who later left the band's list (a
-//! raider sent home hurt, a captive the valley kept); it is counted under band deaths by cause,
+//! raider sent home hurt, a captive the territory kept); it is counted under band deaths by cause,
 //! and again when the death tile is within 3 tiles of the first-seen tile. The band table at the
 //! end gives those counts and how many listed members never moved more than 6 tiles. `--engine`
 //! picks the pacing (Engine) the world is made with; without it the probe runs Steady, as it
@@ -220,7 +220,7 @@ fn main() {
     let mut was_leaving: BTreeMap<AgentId, bool> = BTreeMap::new();
     let mut last_comm: BTreeMap<AgentId, Option<u32>> = BTreeMap::new();
     let mut left: BTreeMap<String, u32> = BTreeMap::new();
-    let mut valley: std::collections::BTreeSet<AgentId> = Default::default();
+    let mut territory: std::collections::BTreeSet<AgentId> = Default::default();
     for _ in 0..days * TICKS_PER_DAY {
         w.step();
         let tick = w.meta.tick;
@@ -281,7 +281,7 @@ fn main() {
                 .filter(|a| a.alive && a.species == Species::Person)
             {
                 if a.community.is_some() {
-                    valley.insert(a.id);
+                    territory.insert(a.id);
                 }
                 let near = w.flooded.iter().map(|p| p.dist(a.pos)).min().unwrap_or(99);
                 let t = w.grid.get(a.pos);
@@ -471,8 +471,8 @@ fn main() {
         .iter()
         .filter(|a| a.species == Species::Person && !a.alive && a.death.is_none())
     {
-        let k = if valley.contains(&a.id) {
-            "of the valley"
+        let k = if territory.contains(&a.id) {
+            "of the territory"
         } else if a.band.is_some() {
             "a visiting band going home"
         } else {
@@ -740,7 +740,7 @@ mod tests {
     }
 
     /// Anyone ever listed stays a band member: a raider sent home hurt, or a captive kept by the
-    /// valley (siege.rs clears `Agent.band` and takes them out of the band's list), who dies
+    /// territory (siege.rs clears `Agent.band` and takes them out of the band's list), who dies
     /// later is still a band death. The probe counts it so; this pins that.
     #[test]
     fn a_member_listed_and_later_out_of_every_band_list_who_dies_is_still_a_band_death() {
@@ -754,7 +754,7 @@ mod tests {
         bw.tick(&w);
         assert_eq!(bw.seen.len(), 2);
 
-        // A is taken by the valley (out of the band's list, `Agent.band` cleared); the band
+        // A is taken by the territory (out of the band's list, `Agent.band` cleared); the band
         // itself goes on without them. A 200-tick listing follows.
         w.bands[0].members.retain(|m| *m != a);
         w.agents.iter_mut().find(|x| x.id == a).unwrap().band = None;
@@ -763,7 +763,7 @@ mod tests {
         bw.tick(&w);
         assert_eq!(bw.seen.len(), 2, "listing someone else does not forget A");
 
-        // The band is gone altogether, and A dies of thirst in the valley, 25 tiles from where
+        // The band is gone altogether, and A dies of thirst in the territory, 25 tiles from where
         // they were first seen: a band death, not where they came in.
         w.bands.clear();
         w.meta.tick = 6400;

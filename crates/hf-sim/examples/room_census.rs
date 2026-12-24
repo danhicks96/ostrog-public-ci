@@ -1,4 +1,4 @@
-//! OST-1309: a census of the valley's rooms, per house, at days 100, 300 and 600. Read-only: it
+//! OST-1309: a census of the territory's rooms, per house, at days 100, 300 and 600. Read-only: it
 //! only looks at the world. The alive report has no day section yet, so this example prints the
 //! numbers that section is to carry. For each house in `Community.house_sites`:
 //! floor tiles; beds and sleepers (the most people asleep in the house's beds in any game hour

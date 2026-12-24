@@ -120,7 +120,7 @@ pub mod purpose {
     pub const HISTORY: u64 = 48;
     pub const LORE: u64 = 49;
     pub const THIN: u64 = 50;
-    /// The region map of the world the valley is part of (realm/map.rs).
+    /// The region map of the world the territory is part of (realm/map.rs).
     pub const REALM_MAP: u64 = 51;
     /// Peoples, their languages and convictions (realm/peoples.rs, realm/language.rs).
     pub const REALM_PEOPLES: u64 = 52;
@@ -134,13 +134,13 @@ pub mod purpose {
     pub const CASCADE: u64 = 56;
     /// Accounts of the colony's dead told in talk (accounts.rs, #452).
     pub const ACCOUNTS: u64 = 57;
-    /// The valley's food web: starvation, clearings and kinds coming back (ecology.rs, #486).
+    /// The territory's food web: starvation, clearings and kinds coming back (ecology.rs, #486).
     pub const ECOLOGY: u64 = 58;
     /// Hidden arrival changes drawn for the ten (resonance.rs, #308).
     pub const RESONANCE: u64 = 59;
     /// The one bounded fragment woken at the stone (mind/fragment.rs, #508 7.6).
     pub const RESONANCE_FRAGMENT: u64 = 60;
-    /// How long an emptied valley lies fallow (resettle.rs, OST-129).
+    /// How long an emptied territory lies fallow (resettle.rs, OST-129).
     pub const RESETTLE: u64 = 66;
     /// What a person is reaching for: wants formed from recorded causes (aims.rs, OST-324).
     pub const AIMS: u64 = 63;

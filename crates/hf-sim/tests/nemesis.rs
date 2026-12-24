@@ -1,4 +1,4 @@
-//! Rivals: a stranger who fought someone of the valley and lived comes back for them.
+//! Rivals: a stranger who fought someone of the territory and lived comes back for them.
 
 use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;

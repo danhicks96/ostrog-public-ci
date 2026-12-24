@@ -82,7 +82,7 @@ pub fn step(w: &mut World) {
     // crowd of living plants within a tile. Trees take ground and crowding only. This runs every
     // tick but asks about one stripe of plants, so one pass over the plants fills a small
     // open-addressed table of the tiles beside the stripe's wild plants (no hashing of floats, no
-    // sorting, nothing sized by the whole valley) and counts into it.
+    // sorting, nothing sized by the whole territory) and counts into it.
     // Root is irrigated like a crop above but is wild ground cover here.
     let wild_of = |p: &crate::plants::Plant| p.alive && !p.kind.is_crop() && p.kind.grows();
     let asked: Vec<usize> = (stripe..w.plants.len())

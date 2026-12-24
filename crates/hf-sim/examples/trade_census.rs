@@ -1,5 +1,5 @@
 //! The census behind #1329: nobody could see at a glance that one trader and one town take all
-//! the valley's trips, because no example reports caravans (`examples/away_probe.rs` follows
+//! the territory's trips, because no example reports caravans (`examples/away_probe.rs` follows
 //! people off the map but does not tally trips). #1329's figures were counted by hand from
 //! probe events.txt (seed 8 Mordric 36 of 63 trips and 62 of 63 to Nis; seed 7 Ulric 20 of 35
 //! to Fioriokre). This example tallies the same things from `CaravanFormed` and
@@ -27,7 +27,7 @@ pub struct CommunityCensus {
     pub by_leader: BTreeMap<String, u32>,
     /// Trips by "<site>: <cargo>" (cargo is "" for a scout, who carries nothing out).
     pub by_site_cargo: BTreeMap<String, u32>,
-    /// Trips that left while the site's grudge against the valley was 2 or more.
+    /// Trips that left while the site's grudge against the territory was 2 or more.
     pub grudge_trips: u32,
     /// Returns by what came home, keyed by the item name ("grain", "meal"); a return that
     /// brought nothing (`received` empty) is counted in `nothing`, not here.

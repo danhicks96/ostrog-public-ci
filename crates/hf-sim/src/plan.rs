@@ -134,7 +134,7 @@ pub enum Role {
 /// never reorder; only append. Radial, translucent and crystalline bodies are to follow.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Kind {
-    /// A head, a chest and limbs: every people's body and the valley's beasts.
+    /// A head, a chest and limbs: every people's body and the territory's beasts.
     #[default]
     Skeletal,
     /// A slime or blob: one mass with no fixed parts, which can be split.
@@ -188,7 +188,7 @@ pub fn can(a: &crate::agents::Agent, ab: Ability) -> bool {
     a.body.form.is_some_and(|f| f.kind.plan().can(ab))
 }
 
-/// The body plan of a kind of the valley's beasts that is not a skeleton (#423); None for the
+/// The body plan of a kind of the territory's beasts that is not a skeleton (#423); None for the
 /// rest, whose bodies are told by their species alone. Creatures are added here with their
 /// species.
 pub fn beast_plan(s: crate::agents::Species) -> Option<&'static Plan> {
@@ -206,7 +206,7 @@ pub const SOFT_WHOLE: u16 = 100;
 
 /// What a part lets its body do beyond walking (#423). Abilities are properties of parts in the
 /// plan files, so a body has them by what it is made of, not by a rule written for its species
-/// (#337). Each is wired into the movement, combat or health code the valley already has.
+/// (#337). Each is wired into the movement, combat or health code the territory already has.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Ability {

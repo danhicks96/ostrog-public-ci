@@ -78,7 +78,7 @@ fn the_planner_census_flags_an_unseen_deer() {
     w.rebuild_caches();
     let ids = w.found_party(2);
     let home = w.communities[0].home;
-    // The valley's own game is out of the way: only the staged deer remain.
+    // The territory's own game is out of the way: only the staged deer remain.
     for a in w.agents.iter_mut().filter(|a| a.species != Species::Person) {
         a.alive = false;
     }

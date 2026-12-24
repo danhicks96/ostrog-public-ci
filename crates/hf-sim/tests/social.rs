@@ -437,7 +437,7 @@ fn on_the_stripe(day: u64) -> u64 {
     day * TICKS_PER_DAY + 12 * TICKS_PER_HOUR + 41
 }
 
-/// OST-399: a partner gone from the valley (not dead) is missed once they have been apart three
+/// OST-399: a partner gone from the territory (not dead) is missed once they have been apart three
 /// days, and the ache eases but never goes for a partner.
 #[test]
 fn a_partner_away_is_missed() {
@@ -452,7 +452,7 @@ fn a_partner_away_is_missed() {
     w.agents[mate].partner = Some(me_id);
     w.agents[me].relate(mate_id, 0.9, 0.5, t);
     w.agents[me].relationships.get_mut(&mate_id).unwrap().met = t - 2 * TICKS_PER_DAY;
-    w.agents[mate].alive = false; // gone from the valley, not dead
+    w.agents[mate].alive = false; // gone from the territory, not dead
     hf_sim::social::step(&mut w);
     let longing = |w: &World, i: usize| {
         w.agents[i]

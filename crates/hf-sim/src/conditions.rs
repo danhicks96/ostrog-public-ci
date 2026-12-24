@@ -553,7 +553,7 @@ fn nights(w: &mut World) {
                     EventKind::Shifted { agent: who },
                 );
             }
-            // A beast of the valley killed in the dark, near.
+            // A beast of the territory killed in the dark, near.
             if let Some(prey) = w
                 .agents
                 .iter()
@@ -804,7 +804,7 @@ pub fn suspect(w: &mut World, i: usize, ev: EventId, because: &str) {
     whisper(w, i, because);
 }
 
-/// How many different neighbours must suspect one person before the valley is told.
+/// How many different neighbours must suspect one person before the territory is told.
 const WHISPER_AT: usize = 3;
 
 /// When `WHISPER_AT` different members of their community hold a fresh suspicion of agent `i`,

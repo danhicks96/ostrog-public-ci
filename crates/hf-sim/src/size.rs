@@ -1,6 +1,6 @@
 //! What size changes (#422): how much a body eats, how hard it hits, what it can carry, drag
 //! or knock down, and how it grows into its size. People read their size from their species
-//! (species.rs `Size`); the valley's animals from the table here, with the same height and
+//! (species.rs `Size`); the territory's animals from the table here, with the same height and
 //! mass ranges. Every effect is measured against the human mean (`genetics::REFERENCE_KG`), so
 //! a person of middling size is where they were before size mattered.
 

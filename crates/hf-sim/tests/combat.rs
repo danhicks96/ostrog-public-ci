@@ -334,7 +334,7 @@ fn a_breach_walled_in_time_bars_the_beast_and_the_cavern_is_described() {
         w.designations.iter().any(
             |d| d.pos == entry && matches!(d.kind, hf_sim::work::DesignationKind::BuildWall(_))
         ),
-        "the valley sets about walling it"
+        "the territory sets about walling it"
     );
     // Walled before the beast comes.
     w.grid.set(
@@ -380,9 +380,9 @@ fn someone_beaten_again_and_again_is_in_mortal_danger() {
     assert!(!alive, "bled out within four days untended");
 }
 
-/// #405: `shifted` never fires in an opening because openings are Aun's valleys, and only Hask
+/// #405: `shifted` never fires in an opening because openings are Aun's territories, and only Hask
 /// curses a killer with the Beast-hunger. Under Hask a killing (here a wolf felled, as the
-/// valley's fights record it: "killed by" the one who struck) brings the curse the next
+/// territory's fights record it: "killed by" the one who struck) brings the curse the next
 /// morning, and from the second full moon after it the killer takes the beast's shape; under
 /// Aun the same killing brings neither.
 #[test]

@@ -111,11 +111,11 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
             .map(|c| c.journal(w))
             .unwrap_or_default();
     }
-    // Why it happened: the valley's own record, whatever the realm holds.
+    // Why it happened: the territory's own record, whatever the realm holds.
     if let Some(id) = target.strip_prefix("why:") {
         return crate::view::causes::page(w, c, id.parse().unwrap_or(0));
     }
-    // A colonist's own page (OST-145): the valley's people, whatever the realm holds.
+    // A colonist's own page (OST-145): the territory's people, whatever the realm holds.
     if let Some(id) = target.strip_prefix("person:") {
         return person_page(w, c, id.parse().unwrap_or(0));
     }
@@ -141,7 +141,7 @@ pub fn page(w: &World, c: &Chronicle, target: &str) -> String {
         "culture" => culture_page(w, id),
         "beast" => beast_page(w, c, id),
         "community" => community_page(w, id),
-        // What the valley knows now, not the world's history (#351, WP-08 8.5).
+        // What the territory knows now, not the world's history (#351, WP-08 8.5).
         "known" => crate::view::known_world::page(w),
         _ => {
             let mut s = world_page(w);
@@ -357,7 +357,7 @@ fn species_page(w: &World, id: u32) -> String {
     s
 }
 
-/// Living people of one of the valley's communities.
+/// Living people of one of the territory's communities.
 fn living_of(w: &World, cid: crate::ids::CommunityId) -> usize {
     w.agents
         .iter()
@@ -367,9 +367,9 @@ fn living_of(w: &World, cid: crate::ids::CommunityId) -> usize {
         .count()
 }
 
-/// OST-144: the valley the game is about, one link for each of its communities, with its years
+/// OST-144: the territory the game is about, one link for each of its communities, with its years
 /// and its living.
-fn valley_section(w: &World) -> String {
+fn territory_section(w: &World) -> String {
     if w.communities.is_empty() {
         return String::new();
     }
@@ -389,7 +389,7 @@ fn valley_section(w: &World) -> String {
     s + "\n"
 }
 
-/// A community of the valley: its home, its years, how many live in it, how it ended.
+/// A community of the territory: its home, its years, how many live in it, how it ended.
 fn community_page(w: &World, id: u32) -> String {
     let Some(c) = w.communities.iter().find(|c| c.id.0 == id) else {
         return world_page(w);
@@ -446,7 +446,7 @@ fn people_section(w: &World, cid: crate::ids::CommunityId) -> String {
     s
 }
 
-/// A colonist of the valley, living or dead, in the valley or away.
+/// A colonist of the territory, living or dead, in the territory or away.
 fn colonist(w: &World, id: u32) -> Option<&crate::agents::Agent> {
     w.agents
         .iter()
@@ -580,7 +580,7 @@ fn world_page(w: &World) -> String {
             0,
             &format!("What {} knows (not the world as it is)", w.land())
         ),
-        valley_section(w),
+        territory_section(w),
         super::narrate::count(r.arrived + 1, "year", "years"),
         r.peoples.len(),
         super::narrate::count(r.sites.len(), "settlement", "settlements"),
@@ -794,7 +794,7 @@ fn site_page(w: &World, c: &Chronicle, id: u32) -> String {
         }
         None => s += &format!("{:.0} live there (at most {:.0}).\n", x.population, x.peak),
     }
-    // What it trades with the valley (C36), if the valley knows it: what it holds and the
+    // What it trades with the territory (C36), if the territory knows it: what it holds and the
     // last exchanges.
     if let Some(site) = w
         .overworld
@@ -830,7 +830,7 @@ fn site_page(w: &World, c: &Chronicle, id: u32) -> String {
                 crate::legend::when(w, t.tick)
             );
         }
-        // With other settlements beyond the valley (P9).
+        // With other settlements beyond the territory (P9).
         for x in site.exchanges.iter().rev().take(3) {
             let with = w
                 .overworld
@@ -1020,7 +1020,7 @@ fn polity_page(w: &World, c: &Chronicle, id: u32) -> String {
 }
 
 /// The world map as RGB bytes (size x size x 3): country by biome, rivers, and the settlements
-/// living in `year` coloured by their people (ruins of that year dark); the valley in white.
+/// living in `year` coloured by their people (ruins of that year dark); the territory in white.
 pub fn map_rgb(w: &World, m: &RealmMap, year: i64) -> Vec<u8> {
     let mut out = crate::realm::map::rgb(m);
     map_marks(w, m.size, year, |region, colour| {
@@ -1070,8 +1070,8 @@ fn map_marks(w: &World, n: usize, year: i64, mut paint: impl FnMut(usize, [u8; 3
     }
     if let Some(region) = w.meta.setup.as_ref().and_then(|s| s.region) {
         if region < n * n {
-            // Trade routes (C36): a line from the valley to every settlement its caravans
-            // have traded with, in pale gold, drawn under the valley's mark. Only on the map
+            // Trade routes (C36): a line from the territory to every settlement its caravans
+            // have traded with, in pale gold, drawn under the territory's mark. Only on the map
             // of the present: every trade is after the portal.
             for site in w
                 .overworld

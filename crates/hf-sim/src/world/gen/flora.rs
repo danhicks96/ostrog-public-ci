@@ -251,19 +251,19 @@ pub fn apply(
 /// Score candidate columns for a founding site. A site must be survivable: flat ground to
 /// build on, water within reach, trees for wood and food plants nearby, not too far from the
 /// middle of the map; fen, fell and snowfield are excluded while anything else is offered.
-/// Among survivable sites the settlers prefer ground typical of the valley: the biome mix
-/// around the site is scored against the valley's own mix, so a dry valley founds on heath
+/// Among survivable sites the settlers prefer ground typical of the territory: the biome mix
+/// around the site is scored against the territory's own mix, so a dry territory founds on heath
 /// or dry grassland and a stony one near its scree, not in the one moist wood it has.
 pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plant]) -> TilePos {
-    // The valley's biome mix over land columns.
-    let mut valley = [0f32; Biome::ALL.len()];
+    // The territory's biome mix over land columns.
+    let mut territory = [0f32; Biome::ALL.len()];
     for (c, b) in grid.biome.iter().enumerate() {
         if !water[c] {
-            valley[*b as usize] += 1.0;
+            territory[*b as usize] += 1.0;
         }
     }
-    let land = valley.iter().sum::<f32>().max(1.0);
-    valley.iter_mut().for_each(|v| *v /= land);
+    let land = territory.iter().sum::<f32>().max(1.0);
+    territory.iter_mut().for_each(|v| *v /= land);
     let mut best = (f32::MIN, grid.surface(grid.width / 2, grid.height / 2));
     // The best excluded site, used only if every sample is fen, fell or snowfield.
     let mut fallback = best;
@@ -302,7 +302,7 @@ pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plan
             .filter(|p| p.kind.yields_food() && near(p, 12))
             .count();
         // The biome mix within 12 tiles, every second column: the share it has in common
-        // with the valley's mix (1 when the surroundings are the valley in miniature).
+        // with the territory's mix (1 when the surroundings are the territory in miniature).
         let mut local = [0f32; Biome::ALL.len()];
         for dy in (-12..=12).step_by(2) {
             for dx in (-12..=12).step_by(2) {
@@ -322,16 +322,16 @@ pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plan
             }
         }
         let n = local.iter().sum::<f32>().max(1.0);
-        let typical: f32 = valley.iter().zip(local).map(|(v, l)| v.min(l / n)).sum();
+        let typical: f32 = territory.iter().zip(local).map(|(v, l)| v.min(l / n)).sum();
         // The ground the village itself stands on (within 4 tiles): how common its biomes are
-        // in the valley, so the houses sit on the valley's main ground and not at the edge of
+        // in the territory, so the houses sit on the territory's main ground and not at the edge of
         // a rarer patch that happens to border it.
         let (mut core, mut cn) = (0f32, 0f32);
         for dy in -4..=4 {
             for dx in -4..=4 {
                 let qc = grid.col(x + dx, y + dy);
                 if !water[qc] {
-                    core += valley[grid.biome[qc] as usize];
+                    core += territory[grid.biome[qc] as usize];
                     cn += 1.0;
                 }
             }
@@ -342,7 +342,7 @@ pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plan
         let score = flat as f32 * 1.0
             + (wet.min(20) as f32) * 2.0
             // Enough wood and forage to start with; more does not make a better site, so a
-            // dry valley's settlers are not drawn into its one wood.
+            // dry territory's settlers are not drawn into its one wood.
             + (trees.min(15) as f32) * 1.5
             + (food.min(12) as f32) * 2.0
             + typical * TYPICAL_WEIGHT
@@ -350,7 +350,7 @@ pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plan
             - cx * 60.0
             - if wet == 0 { 80.0 } else { 0.0 };
         let site = grid.surface(x, y);
-        // Settlers avoid bog and frozen ground when the valley offers anything better.
+        // Settlers avoid bog and frozen ground when the territory offers anything better.
         if matches!(
             grid.biome_at(x, y),
             Some(Biome::Fen | Biome::Fell | Biome::Snowfield)
@@ -369,9 +369,9 @@ pub fn founding_site(seed: u64, grid: &WorldGrid, water: &[bool], plants: &[Plan
     }
 }
 
-/// How much a founding site's resemblance to the valley's biome mix counts against flatness,
+/// How much a founding site's resemblance to the territory's biome mix counts against flatness,
 /// water, wood and food (resemblance runs 0..1).
 const TYPICAL_WEIGHT: f32 = 150.0;
 
-/// How much the commonness of the village's own ground counts (a valley share, 0..1).
+/// How much the commonness of the village's own ground counts (a territory share, 0..1).
 const CORE_WEIGHT: f32 = 100.0;

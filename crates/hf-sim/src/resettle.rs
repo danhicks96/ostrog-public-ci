@@ -1,5 +1,5 @@
-//! How long an emptied valley has lain empty (OST-129). When every community of the valley has
-//! ended, a clock starts: `since` is the day it was seen, and `due` is when a new party may be
+//! How long an emptied territory has lain empty (OST-129). When every community of the territory
+//! has ended, a clock starts: `since` is the day it was seen, and `due` is when a new party may be
 //! drawn to it, a span the deity's temper sets. Later slices of the story key off this.
 
 use crate::engine::Engine;
@@ -16,7 +16,7 @@ pub struct Fallow {
     pub due: u64,
 }
 
-/// Days an empty valley lies fallow: steady, 40-60; relentless, 60-100; whimsical, 20-120.
+/// Days an empty territory lies fallow: steady, 40-60; relentless, 60-100; whimsical, 20-120.
 pub fn span_days(engine: Engine, seed: u64, since: u64) -> u64 {
     let (lo, hi) = match engine {
         Engine::Steady => (40, 60),

@@ -1,4 +1,4 @@
-//! Lore (issue #50 part 3, C14): tales of how the old valley's hamlets ended, held with who told
+//! Lore (issue #50 part 3, C14): tales of how the old territory's hamlets ended, held with who told
 //! them; they drift as they pass; neighbours remember their own; ruins nobody has explained are
 //! guessed at. History stays what happened.
 

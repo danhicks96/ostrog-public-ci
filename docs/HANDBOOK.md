@@ -1305,7 +1305,7 @@ Lifecycle:
 
 Wizard:
 - `survivor_cards`, `deities`, `history_choices`, `realm_year_choices`, `ideology_topics`;
-- `valley_preview`, `world_preview`, `region_info`.
+- `territory_preview`, `world_preview`, `region_info`.
 
 Feeds and text:
 - `drain_feed` (each line is tick, x, y, z, severity, text);

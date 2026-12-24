@@ -3,7 +3,7 @@
 //!
 //! The `Died` row is the record and nothing here changes it. Those who saw the death hold an
 //! account of it with the true cause. An account passes in talk, with its teller, and may change
-//! in the telling by the old valley's rule (lore.rs): a teller who holds that strangers bring
+//! in the telling by the old territory's rule (lore.rs): a teller who holds that strangers bring
 //! harm, or is cautious, tells it darker, so a fever becomes a curse and a fall a killing. One
 //! who is buried where they lay gets a grave; a grown person who never knew them and came after
 //! reads it, and can only say someone lies there, or, if afraid, that a curse did it. An account
@@ -303,8 +303,8 @@ fn carried(x: &Account) -> bool {
 /// `o` was that person's kin, as `a` can know it: `o` told them of the death, or they live in the
 /// same community, where who is whose kin is common knowledge. What `a` knows is the death and who
 /// the dead's own people were, not what `o` feels, so a neighbour who also grieves but whose loss
-/// `a` never heard of is not known to share it, and nor is a stranger to the valley, whose tie to
-/// the dead `a` has no way to have learned.
+/// `a` never heard of is not known to share it, and nor is a stranger to the territory, whose tie
+/// to the dead `a` has no way to have learned.
 pub fn knows_fellow_mourner(w: &World, a: &crate::agents::Agent, o: AgentId) -> bool {
     let Some(other) = w.agents.iter().find(|x| x.id == o) else {
         return false;

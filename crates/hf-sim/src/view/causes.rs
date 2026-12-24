@@ -2,7 +2,7 @@
 //! causes the record holds. Several events name the event that caused them (a wound festered
 //! because of a bite, the bite because vermin were drawn, a custom because of what it remembers);
 //! the feed tells one step back, this page follows the chain. Read-only, and only through what the
-//! valley may be told (`view::known`): an untold cause ends the chain, said as such.
+//! territory may be told (`view::known`): an untold cause ends the chain, said as such.
 
 use crate::chronicle::Chronicle;
 use crate::events::{Event, EventKind};
@@ -58,7 +58,7 @@ pub enum End {
     Limit,
     /// A cause is named but its row is not in the record.
     Missing,
-    /// A cause is recorded but the valley may not be told of it.
+    /// A cause is recorded but the territory may not be told of it.
     Untold,
 }
 

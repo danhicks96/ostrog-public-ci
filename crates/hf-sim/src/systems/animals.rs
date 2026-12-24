@@ -444,7 +444,7 @@ pub const BELLY: f32 = 0.3;
 pub const GRAZED_DOWN: f32 = 0.1;
 
 /// The low green growth a grazer eats down (#422): not the plants people forage or cut (berry
-/// bushes, herbs, reeds), so the valley's food and thatch are as they were.
+/// bushes, herbs, reeds), so the territory's food and thatch are as they were.
 pub fn browsed(k: crate::plants::PlantKind) -> bool {
     k.grazed() && !k.yields_food() && k != crate::plants::PlantKind::Reed
 }
@@ -900,7 +900,7 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
                 .map(|(j, _)| j)
         }
         Species::Crawler if w.creatures.risen.contains(&w.agents[i].id) => {
-            // C75: the beast come up through the breach hunts the valley from dusk to dawn,
+            // C75: the beast come up through the breach hunts the territory from dusk to dawn,
             // going for whoever is out alone; it does not go in under a roof unless it has
             // broken its way in (#422).
             let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
@@ -1054,7 +1054,7 @@ pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng
     ];
     // C75 (judged before the bite: its pain took every lone victim's nerve in the soaks):
     // the struck and those near with the nerve for it fight back; a beast hurt badly
-    // enough is felled, and the valley's standing together is on record.
+    // enough is felled, and the territory's standing together is on record.
     let (stood, felled) = crate::systems::combat::stand_against(w, i, j, r);
     if !stood.is_empty() {
         w.events.push(
@@ -1096,7 +1096,7 @@ pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng
         (_, true) => 4,
         _ => 3,
     } * TICKS_PER_DAY;
-    // The valley's wolves are one pack: it hunts together and rests together.
+    // The territory's wolves are one pack: it hunts together and rests together.
     let pack: Vec<usize> = (0..w.agents.len())
         .filter(|&k| {
             k == i
@@ -1263,7 +1263,7 @@ fn breed_and_age(w: &mut World) {
     let mut births = Vec::new();
     let mut deaths: Vec<(crate::ids::AgentId, &str)> = Vec::new();
     let season = w.calendar().season;
-    // The deity may lean the herds (deity.rs): grazers breed faster and the valley holds more.
+    // The deity may lean the herds (deity.rs): grazers breed faster and the territory holds more.
     let herds = w.lean(crate::deity::Lever::Herds, crate::deity::Scope::Valley);
     for (species, cap, life_years) in caps {
         let grazer = HERD_KINDS.contains(&species);
@@ -1273,7 +1273,7 @@ fn breed_and_age(w: &mut World) {
             (cap, 0.06)
         };
         // Hares breed fast, several litters a year: since wolves and foxes eat them (#486), at
-        // the deer's rate the foxes kept them at one or two in every valley (FIXLOG 2026-11-02).
+        // the deer's rate the foxes kept them at one or two in every territory (FIXLOG 2026-11-02).
         let chance = if species == Species::Hare {
             chance * 2.5
         } else {
@@ -1362,7 +1362,7 @@ pub fn populate(w: &mut World) {
             if !w.grid.walkable(p) || p.dist(home) < 16 {
                 continue;
             }
-            // Goats live only where there is stony high ground; a soft valley has none.
+            // Goats live only where there is stony high ground; a soft territory has none.
             if species == Species::Goat
                 && !matches!(w.grid.biome_at(x, y), Some(Biome::Stony | Biome::Fell))
             {
@@ -1379,7 +1379,7 @@ pub fn populate(w: &mut World) {
     }
     let _ = placed;
     place_deep(w, &mut r);
-    // From a stream of their own, so the valley's other animals are where they were (#423).
+    // From a stream of their own, so the territory's other animals are where they were (#423).
     let mut r = stream(seed, &[purpose::ANIMALS, 0x4230]);
     place_bodies(w, &mut r);
 }
@@ -1623,7 +1623,7 @@ fn centipede(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
 }
 
 /// The rats lie up in their nest by day, as rats do, unless they are hungry (#423); by night,
-/// or hungry, they feed, run from people and raid the stores as the valley's other beasts do.
+/// or hungry, they feed, run from people and raid the stores as the territory's other beasts do.
 /// Returns true if this was its turn.
 fn nest(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;

@@ -1,7 +1,7 @@
-//! What the valley knows of the world beyond it (#351, WP-08 slice 8.5): "every panel is a view
+//! What the territory knows of the world beyond it (#351, WP-08 slice 8.5): "every panel is a view
 //! over knowledge, never over truth". The Legends world page is the realm's history; this page is
-//! only what the people of the valley have seen, heard and been told, and it says what they do not
-//! know. Read-only. Places come from `known_by`, strangers only once sighted, the road from the
+//! only what the people of the territory have seen, heard and been told, and it says what they do
+//! not know. Read-only. Places come from `known_by`, strangers only once sighted, the road from the
 //! caravans and journeys under way, and the lost only as a count nobody can put names to.
 
 use crate::expedition::{CaravanState, Edge, Purpose, SiteKind};
@@ -75,7 +75,7 @@ pub fn page(w: &World) -> String {
             crate::threat::BandState::Camped(_) => "camped near",
             crate::threat::BandState::Leaving => "leaving",
         };
-        // Named by their home only when the valley knows that place (review of #739).
+        // Named by their home only when the territory knows that place (review of #739).
         let known_home = ow
             .sites
             .iter()
@@ -89,7 +89,7 @@ pub fn page(w: &World) -> String {
     }
     s += "\n[b]On the road[/b]\n";
     let mut road = 0;
-    // A caravan the sim has marked lost is still on the road to the valley, which has no word of
+    // A caravan the sim has marked lost is still on the road to the territory, which has no word of
     // it yet (review of #739); only one come home (Done) is not.
     for c in &ow.caravans {
         if matches!(c.state, CaravanState::Done) {
@@ -114,7 +114,7 @@ pub fn page(w: &World) -> String {
         s += &format!("A caravan of {} gone to {to} {what}\n", c.members.len());
         road += 1;
     }
-    // Nor does the valley know of a death on the road: they are still away (review of #739).
+    // Nor does the territory know of a death on the road: they are still away (review of #739).
     for a in ow.away.iter().filter(|a| a.community.is_some()) {
         if let Some((_, to, why)) = &a.journey {
             s += &format!("{} gone to {to}, {why}\n", a.name);

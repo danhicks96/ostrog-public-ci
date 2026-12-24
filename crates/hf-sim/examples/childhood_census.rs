@@ -4,8 +4,8 @@
 //!
 //! Run: cargo run --release -p hf-sim --example childhood_census [days] [seeds, e.g. 1,2,3,4]
 //!
-//! One line per seed. Each act is printed as `below/valley/all`: done below its stage by a
-//! valley-born child (the measurement the umbrella names), done below its stage by anyone (an
+//! One line per seed. Each act is printed as `below/territory/all`: done below its stage by a
+//! territory-born child (the measurement the umbrella names), done below its stage by anyone (an
 //! arrival has no birth row, so its age is the one it came with), and done at all. The stages:
 //! sitting by the portal stone, a quarrel (either side), telling at the hearth, a told tale and
 //! being told of a death need the older childhood stage; leading an observance and taking a role
@@ -39,7 +39,7 @@ fn main() {
     for seed in seeds {
         let mut w = World::opening_world(seed);
         let mut born: BTreeSet<AgentId> = BTreeSet::new();
-        // Per act: [below by valley-born, below by anyone, all].
+        // Per act: [below by territory-born, below by anyone, all].
         let mut n = [[0u64; 3]; ACTS.len()];
         for _ in 0..days * TICKS_PER_DAY {
             w.step();
@@ -91,7 +91,7 @@ fn main() {
             .map(|(name, c)| format!("{name} {}/{}/{}", c[0], c[1], c[2]))
             .collect();
         println!(
-            "seed {seed} days {days} valley_born {}: {}",
+            "seed {seed} days {days} territory_born {}: {}",
             born.len(),
             cols.join(", ")
         );

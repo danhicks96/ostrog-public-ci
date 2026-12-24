@@ -11,7 +11,7 @@
 //! eldest) judges: a first offence by someone liked is pardoned, else amends are made; a third
 //! fight within forty days by one the judge does not like is exile, and so is any of the gravest
 //! offences (setting a fire, letting the deep's people up; #404, #322). The exiled go to a place
-//! beyond the valley, which holds it against the valley. A wrong verdict costs the judge the
+//! beyond the territory, which holds it against the territory. A wrong verdict costs the judge the
 //! following of the wronged one's friends. Two families set against each other by the judging
 //! twice within sixty days, or one of them exiled on the other's word, are in a feud (feuds.rs,
 //! #404). A killing or a maiming in a fight is the gravest of all: the families are in a feud
@@ -272,7 +272,7 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
     let truly = w.agents[offender].id;
     let tick = w.meta.tick;
     // Not everyone makes a case of a broken stool: a third of the time for anything short of a
-    // fight (C77 soaks: 240 to 475 judgements a run soured the valley into splitting).
+    // fight (C77 soaks: 240 to 475 judgements a run soured the territory into splitting).
     let mut r = crate::rng::stream(
         w.meta.seed,
         &[
@@ -465,14 +465,14 @@ pub fn grave(what: &str) -> bool {
 }
 
 /// `victim` dies (`lost` None) or loses the part `lost` of a wound `striker` gave them in a fight
-/// between people of the valley (systems/health.rs; #404). Called while the dead are still
+/// between people of the territory (systems/health.rs; #404). Called while the dead are still
 /// living, so their kin can be found. On record; the two families are in a feud at once
 /// (feuds.rs); and it is taken up for the evening's judging: the dead's nearest kin accuses, or
 /// failing kin the one they named before they died; the maimed accuse for themselves. Where the
 /// dead's kin are all away on a journey the case waits for the first of them to be back (#1837).
 pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Option<&str>) {
     let tick = w.meta.tick;
-    let of_valley =
+    let of_territory =
         |a: &crate::agents::Agent| a.species == crate::agents::Species::Person && a.band.is_none();
     let Some(si) = w.agents.iter().position(|a| a.id == striker) else {
         return;
@@ -480,7 +480,7 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
     let Some(vi) = w.agents.iter().position(|a| a.id == victim) else {
         return;
     };
-    if striker == victim || !of_valley(&w.agents[si]) || !of_valley(&w.agents[vi]) {
+    if striker == victim || !of_territory(&w.agents[si]) || !of_territory(&w.agents[vi]) {
         return;
     }
     let at = w.agents[vi].pos;
@@ -505,7 +505,7 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
             },
         ),
     };
-    // The dead hold no feud: one is taken up only when they leave kin in the valley, those
+    // The dead hold no feud: one is taken up only when they leave kin in the territory, those
     // away on a journey among them (#1837), as `feuds::grievance` counts them.
     let kin_left = lost.is_some()
         || crate::feuds::kin(w, victim)
@@ -847,8 +847,8 @@ fn judge_all(w: &mut World) {
     }
 }
 
-/// Out of the community and the valley, to the nearest inhabited place beyond it, which holds
-/// it against the valley (siege.rs grudges).
+/// Out of the community and the territory, to the nearest inhabited place beyond it, which holds
+/// it against the territory (siege.rs grudges).
 fn exile(w: &mut World, i: usize) {
     let tick = w.meta.tick;
     let who = w.agents[i].id;

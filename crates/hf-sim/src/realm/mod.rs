@@ -1,4 +1,4 @@
-//! The world the valley is part of (M3, docs/design-world.md). C24: the region map.
+//! The world the territory is part of (M3, docs/design-world.md). C24: the region map.
 
 pub mod beasts;
 pub mod chronicle;

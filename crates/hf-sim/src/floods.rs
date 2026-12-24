@@ -18,12 +18,12 @@ use crate::plants::PlantKind;
 use crate::world::{Shape, TileFlags, WorldGrid};
 use crate::world_state::World;
 
-/// The most tiles under flood water at once, over the whole valley.
+/// The most tiles under flood water at once, over the whole territory.
 pub const MAX_FLOOD: usize = 600;
 /// Levels a body rises for each unit of rain over a catchment as large as itself: a stream
 /// gathering thirty times its size stands about a level up in a steady rain.
 pub const RUNOFF: f32 = 0.003;
-/// The most a body gathers for its size: a puddle in a hollow with half the valley draining to
+/// The most a body gathers for its size: a puddle in a hollow with half the territory draining to
 /// it (seed 3 has one of a tile gathering 3,796) would otherwise flood in a drizzle.
 pub const MAX_GATHER: f32 = 40.0;
 /// The share of the water above a body's usual level that drains away each hour.
@@ -166,7 +166,7 @@ impl Body {
     }
 }
 
-/// The valley's waters (#393), saved whole: the survey is of the water as it stood, and the
+/// The territory's waters (#393), saved whole: the survey is of the water as it stood, and the
 /// grid changes after it.
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct Waters {
@@ -199,7 +199,7 @@ pub struct Waters {
     /// systems/water_quality.rs). Saves from before the field load with none.
     #[serde(default)]
     pub foul: BTreeMap<TilePos, u16>,
-    /// The row of the flood this water is part of (set when the valley floods, #319): the
+    /// The row of the flood this water is part of (set when the territory floods, #319): the
     /// cascade records the rot it causes with this row. None once the water has receded.
     #[serde(default)]
     pub flood_event: Option<crate::ids::EventId>,
@@ -503,7 +503,7 @@ fn high_water(w: &mut World, fed: f32) {
 
 /// Flood water goes on the high-water line only where a person has seen it standing: someone
 /// alive and awake, on its level and in sight of the tile (#1711). A flood that came and went
-/// with nobody by, before anyone was in the valley, leaves the ground as it was, so a party
+/// with nobody by, before anyone was in the territory, leaves the ground as it was, so a party
 /// that arrives later is not shown a line it never saw. Water standing when someone comes by,
 /// or rising by day under their eyes, goes on at the next hour. Current water and a dry channel
 /// are kept off by their own checks, not by this line.

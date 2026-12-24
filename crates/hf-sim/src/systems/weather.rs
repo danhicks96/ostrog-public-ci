@@ -15,7 +15,7 @@ pub enum Sky {
     Overcast,
     Rain,
     Snow,
-    /// Appended (#279): fog lying in the valley: little light, little seen.
+    /// Appended (#279): fog lying in the territory: little light, little seen.
     Fog,
     /// Appended (#279): a storm: heavy rain, wind, and lightning.
     Storm,
@@ -129,7 +129,7 @@ pub fn current(w: &World) -> Weather {
             // A deity leaning the cold (deity.rs): degrees, and snow instead of rain below zero.
             let lean = w.lean(crate::deity::Lever::Cold, crate::deity::Scope::Valley);
             wx.temperature_c += lean;
-            // A spell over the valley (#278): heat, cold, drought, a dark sky, a good year.
+            // A spell over the territory (#278): heat, cold, drought, a dark sky, a good year.
             crate::spells::lean(w, &mut wx);
             if wx.sky.wet() && wx.temperature_c < 0.0 {
                 wx.sky = Sky::Snow;

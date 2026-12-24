@@ -1,5 +1,5 @@
 //! The region map: elevation, rivers and lakes, temperature, rain and biomes for a world of
-//! `size` x `size` regions, the valley being one of them. Regenerated from the seed whenever
+//! `size` x `size` regions, the territory being one of them. Regenerated from the seed whenever
 //! it is needed and never saved; every stage draws from its own purpose stream.
 use crate::fmath::Det;
 
@@ -11,7 +11,7 @@ use rand::Rng;
 use crate::rng::{hash64, purpose, stream};
 use crate::world::gen::noise::fbm2;
 
-/// Biomes at region scale (a valley's own surface biomes are finer: world::gen::biome).
+/// Biomes at region scale (a territory's own surface biomes are finer: world::gen::biome).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
 pub enum RBiome {
     Ocean,

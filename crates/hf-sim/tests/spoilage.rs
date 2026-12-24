@@ -153,7 +153,7 @@ fn sown_plots_with(food: u32, neighbours: bool) -> usize {
         c.extra_fields = plots[1..].to_vec();
     }
     let at = if neighbours {
-        // Another community's hearth across the valley, with the grain beside it.
+        // Another community's hearth across the territory, with the grain beside it.
         let theirs = TilePos::new(58, 58, home.z);
         w.found_community(theirs);
         theirs.offset(-1, -1, 0)

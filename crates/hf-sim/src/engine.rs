@@ -36,7 +36,7 @@ impl std::str::FromStr for Engine {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Engine {
-    /// Predictable. The valley behaves much the same whether you are thriving or not.
+    /// Predictable. The territory behaves much the same whether you are thriving or not.
     #[default]
     Steady,
     /// Hard times are hard: the door opens less often when there is least to share.

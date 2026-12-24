@@ -1,10 +1,10 @@
 extends Control
 
-## The new-game wizard: who watches, the valley and how deep its past runs, the three of ten
+## The new-game wizard: who watches, the territory and how deep its past runs, the three of ten
 ## who came through together, and what they hold in common. Then Begin.
 ##
 ## Every choice is made before the world exists, because each shapes what is simulated: the
-## deity watches the valley's past as it watches the living valley, the depth sets how many
+## deity watches the territory's past as it watches the living territory, the depth sets how many
 ## years of it run, the character steers generation. Nothing here invents history. The cards
 ## are generated from the seed and this session's reroll counters, so "roll until you like
 ## them" is honest: a different draw, not a lie about who they are.
@@ -16,9 +16,9 @@ const STARTING := 3
 const CrossingArt := preload("res://scripts/crossing_art.gd")
 const PAGES := ["Opening", "Arrival region", "Peoples", "Travellers", "Beliefs", "Review"]
 const RARITIES := ["common", "uncommon", "rare", "legendary"]
-const ValleyPreview := preload("res://scripts/valley_preview.gd")
+const TerritoryPreview := preload("res://scripts/territory_preview.gd")
 const Rules := preload("res://scripts/rules.gd")
-## The seeds a New game rolls from: what the valley spin box can show.
+## The seeds a New game rolls from: what the territory spin box can show.
 const SEED_MAX := 999999
 
 var sim = null
@@ -30,7 +30,7 @@ var history_years := 150
 var enhanced := false
 var lifepaths := true
 var premise := "missing_seven"
-## The region of the world map the valley is (-1: the one the seed would choose), and the
+## The region of the world map the territory is (-1: the one the seed would choose), and the
 ## world's age in years before the portal (M3).
 var region_v := -1
 var realm_years := 500
@@ -74,14 +74,14 @@ var next_button: Button
 var cards_root: VBoxContainer
 var preview_rect: TextureRect
 var preview_lines: Label
-## The valley pictures made this New game (#560), by seed, region and character, so going back
-## to the valley page or back to a place shows its picture at once: key -> {texture, lines}.
+## The territory pictures made this New game (#560), by seed, region and character, so going back
+## to the territory page or back to a place shows its picture at once: key -> {texture, lines}.
 var preview_cache := {}
 ## The picture the page is waiting for ("" when none): it is made on a thread of its own and
 ## collected in _process.
 var preview_waiting := ""
 var preview_art
-## The three character sliders on the valley page, so a new seed can move their thumbs.
+## The three character sliders on the territory page, so a new seed can move their thumbs.
 var sliders: Array = []
 var slider_dragging := false
 
@@ -200,18 +200,18 @@ func _primary(b: Button) -> void:
 	b.add_theme_color_override("font_color",Color("10242b"))
 	b.add_theme_color_override("font_focus_color",Color("10242b"))
 
-## A New game. Without a seed (p_seed < 0) the valley is a fresh random one each time (#559);
+## A New game. Without a seed (p_seed < 0) the territory is a fresh random one each time (#559);
 ## going back and forth through the pages keeps it, and the place chosen on the world map.
 func start(p_sim, p_seed: int = -1) -> void:
 	sim = p_sim
-	# FIXLOG 2026-11-02 (#559): a New game rolls its own valley unless one was asked for.
+	# FIXLOG 2026-11-02 (#559): a New game rolls its own territory unless one was asked for.
 	seed_v = p_seed if p_seed >= 0 else roll_seed()
 	region_v = -1
 	world_seed = -1
 	preview_cache = {}
 	preview_waiting = ""
 	if preview_art == null:
-		preview_art = ValleyPreview.new()
+		preview_art = TerritoryPreview.new()
 	rerolls.resize(COUNT)
 	rerolls.fill(0)
 	chosen = [0, 1, 2]
@@ -263,7 +263,7 @@ func goto(p: int) -> void:
 	status.text = ""
 	match page:
 		0: _deity_page()
-		1: _valley_page()
+		1: _territory_page()
 		2: _peoples_page()
 		3: _party_page()
 		4: _held_page()
@@ -384,9 +384,9 @@ func _deity_page() -> void:
 		col.add_child(pick)
 		row.add_child(card)
 
-# --- The valley -------------------------------------------------------------------------------
+# --- The territory -------------------------------------------------------------------------------
 
-func _valley_page() -> void:
+func _territory_page() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 18)
 	body.add_child(top)
@@ -554,7 +554,7 @@ func _valley_page() -> void:
 	right.add_child(preview_lines)
 	_refresh_preview()
 
-## The world map with the valley's region marked.
+## The world map with the territory's region marked.
 func _draw_world() -> void:
 	if world_rect == null:
 		return
@@ -605,7 +605,7 @@ func _survey(r: int) -> void:
 	var info: Dictionary = sim.region_info(seed_v, r)
 	survey.text = "%d, %d    ·    " % [r % world_size, r / world_size] + "  ".join(info.get("lines", []))
 
-## Put the valley at region r of the world map, if people could live there; else say why and
+## Put the territory at region r of the world map, if people could live there; else say why and
 ## keep the place chosen before. True when it moved.
 func choose_region(r: int) -> bool:
 	var info: Dictionary = sim.region_info(seed_v, r)
@@ -621,14 +621,14 @@ func choose_region(r: int) -> bool:
 func _shape_myself(on: bool) -> void:
 	use_character = on
 	if on:
-		# Start from the valley the seed made, so the sliders move it rather than replace it.
+		# Start from the territory the seed made, so the sliders move it rather than replace it.
 		character = seed_character()
 	goto(1)
 
 ## The character the seed would give, for the sliders when the player has not shaped it: the
-## chosen region's climate, which needs no valley generated.
+## chosen region's climate, which needs no territory generated.
 func seed_character() -> PackedFloat32Array:
-	return sim.valley_character(seed_v, PackedFloat32Array(), region_v)["character"]
+	return sim.territory_character(seed_v, PackedFloat32Array(), region_v)["character"]
 
 func _chosen_character() -> PackedFloat32Array:
 	return character if use_character else PackedFloat32Array()
@@ -637,7 +637,7 @@ func _set_seed(s: int) -> void:
 	if s == seed_v:
 		return
 	seed_v = s
-	# A new valley means new people came through it, in a new world.
+	# A new territory means new people came through it, in a new world.
 	rerolls.fill(0)
 	region_v = -1
 	_draw_world()
@@ -646,8 +646,8 @@ func _set_seed(s: int) -> void:
 func _preview_key() -> String:
 	return "%d|%d|%s" % [seed_v, region_v, str(_chosen_character()) if use_character else "-"]
 
-## FIXLOG 2026-11-02 (#560): the picture is the generated valley, made off the main thread.
-## Show the picture of the valley as now chosen: at once if it was made earlier in this New
+## FIXLOG 2026-11-02 (#560): the picture is the generated territory, made off the main thread.
+## Show the picture of the territory as now chosen: at once if it was made earlier in this New
 ## game, else ask for it and show it when _process collects it.
 func _refresh_preview() -> void:
 	if preview_rect == null:
@@ -663,7 +663,7 @@ func _refresh_preview() -> void:
 		_show_preview(preview_cache[key])
 		return
 	preview_waiting = key
-	if sim.valley_preview_begin(seed_v, _chosen_character(), region_v):
+	if sim.territory_preview_begin(seed_v, _chosen_character(), region_v):
 		_collect_preview()
 		return
 	preview_lines.text = "Drawing the land..."
@@ -680,13 +680,13 @@ func preview_pending() -> bool:
 	return preview_waiting != ""
 
 func _collect_preview() -> void:
-	var p: Dictionary = sim.valley_preview_take(seed_v, _chosen_character(), region_v)
+	var p: Dictionary = sim.territory_preview_take(seed_v, _chosen_character(), region_v)
 	if p.is_empty():
 		return
 	var entry := {
 		"texture": ImageTexture.create_from_image(preview_art.relief(p)),
-		# In a player's words, not the describe command's (Rules.valley_note, FIXLOG 2026-11-14).
-		"lines": Rules.valley_note(Array(p["lines"]), str(p.get("label", ""))) + "\nThe red mark is where the portal opens.",
+		# In a player's words, not the describe command's (Rules.territory_note, FIXLOG 2026-11-14).
+		"lines": Rules.territory_note(Array(p["lines"]), str(p.get("label", ""))) + "\nThe red mark is where the portal opens.",
 	}
 	preview_cache[preview_waiting] = entry
 	preview_waiting = ""
@@ -922,7 +922,7 @@ func _summary_page() -> void:
 		var v: int = int(held[String(t["key"])])
 		if v != 0:
 			common.append(String(t["for"] if v > 0 else t["against"]))
-	var p: Dictionary = sim.valley_character(seed_v, _chosen_character(), region_v)
+	var p: Dictionary = sim.territory_character(seed_v, _chosen_character(), region_v)
 	body.add_child(_para("The Missing Seven" if premise == "missing_seven" else "Classic arrival",Color("ffe4b0"),32))
 	var landing := region_v if region_v >= 0 else int(sim.world_preview(seed_v)["region"])
 	body.add_child(_para("World seed %d    /    Region %d    /    %s    /    Watched by %s" % [seed_v,landing,p["label"],d_name],Color("c2d8dd"),16))

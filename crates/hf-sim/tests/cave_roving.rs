@@ -1,5 +1,5 @@
 //! #1657: the pale crawler and the blind cave bear rove in their own cavern, whichever order the
-//! valley lists its caverns in, and a valley with one deep cavern still has its crawler rove.
+//! territory lists its caverns in, and a territory with one deep cavern still has its crawler rove.
 use hf_sim::agents::Species;
 use hf_sim::ids::TilePos;
 use hf_sim::mind::Activity;
@@ -25,8 +25,8 @@ fn cavern(name: &str, centre: TilePos) -> Cavern {
     }
 }
 
-/// A valley with the given caverns carved out, each its own pocket of open floor in solid rock.
-fn valley(caverns: Vec<Cavern>) -> World {
+/// A territory with the given caverns carved out, each its own pocket of open floor in solid rock.
+fn territory(caverns: Vec<Cavern>) -> World {
     let mut w = World::generate(1657, GenParams::small());
     w.grid.caverns = caverns;
     for c in w.grid.caverns.clone() {
@@ -50,7 +50,7 @@ fn index_of(w: &World, species: Species) -> usize {
     w.agents
         .iter()
         .position(|a| a.alive && a.species == species)
-        .unwrap_or_else(|| panic!("no {species:?} in the valley"))
+        .unwrap_or_else(|| panic!("no {species:?} in the territory"))
 }
 
 /// Many decisions from the same place: every one starts the beast idle where it stands, as the
@@ -82,7 +82,7 @@ fn deep_pair(reversed: bool) -> (World, Cavern, Cavern) {
     } else {
         vec![a.clone(), b.clone()]
     };
-    (valley(list), a, b)
+    (territory(list), a, b)
 }
 
 fn check_pair(reversed: bool) {
@@ -113,9 +113,9 @@ fn both_rove_in_their_own_cavern_with_the_list_reversed() {
 }
 
 #[test]
-fn a_valley_with_one_deep_cavern_still_has_its_crawler_rove() {
+fn a_territory_with_one_deep_cavern_still_has_its_crawler_rove() {
     let a = cavern("only", TilePos::new(14, 14, -6));
-    let mut w = valley(vec![a.clone()]);
+    let mut w = territory(vec![a.clone()]);
     let crawler = index_of(&w, Species::Crawler);
     let c = roves(&mut w, crawler, 100);
     assert!(!c.is_empty(), "the lone crawler never roved");

@@ -13,7 +13,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
-fn valley(seed: u64, party: usize) -> (World, CommunityId) {
+fn territory(seed: u64, party: usize) -> (World, CommunityId) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -105,9 +105,9 @@ fn beds_ordered(w: &World, floor: &[TilePos]) -> usize {
 #[test]
 fn a_house_is_grown_to_its_household() {
     // Two people and eight: before C67 both got the same 7×6.
-    let (mut small, sc) = valley(6701, 2);
+    let (mut small, sc) = territory(6701, 2);
     a_morning(&mut small, sc);
-    let (mut big, bc) = valley(6702, 8);
+    let (mut big, bc) = territory(6702, 8);
     a_morning(&mut big, bc);
     let plan_of = |w: &World, cid: CommunityId| {
         let c = w.communities.iter().find(|c| c.id == cid).unwrap();
@@ -135,7 +135,7 @@ fn a_house_is_grown_to_its_household() {
 
 #[test]
 fn a_big_folk_needs_more_floor() {
-    let (w, _) = valley(6703, 2);
+    let (w, _) = territory(6703, 2);
     let home = w.communities[0].home;
     let near = home.offset(-7, -5, 0);
     let most = hf_sim::houses::new_house(&w, near, home, 6, 2).unwrap();
@@ -152,7 +152,7 @@ fn a_big_folk_needs_more_floor() {
 #[test]
 fn the_floor_keeps_off_what_stands_in_the_way() {
     // A boulder where the house would go: the floor grows round it, with a way between.
-    let (mut w, cid) = valley(6713, 6);
+    let (mut w, cid) = territory(6713, 6);
     let home = w.communities[0].home;
     let near = home.offset(-7, -5, 0);
     let first = hf_sim::houses::new_house(&w, near, home, 6, 2).unwrap();
@@ -177,7 +177,7 @@ fn the_floor_keeps_off_what_stands_in_the_way() {
 
 #[test]
 fn a_household_that_outgrows_its_house_adds_to_it() {
-    let (mut w, cid) = valley(6705, 3);
+    let (mut w, cid) = territory(6705, 3);
     a_morning(&mut w, cid);
     finish(&mut w, cid);
     let origin = w
@@ -256,7 +256,7 @@ fn a_lamp_by_the_door_even_when_the_flanks_are_taken() {
     // #255 part 2: rooms added against the door side stand on the two tiles flanking the
     // door step, and the lamp there was skipped for good. A lamp belongs by the door: the
     // planner designates the nearest other open tile instead.
-    let (mut w, cid) = valley(6706, 6);
+    let (mut w, cid) = territory(6706, 6);
     a_morning(&mut w, cid);
     finish(&mut w, cid);
     // The village has kept up with its other building (a store, a bed each, its hearth), so
@@ -339,7 +339,7 @@ fn a_lamp_by_the_door_even_when_the_flanks_are_taken() {
 fn a_lived_in_house(beds: usize) -> (World, hf_sim::society::HousePlan, i32) {
     use hf_sim::items::ItemKind;
     use hf_sim::world::TileFlags;
-    let (mut w, cid) = valley(6707, 4);
+    let (mut w, cid) = territory(6707, 4);
     a_morning(&mut w, cid);
     finish(&mut w, cid);
     let origin = w
@@ -599,7 +599,7 @@ fn the_upper_room_sleepers_are_seated_too() {
 #[test]
 fn the_person_marking_the_floor_matters_but_cannot_skip_a_door_or_beds() {
     use hf_sim::mind::{Dispositions, Skill};
-    let (mut w, cid) = valley(6703, 4);
+    let (mut w, cid) = territory(6703, 4);
     let home = w.communities[0].home;
     let near = home.offset(14, 12, 0);
     let builder = w
@@ -632,7 +632,7 @@ fn the_person_marking_the_floor_matters_but_cannot_skip_a_door_or_beds() {
 #[test]
 fn dressed_blocks_can_run_out_partway_around_one_house() {
     use hf_sim::items::ItemKind;
-    let (mut w, cid) = valley(6701, 2);
+    let (mut w, cid) = territory(6701, 2);
     w.policy = hf_sim::policy::DecisionPolicy::enhanced();
     let home = w.communities[0].home;
     w.items.retain(|it| it.kind != ItemKind::StoneBlock);
@@ -677,7 +677,7 @@ fn dressed_blocks_can_run_out_partway_around_one_house() {
 
 #[test]
 fn rain_prompts_a_supported_roof_before_the_last_wall() {
-    let (mut w, cid) = valley(6701, 2);
+    let (mut w, cid) = territory(6701, 2);
     w.policy = hf_sim::policy::DecisionPolicy::enhanced();
     a_morning(&mut w, cid);
     w.weather.sky = hf_sim::systems::weather::Sky::Rain;

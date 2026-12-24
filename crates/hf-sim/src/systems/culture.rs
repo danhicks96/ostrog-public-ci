@@ -119,7 +119,7 @@ pub fn hearth_habit(w: &World, cid: CommunityId) -> f32 {
 }
 
 /// One telling at each community's hearth, by someone sitting there who has not yet told
-/// tonight: a tale of the old valley that others there have not heard, or how they came to
+/// tonight: a tale of the old territory that others there have not heard, or how they came to
 /// hold what their own life taught them. Version 5 tracks returning participants.
 fn hearth_evening(w: &mut World) {
     let tick = w.meta.tick;
@@ -271,7 +271,7 @@ fn hearth_evening(w: &mut World) {
                 best = Some((score, t, fresh));
             }
         }
-        // What a dead member of the valley was known for, told by one who holds it to a
+        // What a dead member of the territory was known for, told by one who holds it to a
         // listener who does not (OST-546): between a fresh tale and a lived belief.
         let dead = dead_tale(w, &sitting, &told, cid, tick);
         let take_dead = dead
@@ -795,7 +795,7 @@ fn dropped_from(
 }
 
 /// A community still has someone to hold a custom: not dissolved, and someone of it is in the
-/// valley or on the road (the same check `moving::endings` uses to record it ended,
+/// territory or on the road (the same check `moving::endings` uses to record it ended,
 /// `moving.rs:563-571`).
 pub(crate) fn community_alive(w: &World, cid: CommunityId) -> bool {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {

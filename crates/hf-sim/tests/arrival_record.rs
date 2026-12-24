@@ -1,5 +1,5 @@
 //! A world shown before its first tick is whole (issue #98): the events waiting for the first
-//! flush (the valley's past, the arrival) can be written to the chronicle at once, and stepping
+//! flush (the territory's past, the arrival) can be written to the chronicle at once, and stepping
 //! afterwards neither writes them twice nor changes the world.
 
 use hf_sim::chronicle::Chronicle;

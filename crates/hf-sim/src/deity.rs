@@ -1,6 +1,6 @@
 //! The deity (design-organic.md section 8): the storyteller, with motives and triggers.
 //!
-//! A deity fires nothing. Once a day it looks at the world: the settlement in the valley at full
+//! A deity fires nothing. Once a day it looks at the world: the settlement in the territory at full
 //! detail and the places beyond it at the grain of their food stores. When something it cares
 //! about is true (plenty grown idle, a hard stretch, a killing, a long quiet, a neighbour starving
 //! or fat), it answers by leaning one of the world's own mechanisms for some days: a place's
@@ -41,9 +41,9 @@ pub enum Trigger {
     Killing,
     /// Nothing has happened for days.
     LongQuiet,
-    /// A place beyond the valley has gone hungry.
+    /// A place beyond the territory has gone hungry.
     SiteHunger,
-    /// A place beyond the valley is fat with stores.
+    /// A place beyond the territory is fat with stores.
     SiteFat,
 }
 
@@ -95,7 +95,7 @@ impl Lever {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Scope {
-    /// The valley the settlement is in.
+    /// The territory the settlement is in. Saves hold the old name.
     Valley,
     /// A place beyond it (expedition.rs Site id).
     Site(u32),
@@ -125,8 +125,8 @@ pub struct Watch {
     /// Who struck the last killing blow, if the record knows (P11).
     #[serde(default)]
     pub last_killer: Option<(crate::ids::AgentId, crate::ids::AgentId)>,
-    /// The tick Mirre last leaned each lever over the valley, in `Lever` order; 0 is never
-    /// (OST-167). Mirre leans the one the valley has felt least lately.
+    /// The tick Mirre last leaned each lever over the territory, in `Lever` order; 0 is never
+    /// (OST-167). Mirre leans the one the territory has felt least lately.
     #[serde(default, skip_serializing_if = "never_leaned")]
     pub mirre_last: [u64; 6],
     /// Appended (OST-168): for each far site Mirre has answered, its id, the tick of that answer
@@ -297,16 +297,16 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
 }
 
 /// Is this trigger already being answered, or was it answered in the last three days (so the
-/// deity does not pile on)? Valley triggers are answered over other scopes too (Hask answers
-/// the valley's plenty over a neighbour's harvest), so for them any scope counts.
+/// deity does not pile on)? Territory triggers are answered over other scopes too (Hask answers
+/// the territory's plenty over a neighbour's harvest), so for them any scope counts.
 fn answering(w: &World, trigger: Trigger, scope: Scope) -> bool {
     let now = w.meta.tick;
-    let valley = matches!(
+    let territory = matches!(
         trigger,
         Trigger::Plenty | Trigger::Hardship | Trigger::Killing | Trigger::LongQuiet
     );
     w.deity_answers.iter().any(|a| {
-        a.trigger == trigger && (valley || a.scope == scope) && now < a.until + 3 * TICKS_PER_DAY
+        a.trigger == trigger && (territory || a.scope == scope) && now < a.until + 3 * TICKS_PER_DAY
     })
 }
 
@@ -335,9 +335,9 @@ fn answer(
         (Motive::Balance, Trigger::SiteHunger) => acts.push((Lever::Harvest, scope, 1.5, 10)),
         (Motive::Balance, Trigger::SiteFat) => acts.push((Lever::Harvest, scope, 0.8, 8)),
         (Motive::Balance, Trigger::Killing) => acts.push((Lever::Cold, Scope::Valley, -3.0, 5)),
-        // Hask presses the strong: when the valley has plenty, a neighbour's harvest fails (and
-        // hungry people come), the cold bites, and in winter the wolves grow bold. When the valley
-        // is broken it lets go of everything it was pressing.
+        // Hask presses the strong: when the territory has plenty, a neighbour's harvest fails (and
+        // hungry people come), the cold bites, and in winter the wolves grow bold. When the
+        // territory is broken it lets go of everything it was pressing.
         (Motive::Test, Trigger::Plenty) => {
             if let Some(site) = nearest_inhabited(w, r) {
                 acts.push((Lever::Harvest, Scope::Site(site), 0.3, 12));
@@ -381,7 +381,7 @@ fn answer(
             }
         }
         (Motive::Test, Trigger::SiteFat) => acts.push((Lever::Harvest, scope, 0.7, 10)),
-        // Mirre likes a long quiet least. It leans what the valley has not felt lately, and
+        // Mirre likes a long quiet least. It leans what the territory has not felt lately, and
         // answers plenty or a hard stretch once it has been still for five days (OST-167).
         (Motive::Amusement, Trigger::LongQuiet | Trigger::Plenty | Trigger::Hardship)
             if trigger == Trigger::LongQuiet || mirre_still(w) =>
@@ -463,18 +463,18 @@ fn mirre_site_lean(w: &mut World, site: u32, hungry: bool) -> Option<bool> {
     Some(up)
 }
 
-/// Mirre has leaned nothing over the valley for five days (OST-167).
+/// Mirre has leaned nothing over the territory for five days (OST-167).
 fn mirre_still(w: &World) -> bool {
     let last = w.deity_watch.mirre_last.iter().copied().max().unwrap_or(0);
     w.meta.tick.saturating_sub(last) >= 5 * TICKS_PER_DAY
 }
 
-/// What Mirre leans over the valley today, as (lever, scope, strength, days) (OST-167). Of the
+/// What Mirre leans over the territory today, as (lever, scope, strength, days) (OST-167). Of the
 /// levers that can bite now (the cold in autumn or winter, dry storms after two dry days,
-/// sickness while someone of the valley is ill, the herds while a grazing kind is under half its
+/// sickness while someone of the territory is ill, the herds while a grazing kind is under half its
 /// cap, the harvest of the nearest inhabited place), the one it leaned longest ago, ties by
 /// `Lever` order. It leans for 2 days and one more for each day since the last major event, at
-/// most 6. None when nothing can bite. No stream is read: the same valley gets the same answer,
+/// most 6. None when nothing can bite. No stream is read: the same territory gets the same answer,
 /// so Mirre's answers are a pattern people can notice (design-organic.md section 8).
 pub fn mirre_lever(w: &World) -> Option<(Lever, Scope, f32, u64)> {
     let tick = w.meta.tick;
@@ -524,7 +524,7 @@ pub fn mirre_lever(w: &World) -> Option<(Lever, Scope, f32, u64)> {
     })
 }
 
-/// The nearest inhabited place beyond the valley (fewest travel days, ties by id), found
+/// The nearest inhabited place beyond the territory (fewest travel days, ties by id), found
 /// without a draw (OST-167).
 fn nearest_site(w: &World) -> Option<u32> {
     w.overworld
@@ -535,7 +535,7 @@ fn nearest_site(w: &World) -> Option<u32> {
         .map(|s| s.id)
 }
 
-/// An inhabited place beyond the valley, nearer ones likelier (fewer travel days).
+/// An inhabited place beyond the territory, nearer ones likelier (fewer travel days).
 fn nearest_inhabited(w: &World, r: &mut rand_chacha::ChaCha8Rng) -> Option<u32> {
     let sites: Vec<&crate::expedition::Site> =
         w.overworld.sites.iter().filter(|s| s.people > 0).collect();

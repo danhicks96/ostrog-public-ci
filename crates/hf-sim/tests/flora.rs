@@ -1,4 +1,4 @@
-//! #286: the valley's flora by species. Each kind's data, fruit in its season, look-alikes that
+//! #286: the territory's flora by species. Each kind's data, fruit in its season, look-alikes that
 //! sicken whoever does not know them, crops to their ground, and dye that colours clothes.
 
 use hf_sim::agents::Species;

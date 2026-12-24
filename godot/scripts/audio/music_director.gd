@@ -10,15 +10,15 @@ extends Node
 ## strain. A change of cue waits for the end of the current 4-bar phrase, then crossfades into
 ## the new cue's first bar, so a switch lands after a cadence. Bus: Music (made by sound.gd).
 ##
-## Besides strain it answers what the valley comes to know (#290, WP-08 8.8; the moments come
+## Besides strain it answers what the territory comes to know (#290, WP-08 8.8; the moments come
 ## from hf_sim::view::music through sound.gd): a death among the people silences the melody
 ## stem for MOURN seconds, drone and pad carrying on; a birth, a band welcomed or a caravan
 ## home ends a rest within WELCOME_WAIT seconds, so the score comes back for it. It also hears
 ## what the people are doing (#290 item 3, Rules.music_activity): a fight lifts the tension
-## layer to at least FIGHT_FLOOR (a fire in view to at least FIRE_FLOOR, the valley at work
+## layer to at least FIGHT_FLOOR (a fire in view to at least FIRE_FLOOR, the territory at work
 ## to at least WORK_FLOOR), three or more
 ## gathered talking or eating end a rest as a
-## welcome does, and while every person sleeps no new phrase begins (the valley is quiet).
+## welcome does, and while every person sleeps no new phrase begins (the territory is quiet).
 ##
 ## `--music-fast` divides the phrase and rest lengths by ten, to see changes in a short run.
 
@@ -37,7 +37,7 @@ const WELCOME_WAIT := 6.0
 const FIGHT_FLOOR := 0.6
 ## A fire burning in view lifts the tension layer to at least this (#290, WP-08 8.8).
 const FIRE_FLOOR := 0.45
-## The valley at work lifts the tension layer to at least this (#290, WP-08 8.8 work
+## The territory at work lifts the tension layer to at least this (#290, WP-08 8.8 work
 ## bustle): a busy day, gentle, below a fire and never lowering high strain.
 const WORK_FLOOR := 0.2
 

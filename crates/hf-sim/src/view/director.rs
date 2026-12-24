@@ -9,7 +9,7 @@ use crate::world_state::World;
 
 /// Where the settlement is: the mean of what its people have built (stockpiles aside) near
 /// the home of the largest living community, on that home's level; else that home, else the
-/// founding site. Only things near the home count: the valley's past leaves graves and wells
+/// founding site. Only things near the home count: the territory's past leaves graves and wells
 /// all over the map (deep.rs, 28 tiles or more from the landing), and outsiders build camps;
 /// averaging those pulled the camera into empty woods (#104).
 pub const SETTLEMENT_REACH: i32 = 24;

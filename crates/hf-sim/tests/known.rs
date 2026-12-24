@@ -1,11 +1,11 @@
-//! #349: the valley knows the peoples beyond it only by what its people saw.
+//! #349: the territory knows the peoples beyond it only by what its people saw.
 
 use hf_sim::events::EventKind;
 use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::World;
 
 #[test]
-fn strangers_sighted_put_their_people_on_the_valleys_map_but_not_their_home() {
+fn strangers_sighted_put_their_people_on_the_territorys_map_but_not_their_home() {
     let mut w = World::opening_world(3);
     w.meta.autoplan = true;
     w.meta.engine = hf_sim::engine::Engine::Relentless;

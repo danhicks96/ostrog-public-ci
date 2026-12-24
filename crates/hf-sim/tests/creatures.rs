@@ -135,7 +135,7 @@ fn the_pack_keeps_together() {
 }
 
 #[test]
-fn the_white_hart_comes_to_most_valleys_and_keeps_away() {
+fn the_white_hart_comes_to_most_territories_and_keeps_away() {
     let mut with = 0;
     for seed in 0..10u64 {
         let w = World::opening_world(seed);
@@ -147,7 +147,7 @@ fn the_white_hart_comes_to_most_valleys_and_keeps_away() {
         assert!(n <= 1, "never more than one");
         with += n;
     }
-    assert!(with >= 4, "most valleys: {with}/10");
+    assert!(with >= 4, "most territories: {with}/10");
     // Wary: someone ten tiles off sends it away.
     let mut w = World::opening_world(7);
     let h = w

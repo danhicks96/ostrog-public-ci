@@ -29,7 +29,7 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_DAY == TICKS_PER_HOUR * 5 + 600 {
         daily(w);
     }
-    // In the morning, when the valley is up (#405, FIXLOG 2026-10-27): at half past five,
+    // In the morning, when the territory is up (#405, FIXLOG 2026-10-27): at half past five,
     // with the daily pass, the healers were asleep or elsewhere.
     if tick % TICKS_PER_DAY == TICKS_PER_HOUR * 10 + 600 {
         limbs(w);
@@ -282,7 +282,7 @@ fn formed_wound(
     }
     // A soft body that can split, cut deep enough that what the blow took could live by itself,
     // is cut in two: the piece lives on (#423, the split ability). Not past `SPLIT_CAP` of its
-    // kind in the valley, so blows on blows do not fill it.
+    // kind in the territory, so blows on blows do not fill it.
     let species = w.agents[i].species;
     let split = f.kind == Kind::Soft
         && plan.can(crate::plan::Ability::Split)
@@ -674,7 +674,7 @@ fn hourly(w: &mut World) {
 }
 
 /// Who struck the wound `a` is dying of, if it was struck in a fight between people of the
-/// valley (#404): bleeding out, the wound that bleeds most; a fever, a wound gone bad.
+/// territory (#404): bleeding out, the wound that bleeds most; a fever, a wound gone bad.
 pub fn killed_by(a: &crate::agents::Agent, cause: &str) -> Option<crate::ids::AgentId> {
     let wounds = a
         .body

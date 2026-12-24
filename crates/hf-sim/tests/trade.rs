@@ -1,6 +1,6 @@
 //! C36 gates: the world's settlements hold real stores that their living makes and time uses
 //! up; what they pay follows how short they are; a caravan's trade moves goods out of one
-//! ledger and into the other without making or losing any; the valley trades only where it
+//! ledger and into the other without making or losing any; the territory trades only where it
 //! has been.
 
 use hf_sim::chronicle::Chronicle;
@@ -60,7 +60,7 @@ fn prices_follow_scarcity() {
     let oak = trade::price_at(&w, &w.overworld.sites[k], ItemKind::Bar, Material::BRONZE);
     let gold = trade::price_at(&w, &w.overworld.sites[k], ItemKind::Bar, Material::GOLD);
     assert!(gold > oak, "gold {gold} vs bronze {oak}");
-    // At home: a store full of something makes the valley want it less.
+    // At home: a store full of something makes the territory want it less.
     let home = w.communities[0].home;
     let before = trade::price_home(&w, home, 10, ItemKind::Cloth, Material::AIR);
     w.drop_item(ItemKind::Cloth, 60, home.offset(2, 0, 0));
@@ -207,9 +207,9 @@ fn errands_go_only_where_they_have_been() {
     assert!(trade::best_errand(&w, cid, home, 10).is_none());
 }
 
-/// #1292: a site the valley has seen come armed within the last 20 days is skipped for an
-/// errand, however well it pays. What the valley never saw come armed, or saw too long ago,
-/// stays a destination even if the site itself (unseen by the valley) holds a grudge.
+/// #1292: a site the territory has seen come armed within the last 20 days is skipped for an
+/// errand, however well it pays. What the territory never saw come armed, or saw too long ago,
+/// stays a destination even if the site itself (unseen by the territory) holds a grudge.
 #[test]
 fn no_trade_with_besiegers() {
     let mut w = founded(3607);
@@ -334,13 +334,13 @@ fn a_trade_shows_on_the_map_and_the_settlements_page() {
         0
     );
     trade::daily(&mut w);
-    // The farthest settlement of the world beside the valley, so the line has length.
+    // The farthest settlement of the world beside the territory, so the line has length.
     let n = m.size;
-    let valley = w.meta.setup.as_ref().and_then(|s| s.region).unwrap();
+    let territory = w.meta.setup.as_ref().and_then(|s| s.region).unwrap();
     let far = |s: &hf_sim::expedition::Site| {
         let to = w.realm.sites[s.realm_site.unwrap() as usize].region;
-        let dx = (to % n) as i64 - (valley % n) as i64;
-        let dy = (to / n) as i64 - (valley / n) as i64;
+        let dx = (to % n) as i64 - (territory % n) as i64;
+        let dy = (to / n) as i64 - (territory / n) as i64;
         dx.abs().max(dy.abs())
     };
     let k = (0..w.overworld.sites.len())

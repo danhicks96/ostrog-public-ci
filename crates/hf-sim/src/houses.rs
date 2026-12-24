@@ -455,7 +455,7 @@ fn can_floor(w: &World, p: TilePos, z: i32, ground: &Ground, own: &BTreeSet<Tile
 }
 
 /// What a house search reads of the ground, gathered once per search (#428: `can_floor` walked
-/// every plant in the valley for each tile it looked at, and `grow` gathered the trees again
+/// every plant in the territory for each tile it looked at, and `grow` gathered the trees again
 /// for each of up to 24 floors; a new house took 19 ms at 500 people).
 struct Ground {
     /// Index of the person marking out this room, if the community has one.

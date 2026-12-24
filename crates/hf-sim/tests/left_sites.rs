@@ -12,7 +12,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::Material;
 use hf_sim::World;
 
-fn big_valley(seed: u64) -> (World, hf_sim::ids::CommunityId) {
+fn big_territory(seed: u64) -> (World, hf_sim::ids::CommunityId) {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(2, 2, 120, 120, 1);
     w.plants.clear();
@@ -78,7 +78,7 @@ fn ready_to_move(w: &mut World, cid: hf_sim::ids::CommunityId) -> TilePos {
 
 #[test]
 fn the_site_a_community_left_is_recorded_and_stands_as_a_ruin() {
-    let (mut w, cid) = big_valley(7201);
+    let (mut w, cid) = big_territory(7201);
     let home = ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     let c = w.communities.iter().find(|c| c.id == cid).unwrap();
@@ -97,7 +97,7 @@ fn the_site_a_community_left_is_recorded_and_stands_as_a_ruin() {
 
 #[test]
 fn the_walls_nobody_keeps_fall_with_the_weather() {
-    let (mut w, cid) = big_valley(7202);
+    let (mut w, cid) = big_territory(7202);
     ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert_eq!(w.left_sites.len(), 1);
@@ -124,7 +124,7 @@ fn the_walls_nobody_keeps_fall_with_the_weather() {
 
 #[test]
 fn a_newcomer_among_the_left_houses_wonders_at_them() {
-    let (mut w, cid) = big_valley(7203);
+    let (mut w, cid) = big_territory(7203);
     let home = ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert_eq!(w.left_sites.len(), 1);
@@ -174,7 +174,7 @@ fn a_newcomer_among_the_left_houses_wonders_at_them() {
 fn a_ruin_is_read_from_what_lies_there() {
     // #1816, D41: no more omniscience. A stranger reads graves as sickness, scorch as fire, a
     // worn path as the way out, and failing all of those, says nobody can tell.
-    let (mut w, cid) = big_valley(7301);
+    let (mut w, cid) = big_territory(7301);
     let home = ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert_eq!(w.left_sites.len(), 1);
@@ -217,7 +217,7 @@ fn a_ruin_is_read_from_what_lies_there() {
 
 #[test]
 fn a_moving_community_carries_food_and_sets_it_down_at_the_new_camp() {
-    let (mut w, cid) = big_valley(7204);
+    let (mut w, cid) = big_territory(7204);
     let home = ready_to_move(&mut w, cid);
     w.items.retain(|it| !it.kind.is_food());
     for k in 0..6 {
@@ -290,7 +290,7 @@ fn a_moving_community_carries_food_and_sets_it_down_at_the_new_camp() {
 #[test]
 fn a_baby_does_not_wonder_at_the_left_houses() {
     // #358: a child born two days after the move "wondered" at the old houses and kept the tale.
-    let (mut w, cid) = big_valley(7203);
+    let (mut w, cid) = big_territory(7203);
     let home = ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert_eq!(w.left_sites.len(), 1);
@@ -317,7 +317,7 @@ fn a_baby_does_not_wonder_at_the_left_houses() {
 
 #[test]
 fn the_tools_left_at_the_old_camp_teach_their_craft() {
-    let (mut w, cid) = big_valley(7301);
+    let (mut w, cid) = big_territory(7301);
     let home = ready_to_move(&mut w, cid);
     let o = home.offset(-10, -8, 0);
     let floor = o.offset(2, 2, 0);
@@ -469,7 +469,7 @@ fn path_day(w: &mut World) {
 fn a_formed_path_is_read_while_it_lasts_and_footfall_alone_is_not() {
     // #1703: a path is evidence once it has formed and while it lies there as packed earth;
     // heavy footfall that has not worn into one is not, and neither is one grown back.
-    let (mut w, cid) = big_valley(7424);
+    let (mut w, cid) = big_territory(7424);
     let home = ready_to_move(&mut w, cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert_eq!(w.left_sites.len(), 1);

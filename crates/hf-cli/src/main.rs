@@ -42,9 +42,9 @@ enum Cmd {
         /// Game-days to run instead of --ticks (#130: 28,800 ticks read as a month).
         #[arg(long)]
         days: Option<u64>,
-        /// The game as it is played: the arrival through the portal into a valley of its
+        /// The game as it is played: the arrival through the portal into a territory of its
         /// world, with the world's history before it (--agents and --small are then ignored).
-        /// Without it, the old twelve-person test valley with no portal and no past.
+        /// Without it, the old twelve-person test territory with no portal and no past.
         #[arg(long)]
         opening: bool,
         #[arg(long)]
@@ -84,7 +84,7 @@ enum Cmd {
         ring: Option<PathBuf>,
         #[arg(long, default_value_t = 5, value_parser=clap::value_parser!(u64).range(1..))]
         save_days: u64,
-        /// Soak the game as it is played: the arrival through the portal into a valley of its
+        /// Soak the game as it is played: the arrival through the portal into a territory of its
         /// world, with the world's history before it (--agents is then ignored).
         #[arg(long)]
         opening: bool,
@@ -235,7 +235,7 @@ enum Cmd {
         stoniness: Option<f32>,
     },
     /// Make an opening world from new-game choices and print its past: the old hamlets, each
-    /// time the deity leaned on one, and the patterns the valley's people noticed.
+    /// time the deity leaned on one, and the patterns the territory's people noticed.
     Past {
         #[arg(long, default_value_t = 1)]
         seed: u64,
@@ -696,7 +696,7 @@ fn main() -> Result<()> {
             let party = world.found_party(agents as usize);
             gather_reachable(&mut world, &party);
             // The profile measures this party: it may die, but it does not move camp (C60: a
-            // mixed party leaving the valley for the cold on day 12 left 9 people to measure).
+            // mixed party leaving the territory for the cold on day 12 left 9 people to measure).
             world.meta.settled = true;
             if mixed {
                 let kinds = hf_sim::species::library().len();
@@ -1652,7 +1652,7 @@ fn gather_reachable(world: &mut World, party: &[hf_sim::ids::AgentId]) {
     }
 }
 
-/// Event kinds the soak counts for its report: the peoples milestone's, in the valley.
+/// Event kinds the soak counts for its report: the peoples milestone's, in the territory.
 const TALLIED: [&str; 47] = [
     "proposed",
     "laid_to_rest",
@@ -1773,7 +1773,7 @@ fn provide_meals(world: &mut World, piles: &[hf_sim::ids::TilePos], agents: u32)
 }
 
 /// The world a soak runs: the opening world (the arrival through the portal) or the old test
-/// valley with a founded party, paced by `engine`. Guards against every soak running Steady
+/// territory with a founded party, paced by `engine`. Guards against every soak running Steady
 /// because `Cmd::Soak` had no engine argument (FIXLOG 2026-11-14 #1505).
 fn soak_world(
     seed: u64,
@@ -2127,7 +2127,7 @@ fn soak(
         if saves > 0 { save_ms_total / saves as f64 } else { 0.0 },
         s.chronicle.count()?
     );
-    // What the peoples milestone added, as it happened in the valley (MP review).
+    // What the peoples milestone added, as it happened in the territory (MP review).
     eprintln!(
         "SOAK events: {}",
         TALLIED

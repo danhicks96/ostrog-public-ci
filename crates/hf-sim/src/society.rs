@@ -121,7 +121,7 @@ pub struct Community {
     /// #274: the stones its people have cut, in the order they first cut them.
     #[serde(default)]
     pub stones: Vec<crate::world::Material>,
-    /// #349: the peoples beyond the valley it knows of, by sighting (known.rs).
+    /// #349: the peoples beyond the territory it knows of, by sighting (known.rs).
     #[serde(default)]
     pub known_others: Vec<crate::known::KnownOther>,
     /// What this people has come to be (systems/culture.rs identity): its customs and the
@@ -144,8 +144,8 @@ pub struct Community {
     /// capped project list.
     #[serde(default)]
     pub last_move_proposal: u64,
-    /// How it ended, once nobody of it is left in the valley (C60): "died out", "left the valley
-    /// for Ashby".
+    /// How it ended, once nobody of it is left in the territory (C60): "died out", "left the
+    /// territory for Ashby".
     #[serde(default)]
     pub ended: Option<(u64, String)>,
     /// #353: how it is faring (fate.rs): 0 thriving, 1 struggling, 2 failing, 3 collapsed.
@@ -154,10 +154,10 @@ pub struct Community {
     /// #353: the most it ever numbered.
     #[serde(default)]
     pub peak: u32,
-    /// #353: its dead by cause, for the account of a failed valley.
+    /// #353: its dead by cause, for the account of a failed territory.
     #[serde(default)]
     pub deaths: Vec<(String, u32)>,
-    /// Where those who left the valley went (C60).
+    /// Where those who left the territory went (C60).
     #[serde(default)]
     pub left_for: Option<String>,
     /// C77: whom the community follows in each domain (justice.rs `Domain`), by the deference

@@ -1,4 +1,4 @@
-//! #278: spells over the valley: begin, grip for days, lift; one at a time, by season.
+//! #278: spells over the territory: begin, grip for days, lift; one at a time, by season.
 
 use hf_sim::events::EventKind;
 use hf_sim::spells::{self, Spell, SpellKind};
@@ -74,7 +74,7 @@ fn a_drought_lets_no_storm_through() {
     use hf_sim::systems::weather::{Sky, Weather};
 
     let mut w = world();
-    // Scan for an hour the valley's own weather (unforced) would make a storm, as Weather::at
+    // Scan for an hour the territory's own weather (unforced) would make a storm, as Weather::at
     // does on some summer/autumn afternoons.
     let storm_tick = (0..TICKS_PER_DAY * 400)
         .find(|&t| Weather::at(w.meta.seed, t).sky == Sky::Storm)

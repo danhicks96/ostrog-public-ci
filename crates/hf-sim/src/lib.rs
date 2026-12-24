@@ -161,7 +161,7 @@ impl Session {
         self.written.is_none_or(|w| e.id.0 > w)
     }
 
-    /// Write the events still waiting for the first tick (the valley's past, the arrival) now,
+    /// Write the events still waiting for the first tick (the territory's past, the arrival) now,
     /// so the record is whole before anything is stepped. Returns them, for the viewer. The
     /// simulation state is untouched: systems still see the events after the next tick's flush.
     /// Any finished construction waiting for the writer is recorded and cleared.

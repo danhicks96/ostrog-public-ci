@@ -12,7 +12,7 @@ use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -95,7 +95,7 @@ fn challenge(w: &World) -> Option<(AgentId, bool, u32, u32)> {
 /// A keeper named and ten days on, with a rival who has the signs borne out and most of the
 /// community behind them: the challenge is due and they would win.
 fn rival_would_win(seed: u64) -> (World, Vec<AgentId>) {
-    let (mut w, ids) = valley(seed, 7);
+    let (mut w, ids) = territory(seed, 7);
     let (keeper, rival) = (ids[0], ids[1]);
     defer(&mut w, &ids, keeper, 0.5, &[]);
     evening(&mut w);
@@ -114,7 +114,7 @@ fn rival_would_win(seed: u64) -> (World, Vec<AgentId>) {
 /// The same, but two follow the rival closely and the other three follow the keeper a little:
 /// they challenge and are turned back.
 fn rival_would_lose(seed: u64) -> (World, Vec<AgentId>) {
-    let (mut w, ids) = valley(seed, 7);
+    let (mut w, ids) = territory(seed, 7);
     let cid = w.communities[0].id;
     let tick = w.meta.tick;
     w.faith.keepers.push(hf_sim::keepers::Keeper {

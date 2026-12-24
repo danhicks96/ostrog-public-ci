@@ -297,7 +297,7 @@ func _run() -> void:
 	main.sim.toggle_favourite(target_id)
 	_check(not main.sim.is_favourite(target_id), "cleared favourite in memory before Load")
 	await _click_button(main.bar_buttons["load"], "Bottom bar Load button")
-	_check(main.load_popup.visible, "Load asks for confirmation before replacing the valley")
+	_check(main.load_popup.visible, "Load asks for confirmation before replacing the territory")
 	await _click_button(_find_button(main.load_popup, "Load"), "Confirm Load")
 	_check(not main.load_popup.visible and str(main.save_note).begins_with("loaded"), "Manual load completed")
 	_check(main.sim.is_favourite(target_id), "clicking Load restores favourited settler from manual save")

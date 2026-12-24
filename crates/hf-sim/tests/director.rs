@@ -1,4 +1,4 @@
-//! The camera's sense of where the settlement is (#104): the valley's past leaves graves and
+//! The camera's sense of where the settlement is (#104): the territory's past leaves graves and
 //! wells far across the map, and those are not the settlement.
 
 use hf_sim::events::{Event, EventKind, Severity};
@@ -18,7 +18,10 @@ fn the_settlement_is_where_its_people_live_not_where_the_old_graves_lie() {
             .filter(|s| matches!(s.kind, StructureKind::Grave | StructureKind::Well))
             .filter(|s| s.pos.dist(site) > 28)
             .count();
-        assert!(far_past > 0, "seed {seed}: the valley has a past to ignore");
+        assert!(
+            far_past > 0,
+            "seed {seed}: the territory has a past to ignore"
+        );
         let c = director::settlement_centre(&w);
         let reach = (c.x - site.x).abs().max((c.y - site.y).abs());
         assert!(

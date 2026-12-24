@@ -1,11 +1,11 @@
-//! Those of the valley who are in another place (#562): on a journey of their own (#347), with a
+//! Those of the territory who are in another place (#562): on a journey of their own (#347), with a
 //! caravan (C36), or carried off by a host (C76). Each row says where they are, what they are
 //! doing there and how it is going for them, read from what the simulation holds: their own
-//! feelings, the caravan's state and log, the place's grudge, hunger and trade with the valley.
+//! feelings, the caravan's state and log, the place's grudge, hunger and trade with the territory.
 //! Nothing here is invented, and nothing changes the simulation.
 //!
-//! A place shows on the world map only when the valley knows where it is (the place's
-//! `known_by`); someone carried off to a place nobody of the valley has been to is listed
+//! A place shows on the world map only when the territory knows where it is (the place's
+//! `known_by`); someone carried off to a place nobody of the territory has been to is listed
 //! without one. The unfound lost (view::known) are never listed.
 
 use crate::expedition::{CaravanState, Purpose};
@@ -16,11 +16,11 @@ use crate::world_state::World;
 /// How it is going for them there, for the map's colour and the list's word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reaction {
-    /// Among people who trade with the valley and hold nothing against it.
+    /// Among people who trade with the territory and hold nothing against it.
     Welcomed,
-    /// Held captive, stranded, or among people who hold a grudge against the valley.
+    /// Held captive, stranded, or among people who hold a grudge against the territory.
     Threatened,
-    /// Trading or looking over a place for the valley.
+    /// Trading or looking over a place for the territory.
     Working,
     /// Grief is the strongest thing they feel.
     Grieving,
@@ -49,7 +49,7 @@ pub struct Away {
     pub name: String,
     /// The place's name ("" when nobody knows where).
     pub place: String,
-    /// The world map region of the place, when it is a settlement of the world the valley knows
+    /// The world map region of the place, when it is a settlement of the world the territory knows
     /// the way to.
     pub region: Option<usize>,
     pub reaction: Reaction,
@@ -67,7 +67,7 @@ fn name_of(w: &World, id: crate::ids::AgentId) -> Option<String> {
         .map(|a| a.name.clone())
 }
 
-/// Everyone of the valley in another place, in the order they left.
+/// Everyone of the territory in another place, in the order they left.
 pub fn list(w: &World) -> Vec<Away> {
     let tick = w.meta.tick;
     let mut out = Vec::new();

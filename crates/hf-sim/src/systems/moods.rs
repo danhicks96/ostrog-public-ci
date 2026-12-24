@@ -1,7 +1,7 @@
 //! Fey moods (C35): DF's strange mood, kept to what is recorded. An artisan is taken by a work
 //! only for a cause in their own past that the record holds: the craft a master taught them
 //! before the portal, a child, a sibling or a parent lost before it, or kin who died here in the
-//! valley. Taken, they claim a bench and the finest material in the store and make one piece:
+//! territory. Taken, they claim a bench and the finest material in the store and make one piece:
 //! a figure of the one they lost, or the best thing their craft can make. The piece is the
 //! finest they will ever make; it gets a name, and its story says why it was made. If the work
 //! is not done in ten days the mood passes and leaves them low. Runs once a game day.
@@ -23,13 +23,13 @@ use crate::world_state::World;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Fey {
     pub since: u64,
-    /// The record it comes from: a past event (Lived) or a death in the valley.
+    /// The record it comes from: a past event (Lived) or a death in the territory.
     pub cause: EventId,
     /// "remembering Ada, her daughter, who died of fever", "as Brannoc the smith taught her".
     pub about: String,
     /// Whose figure it is, for a figure ("Ada"), or "".
     pub of: String,
-    /// The remembered person's id, when they were one of the valley's own (kin who died
+    /// The remembered person's id, when they were one of the territory's own (kin who died
     /// here); a name from a recorded past before the portal has no id to give.
     #[serde(default)]
     pub of_agent: Option<AgentId>,
@@ -42,7 +42,7 @@ pub const FEY_DAYS: u64 = 10;
 const CHANCE: f64 = 1.0 / 240.0;
 
 /// What could take agent `i`: the record's id, the words, whose figure (if a loss), their id
-/// when they were one of the valley's own, and whether it is the smith's craft (a blade)
+/// when they were one of the territory's own, and whether it is the smith's craft (a blade)
 /// rather than a figure.
 fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>, bool)> {
     use crate::past::Formative as F;

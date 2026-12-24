@@ -209,10 +209,10 @@ fn hask_presses_plenty_and_lets_go_of_the_broken() {
         }
         w.items.retain(|it| !it.kind.is_food());
         // And nothing to gather: since #415 people with nothing in store go out and gather at once,
-        // and a valley with its bushes in fruit was no longer broken for long enough to count.
+        // and a territory with its bushes in fruit was no longer broken for long enough to count.
         w.plants.retain(|p| !p.kind.yields_food());
         // Two hard days must be seen before the deity lets go; how many days into the run the first
-        // falls depends on the path the valley took here, so give it room (OST-549).
+        // falls depends on the path the territory took here, so give it room (OST-549).
         run(&mut w, 5, &mut ev);
         let now = w.meta.tick;
         assert!(
@@ -445,7 +445,7 @@ fn feed_run(seed: u64) -> bool {
     false
 }
 
-/// A Whimsical valley (seed 5) one tick before Mirre's 04:00 look, on the first day of `season`
+/// A Whimsical territory (seed 5) one tick before Mirre's 04:00 look, on the first day of `season`
 /// at least `year` years on: a week since anything major, nobody ill, nothing answered yet, and
 /// `dry` hours without rain (OST-167).
 fn mirre_staged(season: Season, year: u64, dry: u32) -> World {
@@ -650,7 +650,7 @@ fn mirre_leans_what_has_not_been_felt_lately() {
         "what Mirre leaned is remembered"
     );
     // The next summer, after three dry days, remembering what it leaned in winter: dry storms,
-    // which the valley has not felt from Mirre at all.
+    // which the territory has not felt from Mirre at all.
     let last = w.deity_watch.mirre_last;
     let mut w = mirre_staged(Season::Summer, 1, 72);
     w.deity_watch.mirre_last = last;
@@ -660,13 +660,13 @@ fn mirre_leans_what_has_not_been_felt_lately() {
 
 #[test]
 fn mirre_is_the_same_on_two_runs() {
-    // The same valley staged on the same day of autumn in three different years: Mirre's day
+    // The same territory staged on the same day of autumn in three different years: Mirre's day
     // stream differs each time, and its answer must not (no stream read in Mirre's arm).
     let answers: Vec<_> = (0..3)
         .map(|year| mirre_answers(&mut mirre_staged(Season::Autumn, year, 0)))
         .collect();
     assert!(
         answers.windows(2).all(|p| p[0] == p[1]),
-        "the same valley answered differently: {answers:?}"
+        "the same territory answered differently: {answers:?}"
     );
 }

@@ -38,9 +38,9 @@ fn in_pocket(p: TilePos) -> bool {
     (96..=116).contains(&p.x) && (36..=66).contains(&p.y)
 }
 
-/// A flat valley 128 tiles square, the settlers' home at (106, 17), calm clear weather, and a
+/// A flat territory 128 tiles square, the settlers' home at (106, 17), calm clear weather, and a
 /// hungry place to the south whose band comes in at the south edge.
-fn valley(seed: u64, ring: Option<(bool, i32)>) -> World {
+fn territory(seed: u64, ring: Option<(bool, i32)>) -> World {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(0, 0, 128, 128, 1);
     w.plants.clear();
@@ -69,7 +69,7 @@ fn band_set_down(w: &mut World) -> Option<u32> {
         .overworld
         .sites
         .first_mut()
-        .expect("a place beyond the valley");
+        .expect("a place beyond the territory");
     s.edge = Edge::South;
     s.people = 47;
     s.food = -(s.people as f32) * 4.0;
@@ -113,7 +113,7 @@ fn camps_within(w: &mut World, band: u32, ticks: u64) -> bool {
 #[test]
 fn a_camp_shut_off_from_the_entry_is_not_chosen() {
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, Some((false, 66)));
+        let mut w = territory(seed, Some((false, 66)));
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         let camp = camp_of(&w, band);
         let nav = w.nav.as_ref().unwrap();
@@ -131,7 +131,7 @@ fn a_camp_shut_off_from_the_entry_is_not_chosen() {
 #[test]
 fn a_band_whose_camp_would_have_been_shut_off_still_camps() {
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, Some((false, 66)));
+        let mut w = territory(seed, Some((false, 66)));
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         assert!(camps_within(&mut w, band, 600), "seed {seed}: never camped");
     }
@@ -141,7 +141,7 @@ fn a_band_whose_camp_would_have_been_shut_off_still_camps() {
 fn a_camp_in_open_ground_is_chosen_as_before() {
     // The control: no pocket, the camp is where it always was, on the way in from home.
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, None);
+        let mut w = territory(seed, None);
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         let camp = camp_of(&w, band);
         assert!(
@@ -159,7 +159,7 @@ fn a_camp_in_open_ground_is_chosen_as_before() {
 #[test]
 fn a_pocket_with_a_way_in_is_still_a_camp() {
     // The control: the same ring with a gap in it is ground the band can walk to.
-    let mut w = valley(4, Some((true, 66)));
+    let mut w = territory(4, Some((true, 66)));
     let band = band_set_down(&mut w).expect("a band set out within 12 days");
     let camp = camp_of(&w, band);
     assert!(in_pocket(camp), "camp {camp} is not in the open pocket");
@@ -171,7 +171,7 @@ fn a_reachable_place_just_outside_a_small_pocket_is_taken_over_the_entry() {
     // The first places looked at lie inside a small sealed pocket; the ones after it are on open
     // ground that can be walked to, and the band camps there, not out at the entry.
     for seed in [1, 2, 4] {
-        let mut w = valley(seed, Some((false, 46)));
+        let mut w = territory(seed, Some((false, 46)));
         let band = band_set_down(&mut w).expect("a band set out within 12 days");
         let camp = camp_of(&w, band);
         assert!(

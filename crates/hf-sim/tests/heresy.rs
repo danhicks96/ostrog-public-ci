@@ -12,7 +12,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
 /// Eight by (30, 30), all heeding the signs; ids[0] keeper.
-fn valley(seed: u64) -> (World, Vec<AgentId>) {
+fn territory(seed: u64) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -77,7 +77,7 @@ fn evening(w: &mut World, days: u64) {
 
 #[test]
 fn turned_back_they_hold_apart_keep_their_own_observance_and_split_off_with_the_relic() {
-    let (mut w, ids) = valley(2975);
+    let (mut w, ids) = territory(2975);
     let cid = w.communities[0].id;
     challenged(&mut w, &ids);
     let formed = w.events.pending.iter().find_map(|e| match &e.kind {
@@ -190,7 +190,7 @@ fn turned_back_they_hold_apart_keep_their_own_observance_and_split_off_with_the_
 
 #[test]
 fn a_faction_whose_people_come_round_to_the_keeper_is_brought_back() {
-    let (mut w, ids) = valley(2976);
+    let (mut w, ids) = territory(2976);
     let cid = w.communities[0].id;
     challenged(&mut w, &ids);
     assert_eq!(w.faith.factions.len(), 1);

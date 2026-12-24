@@ -87,7 +87,7 @@ fn a_worked_field_picks_up_thistles_over_time() {
     }
 }
 
-/// End to end in a living valley: a mature thistle on a field tile that presses a neighbouring
+/// End to end in a living territory: a mature thistle on a field tile that presses a neighbouring
 /// crop is ordered pulled, and the pulling happens.
 #[test]
 fn a_mature_thistle_pressing_a_crop_is_pulled() {

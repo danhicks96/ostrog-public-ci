@@ -226,8 +226,8 @@ impl crate::agents::Agent {
 
     pub fn wander_weight(&self) -> f32 {
         // Fix-site (FIXLOG 2026-11-01 #488 wander): the floor is 0.6, not 0.5. Legacy
-        // weights gave everyone at least 1.0; a floor of 0.5 pushed most of a valley's
-        // wander score under Loiter's 0.2, so a calm valley hardly wandered and the
+        // weights gave everyone at least 1.0; a floor of 0.5 pushed most of a territory's
+        // wander score under Loiter's 0.2, so a calm territory hardly wandered and the
         // fear lean (x0.7) had nothing left to show against shifted sleep and idle time.
         match self.current_dispositions() {
             Some(d) => (0.6 + 0.8 * d.curiosity) * (1.1 - 0.2 * d.caution),

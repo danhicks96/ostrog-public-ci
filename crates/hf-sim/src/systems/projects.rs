@@ -766,7 +766,7 @@ fn journey(w: &mut World, cid: CommunityId) {
     };
     let source = belief_source(w, i, Topic::Strangers);
     // The party forms first: a journey that cannot go (too few free to travel, no way out of
-    // the valley) is not proposed, so it is neither recorded nor tried again every day.
+    // the territory) is not proposed, so it is neither recorded nor tried again every day.
     let Some(cv) =
         crate::systems::expedition::form_caravan_led(w, cid, purpose.clone(), Some(lead))
     else {

@@ -28,7 +28,7 @@ fn past_is_recorded_history() {
         .filter(|(k, _)| k == "lived")
         .map(|(_, n)| *n)
         .sum();
-    // Before the arrival: the survivors' own lives, the valley's past (deep.rs) and the wider
+    // Before the arrival: the survivors' own lives, the territory's past (deep.rs) and the wider
     // world's (realm/, M3). Nothing else is recorded there.
     let others: i64 = rows
         .iter()
@@ -38,7 +38,7 @@ fn past_is_recorded_history() {
     assert!(lived > PARTY as i64 * 3, "ten lives leave rows: {lived}");
     assert_eq!(
         others, 0,
-        "nothing but lives and the valley's past before the arrival"
+        "nothing but lives and the territory's past before the arrival"
     );
     // Every person standing in the world carries their own past, as row ids, and each one is
     // a real row that narrates back to a line about them.

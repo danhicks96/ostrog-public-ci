@@ -22,7 +22,7 @@ pub const TAUGHT_SKILL: f32 = 0.15;
 /// What a try without knowing how is worth, when it works.
 pub const TRIED_SKILL: f32 = 0.2;
 
-/// Those alive of `cid` who know `t`, here in the valley.
+/// Those alive of `cid` who know `t`, here in the territory.
 pub fn knowers(w: &World, cid: CommunityId, t: Technique) -> Vec<usize> {
     (0..w.agents.len())
         .filter(|&i| {
@@ -240,8 +240,8 @@ pub fn step(w: &mut World) {
             if now.iter().any(|(x, _)| x == t) {
                 continue;
             }
-            // Gone: dead, gone to another community of the valley (a split), or out of the
-            // valley. The record names which (C72: "gone from the region" was said of
+            // Gone: dead, gone to another community of the territory (a split), or out of the
+            // territory. The record names which (C72: "gone from the region" was said of
             // everyone who split off, and said again every few days as the split settled).
             let how = w
                 .agents

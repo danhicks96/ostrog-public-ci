@@ -31,7 +31,7 @@ pub enum SurvivorState {
         fate_known: bool,
         truth: Option<bool>,
     },
-    /// Came through alone, somewhere in the valley, and is living or dying there as a real
+    /// Came through alone, somewhere in the territory, and is living or dying there as a real
     /// person (`agent`): nothing decides their fate but the world. `found` once someone of the
     /// party has seen them, alive or dead. (Replaces `Missing`, which only old saves carry.)
     Lost { agent: AgentId, found: bool },
@@ -803,7 +803,7 @@ impl World {
             );
         }
 
-        // The other seven came through too, alone, somewhere in the valley. They are people
+        // The other seven came through too, alone, somewhere in the territory. They are people
         // from the first tick, and what becomes of them is the world's doing, not a roll.
         for entry in pool.iter_mut() {
             if matches!(entry.state, SurvivorState::Starting) {

@@ -1,4 +1,4 @@
-//! The world goes on after the arrival, and the valley hears of it only from travellers
+//! The world goes on after the arrival, and the territory hears of it only from travellers
 //! (M3, C29).
 
 use hf_sim::events::EventKind;
@@ -37,7 +37,7 @@ fn the_world_goes_on_after_the_arrival_and_nobody_here_is_told() {
         assert!(e.tick > w.meta.epoch);
         assert!(
             !known::told(&w, e),
-            "the valley is told of something far off"
+            "the territory is told of something far off"
         );
     }
     // The neighbours are what their settlements have become.
@@ -53,7 +53,7 @@ fn the_world_goes_on_after_the_arrival_and_nobody_here_is_told() {
 
 /// #1322: the realm should hold who arrived, not who set out.
 #[test]
-fn a_valley_hamlet_counts_who_arrived() {
+fn a_territory_hamlet_counts_who_arrived() {
     let mut w = hf_sim::World::from_setup(&hf_sim::setup::WorldSetup::new(2));
     w.events.pending.clear();
     let species = w.agents.iter().find(|a| a.alive).unwrap().people;
@@ -61,7 +61,7 @@ fn a_valley_hamlet_counts_who_arrived() {
 
     // A departure of 4, only 2 of whom reach the edge.
     let (pending, name) =
-        hf_sim::realm::live::reserve_settle_from_valley(&mut w, species).expect("a destination");
+        hf_sim::realm::live::reserve_settle_from_territory(&mut w, species).expect("a destination");
     assert_eq!(
         w.realm.sites.len(),
         before_sites,
@@ -104,7 +104,7 @@ fn a_valley_hamlet_counts_who_arrived() {
 
     // A second departure of 3, none of whom reach the edge: nothing is founded.
     w.events.pending.clear();
-    let (pending2, _) = hf_sim::realm::live::reserve_settle_from_valley(&mut w, species)
+    let (pending2, _) = hf_sim::realm::live::reserve_settle_from_territory(&mut w, species)
         .expect("a second destination");
     let _ = pending2;
     assert_eq!(

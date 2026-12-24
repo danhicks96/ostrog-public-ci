@@ -1,4 +1,4 @@
-//! Fishing (#299): the valley's waters hold fish, a stock to each stretch of water that is
+//! Fishing (#299): the territory's waters hold fish, a stock to each stretch of water that is
 //! fished down and comes back; when food runs short someone goes to the bank (settlement.rs
 //! 7c, a `Fish` order) and comes back with what they caught. In the hard cold the water is
 //! ice, and the ice now and then gives way.
@@ -37,7 +37,7 @@ fn take(w: &mut World, p: TilePos, n: f32) {
 }
 
 /// Where to fish: the nearest surface water worth the going (`surface_spot`), else the pool of
-/// a cavern the valley has opened (`cave_spot`, #336: the blind cave fish of the dark pools).
+/// a cavern the territory has opened (`cave_spot`, #336: the blind cave fish of the dark pools).
 pub fn spot(w: &World, home: TilePos) -> Option<TilePos> {
     surface_spot(w, home).or_else(|| cave_spot(w, home))
 }
@@ -45,9 +45,9 @@ pub fn spot(w: &World, home: TilePos) -> Option<TilePos> {
 /// How far from home a cavern's pool is still worth the going (tiles, 3D distance).
 const CAVE_REACH: i32 = 60;
 
-/// The pool of a cavern someone of the valley has stood in (`opened`), not walled up again,
+/// The pool of a cavern someone of the territory has stood in (`opened`), not walled up again,
 /// within `CAVE_REACH` of `home`: a water tile of it with fish enough and a dry bank that can be
-/// walked to from home (#336, WP-05 5.4: before this a pool cavern the valley had dug into was
+/// walked to from home (#336, WP-05 5.4: before this a pool cavern the territory had dug into was
 /// never fished, FIXLOG 2026-11-12). The nearest such tile; None without one.
 pub fn cave_spot(w: &World, home: TilePos) -> Option<TilePos> {
     let g = &w.grid;

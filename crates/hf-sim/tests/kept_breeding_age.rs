@@ -12,7 +12,7 @@ const A: TilePos = TilePos::new(45, 40, 2);
 const B: TilePos = TilePos::new(46, 40, 2);
 const C: TilePos = TilePos::new(47, 40, 2);
 
-/// A flat valley with a settlement and nothing else alive but its people. It keeps one goat at
+/// A flat territory with a settlement and nothing else alive but its people. It keeps one goat at
 /// each tile of `at`, born `born_years_ago[i]` years before the pass runs (0 is a newborn).
 fn herd(seed: u64, at: &[TilePos], born_years_ago: &[i64]) -> (World, CommunityId, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());

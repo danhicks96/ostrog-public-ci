@@ -563,7 +563,7 @@ fn waiting_for_a_caravan_they_still_drink() {
             .agents
             .iter()
             .find(|a| a.id == id)
-            .expect("still in the valley");
+            .expect("still in the territory");
         if a.needs.thirst > 0.9 {
             drank = true;
             break;
@@ -811,7 +811,7 @@ fn one_empty_thirst_or_warmth_is_miserable_on_the_needs_term() {
 
 #[test]
 fn a_parched_leaver_drinks_before_going_on() {
-    // OST-1313: someone leaving the valley with no community was skipped by `decide` whatever
+    // OST-1313: someone leaving the territory with no community was skipped by `decide` whatever
     // their needs, so six leavers died of thirst on one tile. A parched leaver now drinks (the
     // pond is a short walk away); one with every need met is still left to `society::leavers`.
     let (mut w, idx) = by_a_pond(1791, 2);
@@ -875,8 +875,8 @@ fn a_parched_leaver_drinks_before_going_on() {
     }
     assert!(drank, "a parched leaver never went to drink");
     assert!(best > 0.5, "still parched: best {best}");
-    assert!(left[0], "the leaver who drank never left the valley");
-    assert!(left[1], "the leaver with no need never left the valley");
+    assert!(left[0], "the leaver who drank never left the territory");
+    assert!(left[1], "the leaver with no need never left the territory");
     assert!(
         !chose,
         "a leaver with every need met was given a goal by decide"

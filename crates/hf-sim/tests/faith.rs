@@ -10,7 +10,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
 /// A party of `n` standing together at (30, 30), the first followed in the spirit.
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -37,7 +37,7 @@ fn flush(w: &mut World) {
 
 #[test]
 fn the_deitys_answer_is_read_aloud_heeded_and_scoffed_at() {
-    let (mut w, ids) = valley(2972, 4);
+    let (mut w, ids) = territory(2972, 4);
     let (reader, doubter) = (ids[0], ids[3]);
     // One holds that signs are only weather; the others hold nothing yet.
     for &id in &ids[1..3] {
@@ -51,7 +51,7 @@ fn the_deitys_answer_is_read_aloud_heeded_and_scoffed_at() {
     w.agents[d]
         .beliefs
         .hold(Topic::DeitySigns, -0.8, 0.7, Source::Culture(0), 0);
-    // The deity answers the valley's plenty with the cold.
+    // The deity answers the territory's plenty with the cold.
     let tick = w.meta.tick;
     let ev = w.events.push(
         tick,
@@ -61,7 +61,7 @@ fn the_deitys_answer_is_read_aloud_heeded_and_scoffed_at() {
             deity: "Hask".into(),
             trigger: "plenty".into(),
             lever: "the cold".into(),
-            place: "the valley".into(),
+            place: "the territory".into(),
             strength: -4.0,
             days: 4,
         },
@@ -122,7 +122,7 @@ fn the_deitys_answer_is_read_aloud_heeded_and_scoffed_at() {
 #[test]
 fn faith_is_a_persons_own() {
     // Inclinations differ between people of one community, and stay the same for one person.
-    let (w, ids) = valley(2973, 10);
+    let (w, ids) = territory(2973, 10);
     let v: Vec<f32> = ids
         .iter()
         .map(|&id| hf_sim::faith::inclination(&w, id))
@@ -177,7 +177,7 @@ fn dies(w: &mut World, who: AgentId) {
 
 #[test]
 fn a_blessing_belied_by_a_death_shakes_faith_and_the_reader() {
-    let (mut w, ids) = valley(2974, 4);
+    let (mut w, ids) = territory(2974, 4);
     let (reader, wavering, dead) = (ids[0], ids[1], ids[3]);
     for _ in 0..3 {
         open_sign(&mut w, reader, true);
@@ -220,7 +220,7 @@ fn a_blessing_belied_by_a_death_shakes_faith_and_the_reader() {
 
 #[test]
 fn a_warning_borne_out_moves_a_doubter_toward_the_signs() {
-    let (mut w, ids) = valley(2975, 4);
+    let (mut w, ids) = territory(2975, 4);
     let (reader, doubter, dead) = (ids[0], ids[1], ids[3]);
     w.events.drain();
     open_sign(&mut w, reader, false);
@@ -255,7 +255,7 @@ fn a_seasons_observance_is_kept_and_then_let_lapse() {
     use hf_sim::mind::activity::Activity;
     use hf_sim::mind::ThoughtKind;
     use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
-    let (mut w, ids) = valley(2976, 4);
+    let (mut w, ids) = territory(2976, 4);
     let leader = ids[0];
     w.events.drain();
     // Noon of the first day of summer.
@@ -318,7 +318,7 @@ fn a_seasons_observance_is_kept_and_then_let_lapse() {
 fn a_young_community_with_nobody_followed_keeps_its_observance_led_by_the_most_devout() {
     use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
     // Founders through the portal hold no view on signs, and nobody is followed in the spirit.
-    let (mut w, ids) = valley(2985, 6);
+    let (mut w, ids) = territory(2985, 6);
     w.communities[0].leaders[Domain::Spirit as usize] = None;
     for &id in &ids {
         let i = idx(&w, id);

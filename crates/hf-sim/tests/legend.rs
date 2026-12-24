@@ -64,7 +64,7 @@ fn a_tool_knows_who_made_it_when_and_of_what() {
     assert!(d.contains("of year 1") && d.contains("nearly new"), "{d}");
     // The tool the party brought has its own beginning.
     let w = World::opening_world(3);
-    // (Not a relic from the valley's past: those say where they were left.)
+    // (Not a relic from the territory's past: those say where they were left.)
     let t = w
         .items
         .iter()
@@ -382,7 +382,7 @@ fn an_ordinary_run_gives_tools_lives() {
     assert!(with_deeds >= 1, "{with_deeds}");
     assert!(
         made_here >= 4,
-        "tools made in the valley carry their maker: {made_here}"
+        "tools made in the territory carry their maker: {made_here}"
     );
 }
 
@@ -772,7 +772,7 @@ fn item(w: &World, id: hf_sim::ids::ItemId) -> &hf_sim::items::Item {
 }
 
 /// OST-383: the coat waits where it is set down; the partner puts it on there, not from across
-/// the valley, and their own set is left in its place.
+/// the territory, and their own set is left in its place.
 #[test]
 fn a_partner_wears_the_dead_partners_named_clothes() {
     let mut w = small(383);
@@ -1435,7 +1435,7 @@ fn interrupting_the_clothes_walk_returns_the_lease_and_keeps_only_one_request() 
     assert!(w.agents[i].clothes_wear <= 0.1);
 }
 
-/// A valley of `n` founders on flat ground at 08:00, for OST-387's scenes; the community's home.
+/// A territory of `n` founders on flat ground at 08:00, for OST-387's scenes; the community's home.
 fn founded(seed: u64, n: usize) -> (World, Vec<usize>, hf_sim::ids::TilePos) {
     use hf_sim::ids::TilePos;
     let mut w = World::generate(seed, GenParams::small());
@@ -1695,7 +1695,7 @@ fn a_treasure_too_far_or_unknown_to_its_keeper_goes_to_the_store() {
     let near = treasure_set_down(&mut w, keeper, near_at);
     let far = treasure_set_down(&mut w, p[1], far_at);
     let unseen = treasure_set_down(&mut w, p[2], unseen_at);
-    // The second keeper is away across the valley from theirs; the third never saw theirs.
+    // The second keeper is away across the territory from theirs; the third never saw theirs.
     let range = hf_sim::systems::decide::FETCH_RANGE;
     w.agents[p[1]].pos = far_at.offset(range + 5, 0, 0);
     w.agents[p[2]].knowledge.forget(Known::Item(unseen));
@@ -1839,7 +1839,7 @@ fn taking_a_tool_from_the_ground_skips_a_living_keepers_treasure() {
     );
 }
 
-/// A valley where agent 0 has died leaving a storied tool and a storied figure, neither in
+/// A territory where agent 0 has died leaving a storied tool and a storied figure, neither in
 /// hand, to their child, agent 1; agent 2 is any other hand. `stale` is the `set_down` stamp the
 /// pieces carry from an earlier laying down (0: none), 20 days before. Runs the death.
 fn heirlooms_left(stale: u64) -> (World, [hf_sim::ids::ItemId; 3], usize, usize) {

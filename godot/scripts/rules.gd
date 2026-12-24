@@ -28,15 +28,15 @@ static func toasts_held(open_ids: Array, settings_open: bool) -> bool:
 static func sentence_start(land: String) -> String:
 	return land.substr(0, 1).to_upper() + land.substr(1)
 
-## The wizard's words for the valley a seed would make, from the preview's lines (the same lines
+## The wizard's words for the territory a seed would make, from the preview's lines (the same lines
 ## `ostrog describe` prints, kept as they are for the CLI and its tests). Shown raw they read
-## as a debug print: "character: wetness +0.14 warmth +1.00 stoniness -0.36 (a mild valley), set
+## as a debug print: "character: wetness +0.14 warmth +1.00 stoniness -0.36 (a mild territory), set
 ## by parameter", "flora not drawn: ..." (FIXLOG 2026-11-14). `label` is the preview's own
-## ("a mild valley"); a kind of ground under a tenth of the valley is left out.
-static func valley_note(lines: Array, label: String) -> String:
+## ("a mild territory"); a kind of ground under a tenth of the territory is left out.
+static func territory_note(lines: Array, label: String) -> String:
 	var out: PackedStringArray = []
 	if label != "":
-		# The label carries its own article ("a mild valley").
+		# The label carries its own article ("a mild territory").
 		var said := label if label.begins_with("a ") or label.begins_with("an ") else "a " + label
 		out.append(said.substr(0, 1).to_upper() + said.substr(1) + ".")
 	for raw in lines:
@@ -197,11 +197,11 @@ const A_WALK := 2
 const A_SLEEP := 8
 
 ## The next zoom level from `z` one wheel step in `dir` (+1 in, -1 out), snapped to ZOOMS.
-## Whether closing the window should save the valley first (FIXLOG 2026-11-13, the DoD row 1 run:
+## Whether closing the window should save the territory first (FIXLOG 2026-11-13, the DoD row 1 run:
 ## the first autosave comes a game day in, about 24 real minutes at 1x, and a friend who closed the
-## window sooner lost the valley). Only a begun game that has moved since its last autosave, never
-## a screenshot, footage, stage or wizard-shot run, never headless without --ring, and not when
-## autosave is switched off.
+## window sooner lost the territory). Only a begun game that has moved since its last autosave,
+## never a screenshot, footage, stage or wizard-shot run, never headless without --ring, and not
+## when autosave is switched off.
 static func close_save_message(status: String, tick: int) -> String:
 	if status == "ok":
 		return "SAVED ON CLOSE tick %d" % tick
@@ -209,7 +209,7 @@ static func close_save_message(status: String, tick: int) -> String:
 		return "SAVE ON CLOSE TIMED OUT"
 	return "SAVE ON CLOSE FAILED (%s)" % status
 
-## A failed or timed-out close save must not silently discard the running valley. Automated
+## A failed or timed-out close save must not silently discard the running territory. Automated
 ## runs still exit so a screenshot or headless fixture can never wait for a human.
 static func close_save_choice_required(status: String, interactive: bool) -> bool:
 	return interactive and status != "" and status != "ok"
@@ -422,7 +422,7 @@ static func lit(opaque: PackedByteArray, w: int, h: int, light: Vector2, px: Vec
 			return false
 	return true
 
-## A wall from the valley's past (sim.ruins) is drawn darker than a wall built today, the
+## A wall from the territory's past (sim.ruins) is drawn darker than a wall built today, the
 ## ruin overlay over it (#202).
 const RUIN_TINT := Color(0.66, 0.65, 0.6)
 
@@ -434,7 +434,7 @@ static func ruin_variant(x: int, y: int) -> int:
 
 # ---------------------------------------------------------------- announcements (#329)
 ## What the viewer is told without reading the feed: 0 majors only (the default), 1 life and
-## death and the valley's great turns whatever their rank, 2 every notable line, 3 nothing.
+## death and the territory's great turns whatever their rank, 2 every notable line, 3 nothing.
 const ANNOUNCE_NAMES := ["major events", "life and death", "everything notable", "nothing"]
 const ANNOUNCE_LIFE := ["born", "died", "laid_to_rest", "arrived", "joined", "fire_started",
 	"besieged", "siege_lifted", "host_sated", "captured", "returned", "exiled", "rose", "shifted", "breached",
@@ -984,7 +984,7 @@ static func welcome_rest(left: float, wait: float, playing: bool) -> float:
 static func melody_target(mourn_left: float) -> float:
 	return 0.0 if mourn_left > 0.0 else 1.0
 
-## What the people of the valley are doing, for the music (#290 item 3): from the agents rows
+## What the people of the territory are doing, for the music (#290 item 3): from the agents rows
 ## (species at +4, 0 a person; pose at +15: 6 fought just now, 4 asleep, 10 talking, 11 eating;
 ## 8 and 9 are the dead lying where they fell, view::bodies, and are not counted),
 ## {"fight": someone fought just now, "gathering": three or more talking or eating,
@@ -1015,7 +1015,7 @@ static func music_activity(a: PackedInt32Array, stride: int) -> Dictionary:
 ## The tension layer's target from strain, raised to at least `fight_floor` while a fight is on
 ## (#290 item 3).
 ## A fire in view lifts it too, to at least `fire_floor` (#290 remainder, WP-08 8.8).
-## A working valley lifts it gently to at least `work_floor` (WP-08 8.8 work bustle): a busy
+## A working territory lifts it gently to at least `work_floor` (WP-08 8.8 work bustle): a busy
 ## day, below a fire and never lowering high strain.
 static func tension_target(strain: float, fight: bool, fight_floor: float, fire := false, fire_floor := 0.45, work := false, work_floor := 0.2) -> float:
 	var t := smoothstep(0.25, 0.7, strain)

@@ -33,7 +33,7 @@ pub enum ItemKind {
     Needle,
     Bucket,
     Torch,
-    /// A carved slate or bark record from the valley's past (deep.rs): it can be studied.
+    /// A carved slate or bark record from the territory's past (deep.rs): it can be studied.
     Record,
     /// Rough gems from the deep basalt.
     Gem,

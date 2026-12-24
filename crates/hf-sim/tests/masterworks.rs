@@ -407,12 +407,12 @@ fn a_fey_figure_of_a_lost_child_stays_with_its_maker() {
     assert!(s.origin.contains("fey mood"), "{}", s.origin);
     assert!(
         s.keepsake_of.is_none(),
-        "a child lost before the valley has no id here"
+        "a child lost before the territory has no id here"
     );
     assert!(cherished, "the feed notes the figure is cherished");
 }
 
-/// OST-385: a figure of valley kin who died here remembers who they were in its origin; it is
+/// OST-385: a figure of territory kin who died here remembers who they were in its origin; it is
 /// not marked a keepsake of them (that is what a dead keeper passed on, #281).
 #[test]
 fn a_figure_of_kin_who_died_here_keeps_their_name() {

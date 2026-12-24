@@ -1,5 +1,5 @@
 //! The seven who are not here (design-organic.md section 4): each came through alone and is a
-//! person in the valley from the first tick. Nothing decides their fate but the world; they
+//! person in the territory from the first tick. Nothing decides their fate but the world; they
 //! are found by being met, or by someone going where word says they were.
 
 use hf_sim::agents::Species;
@@ -75,7 +75,7 @@ fn missing_survivor_dies_of_a_cause() {
     for seed in [2u64, 5, 8] {
         let mut w = World::opening_world(seed);
         let ids: Vec<AgentId> = lost(&w).iter().map(|x| x.1).collect();
-        // Walking off the map for good (society.rs `leave_valley`) is not a death.
+        // Walking off the map for good (society.rs `leave_territory`) is not a death.
         let mut left: Vec<AgentId> = Vec::new();
         for _ in 0..TICKS_PER_DAY * 12 {
             w.step();
@@ -137,7 +137,7 @@ fn word_comes_only_from_someone_who_passed_them() {
         !heard(&w, far).iter().any(|r| r.who == who),
         "the one who came from the far side knows nothing of them"
     );
-    // Nobody else in the valley heard a thing.
+    // Nobody else in the territory heard a thing.
     for a in w.agents.iter().filter(|a| a.id != near && a.id != far) {
         assert!(a.heard.is_empty(), "{} knows without being told", a.name);
     }

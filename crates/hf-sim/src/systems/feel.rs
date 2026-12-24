@@ -13,7 +13,7 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-/// Those of the valley awake within `d` of `at`.
+/// Those of the territory awake within `d` of `at`.
 fn near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
     (0..w.agents.len())
         .filter(|&k| {
@@ -28,7 +28,7 @@ fn near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
         .collect()
 }
 
-/// Those of the valley awake within `d` of `at` who could actually see it happen (#856: fear
+/// Those of the territory awake within `d` of `at` who could actually see it happen (#856: fear
 /// from a death, an attack or a fight needs sight, not only radius — a frightened neighbour
 /// behind a wall who saw nothing is how fear spreads without a cause the watcher can see).
 fn seen_near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
@@ -99,7 +99,7 @@ fn gladden_at_child(
 
 /// Every hour, the family and friends a newborn (under two days old) is for, who see them for the
 /// first time, are glad of them (D185): a grandmother in the next house hears nothing of a birth
-/// on the far side of the valley, and is glad when the child is shown to her.
+/// on the far side of the territory, and is glad when the child is shown to her.
 fn meet_the_newborn(w: &mut World) {
     let tick = w.meta.tick;
     let newborn: Vec<(AgentId, AgentId, Option<AgentId>, TilePos)> = w
@@ -183,7 +183,7 @@ pub fn observe(w: &mut World) {
             // and sisters, strongly) and the parents' close friends (a little), not only the
             // parents, who get their own thought in `strain`. The gladness is theirs when they
             // see the child: those who see the birth are glad at once, the rest when they next
-            // see the child (`meet_the_newborn`), not by being of the same valley.
+            // see the child (`meet_the_newborn`), not by being of the same territory.
             EventKind::Born {
                 agent,
                 mother,
@@ -228,7 +228,7 @@ pub fn observe(w: &mut World) {
                 } else {
                     None
                 };
-                // OST-548: a fight between two of the valley is seen too. The timid and the
+                // OST-548: a fight between two of the territory is seen too. The timid and the
                 // young are afraid; a friend of the one struck is angry at the one who struck.
                 if let (None, Some(p)) = (foe, at) {
                     let tick = w.meta.tick;
@@ -278,7 +278,7 @@ pub fn observe(w: &mut World) {
                     feel(w, i, F::Shame, None, 0.5, e.id);
                 }
             }
-            // OST-519: the end of a siege lifts the weight; the valley's people remember the
+            // OST-519: the end of a siege lifts the weight; the territory's people remember the
             // place the host camped (OST-517).
             EventKind::SiegeLifted { captives, .. } | EventKind::HostSated { captives, .. } => {
                 if let Some(camp) = at {

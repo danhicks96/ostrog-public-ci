@@ -33,7 +33,7 @@ fn a_killing_frost_takes_the_growing_crop() {
         fruit: 0.0,
         alive: true,
     });
-    // An early frost: an autumn night by the valley's calendar.
+    // An early frost: an autumn night by the territory's calendar.
     let day = (0..40u64)
         .find(|&d| {
             w.meta.tick = w.meta.epoch + d * TICKS_PER_DAY;
@@ -52,7 +52,7 @@ fn a_killing_frost_takes_the_growing_crop() {
 
 /// #268: the lapse is the simulation's one temperature rule, not only a warmth-drain detail.
 #[test]
-fn high_ground_frosts_before_the_valley_floor() {
+fn high_ground_frosts_before_the_low_ground() {
     let mut w = World::generate(2681, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -72,7 +72,7 @@ fn high_ground_frosts_before_the_valley_floor() {
     assert!(low.z < high.z);
     assert!(
         w.temp_at(low) >= hf_sim::thermal::KILLING_FROST,
-        "the valley floor is above the frost: {}",
+        "the low ground is above the frost: {}",
         w.temp_at(low)
     );
     assert!(
@@ -91,7 +91,7 @@ fn high_ground_frosts_before_the_valley_floor() {
             alive: true,
         });
     }
-    // An early frost: an autumn night by the valley's calendar.
+    // An early frost: an autumn night by the territory's calendar.
     let day = (0..40u64)
         .find(|&d| {
             w.meta.tick = w.meta.epoch + d * TICKS_PER_DAY;
@@ -102,7 +102,7 @@ fn high_ground_frosts_before_the_valley_floor() {
     hf_sim::thermal::step(&mut w);
     assert!(
         w.plants.iter().find(|p| p.pos == low).unwrap().alive,
-        "the valley floor's crop stands"
+        "the low ground's crop stands"
     );
     assert!(
         !w.plants.iter().find(|p| p.pos == high).unwrap().alive,
@@ -139,7 +139,7 @@ fn a_winter_out_in_the_cold_hardens_them() {
     assert!(w.agents[i].hardened > 1.0, "{}", w.agents[i].hardened);
 }
 
-/// #405: the valley's own weather brings the killing frost. On the first morning of spring or
+/// #405: the territory's own weather brings the killing frost. On the first morning of spring or
 /// the last of autumn, one time in six, the night keeps winter's cold and the growing crop
 /// dies; on the other mornings of those seasons the coldest hour stays above the frost.
 #[test]

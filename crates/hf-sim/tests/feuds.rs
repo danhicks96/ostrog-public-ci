@@ -523,7 +523,7 @@ fn kin_side_with_their_own() {
 }
 
 /// A feud's only holder of one side going off on a journey must not read as "nobody of
-/// one side is left in the valley" — they are still of the community, just off the map
+/// one side is left in the territory" — they are still of the community, just off the map
 /// (overworld.away), and still hold the feud (feuds.rs's own comment at `daily`).
 #[test]
 fn a_feud_survives_a_journey() {

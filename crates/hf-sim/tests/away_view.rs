@@ -1,4 +1,4 @@
-//! #562: those of the valley in another place, as the world map shows them (view::away): where
+//! #562: those of the territory in another place, as the world map shows them (view::away): where
 //! they are, what they are doing and how it goes, from what the simulation holds.
 
 use hf_sim::ids::TilePos;
@@ -9,7 +9,7 @@ use hf_sim::view::away::{list, Reaction};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-/// A small valley of six with a peopled place they know, which is settlement 0 of the world at
+/// A small territory of six with a peopled place they know, which is settlement 0 of the world at
 /// region 777; someone has gone there on their own.
 fn one_away() -> (World, hf_sim::ids::AgentId, u32) {
     let mut w = World::generate(3471, GenParams::small());
@@ -127,7 +127,7 @@ fn a_place_holding_a_grudge_threatens_and_grief_shows() {
 }
 
 #[test]
-fn a_captive_where_the_valley_has_never_been_has_no_place_on_the_map() {
+fn a_captive_where_the_territory_has_never_been_has_no_place_on_the_map() {
     let (mut w, who, sid) = one_away();
     // Turn the journey into a carrying-off to a place the region does not know.
     let tick = w.meta.tick;

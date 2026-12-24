@@ -70,7 +70,7 @@ pub const PIPELINE: &[Stage] = &[
     ("ties", crate::ties::step),           // visits across a divided loyalty (#348)
     ("expedition", expedition::step),
     ("journeys", crate::journeys::step), // away on their own and back, still one of them (#347)
-    ("threats", crate::threat::step),    // hungry places beyond the valley, and the bands they send
+    ("threats", crate::threat::step), // hungry places beyond the territory, and the bands they send
     ("homecoming", strain::come_home), // those back on the map grieve kin who died meanwhile (OST-227)
     ("work_sweep", work::sweep),
     ("perceive", perceive::step),
@@ -115,10 +115,10 @@ pub const PIPELINE: &[Stage] = &[
     ("left_sites", crate::left_sites::step), // the camps left behind weather; who comes on them wonders (C72) // ruins wondered at; bands at their people's graves // the dead leave their tools: heirlooms to kin, the rest where they fell
     ("spoil", spoil::step),                  // food left lying goes off
     ("cascade", crate::cascade::step),       // flood -> rot -> vermin -> bite -> fester (#319)
-    ("realm", crate::realm::live::step),     // the world goes on beyond the valley, once a year
-    ("resettle", crate::resettle::step),     // an emptied valley starts its fallow clock (OST-129)
-    ("fate", crate::fate::step),             // how each community is faring (#353)
-    ("arcs", crate::arcs::step),             // the troubles going on at once, told as one story
+    ("realm", crate::realm::live::step),     // the world goes on beyond the territory, once a year
+    ("resettle", crate::resettle::step), // an emptied territory starts its fallow clock (OST-129)
+    ("fate", crate::fate::step),         // how each community is faring (#353)
+    ("arcs", crate::arcs::step),         // the troubles going on at once, told as one story
     ("flush", flush::step),
     ("hear_observe", perceive::hear), // the tick's screams heard through walls by all with ears (OST-462)
     ("culture_observe", culture::observe),
@@ -138,7 +138,7 @@ pub const PIPELINE: &[Stage] = &[
     ("social_observe", crate::social::observe), // gossip, favours, making up (#295)
     ("nemesis_observe", crate::nemesis::observe), // a rival who fell (nemesis.rs)
     ("aquifer_observe", crate::aquifer::observe), // a cut into wet rock lets the water in (#272)
-    ("known_observe", crate::known::observe), // the peoples beyond, as the valley has seen them (#349)
+    ("known_observe", crate::known::observe), // the peoples beyond, as the territory has seen them (#349)
     ("ties_observe", crate::ties::observe),   // a split leaves some torn (#348)
     ("delving_observe", crate::delving::observe), // the deep reached, a cavern looked into, a breach answered (#405)
 ];

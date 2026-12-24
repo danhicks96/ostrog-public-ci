@@ -41,7 +41,7 @@ pub fn open_ground(w: &World, p: TilePos, taken: &BTreeSet<TilePos>, trees: bool
 
 /// `open_ground` without trees, for a `taken` that already holds every living tree (as
 /// `occupied(w, true)` in systems/settlement.rs does): the same answer without walking every
-/// plant in the valley for each tile (#428: the quarry's site search looked at 2,601 tiles
+/// plant in the territory for each tile (#428: the quarry's site search looked at 2,601 tiles
 /// that way and took 8 ms at 500 people).
 pub fn open_ground_trees_taken(w: &World, p: TilePos, taken: &BTreeSet<TilePos>) -> bool {
     let g = &w.grid;

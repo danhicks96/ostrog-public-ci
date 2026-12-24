@@ -33,7 +33,7 @@ pub fn held(w: &World, p: TilePos, ground: i32) -> bool {
         return false;
     }
     let depth = ground - p.z;
-    // From two down (#405, FIXLOG 2026-10-27): the valley's own digging cuts one and two
+    // From two down (#405, FIXLOG 2026-10-27): the territory's own digging cuts one and two
     // levels down and never reached three, so no cut ever struck water. One down (a cellar, a
     // quarry's gallery) stays dry.
     if depth < 2 {
@@ -44,7 +44,7 @@ pub fn held(w: &World, p: TilePos, ground: i32) -> bool {
         return patch(w, p, depth);
     };
     let top = top as i32;
-    // A basin: the break to the middle stratum lies lower here than across the valley.
+    // A basin: the break to the middle stratum lies lower here than across the territory.
     if top >= crate::world::gen::strata::top_break(g.z_min) || depth < g.soil_depth(c) {
         return false;
     }

@@ -1,6 +1,6 @@
 //! Rivals (the maintainer, 2026-10-23: "a nemesis style or reputation system to go along with" gossip).
 //!
-//! A stranger who fights someone of the valley and lives remembers them. Their place keeps them
+//! A stranger who fights someone of the territory and lives remembers them. Their place keeps them
 //! as a rival with a foe; when it sends people again, the rival comes with them, bolder each
 //! time, and goes looking for that one person. Each meeting is on record and earns a name
 //! ("who came back", "the Scarred", "Bane of Halgar"); it ends when one of them falls.
@@ -17,9 +17,9 @@ use serde::{Deserialize, Serialize};
 pub struct Rival {
     pub id: u32,
     pub name: String,
-    /// The place beyond the valley they come from.
+    /// The place beyond the territory they come from.
     pub site: u32,
-    /// The one of the valley they come back for.
+    /// The one of the territory they come back for.
     pub foe: AgentId,
     pub meetings: u32,
     /// Times they went home hurt.
@@ -28,7 +28,7 @@ pub struct Rival {
     pub wounded_foe: u32,
     pub title: String,
     pub alive: bool,
-    /// Their body in the valley now, if they are here.
+    /// Their body in the territory now, if they are here.
     pub agent: Option<AgentId>,
     pub last: u64,
 }
@@ -130,7 +130,7 @@ pub fn fought(w: &mut World, si: usize, ri: usize, site: u32) {
 }
 
 /// A band from `site` has just been made of `members`: a rival of that place, alive and not in
-/// the valley, comes with them, as the first of them, bolder for each meeting.
+/// the territory, comes with them, as the first of them, bolder for each meeting.
 pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
     let tick = w.meta.tick;
     let Some(k) = w.rivals.iter().position(|r| {
@@ -168,7 +168,7 @@ pub fn joins_band(w: &mut World, site: u32, members: &[AgentId]) {
     );
 }
 
-/// Each band step: a rival in the valley goes for their foe, out of doors, within thirty tiles
+/// Each band step: a rival in the territory goes for their foe, out of doors, within thirty tiles
 /// and in sight, and has it out with them, once a day at most.
 pub fn seek(w: &mut World, members: &[AgentId], site: u32) {
     let tick = w.meta.tick;

@@ -140,7 +140,7 @@ def main() -> None:
             print("sweep: two inspect runs of seed 7 differed", file=sys.stderr)
             sys.exit(1)
 
-        # Third increment (WP-08 8.9): the block read model. The valley's centre comes from
+        # Third increment (WP-08 8.9): the block read model. The territory's centre comes from
         # the client's own "world ... centre (x, y)" line, and the block at it must read back
         # with the same coordinates and its facts present.
         import re

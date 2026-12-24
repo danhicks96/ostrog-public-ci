@@ -23,7 +23,7 @@ pub enum DesignationKind {
     /// Roof the tile here over (THATCH or WOOD shingles); it must be held by a wall
     /// (building.rs).
     BuildRoof(Material),
-    /// Study a record or a tool from the valley's past (C13): a personal undertaking.
+    /// Study a record or a tool from the territory's past (C13): a personal undertaking.
     Study(crate::ids::ItemId),
     /// Climb up and clear the snow off the roof over this tile (building.rs) before it gives.
     ClearRoof,
@@ -323,7 +323,7 @@ pub mod times {
             K::Well => 180,
             K::Lamp | K::FencePost => 15,
             K::CarpenterBench | K::Smelter | K::Kiln => 120,
-            // A rough standing stone levered up out of the valley's own rock.
+            // A rough standing stone levered up out of the territory's own rock.
             K::WardStone => 150,
             K::Tent => 30,
             K::Nest => 60,

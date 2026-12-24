@@ -1,4 +1,4 @@
-//! Outside pressure (issue #47): a hungry place beyond the valley sends people; they camp, raid,
+//! Outside pressure (issue #47): a hungry place beyond the territory sends people; they camp, raid,
 //! and leave for reasons the feed can name. Settlers answer by what they believe. Wolves in a
 //! hungry time go for someone alone, and a beast that hurts someone gets a name.
 
@@ -187,7 +187,8 @@ fn a_starving_leaver_can_forage_known_food_beyond_the_band_camp() {
     }
 }
 
-/// An opened world four days in (past the grace after arrival), with one inhabited place beyond the valley gone hungry.
+/// An opened world four days in (past the grace after arrival), with one inhabited place beyond the
+/// territory gone hungry.
 fn hungry_neighbour(seed: u64) -> World {
     let mut w = World::opening_world(seed);
     w.meta.autoplan = true;
@@ -203,7 +204,7 @@ fn hungry_neighbour(seed: u64) -> World {
         .sites
         .iter_mut()
         .find(|s| s.people > 0)
-        .expect("an inhabited place beyond the valley");
+        .expect("an inhabited place beyond the territory");
     s.food = -(s.people as f32) * 4.0;
     s.hungry_days = 3;
     w
@@ -333,8 +334,8 @@ fn hunger_sends_a_band() {
 }
 
 /// #1282: Hask's new-game word is "the strong are tested; the broken are let be" (deity.rs),
-/// but `threat::sites_daily` kept sending bands at a valley already failing or collapsed
-/// (fate.rs stage >= 2). Under Hask, a broken valley gets no bands while it stays broken.
+/// but `threat::sites_daily` kept sending bands at a territory already failing or collapsed
+/// (fate.rs stage >= 2). Under Hask, a broken territory gets no bands while it stays broken.
 #[test]
 fn hask_lets_the_broken_be() {
     let mut w = hungry_neighbour(3);
@@ -342,7 +343,7 @@ fn hask_lets_the_broken_be() {
         .communities
         .iter_mut()
         .find(|c| !c.dissolved)
-        .expect("the valley's own community");
+        .expect("the territory's own community");
     c.fate = 2; // failing, per fate.rs's own stage-2 threshold.
     for _ in 0..10 * TICKS_PER_DAY {
         w.step();
@@ -353,15 +354,15 @@ fn hask_lets_the_broken_be() {
         for e in &w.last_events {
             assert!(
                 !matches!(e.kind, EventKind::BandSetOut { .. }),
-                "Hask let a band set out at a valley it had already broken"
+                "Hask let a band set out at a territory it had already broken"
             );
         }
     }
     assert!(
         w.bands.is_empty(),
-        "no band should have formed while the valley stayed failing"
+        "no band should have formed while the territory stayed failing"
     );
-    // Once the valley is no longer broken, a long-hungry place may send a band again.
+    // Once the territory is no longer broken, a long-hungry place may send a band again.
     if let Some(c) = w.communities.iter_mut().find(|c| !c.dissolved) {
         c.fate = 0;
     }
@@ -376,7 +377,7 @@ fn hask_lets_the_broken_be() {
             break;
         }
     }
-    assert!(set_out, "a band may come once the valley has recovered");
+    assert!(set_out, "a band may come once the territory has recovered");
 }
 
 #[test]
@@ -620,7 +621,7 @@ fn raids_keep_the_ledger_and_raiders_leave_the_world() {
         assert!(!members.is_empty());
         for m in &members {
             let a = w.agents.iter().find(|a| a.id == *m);
-            // A raider brought down and kept by the valley (D47) is held, not left behind: they
+            // A raider brought down and kept by the territory (D47) is held, not left behind: they
             // are ransomed or taken in on that clock. (With #415 seed 7 kept one a day before
             // the end.)
             if a.is_some_and(|a| a.alive && a.held.is_some()) {
@@ -628,7 +629,7 @@ fn raids_keep_the_ledger_and_raiders_leave_the_world() {
             }
             assert!(
                 a.is_some_and(|a| !a.alive),
-                "seed {seed}: {m:?} is gone from the valley"
+                "seed {seed}: {m:?} is gone from the territory"
             );
             assert!(
                 !w.overworld.away.iter().any(|a| a.id == *m),
@@ -711,7 +712,7 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
     }
     let a = w.agents.iter().find(|a| a.id == raider).unwrap();
     assert!(a.band.is_none(), "out of the band");
-    assert!(left && !a.alive, "the hurt raider left the valley");
+    assert!(left && !a.alive, "the hurt raider left the territory");
     assert!(a.community.is_none());
 }
 
@@ -719,9 +720,9 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
 //
 // Why this scene: a band is set down on the map edge (threat.rs `spawn_band`) and each band step
 // sends every member not near the camp with `go`, which calls `World::path_agent_to` and does
-// nothing when that returns false (threat.rs `go`). The staged valley below has the geometry of
+// nothing when that returns false (threat.rs `go`). The staged territory below has the geometry of
 // seed 4 after day 553 (home (106, 17), south edge (106, 125), camp about 84 tiles from the
-// edge) with a river across the whole valley between them, which seed 4's own map did not have
+// edge) with a river across the whole territory between them, which seed 4's own map did not have
 // in the runs checked. The tests read what `path_agent_to` does, check by check, and what the
 // band does about it. FIXLOG 2026-11-15 #1564 has the finding and says what it does not show.
 
@@ -736,7 +737,7 @@ fn water_floor() -> hf_sim::world::Tile {
     }
 }
 
-/// The river across the staged valley.
+/// The river across the staged territory.
 #[derive(Clone, Copy)]
 enum River {
     /// Water over the head (levels 2 and 3), `width` rows of it from y 70, in every column except
@@ -751,10 +752,10 @@ enum River {
 const RIVER_TOP: i32 = 70;
 const RIVER_WIDTH: usize = 2;
 
-/// A valley 128 tiles square (so its south edge walk row is y = 128 - 3 = 125), flat at level 1
+/// A territory 128 tiles square (so its south edge walk row is y = 128 - 3 = 125), flat at level 1
 /// (people stand at 2), the settlers' home at (106, 17) and the river across all of it from y 70.
 /// Calm clear weather, so the river stays as it is made.
-fn far_valley(seed: u64, river: River) -> World {
+fn far_territory(seed: u64, river: River) -> World {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(0, 0, 128, 128, 1);
     w.plants.clear();
@@ -792,23 +793,23 @@ fn far_valley(seed: u64, river: River) -> World {
     w
 }
 
-/// `far_valley` with a hungry place to its south and the band that place sends, the tick it is
+/// `far_territory` with a hungry place to its south and the band that place sends, the tick it is
 /// set down (the members stand on their set-down tiles; the first band step is 46 ticks on).
 /// Returns the band's id.
 fn far_band(seed: u64, river: River) -> (World, u32) {
     far_band_from(seed, river, hf_sim::expedition::Edge::South)
 }
 
-/// `far_band` with the hungry place on the given side of the valley (its own edge, which
+/// `far_band` with the hungry place on the given side of the territory (its own edge, which
 /// `spawn_band` tries first). The river runs west to east at y 70-71, so the South edge is on
 /// the far side of it from home (106, 17) and the North, East and West edges are on home's side.
 fn far_band_from(seed: u64, river: River, edge: hf_sim::expedition::Edge) -> (World, u32) {
-    let mut w = far_valley(seed, river);
+    let mut w = far_territory(seed, river);
     let s = w
         .overworld
         .sites
         .first_mut()
-        .expect("a place beyond the valley");
+        .expect("a place beyond the territory");
     s.edge = edge;
     // 47 people: a hungry band is (people / 10) clamped to 2..=5 = 47 / 10 = 4 of them.
     s.people = 47;
@@ -961,8 +962,8 @@ fn a_band_set_down_behind_deep_water_does_not_take_a_step() {
     );
 
     // Twelve game-hours on (14,400 ticks): nobody has moved more than 3 tiles from where they
-    // were set down and nobody is within 4 tiles of the camp. (Nobody in this valley can drink, the
-    // settlers included, so thirst says nothing about the band's walk and is not asserted.)
+    // were set down and nobody is within 4 tiles of the camp. (Nobody in this territory can drink,
+    // the settlers included, so thirst says nothing about the band's walk and is not asserted.)
     for _ in 0..12 * TICKS_PER_HOUR {
         w.step();
     }
@@ -974,9 +975,9 @@ fn a_band_set_down_behind_deep_water_does_not_take_a_step() {
     }
 }
 
-/// #1564: the controls for the refusal, on the same valley with a settler stood on the south edge
-/// and the camp tile (104, 40): the walk is refused when the way found goes through water over the
-/// head and the walker is not already in it, and only then.
+/// #1564: the controls for the refusal, on the same territory with a settler stood on the south
+/// edge and the camp tile (104, 40): the walk is refused when the way found goes through water over
+/// the head and the walker is not already in it, and only then.
 #[test]
 fn the_walk_is_refused_only_for_a_path_through_water_over_the_head() {
     let camp = TilePos::new(104, 40, 2);
@@ -1041,7 +1042,7 @@ fn the_walk_is_refused_only_for_a_path_through_water_over_the_head() {
         ),
     ];
     for (name, river, accepted, over, len) in cases {
-        let mut w = far_valley(4, river);
+        let mut w = far_territory(4, river);
         let i = w.agents.iter().position(|a| a.alive).unwrap();
         w.agents[i].pos = from;
         w.agents[i].path.clear();
@@ -1056,7 +1057,7 @@ fn the_walk_is_refused_only_for_a_path_through_water_over_the_head() {
     }
     // Someone already in the water over their head may go through it to get out (world_state.rs):
     // a person standing in the river at (105, 71, 2) is given the path across, over-head tiles and all.
-    let mut w = far_valley(
+    let mut w = far_territory(
         4,
         River::Deep {
             ford: None,
@@ -1080,7 +1081,7 @@ fn the_walk_is_refused_only_for_a_path_through_water_over_the_head() {
 /// every member comes within 4 tiles of the camp (the nearest each gets over all the ticks, since
 /// they forage once they are there), and then nobody of the band has died of thirst. The distance
 /// is asserted first, so that a band that never walks fails with the walk's message. The thirst half
-/// is not about the walk: in this valley a band camped at (104, 40) dies of thirst even when it
+/// is not about the walk: in this territory a band camped at (104, 40) dies of thirst even when it
 /// walks in (a reviewer tried a wading river and a ford 6 columns off by hand: both fail the
 /// thirst half with the distance half met), so a correct walk alone would not pass it.
 fn assert_band_comes_in(w: &mut World, band: u32) {
@@ -1125,10 +1126,10 @@ fn assert_band_comes_in(w: &mut World, band: u32) {
 
 /// #1564 (the issue's Acceptance): a band whose own edge is on the far side of a river it cannot
 /// cross reaches its camp. Fails today at the distance half ("came no nearer than 85 tiles"): the
-/// band stands on the south edge (see the first test above). The valley has no ford, so no search
-/// for a way round and no walking in legs can turn it. Nor would a walk alone: the thirst half
-/// fails for any band camped at (104, 40) in this valley, walked in or not. A band set out by an
-/// edge it can walk in from, whose camp is elsewhere, can pass both, which is #1566.
+/// band stands on the south edge (see the first test above). The territory has no ford, so no
+/// search for a way round and no walking in legs can turn it. Nor would a walk alone: the thirst
+/// half fails for any band camped at (104, 40) in this territory, walked in or not. A band set out
+/// by an edge it can walk in from, whose camp is elsewhere, can pass both, which is #1566.
 #[test]
 #[ignore = "#1566: a band whose way in from its own edge is refused must be set out by an edge it can walk in from"]
 fn a_band_from_the_far_side_reaches_its_camp() {
@@ -1142,7 +1143,7 @@ fn a_band_from_the_far_side_reaches_its_camp() {
     assert_band_comes_in(&mut w, band);
 }
 
-/// #1564: the control for the test above: the same check passes today for the same valley and
+/// #1564: the control for the test above: the same check passes today for the same territory and
 /// the same hungry place when the band comes in by the East edge, which is on home's side of the
 /// river. (Its members are set down within 2 tiles of their camp there (the camp is moved by the
 /// edge), so the distance half is met from the start and the check there is the thirst half; the
@@ -1352,7 +1353,7 @@ fn the_watch_passes_round() {
     // fit at the nightfall call), at least three different people keep those nights, and some
     // seed passes the watch to a second person (OST-1314: a 21:00 bar nobody tired at nightfall
     // could clear kept naming the same two). A night with one fit person names that person, so
-    // a tired valley that repeats them is the rule working, not a stuck watch (OST-313 review:
+    // a tired territory that repeats them is the rule working, not a stuck watch (OST-313 review:
     // seed 6, where three of four nights had one fit member each).
     let mut best = 0;
     let (mut sampled, mut with_choice) = (0, 0);

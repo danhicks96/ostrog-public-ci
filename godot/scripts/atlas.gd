@@ -1,6 +1,6 @@
 extends Control
 ## A region is a real cell in the drainage map. The same transform drives
-## the relief, cursor, landing pin and route back to the valley generator.
+## the relief, cursor, landing pin and route back to the territory generator.
 signal picked(region: int)
 signal surveyed(region: int)
 const PALETTE := ["154159","449aa3","e4ece5","b1b995","557c66","418166","92ac60","bfad68","dba967","c99751","26715b","578171","ad9983"]

@@ -286,20 +286,20 @@ fn strangers_do_not_crowd_the_nursery() {
         w.agents[ia].born = -(20 * hf_sim::time::TICKS_PER_YEAR as i64);
         w.agents[ib].born = -(20 * hf_sim::time::TICKS_PER_YEAR as i64);
     }
-    // A band of raiders camped at the edge of the valley: spawned as Species::Person (as
+    // A band of raiders camped at the edge of the territory: spawned as Species::Person (as
     // threat.rs spawns bands), joining no community. The couple's own community stays at two.
     for i in 0..40 {
         let p = TilePos::new(5 + i % 10, 5 + i / 10, 2);
         w.spawn_agent(Species::Person, p);
     }
-    let valley_people = w
+    let territory_people = w
         .agents
         .iter()
         .filter(|x| x.alive && x.species == Species::Person)
         .count();
     assert!(
-        valley_people >= 40,
-        "the valley's own census should be crowded: {valley_people}"
+        territory_people >= 40,
+        "the territory's own census should be crowded: {territory_people}"
     );
     let community_people = w
         .agents
@@ -312,7 +312,7 @@ fn strangers_do_not_crowd_the_nursery() {
     );
 
     // Find a day whose birth-chance draw falls strictly between the halved and the uncrowded
-    // thresholds, so a per-community gate and a valley-wide gate disagree on it.
+    // thresholds, so a per-community gate and a territory-wide gate disagree on it.
     // OST-437: the couple's own chance is the base chance times what the two of them want.
     let desire: f32 = [a, b]
         .iter()
@@ -355,7 +355,7 @@ fn strangers_do_not_crowd_the_nursery() {
     assert_eq!(
         after,
         before + 1,
-        "a band of raiders at the edge of the valley halved the community's own birth chance"
+        "a band of raiders at the edge of the territory halved the community's own birth chance"
     );
 }
 

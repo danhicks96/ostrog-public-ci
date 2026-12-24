@@ -22,7 +22,7 @@ pub struct RiteDue {
     pub since: u64,
     pub death: EventId,
     pub doer: Option<AgentId>,
-    /// The body is not in the valley (life::die_away, #566): nobody walks to it; the rite is
+    /// The body is not in the territory (life::die_away, #566): nobody walks to it; the rite is
     /// given at home in its absence.
     #[serde(default)]
     pub away: bool,
@@ -30,7 +30,7 @@ pub struct RiteDue {
 
 /// How long the dead may wait before they are counted unrested: a day.
 pub const RITE_WAIT: u64 = crate::time::TICKS_PER_DAY;
-/// A body nobody can reach (lost on the road, beyond the valley's ways) is mourned at home
+/// A body nobody can reach (lost on the road, beyond the territory's ways) is mourned at home
 /// after this long.
 pub const MOURN_AFTER: u64 = 6 * crate::time::TICKS_PER_HOUR;
 

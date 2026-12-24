@@ -79,7 +79,7 @@ void fragment() {
 	day_col = mix(day_col, vec3(luma) * vec3(0.92, 0.95, 1.0), 0.35 * overcast);
 // Keep the night grade blue, but retain enough source hue for grass, water, stone and clothing
 // to remain identifiable at the game's 72% night floor. Darkness should create atmosphere, not
-// turn the whole valley into one near-black silhouette.
+// turn the whole territory into one near-black silhouette.
 vec3 night_col = mix(base, vec3(luma) * vec3(0.58, 0.70, 1.0), 0.50);
 	vec3 out_col = mix(night_col, day_col, smoothstep(0.0, 0.6, day));
 	// Underground: earthy and dim.

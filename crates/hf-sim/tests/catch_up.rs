@@ -808,7 +808,8 @@ fn census_detects_qualifying_event_missing_by_name_and_absent_roster() {
         EventKind::Left { agent: departed_id },
     )]);
 
-    // With independent expected name supplied: card renders `#id left the valley.`, missing name.
+    // With independent expected name supplied: card renders `#id left the territory.`, missing
+    // name.
     let mut independent_names = BTreeMap::new();
     independent_names.insert(departed_id, departed_name.clone());
     let audit_known = catch_up_census::audit_window(

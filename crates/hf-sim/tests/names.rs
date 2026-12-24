@@ -26,7 +26,7 @@ fn nothing_taken_keeps_the_plain_roll() {
 }
 
 #[test]
-fn spawned_people_in_one_valley_never_share_a_name() {
+fn spawned_people_in_one_territory_never_share_a_name() {
     let mut w = hf_sim::World::generate(55, hf_sim::world::gen::GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = hf_sim::ids::TilePos::new(30, 30, 2);

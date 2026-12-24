@@ -12,7 +12,7 @@
 //!
 //! The curious, and anyone it has touched, go and sit by the stone and come to understand it.
 //! Someone who does then chooses, by temperament and belief: the cautious set four warding
-//! stones about it (rough stones raised from the valley's rock), which slow and then undo the
+//! stones about it (rough stones raised from the territory's rock), which slow and then undo the
 //! thinning; the curious and unafraid leave it
 //! open, and it goes on thinning, and in time it leads one of the living lost back to the stone.
 
@@ -63,10 +63,10 @@ pub struct ThinState {
     /// again; one that never could be ordered is looked to each morning (#1759).
     #[serde(default)]
     pub ordered: u8,
-    /// The valley's own dead whose echo has stood by the stone (C68, #229).
+    /// The territory's own dead whose echo has stood by the stone (C68, #229).
     #[serde(default)]
     pub echoed: Vec<AgentId>,
-    /// When an echo last stood: one in fifteen days at most (C68: with the valley's own dead
+    /// When an echo last stood: one in fifteen days at most (C68: with the territory's own dead
     /// counted, the first soaks saw one every four days).
     #[serde(default)]
     pub last_echo: u64,
@@ -269,7 +269,7 @@ fn recognise(w: &mut World) {
             ItemPlace::Ground(p) => (p, false),
             ItemPlace::Carried(h) | ItemPlace::Held(h) => {
                 // Only on someone here and living: one away on a journey, gone from the
-                // valley or dead is not where anyone sees what they have.
+                // territory or dead is not where anyone sees what they have.
                 let Some(holder) = w.agents.iter().find(|a| a.id == h && a.alive) else {
                     continue;
                 };
@@ -524,9 +524,9 @@ fn echo(w: &mut World, s: TilePos) {
         return;
     }
     // Whose echo: one of the seven who died alone and unfound first; then anyone of the
-    // valley who died with none of their own near (#229: the lost are nearly always found
+    // territory who died with none of their own near (#229: the lost are nearly always found
     // alive within weeks, so in 2,100 soak days no echo was ever seen). `k` is the pool slot,
-    // or none for the valley's own dead.
+    // or none for the territory's own dead.
     let mut dead: Vec<(Option<usize>, AgentId, bool)> = w
         .survivor_pool
         .iter()

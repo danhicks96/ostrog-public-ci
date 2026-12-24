@@ -3,9 +3,9 @@
 //! down near home); when enough has, someone it touched proposes leaving the site, and each of
 //! the rest goes with them or stays, for reasons of their own, each recorded. Few followers:
 //! nobody goes. Many on both sides: a split. Nearly all: the whole community moves, within the
-//! valley if a better place is found there, else out of it to settle in the world, which is
-//! the third way a valley's story can end, beside dying out and splitting. When nobody of a
-//! community is left in the valley, its end is recorded.
+//! territory if a better place is found there, else out of it to settle in the world, which is
+//! the third way a territory's story can end, beside dying out and splitting. When nobody of a
+//! community is left in the territory, its end is recorded.
 use crate::fmath::Det;
 
 use rand::Rng;
@@ -38,7 +38,7 @@ pub fn observe(w: &mut World) {
             // Food guests were told they could take is no hardship (#213): a hospitable
             // village broke up over its own hospitality.
             EventKind::Raided { open: true, .. } => None,
-            // What a night's raid took, against what the valley held (D184): a berry from the
+            // What a night's raid took, against what the territory held (D184): a berry from the
             // stores is no hardship. A raid of something that is not food (a treasure carried
             // off) always is, and so is one by a band the world no longer holds.
             EventKind::Raided { band, what, .. }
@@ -229,8 +229,8 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         )
     };
     let source = hard.last().map(|h| h.2);
-    // Where to: a flat place 25 to 45 tiles off in the valley, away from the camps of any
-    // strangers near; none found, out of the valley.
+    // Where to: a flat place 25 to 45 tiles off in the territory, away from the camps of any
+    // strangers near; none found, out of the territory.
     let mut r = stream(
         w.meta.seed,
         &[purpose::AGENT_SOCIAL, 0x60C, cid.0 as u64, tick],
@@ -270,9 +270,9 @@ pub fn consider(w: &mut World, cid: CommunityId) {
         }
     }
     let to = to.or(dry);
-    // Out of the valley only to somewhere they have heard of: a settlement of the world they
+    // Out of the territory only to somewhere they have heard of: a settlement of the world they
     // know (a journey's, a trader's). Knowing none, nobody proposes leaving for nowhere. (In
-    // the 500-person profile, a valley with no realm known, the whole mixed party walked out.)
+    // the 500-person profile, a territory with no realm known, the whole mixed party walked out.)
     if to.is_none() && !w.overworld.sites.iter().any(|s| s.known_by.contains(&cid)) {
         return;
     }
@@ -524,12 +524,13 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             );
         }
         None => {
-            // Out of the valley: they leave the community and walk to the edge (society.rs
+            // Out of the territory: they leave the community and walk to the edge (society.rs
             // leavers); the world gets a settlement of theirs, founded only once the first of
             // them actually arrives (#1322: the realm should hold who arrived, not who set
             // out). The site is named and spotted now so the departure line can say where.
             let species = w.agents[lead].people;
-            let Some((pending, name)) = crate::realm::live::reserve_settle_from_valley(w, species)
+            let Some((pending, name)) =
+                crate::realm::live::reserve_settle_from_territory(w, species)
             else {
                 return;
             };
@@ -588,7 +589,7 @@ fn number(n: usize) -> String {
     }
 }
 
-/// Daily: a community nobody of which is left in the valley has ended; it is recorded once,
+/// Daily: a community nobody of which is left in the territory has ended; it is recorded once,
 /// with how (C60).
 pub fn endings(w: &mut World) {
     let tick = w.meta.tick;
@@ -654,7 +655,7 @@ pub fn endings(w: &mut World) {
     }
 }
 
-/// The valley's ending, once every community of it has ended (C60): a line for each, how it
+/// The territory's ending, once every community of it has ended (C60): a line for each, how it
 /// ended. Empty while anyone of a community is left.
 pub fn ending(w: &World) -> String {
     if w.communities.is_empty() || w.communities.iter().any(|c| c.ended.is_none()) {

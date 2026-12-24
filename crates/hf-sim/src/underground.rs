@@ -550,8 +550,8 @@ fn burrow(w: &mut World) {
     }
 }
 
-/// Someone of the valley stands in a deep cavern for the first time (P10): the breach is a row.
-/// Through it come people of the deep settlement nearest under the valley, if any lies within
+/// Someone of the territory stands in a deep cavern for the first time (P10): the breach is a row.
+/// Through it come people of the deep settlement nearest under the territory, if any lies within
 /// reach, to the community as strangers do; and if a beast of the deep lairs within its reach,
 /// those of the community who hear it learn its name and hold that the deep is not to be dug,
 /// with the breach as the source. Nothing comes up that the world's record does not hold.
@@ -670,9 +670,9 @@ pub fn breaches(w: &mut World) {
                     cavern: c.name.clone(),
                 },
             );
-            // C75, #273: it notices, and the valley sets about walling the way. #455: it comes
+            // C75, #273: it notices, and the territory sets about walling the way. #455: it comes
             // up when the noise made near the way has stirred it enough (stirring.rs), not two
-            // days on whatever the valley does.
+            // days on whatever the territory does.
             w.creatures.stirring.push(crate::stirring::Stir {
                 beast: beast.clone(),
                 cavern: k,
@@ -707,7 +707,7 @@ pub fn breaches(w: &mut World) {
     }
 }
 
-/// The deep's nearest settlement under the valley, within twelve regions of it: its name, its
+/// The deep's nearest settlement under the territory, within twelve regions of it: its name, its
 /// people and its culture (P10; #322 for the people a society bargains with).
 pub fn deep_neighbour(w: &World) -> Option<(String, u32, u32)> {
     let region = w.meta.setup.as_ref().and_then(|s| s.region)?;

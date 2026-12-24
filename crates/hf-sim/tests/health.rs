@@ -199,7 +199,7 @@ fn infection_can_kill() {
             }
         }
         let a = &w.agents[i];
-        // OST-205: a tended, miserable patient may now set out from the valley instead of
+        // OST-205: a tended, miserable patient may now set out from the territory instead of
         // staying (no death is recorded then); what matters here is that the fever did not kill.
         (
             a.alive || a.death.is_none(),
@@ -280,7 +280,7 @@ fn illness_spreads_then_fades() {
         .count();
     assert_eq!(sick, 0, "everyone recovered from the fever");
     // OST-203/OST-205: the test is about what the winter fever kills. Someone who walked out of
-    // the valley, froze, or died of an infected wound in the twelve spring days was not killed
+    // the territory, froze, or died of an infected wound in the twelve spring days was not killed
     // by it (WoundRot also records "fever", #328), as `sick` above leaves wound rot out.
     let fever_deaths = w
         .agents

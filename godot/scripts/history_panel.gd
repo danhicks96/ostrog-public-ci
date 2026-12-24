@@ -73,9 +73,9 @@ func text(d: Dictionary, sim: Object) -> String:
 		s += "\n[b]Why they do what they do[/b]\n"
 		for c in d["customs"]:
 			s += c + "\n"
-	if d["valley"].size() > 0:
+	if d["territory"].size() > 0:
 		s += "\n[b]%s before the portal[/b]\n" % Rules.sentence_start(sim.land_name())
-		for e in d["valley"]:
+		for e in d["territory"]:
 			s += "[b]%s[/b]  %s\n" % [e[0], e[1]]
 	if d["world"].size() > 0:
 		s += "\n[b]The wider world[/b]  [color=#9a9a9a][L] Legends has every year[/color]\n"

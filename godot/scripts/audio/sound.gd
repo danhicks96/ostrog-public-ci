@@ -322,7 +322,7 @@ func _events() -> void:
 		# simulation event; they only decorate a sound the bridge already delivered.
 		if v.effects:
 			v.effects.on_sound_event(r)
-		# A strike of lightning lights the whole sky and is heard across the valley, wherever
+		# A strike of lightning lights the whole sky and is heard across the territory, wherever
 		# it fell; the grade shader's flash was never set (#184, QA 2026-10-20, C63).
 		if r[0] == "lightning":
 			v.light.flash = 1.0

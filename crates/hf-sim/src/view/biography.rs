@@ -4,7 +4,7 @@
 //! that mark one (the first of each role taken, a craft learned, a ring given). Every line is
 //! narrated from a recorded `real_history` row, never invented (D9).
 //!
-//! OST-138: `chapters` groups those lines by valley year (`history::Era::year`), each headed by
+//! OST-138: `chapters` groups those lines by territory year (`history::Era::year`), each headed by
 //! the year's biggest recorded change; the last chapter ends with the death and its rite's
 //! outcome, or "Still living." while no death is recorded. See `docs/REFERENCE.md` ("A life
 //! story in chapters").
@@ -37,10 +37,11 @@ pub struct BioLine {
     pub related_history_ids: Vec<i64>,
 }
 
-/// One valley year of a life story (OST-138), headed by the year's biggest recorded change.
+/// One territory year of a life story (OST-138), headed by the year's biggest recorded change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Chapter {
-    /// Valley year, as `history::Era::year` counts it: 0 is Year 1, -1 the year before the portal.
+    /// Territory year, as `history::Era::year` counts it: 0 is Year 1, -1 the year before the
+    /// portal.
     pub year: i64,
     /// "<year label> · <heading>" (for example "Year 2 · Paired"), or just "<year label>" when
     /// the year's lines hold no milestone.
@@ -261,7 +262,7 @@ pub fn life_chapters(w: &World, c: &Chronicle, agent: AgentId) -> Result<Vec<Cha
 /// Candidate chapter heading order: heaviest rank first (`Reverse`), then earliest `(tick, id)`.
 type TitleKey = (Reverse<u8>, u64, i64);
 
-/// Group biography `lines` by valley year, oldest year first, each headed by its biggest
+/// Group biography `lines` by territory year, oldest year first, each headed by its biggest
 /// recorded change (OST-138).
 ///
 /// Title rule, heaviest first: their own death ("Died"), their arrival or birth ("Arrived" /
@@ -289,7 +290,7 @@ pub fn chapters(
                 crate::view::history::event_from_row(line.history_id, line.tick, &detail)
             })
             .and_then(|e| heading_of(&e.kind, agent));
-        ordered.push((line, valley_year(w.meta.epoch, line.tick), heading));
+        ordered.push((line, territory_year(w.meta.epoch, line.tick), heading));
     }
     ordered.sort_unstable_by_key(|(line, _, _)| (line.tick, line.history_id));
 
@@ -495,9 +496,9 @@ fn is_trouble(kind: &EventKind, agent: AgentId) -> bool {
     }
 }
 
-/// The valley year of `tick`, matching `history::eras`: 0 is Year 1; below the epoch,
+/// The territory year of `tick`, matching `history::eras`: 0 is Year 1; below the epoch,
 /// -1 - n is n whole years before the portal.
-fn valley_year(epoch: u64, tick: u64) -> i64 {
+fn territory_year(epoch: u64, tick: u64) -> i64 {
     if tick < epoch {
         let back = (epoch - tick) / TICKS_PER_YEAR;
         -1 - back.min((i64::MAX - 1) as u64) as i64

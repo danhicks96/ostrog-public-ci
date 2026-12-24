@@ -44,7 +44,7 @@ pub fn wading_step(
 /// make a house a fifth dirty.
 pub const DIRT_PER_MUDDY_ENTRY: f32 = 0.004;
 /// Steps of other ground the mud stays on someone's feet after stepping off it (OST-318):
-/// enough to cross a yard and a doorway, not a walk across the valley.
+/// enough to cross a yard and a doorway, not a walk across the territory.
 pub const MUD_STEPS: u8 = 6;
 
 pub fn step(w: &mut World) {

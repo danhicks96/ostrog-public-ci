@@ -6,7 +6,7 @@ use hf_sim::digest::digest;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-/// A party of 500 on the default valley (the profile's size), run for `days` in a pool of
+/// A party of 500 on the default territory (the profile's size), run for `days` in a pool of
 /// `threads` workers; the digest at the end of each day.
 fn run(threads: usize, days: u64) -> Vec<String> {
     let pool = rayon::ThreadPoolBuilder::new()

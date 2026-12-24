@@ -24,7 +24,7 @@ var debug_log_on := false
 ## `make_btn` is main.gd's button maker, so the page's buttons look like every other panel's.
 func setup(make_btn: Callable, panel_bg: StyleBox) -> void:
 	_make_btn = make_btn
-	# Opaque: it opens over Settings and the valley, and long text over either is hard to read.
+	# Opaque: it opens over Settings and the territory, and long text over either is hard to read.
 	var bg: StyleBox = panel_bg.duplicate()
 	if bg is StyleBoxFlat:
 		(bg as StyleBoxFlat).bg_color.a = 1.0

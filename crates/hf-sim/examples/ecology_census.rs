@@ -1,5 +1,5 @@
 //! The ecology census of #486: for seeds 1 to 4 (or those given), an opening stepped some
-//! game-days (600 unless given), printing every 30 days the valley's browse (the growth left on
+//! game-days (600 unless given), printing every 30 days the territory's browse (the growth left on
 //! the low plants grazers eat, above what grazing leaves), its grazers, predators and crows,
 //! and at the end the births and deaths of the wild kinds by cause. It shows whether the food
 //! web holds over a long run: no guild dies out, none runs away.

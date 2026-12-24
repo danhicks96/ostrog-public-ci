@@ -182,7 +182,7 @@ impl Memories {
         self.short.clear();
         // By the time that has passed, not once a sleep: a nap takes only its share of a
         // night (OST-240). Never more than one night's, though. Someone away for days (a
-        // journey, a captivity, years below the valley) has not slept in between, and has
+        // journey, a captivity, years below the territory) has not slept in between, and has
         // always lost just one night's decay at their next sleep; 0.97 for every day missed
         // would erase the past of anyone gone for about 99 days.
         let days = match self.decayed.replace(now) {

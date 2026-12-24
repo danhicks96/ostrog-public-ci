@@ -1,4 +1,4 @@
-//! OST-1305: where the valley wades and how often. Read-only. Each tick, a person whose position
+//! OST-1305: where the territory wades and how often. Read-only. Each tick, a person whose position
 //! changed onto a `TileFlags::WATER` tile (`systems::movement::wading_step`) is one wading step.
 //! Every 30 days it prints wading steps per person per day, and the top 5 water tiles by steps
 //! with their distance from the nearest home, the distinct people who crossed there and the days

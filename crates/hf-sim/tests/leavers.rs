@@ -1,4 +1,4 @@
-//! OST-1315/1316/1317: someone leaving the valley heads for an edge tile they can reach, turns
+//! OST-1315/1316/1317: someone leaving the territory heads for an edge tile they can reach, turns
 //! back and stays when no way out is found for a day, and a small child does not walk off the
 //! map unless a parent is leaving with them.
 
@@ -130,7 +130,7 @@ fn a_leaver_with_no_way_out_turns_back_and_stays() {
         });
     }
     let a = w.agents.iter().find(|a| a.id == id).unwrap();
-    assert!(a.alive, "they did not leave the valley");
+    assert!(a.alive, "they did not leave the territory");
     assert!(!a.leaving, "still leaving after a day with no way out");
     assert!(said, "no line on record that they turned back");
 }
@@ -165,7 +165,7 @@ fn a_small_child_does_not_walk_off_alone() {
     departure_check(&mut w);
     assert!(
         w.agents[alone].alive,
-        "the child with no parent left the valley"
+        "the child with no parent left the territory"
     );
     assert!(
         !w.agents[alone].leaving,
@@ -194,7 +194,7 @@ fn a_small_child_waits_at_the_edge_for_the_parent() {
     assert_eq!(
         left_on(&w, child_id),
         None,
-        "a parent across the valley is not an escort"
+        "a parent across the territory is not an escort"
     );
     assert!(w.agents[child].alive && w.agents[child].leaving);
 

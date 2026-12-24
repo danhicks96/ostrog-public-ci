@@ -44,7 +44,7 @@ fn reroll_key(agent_id: u32, reroll: u32) -> u32 {
 
 /// Tried at most this many times before giving up and keeping the last roll: the name space
 /// (a few thousand combinations) makes running out this way effectively impossible for any
-/// valley's population.
+/// territory's population.
 const MAX_NAME_REROLLS: u32 = 64;
 
 /// `person_name`, rerolled until `taken` says no one already answers to it (#862: two living

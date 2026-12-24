@@ -241,7 +241,7 @@ fn step_roofs(w: &mut World) {
     let tick = w.meta.tick;
     let snowing = w.weather.sky == crate::systems::weather::Sky::Snow;
     // The thaw is where the roof stands (#268): a roof on the heights keeps its snow longer.
-    let valley = w.weather.temperature_c;
+    let territory = w.weather.temperature_c;
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
@@ -253,7 +253,7 @@ fn step_roofs(w: &mut World) {
             r.snow = 0.0;
             continue;
         }
-        let thaw = crate::thermal::lapse_c(valley, base, q.z) > 1.0;
+        let thaw = crate::thermal::lapse_c(territory, base, q.z) > 1.0;
         if snowing {
             // Thatch is steep and sheds a little of it.
             r.snow += if r.material == Material::THATCH {

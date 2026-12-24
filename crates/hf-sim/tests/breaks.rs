@@ -40,7 +40,7 @@ fn breaks(seed: u64, n: usize, days: u64) -> (World, Vec<(hf_sim::ids::AgentId, 
 }
 
 #[test]
-fn a_valley_breaks_in_many_ways_and_each_person_in_their_own() {
+fn a_territory_breaks_in_many_ways_and_each_person_in_their_own() {
     let (_, rows) = breaks(3321, 20, 12);
     let kinds: std::collections::BTreeSet<&str> = rows.iter().map(|r| r.1.as_str()).collect();
     assert!(kinds.len() >= 5, "kinds seen: {kinds:?}");
@@ -1055,7 +1055,7 @@ fn a_tantrum_with_nothing_to_aim_at_breaks_the_nearest_piece() {
             w.agents[1].alive = false;
             bed
         }),
-        ("B has gone from the valley", |w| {
+        ("B has gone from the territory", |w| {
             let bed = bed_of_b(w);
             anger_about_other(w);
             w.agents.remove(1);

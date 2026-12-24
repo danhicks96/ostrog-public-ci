@@ -4,7 +4,7 @@
 //! is (`overworld.away`). Some days on they come up again: with the child, changed by the dark;
 //! hurt; short one of their number, lost below; or with nothing found. A child not gone after,
 //! or not found, grows up below among the people who took it, and is seen again, grown and one
-//! of them, when that people next comes up into the valley.
+//! of them, when that people next comes up into the territory.
 //!
 //! The grown child comes home (#322, 2026-10-28 round-17): one grown below, now and then, comes
 //! up of their own accord to seek their family (`come_up`), and walks to a parent, else a brother
@@ -54,7 +54,7 @@ pub struct Taken {
     pub cavern: usize,
     pub taken: u64,
     pub party: Vec<AgentId>,
-    /// Where the party gathers: the valley's side of the way down.
+    /// Where the party gathers: the territory's side of the way down.
     pub stand: TilePos,
     pub since: u64,
     pub back_at: u64,
@@ -92,7 +92,7 @@ impl Outcome {
     }
 }
 
-/// The valley's side of a cavern's way down.
+/// The territory's side of a cavern's way down.
 fn stand_of(w: &World, cavern: usize) -> Option<TilePos> {
     let c = w.grid.caverns.get(cavern)?;
     let b = c.breach?;
@@ -447,7 +447,7 @@ pub fn settle(w: &mut World, k: usize, o: Outcome) {
     }
 }
 
-/// #322: the deep's people of `site` come up into the valley (underground.rs `breaches`,
+/// #322: the deep's people of `site` come up into the territory (underground.rs `breaches`,
 /// societies.rs `let_up`): any child taken to them years ago and grown among them is seen with
 /// them, and known by their kin.
 pub fn among_them(w: &mut World, site: &str, at: TilePos) {
@@ -518,7 +518,7 @@ fn seek(w: &mut World) {
     }
 }
 
-/// Those of the valley a grown child would look for, nearest kin first: their parents, then
+/// Those of the territory a grown child would look for, nearest kin first: their parents, then
 /// their brothers and sisters, living and of the community.
 fn kin_of(w: &World, child: AgentId, cid: CommunityId) -> Vec<(AgentId, bool)> {
     let c = w

@@ -34,7 +34,7 @@ pub enum ProjectKind {
     /// A wall round the houses after strangers raided the store (C73): the ring grown round
     /// what stands, with one gate.
     Wall,
-    /// Moving camp away from a failing site (C60): within the valley to `to`, or out of it
+    /// Moving camp away from a failing site (C60): within the territory to `to`, or out of it
     /// (`to` None).
     Move { to: Option<crate::ids::TilePos> },
     /// Appended (#297): a shrine for a community that keeps its observances (shrines.rs).

@@ -63,7 +63,7 @@ fn mood_keys_read_a_built_colony() {
         .agents
         .iter()
         .position(|a| a.species != Species::Person && a.alive)
-        .expect("founding populates the valley with animals");
+        .expect("founding populates the territory with animals");
     w.agents[beast].community = colony;
     w.agents[beast].mood = OUTSIDER_MOOD;
 
@@ -309,7 +309,7 @@ fn activity_keys_count_a_loitering_day() {
         .agents
         .iter()
         .position(|a| a.species != Species::Person && a.alive)
-        .expect("founding populates the valley with animals");
+        .expect("founding populates the territory with animals");
     w.agents[beast].community = colony;
     w.agents[beast].activity = Activity::Talking {
         with: w.agents[p[0]].id,
@@ -716,7 +716,7 @@ fn ties_of_people_outside_the_colony_are_not_counted_and_the_dead_are_a_share() 
         .agents
         .iter()
         .position(|a| a.species != Species::Person && a.alive)
-        .expect("founding populates the valley with animals");
+        .expect("founding populates the territory with animals");
     w.agents[beast].community = w.agents[p[0]].community;
 
     tie(&mut w, p[0], p[3], 1.0, NOW - 150 * d);
@@ -759,7 +759,7 @@ fn ties_of_people_outside_the_colony_are_not_counted_and_the_dead_are_a_share() 
     assert!(w.agents.iter().all(|a| a.id != journey && a.id != captive));
     assert!(
         !w.overworld.sites.is_empty(),
-        "the valley has overworld sites"
+        "the territory has overworld sites"
     );
     w.overworld.sites[0].captives.push((captive, NOW));
 
@@ -1435,7 +1435,7 @@ fn deaths_that_are_not_a_persons_loss_open_nothing() {
         .agents
         .iter()
         .position(|a| a.species != Species::Person && a.alive)
-        .expect("founding populates the valley with animals");
+        .expect("founding populates the territory with animals");
     let (beast_id, x) = (w.agents[beast].id, w.agents[p[1]].id);
     w.agents[beast].partner = Some(x);
     w.agents[beast].children.push(x);
@@ -1639,7 +1639,7 @@ fn each_community_is_measured_against_its_own_mean() {
     // Eight people in two communities: p0 (to die), p1 (the partner), p2 and p3 in the founders'
     // community at 0.0, 0.5, 0.25 and -0.25; p4..p7 in another at 0.875. The rest of p1's
     // community is p0, p2, p3: mean 0.0, baseline 0.5. After the death p1 falls to 0.0 and the
-    // rest (p2, p3) have mean 0.0: drop 0.5. A mean over everyone in the valley is
+    // rest (p2, p3) have mean 0.0: drop 0.5. A mean over everyone in the territory is
     // (0.0 + 0.25 - 0.25 + 3.5)/7 = 0.5 for the seven others at the baseline (so a baseline of
     // 0.0) and (0.25 - 0.25 + 3.5)/6 = 0.5833 for the six after the death, which puts p1 at
     // -0.5833: a drop of 0.5833.

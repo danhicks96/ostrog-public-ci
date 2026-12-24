@@ -159,7 +159,7 @@ fn main() {
                 .sum()
         };
         println!(
-            "  planks {} logs {} in the valley",
+            "  planks {} logs {} in the territory",
             count(hf_sim::items::ItemKind::Plank),
             count(hf_sim::items::ItemKind::Log)
         );

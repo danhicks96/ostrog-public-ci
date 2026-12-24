@@ -15,7 +15,7 @@ use hf_sim::World;
 
 /// A party of `n` standing together by (30, 30), the first followed in the spirit and sure of
 /// the signs, the community having kept the last observance.
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -88,7 +88,7 @@ fn raise_shrine(w: &mut World) -> TilePos {
 
 #[test]
 fn a_community_that_keeps_observances_raises_a_shrine_and_keeps_them_there() {
-    let (mut w, ids) = valley(2977, 6);
+    let (mut w, ids) = territory(2977, 6);
     plan_projects(&mut w);
     let proposed = w.events.pending.iter().find_map(|e| match &e.kind {
         EventKind::Proposed {
@@ -162,7 +162,7 @@ fn a_community_that_keeps_observances_raises_a_shrine_and_keeps_them_there() {
 
 #[test]
 fn a_shrine_left_untended_falls_and_is_remembered() {
-    let (mut w, ids) = valley(2978, 6);
+    let (mut w, ids) = territory(2978, 6);
     let at = raise_shrine(&mut w);
     let cid = w.communities[0].id;
     // A year without an observance kept at it: it wears through at dawn.
@@ -195,7 +195,7 @@ fn a_shrine_left_untended_falls_and_is_remembered() {
 
 #[test]
 fn a_fallen_shrine_leaves_its_stones() {
-    let (mut w, _ids) = valley(2978, 6);
+    let (mut w, _ids) = territory(2978, 6);
     let at = raise_shrine(&mut w);
     let cid = w.communities[0].id;
     // Make it a stone shrine, worn to nothing at dawn.
@@ -232,7 +232,7 @@ fn a_fallen_shrine_leaves_its_stones() {
 
 #[test]
 fn a_fallen_timber_shrine_leaves_a_log_once() {
-    let (mut w, _ids) = valley(2977, 6);
+    let (mut w, _ids) = territory(2977, 6);
     let at = raise_shrine(&mut w);
     let cid = w.communities[0].id;
     let st = w.structures.iter_mut().find(|s| s.pos == at).unwrap();
@@ -267,7 +267,7 @@ fn a_fallen_timber_shrine_leaves_a_log_once() {
 
 #[test]
 fn a_shrine_broken_down_or_burned_leaves_no_rubble() {
-    let (mut w, _ids) = valley(2976, 6);
+    let (mut w, _ids) = territory(2976, 6);
     let at = raise_shrine(&mut w);
     w.structures
         .retain(|s| !(s.pos == at && s.kind == StructureKind::Shrine));
@@ -289,7 +289,7 @@ fn a_shrine_broken_down_or_burned_leaves_no_rubble() {
 
 #[test]
 fn a_timber_shrine_burns_and_one_left_behind_by_a_move_is_lost() {
-    let (mut w, _) = valley(2979, 6);
+    let (mut w, _) = territory(2979, 6);
     let at = raise_shrine(&mut w);
     let cid = w.communities[0].id;
     // Timber carries a fire; stone does not.
@@ -372,7 +372,7 @@ fn in_play_the_shrine_is_proposed_built_and_taken_as_theirs() {
 /// near); the first two are the ones followed in the spirit and lean strongest. Returns who led it,
 /// and whether it lapsed.
 fn keep_with_ages(seed: u64, years: [u64; 4]) -> (Vec<AgentId>, Option<AgentId>, bool) {
-    let (mut w, ids) = valley(seed, 4);
+    let (mut w, ids) = territory(seed, 4);
     plan_projects(&mut w);
     w.projects.clear();
     let at = raise_shrine(&mut w);

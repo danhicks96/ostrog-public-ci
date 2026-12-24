@@ -107,11 +107,11 @@ fn a_rotten_leg_is_taken_and_a_wooden_one_made() {
     let _ = before;
 }
 
-/// #405, #407: the limb is taken in the morning, when the valley is up, by a healer of the
+/// #405, #407: the limb is taken in the morning, when the territory is up, by a healer of the
 /// community who walks from wherever they are working to the patient's side; not at half past
-/// five, when the healers slept, and not from across the valley in the same tick.
+/// five, when the healers slept, and not from across the territory in the same tick.
 #[test]
-fn a_healer_comes_from_across_the_valley_in_the_morning() {
+fn a_healer_comes_from_across_the_territory_in_the_morning() {
     let mut w = World::generate(2841, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -146,7 +146,7 @@ fn a_healer_comes_from_across_the_valley_in_the_morning() {
     assert_eq!(open_take_limb(&w, w.agents[p].id), 1);
     assert_eq!(w.agents[healer].pos, w.grid.surface(50, 30));
     let (_, at) = run_until_taken(&mut w, healer, 6 * TICKS_PER_HOUR)
-        .expect("the healer walks across the valley and takes the arm");
+        .expect("the healer walks across the territory and takes the arm");
     assert!(w.agents[healer].pos.dist(w.agents[p].pos) <= 1);
     assert_eq!(at, w.agents[p].pos);
     assert_eq!(
@@ -210,7 +210,7 @@ use hf_sim::work::ResKey;
 
 /// A founded community of two standing about at home, awake: `patient` has lost `part` (and
 /// nothing else is the matter with them), `carpenter` knows carpentry. The
-/// community's home is (30, 30, 2); the flattened valley runs to 60 tiles, so (56, 56) is
+/// community's home is (30, 30, 2); the flattened territory runs to 60 tiles, so (56, 56) is
 /// twenty-six tiles from it. The party's provisions (twelve logs beside the site) are spent, so
 /// no wood lies about but what a test puts down.
 fn lost_limb(seed: u64, part: Part) -> (World, usize, usize) {
@@ -641,7 +641,10 @@ fn the_healer_walks_to_the_patient_before_the_cut() {
         )
     });
     assert!(tick > posted);
-    assert_ne!(healer_at, start, "the healer walked from across the valley");
+    assert_ne!(
+        healer_at, start,
+        "the healer walked from across the territory"
+    );
     assert!(
         healer_at.dist(patient_at) <= 1,
         "healer {healer_at:?} stands beside the patient {patient_at:?}"
@@ -650,7 +653,7 @@ fn the_healer_walks_to_the_patient_before_the_cut() {
 }
 
 /// #407: a patient who keeps getting up and walking between bed and table is not chased around
-/// the valley, nor is the order dropped after an hour of failed pursuit as `Tend` does. The
+/// the territory, nor is the order dropped after an hour of failed pursuit as `Tend` does. The
 /// healer waits by the bed; once the patient lies down asleep, the two-hour cut completes.
 #[test]
 fn take_limb_waits_for_stationary_patient_instead_of_chasing() {

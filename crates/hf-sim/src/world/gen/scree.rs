@@ -4,11 +4,11 @@
 //! the shoulders of steep drops. Pure worldgen: no runtime state, seeded per column
 //! from the world seed alone, so two generations of a seed read the same slopes.
 //!
-//! The opening valleys step one level at a time (#698: at this point in generation no
+//! The opening territories step one level at a time (#698: at this point in generation no
 //! column stands two levels off a neighbour on seeds 1 to 4), so "steep" there is a knoll
 //! or a ridge edge: a bare top that steps to its neighbours on two or more sides. Those
 //! take loose rock only where the patch noise is high (about the top fifth of them, the
-//! top twelfth as scree), so a valley shows a few patches, not a rash. A real drop of two
+//! top twelfth as scree), so a territory shows a few patches, not a rash. A real drop of two
 //! or more levels keeps the original, looser test.
 
 use super::noise::fbm2;

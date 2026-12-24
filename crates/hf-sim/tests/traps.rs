@@ -180,7 +180,7 @@ fn no_order_is_made_for_a_band_that_is_unknown_welcomed_leaving_or_gone() {
     b.state = hf_sim::threat::BandState::Leaving;
     w.bands.push(b.clone());
     assert_eq!(hf_sim::traps::spot(&w, home, false), None);
-    // The band is gone from the valley.
+    // The band is gone from the territory.
     w.bands.clear();
     assert_eq!(hf_sim::traps::spot(&w, home, false), None);
     // An old raid, with the raiders still camped: ten days is the limit.

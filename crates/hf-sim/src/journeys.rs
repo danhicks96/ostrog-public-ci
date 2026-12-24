@@ -1,6 +1,6 @@
 //! Away and back (#347): someone of a community travels on their own and comes back, still
 //! one of them while away. A curious or solitary adult, now and then, sets out alone for a
-//! place beyond the valley their community knows of (to see it, to trade a little, to look
+//! place beyond the territory their community knows of (to see it, to trade a little, to look
 //! for the seven still missing) for four to twelve days, and returns. A solitary adult with
 //! something weighing on them (stress, a quarrel, a loss, a breakdown) goes off to be alone a
 //! while, and the record says after what (OST-523). While away they are off the map and off

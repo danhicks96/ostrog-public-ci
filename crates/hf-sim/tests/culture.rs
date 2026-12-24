@@ -404,7 +404,7 @@ fn a_rest_day_binds_only_holders_in_its_own_community() {
     assert!(!hf_sim::systems::culture::rest_day_for(&w, keeper));
 }
 
-/// OST-907: a custom formed for a community that then leaves the valley should not be formed and
+/// OST-907: a custom formed for a community that then leaves the territory should not be formed and
 /// lapsed over and over from the same Split, every dawn, until the event ages out of the log.
 #[test]
 fn a_custom_is_not_reborn_from_the_same_cause() {
@@ -450,7 +450,7 @@ fn a_custom_is_not_reborn_from_the_same_cause() {
             }
         }
         if day == 2 {
-            // The community leaves the valley: nobody of it is left.
+            // The community leaves the territory: nobody of it is left.
             for a in w.agents.iter_mut().filter(|a| a.community == Some(cid)) {
                 a.alive = false;
             }
@@ -776,7 +776,7 @@ fn an_old_save_loads_without_custom_proposals() {
     ));
 }
 
-/// OST-546: a teller who holds what a dead member of the valley was known for tells it at the
+/// OST-546: a teller who holds what a dead member of the territory was known for tells it at the
 /// hearth to those who do not, and they come to hold it.
 #[test]
 fn the_hearth_remembers_its_own_dead() {
@@ -1268,7 +1268,7 @@ fn a_custom_starts_with_the_one_who_saw_it() {
         .is_empty());
 }
 
-/// OST-171 (#86): a death away from the valley that nobody holds an account or memory of notes
+/// OST-171 (#86): a death away from the territory that nobody holds an account or memory of notes
 /// a proposal at dawn, but forms no rest-day custom over thirty days of hearth evenings.
 #[test]
 fn a_death_nobody_saw_makes_no_custom() {

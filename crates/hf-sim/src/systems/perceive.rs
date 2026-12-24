@@ -50,7 +50,7 @@ fn cell(p: TilePos) -> (i32, i32, i32) {
 }
 
 /// What there is to see, bucketed by cell and built once a tick for everyone looking that
-/// tick: each person then looks only at the cells within sight instead of the whole valley,
+/// tick: each person then looks only at the cells within sight instead of the whole territory,
 /// and checks what they remember against lookups instead of whole lists (at 300 people the
 /// full scans made `perceive` most of the ticks over 5 ms).
 type Cell = (i32, i32, i32);
@@ -1146,8 +1146,8 @@ fn stench(
         .map(|&(_, death)| death)
 }
 
-/// The dead lying in the valley waiting for their rite, half an hour or more (the same bodies whose
-/// lying a day sickens those near, `health.rs`), with their deaths, in rite order. Gone to
+/// The dead lying in the territory waiting for their rite, half an hour or more (the same bodies
+/// whose lying a day sickens those near, `health.rs`), with their deaths, in rite order. Gone to
 /// their rite or left unrested, they are off the list and smell no more.
 fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {
     w.rites_due
@@ -1221,7 +1221,7 @@ impl Sound {
 }
 
 /// Deaths that come without a cry: the body gives out. Every other death of a person in the
-/// valley is sudden (a fall, a beast, rock, water) and is screamed.
+/// territory is sudden (a fall, a beast, rock, water) and is screamed.
 fn quiet_death(cause: &str) -> bool {
     matches!(
         cause,

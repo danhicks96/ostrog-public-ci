@@ -1,8 +1,8 @@
-//! The new-game choices (Phase 17d): who watches, how deep the valley's past runs, what kind of
-//! valley it is, which three begin, and what they hold in common.
+//! The new-game choices (Phase 17d): who watches, how deep the territory's past runs, what kind of
+//! territory it is, which three begin, and what they hold in common.
 //!
 //! Everything here is chosen before the world exists, because each choice shapes what is
-//! simulated: the deity watches the history pass as it watches the living valley, the depth
+//! simulated: the deity watches the history pass as it watches the living territory, the depth
 //! sets how many years of it run, the character steers generation. The same setup always
 //! makes the same world. The choice itself is recorded as an event at the arrival, so the
 //! founders' shared convictions have a source like any other belief.
@@ -25,7 +25,7 @@ pub const REALM_DEFAULT_YEARS: u64 = 500;
 /// The world ages the wizard offers.
 pub const REALM_YEAR_CHOICES: [u64; 3] = [200, 500, 1000];
 
-/// The region a setup's valley is, and the climate it gives (from_setup and the wizard's
+/// The region a setup's territory is, and the climate it gives (from_setup and the wizard's
 /// preview share this, so what the player sees is what they get).
 pub fn resolve_region(seed: u64, m: &crate::realm::RealmMap, region: Option<usize>) -> usize {
     region
@@ -33,9 +33,9 @@ pub fn resolve_region(seed: u64, m: &crate::realm::RealmMap, region: Option<usiz
         .unwrap_or_else(|| crate::realm::embark::default_region(seed, m))
 }
 
-/// The place a region's valley is drawn for (#560, GenParams::place): 0 for the region the
+/// The place a region's territory is drawn for (#560, GenParams::place): 0 for the region the
 /// seed itself would choose, so a world nobody chose a region for keeps the seed's own ground,
-/// and the region's index plus one anywhere else, so each region is its own valley.
+/// and the region's index plus one anywhere else, so each region is its own territory.
 pub fn place_of(seed: u64, m: &crate::realm::RealmMap, region: usize) -> u64 {
     if region == crate::realm::embark::default_region(seed, m) {
         0
@@ -44,10 +44,10 @@ pub fn place_of(seed: u64, m: &crate::realm::RealmMap, region: usize) -> u64 {
     }
 }
 
-/// The generation parameters of the valley at a resolved region (from_setup and the wizard's
+/// The generation parameters of the territory at a resolved region (from_setup and the wizard's
 /// preview share this, so what the player sees is what they get): the region's climate unless
 /// a character was chosen, its own ground, and the lie of that ground's land unless chosen.
-fn valley_params(
+fn territory_params(
     seed: u64,
     m: &crate::realm::RealmMap,
     region: usize,
@@ -104,9 +104,9 @@ pub struct WorldSetup {
     pub landform: Option<crate::world::gen::Landform>,
     /// Who watches (the three deities are the three Engine modes).
     pub engine: Engine,
-    /// Years of the valley's past to simulate before the portal opens.
+    /// Years of the territory's past to simulate before the portal opens.
     pub history_years: u64,
-    /// The valley's character; None draws it from the seed.
+    /// The territory's character; None draws it from the seed.
     pub character: Option<Character>,
     /// The three of the ten who begin together.
     pub chosen: [u8; STARTING],
@@ -114,10 +114,10 @@ pub struct WorldSetup {
     pub rerolls: [u32; PARTY],
     /// Convictions the founders share, each a stance from -1 to 1 (past.rs Topic).
     pub ideology: Vec<(Topic, f32)>,
-    /// Years of the wider world's history before the portal (0: no world beyond the valley).
+    /// Years of the wider world's history before the portal (0: no world beyond the territory).
     #[serde(default = "realm_default_years")]
     pub realm_years: u64,
-    /// The region of the world map the valley is; None lets the seed choose a habitable one.
+    /// The region of the world map the territory is; None lets the seed choose a habitable one.
     #[serde(default)]
     pub region: Option<usize>,
     /// Which peoples the world draws, how many, how rare (P5).
@@ -212,7 +212,7 @@ pub fn held_words(t: Topic, s: f32) -> String {
 }
 
 impl World {
-    /// Make the world a setup describes: generate the valley, let the chosen deity watch its
+    /// Make the world a setup describes: generate the territory, let the chosen deity watch its
     /// past, bring the three through at seven on the first morning of spring, and give them
     /// what they hold in common.
     pub fn from_setup(setup: &WorldSetup) -> World {
@@ -223,19 +223,19 @@ impl World {
             0
         };
         let years = s.history_years.min(*HISTORY_CHOICES.last().unwrap());
-        // The world first (M3): its map, the region the valley is, and that region's climate
-        // for the valley unless the setup chose one.
+        // The world first (M3): its map, the region the territory is, and that region's climate
+        // for the territory unless the setup chose one.
         let map = (s.realm_years > 0)
             .then(|| crate::realm::generate(s.seed, &crate::realm::RealmParams::default()));
         let mut params = s.params();
         if let Some(m) = &map {
             let region = resolve_region(s.seed, m, s.region);
             s.region = Some(region);
-            params = valley_params(s.seed, m, region, s.character, s.landform);
+            params = territory_params(s.seed, m, region, s.character, s.landform);
             s.character = params.character;
         }
         // The clock starts at the arrival, late enough that everyone's whole life fits before
-        // it (D18), the valley's own past (deep.rs) and the world's (realm/).
+        // it (D18), the territory's own past (deep.rs) and the world's (realm/).
         let epoch = crate::past::epoch(s.seed, &s.rerolls)
             .max((years + 2) * crate::time::TICKS_PER_YEAR)
             .max((s.realm_years.max(years) + s.ancient_years + 2) * crate::time::TICKS_PER_YEAR);
@@ -267,7 +267,7 @@ impl World {
             }
             let mut realm = realm;
             crate::realm::stories::remap(&mut realm, &ids);
-            // The valley's neighbours are the world's nearest places.
+            // The territory's neighbours are the world's nearest places.
             w.overworld = crate::expedition::Overworld::from_realm(&realm, m, region);
             w.realm = realm;
             w.realm.arrived = w.realm.year;
@@ -278,7 +278,7 @@ impl World {
         crate::archives::generate(&mut w, s.ancient_years);
         w.rebuild_caches();
         // The choices were made before anyone stepped through: recorded first, at the arrival.
-        let (valley, held) = s.summary(&w);
+        let (territory, held) = s.summary(&w);
         let d = crate::deity::of(s.engine);
         let choice = w.events.push(
             w.meta.tick,
@@ -287,7 +287,7 @@ impl World {
             EventKind::SetupChosen {
                 deity: format!("{}, {}", d.name, d.title),
                 history_years: years,
-                valley,
+                valley: territory,
                 held,
                 peoples: s.peoples.summary(),
             },
@@ -306,7 +306,7 @@ impl World {
     }
 }
 
-/// A look at the valley a setup would make, before anything is simulated: the character and
+/// A look at the territory a setup would make, before anything is simulated: the character and
 /// biome lines `ostrog describe` prints, and per column what the main view shows from
 /// above. Generation alone takes milliseconds.
 pub struct Preview {
@@ -327,18 +327,18 @@ pub struct Preview {
     pub character: Character,
     /// The lie of its land, which names it on screen.
     pub landform: crate::world::gen::Landform,
-    /// The region of the world the valley is.
+    /// The region of the world the territory is.
     pub region: usize,
 }
 
-/// The valley a setup would make, before anything is simulated: from the given character, or
+/// The territory a setup would make, before anything is simulated: from the given character, or
 /// from its region's climate (the region given, if people could live there, else the seed's).
 pub fn preview(seed: u64, character: Option<Character>, region: Option<usize>) -> Preview {
     let m = crate::realm::generate(seed, &crate::realm::RealmParams::default());
     preview_in(seed, &m, character, region)
 }
 
-/// The character a region's valley has unless one is chosen, without generating it.
+/// The character a region's territory has unless one is chosen, without generating it.
 pub fn region_character(seed: u64, m: &crate::realm::RealmMap, region: Option<usize>) -> Character {
     crate::realm::embark::character_of(m, resolve_region(seed, m, region))
 }
@@ -349,7 +349,7 @@ pub fn region_landform(
     m: &crate::realm::RealmMap,
     region: Option<usize>,
 ) -> crate::world::gen::Landform {
-    valley_params(seed, m, resolve_region(seed, m, region), None, None).landform
+    territory_params(seed, m, resolve_region(seed, m, region), None, None).landform
 }
 
 /// `preview` on a world map already made (the wizard keeps one per seed).
@@ -360,7 +360,7 @@ pub fn preview_in(
     region: Option<usize>,
 ) -> Preview {
     let region = resolve_region(seed, m, region);
-    let p = valley_params(seed, m, region, character, None);
+    let p = territory_params(seed, m, region, character, None);
     let g = crate::world::gen::generate(seed, &p);
     let lines =
         crate::world::gen::biome::describe(seed, &p, &g.grid, &g.plants, Some(&g.flora_draw))

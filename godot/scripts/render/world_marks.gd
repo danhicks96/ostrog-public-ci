@@ -1,8 +1,8 @@
 extends Node2D
-## In-world toasters (#351, WP-08 8.5): local events the valley knows, drawn where they
+## In-world toasters (#351, WP-08 8.5): local events the territory knows, drawn where they
 ## happened — a pulsing ring with the toast's line as its label, complementing the screen
 ## toasters #329 already gives major events. Only events the sim has told the viewer reach
-## here (the feed is the told stream), so the layer is inherently "what the valley knows".
+## here (the feed is the told stream), so the layer is inherently "what the territory knows".
 ##
 ## main.gd calls mark() where it toasts; a marker stands for Rules.MARKER_LIFE seconds, a
 ## retold tile refreshes its marker instead of stacking another ring, and at most MAX stand.

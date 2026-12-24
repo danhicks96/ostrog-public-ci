@@ -22,7 +22,7 @@ pub enum Species {
     Duck,
     /// Appended: wild goats of the stony uplands and fells (placed only on those biomes).
     Goat,
-    /// The White Hart (creatures.rs): one in most valleys, never more.
+    /// The White Hart (creatures.rs): one in most territories, never more.
     Hart,
     /// Bats roost in the caverns and flit about when people come in (underground.rs).
     Bat,
@@ -76,8 +76,8 @@ pub struct Agent {
     /// Died with none of their people near (C68, #229): the thin place's echoes are of such.
     #[serde(default)]
     pub died_alone: bool,
-    /// The tick they came into the valley (C68, #209): their spawn, which for the portal party
-    /// is the arrival and for the valley-born their birth. 0 in an old save.
+    /// The tick they came into the territory (C68, #209): their spawn, which for the portal party
+    /// is the arrival and for the territory-born their birth. 0 in an old save.
     #[serde(default)]
     pub came: u64,
     pub appearance: Appearance,
@@ -187,7 +187,7 @@ pub struct Agent {
     /// Their recent work by kind and the duties it makes (duties.rs, #454).
     #[serde(default)]
     pub duties: crate::duties::Duties,
-    /// Turned away and heading out of the valley.
+    /// Turned away and heading out of the territory.
     #[serde(default)]
     pub leaving: bool,
     /// A community departure's pending realm settlement (#1322), named at the choice but
@@ -215,7 +215,7 @@ pub struct Agent {
     /// when it ended and how.
     #[serde(default)]
     pub former: Vec<(AgentId, u64, Parted)>,
-    /// Appended (OST-425): sent out of the valley by justice, not walked out on their own.
+    /// Appended (OST-425): sent out of the territory by justice, not walked out on their own.
     #[serde(default)]
     pub exiled: bool,
     #[serde(default)]
@@ -285,7 +285,7 @@ pub struct Agent {
     /// Taken by a work (systems/moods.rs, C35), and why.
     #[serde(default)]
     pub fey: Option<crate::systems::moods::Fey>,
-    /// What they have heard (or guessed) of how the old valley's hamlets ended (lore.rs).
+    /// What they have heard (or guessed) of how the old territory's hamlets ended (lore.rs).
     #[serde(default)]
     pub tales: Vec<crate::lore::Tale>,
     /// What they saw, were told or read from a grave of the colony's own dead (accounts.rs,
@@ -312,7 +312,7 @@ pub struct Agent {
     /// raise the same suspicion again within twenty days (conditions.rs, OST-173).
     #[serde(default)]
     pub suspicions: Vec<(crate::ids::AgentId, u32, u64)>,
-    /// The tick the valley was last told this person is whispered about, so three neighbours'
+    /// The tick the territory was last told this person is whispered about, so three neighbours'
     /// suspicion is said once per twenty days and not on every further one (OST-174).
     #[serde(default)]
     pub whispered: Option<u64>,
@@ -388,7 +388,7 @@ pub struct Agent {
     #[serde(default)]
     pub tie: Option<crate::ids::CommunityId>,
     /// C76: a stranger kept by a community after a fight: (by whom, from which place beyond
-    /// the valley, since when). Ransomed by their own people or, in time, taken in.
+    /// the territory, since when). Ransomed by their own people or, in time, taken in.
     #[serde(default)]
     pub held: Option<(crate::ids::CommunityId, u32, u64)>,
     /// C77: the deference this person gives others, per domain (provisioning, protection, the
@@ -419,7 +419,7 @@ pub struct Agent {
     /// on by talk (social.rs `tell_suspicion`).
     #[serde(default)]
     pub suspects: Vec<(AgentId, f32)>,
-    /// A rival of the valley (nemesis.rs), by their id in `World::rivals`.
+    /// A rival of the territory (nemesis.rs), by their id in `World::rivals`.
     #[serde(default)]
     pub rival: Option<u32>,
     /// What they feel and about what (mind/feelings.rs, docs/design-feelings.md).

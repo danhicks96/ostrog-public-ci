@@ -64,7 +64,7 @@ pub fn apply(seed: u64, p: &GenParams, grid: &mut WorldGrid) {
     // Tin, silver and gold (C32), each on a stream of its own so the veins above stay as they
     // were. Tin lies in the granite, where copper is too, so bronze is possible; silver in the
     // slate; gold is rare, a vein or none, in the deep, whatever its rock (#267: it looked for
-    // basalt, so a valley whose deep was gabbro or gneiss had none).
+    // basalt, so a territory whose deep was gabbro or gneiss had none).
     let deep_rock = |grid: &WorldGrid, at: TilePos| {
         let c = grid.col(at.x, at.y);
         grid.strata.get(c).is_some_and(|s| at.z <= s.2 as i32)
@@ -117,7 +117,7 @@ pub fn apply(seed: u64, p: &GenParams, grid: &mut WorldGrid) {
             }
         }
     }
-    // Gem pockets: small clusters in the deep, whatever its rock, a few to a valley (which gem
+    // Gem pockets: small clusters in the deep, whatever its rock, a few to a territory (which gem
     // follows the rock: material.rs `gem_in`).
     if grid.strata.is_empty() {
         return;

@@ -1,9 +1,9 @@
 //! Outside pressure (issue #47): trouble that arrives without being asked for, from causes in
 //! the world.
 //!
-//! The places beyond the valley (expedition.rs `Site`) have people and food stores that rise and
+//! The places beyond the territory (expedition.rs `Site`) have people and food stores that rise and
 //! fall with the seasons and with good and bad years. When a place goes hungry for days, some of
-//! its people set out. They come to the valley as a band: real people (agents) who camp near the
+//! its people set out. They come to the territory as a band: real people (agents) who camp near the
 //! settlement, raid its stores at night, and leave when they have enough, when they have lost too
 //! many, or when they have waited too long. Settlers respond by what they believe: some go out to
 //! confront them, some to tell them they may eat, some keep away. Every step is an event, so the
@@ -75,22 +75,22 @@ pub struct Band {
     #[serde(default)]
     pub remembered: bool,
     /// Food they have seen, and where (FIXLOG 2026-10-20 #173, C62: they took from every
-    /// stack in the valley, seen or not).
+    /// stack in the territory, seen or not).
     #[serde(default)]
     pub seen: Vec<(crate::ids::ItemId, TilePos)>,
     /// C76: a host come to lay siege over a grudge, not a hungry band.
     #[serde(default)]
     pub host: bool,
-    /// C76: people of the valley this host has carried off.
+    /// C76: people of the territory this host has carried off.
     #[serde(default)]
     pub captives: Vec<AgentId>,
-    /// The valley's renowned things they had heard of when they set out, and where the telling
+    /// The territory's renowned things they had heard of when they set out, and where the telling
     /// put them (#173, the maintainer's call: they may come for a treasure whose fame has reached them).
     #[serde(default)]
     pub heard: Vec<(crate::ids::ItemId, TilePos)>,
 }
 
-/// How a band's losses came about (#1613): the members lost in a fight with the valley's people
+/// How a band's losses came about (#1613): the members lost in a fight with the territory's people
 /// (hurt in a pursuit, or dead of a wound one of them struck), and what the rest of the dead died
 /// of, by the cause on record. A loss in neither count has no cause on record.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -100,7 +100,7 @@ pub struct Toll {
     pub of: Vec<(String, u32)>,
 }
 
-/// The valley's renowned things (a name, or spoken of) lying in the open within thirty tiles
+/// The territory's renowned things (a name, or spoken of) lying in the open within thirty tiles
 /// of its home, and where they lay: everything word of which could reach a band.
 pub fn heard_of(w: &World, home: TilePos) -> Vec<(crate::ids::ItemId, TilePos)> {
     w.items
@@ -122,7 +122,7 @@ pub fn heard_of(w: &World, home: TilePos) -> Vec<(crate::ids::ItemId, TilePos)> 
         .collect()
 }
 
-/// Where a figure held by one of the valley's own is now: their tile. Only figures (a fey
+/// Where a figure held by one of the territory's own is now: their tile. Only figures (a fey
 /// mood's work, kept by its maker); anything else in someone's hands is theirs and not heard of.
 pub fn holder_pos(w: &World, it: &crate::items::Item) -> Option<TilePos> {
     let ItemPlace::Held(h) = it.place else {
@@ -148,7 +148,7 @@ fn held_at(w: &World, it: &crate::items::Item, told: TilePos) -> bool {
 }
 
 /// How far a thing's fame has travelled, 0 to 1: its name, being spoken of, its deeds and its
-/// age in the valley. A new-named figure is a tenth; a year-old one with deeds about a half.
+/// age in the territory. A new-named figure is a tenth; a year-old one with deeds about a half.
 pub fn fame(s: &crate::legend::Story, tick: u64) -> f32 {
     // Not in its first season (#249: a figure stood 28 days before a band carried it off).
     if tick.saturating_sub(s.made) < 30 * crate::time::TICKS_PER_DAY {
@@ -162,9 +162,9 @@ pub fn fame(s: &crate::legend::Story, tick: u64) -> f32 {
     f.min(0.9)
 }
 
-/// What word of the valley reached a band before it set out (#232, D34): at most one renowned
+/// What word of the territory reached a band before it set out (#232, D34): at most one renowned
 /// thing, the one whose fame is widest, and only if its fame carried that far. Before this
-/// every band knew every named thing and its tile, and two valleys in four lost all of them
+/// every band knew every named thing and its tile, and two territories in four lost all of them
 /// by day 300 (docs/history/FIXLOG.md 2026-10-21 C68).
 pub fn word_of(
     w: &World,
@@ -230,14 +230,14 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
     w.bands[k].seen = seen;
 }
 
-/// The least a band must have taken to have cost the valley anything (D184): portions of food.
+/// The least a band must have taken to have cost the territory anything (D184): portions of food.
 /// An armful is up to four.
 pub const RAID_FLOOR: u32 = 3;
-/// And it must be at least one part in this much of what the valley held before they took it.
+/// And it must be at least one part in this much of what the territory held before they took it.
 pub const RAID_SHARE: u32 = 20;
 
 /// Whether a band that has taken `taken` portions of food has taken a real loss (D184): at least
-/// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the valley held before
+/// `RAID_FLOOR` of them, and at least one part in `RAID_SHARE` of what the territory held before
 /// (what is held now, on the ground of a settlement's own reach and in hands that are not the
 /// band's, and what they took). What a raid costs is read against the store; a band that took
 /// one berry cost nothing. Food lying outside every standing settlement's reach is nobody's
@@ -393,7 +393,7 @@ pub fn watch_candidates(
         return Vec::new();
     };
     // At nightfall nearly everyone is already tired (rest 0.17-0.36 at 21:00 in a fed
-    // valley), so the bar a rested person clears at 02:00 named nobody and the old
+    // territory), so the bar a rested person clears at 02:00 named nobody and the old
     // watcher stayed on (OST-1314). The one named stays up five hours and `decide`
     // still sends them to bed if they run down to exhaustion.
     let rest_bar = if !(2..6).contains(&hour) { 0.15 } else { 0.3 };
@@ -511,7 +511,7 @@ fn alarm(w: &mut World, k: usize) {
     }
 }
 
-/// What the valley must have done to a place's people before it sends a host (C76, D47).
+/// What the territory must have done to a place's people before it sends a host (C76, D47).
 pub const GRUDGE_HOST: u32 = 4;
 
 /// OST-119 (#36): hosts beaten within a year after which a place sets its grudge aside, and
@@ -529,7 +529,7 @@ fn home(w: &World) -> Option<TilePos> {
     target(w).map(|c| c.home)
 }
 
-/// The places beyond the valley eat and grow. A hungry place may send people.
+/// The places beyond the territory eat and grow. A hungry place may send people.
 fn sites_daily(w: &mut World) {
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
@@ -616,7 +616,7 @@ fn sites_daily(w: &mut World) {
         }
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
-        // (Not in the first days after the portal: nobody out there knows of the valley yet.)
+        // (Not in the first days after the portal: nobody out there knows of the territory yet.)
         if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
@@ -624,9 +624,9 @@ fn sites_daily(w: &mut World) {
             set_out.push((s.id, false));
         }
     }
-    // #1282: Hask ("the strong are tested; the broken are let be") does not press a valley
+    // #1282: Hask ("the strong are tested; the broken are let be") does not press a territory
     // that is already failing or collapsed (fate.rs stage >= 2) with more bands. A hungry or
-    // aggrieved site still keeps its hunger or grudge and tries again once the valley recovers.
+    // aggrieved site still keeps its hunger or grudge and tries again once the territory recovers.
     let home_broken = w.meta.engine == crate::engine::Engine::Relentless
         && w.communities.iter().any(|c| !c.dissolved && c.fate >= 2);
     for (id, host) in set_out {
@@ -653,7 +653,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         return false;
     };
     w.ensure_nav();
-    // In from their own side of the valley if there is a way in there, else the nearest side
+    // In from their own side of the territory if there is a way in there, else the nearest side
     // that has one.
     let edge = [s.edge, Edge::North, Edge::East, Edge::South, Edge::West]
         .into_iter()
@@ -715,7 +715,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         }
         members.push(a);
     }
-    // What their people remember of the valley: a hamlet whose last people came to them.
+    // What their people remember of the territory: a hamlet whose last people came to them.
     let kin = w
         .history
         .sites
@@ -893,7 +893,7 @@ fn toll_of(w: &mut World, id: u32) -> &mut Toll {
 }
 
 /// Each death of the last tick among a band's members is entered in its toll (#1613): a fight if
-/// the death came of a wound struck by one of the valley's people, else by the cause on record.
+/// the death came of a wound struck by one of the territory's people, else by the cause on record.
 fn observe_deaths(w: &mut World) {
     let died: Vec<(AgentId, String)> = w
         .last_events
@@ -911,7 +911,7 @@ fn observe_deaths(w: &mut World) {
         else {
             continue;
         };
-        let fought = felled_by_the_valley(w, who, &cause, &w.bands[k]);
+        let fought = felled_by_the_territory(w, who, &cause, &w.bands[k]);
         let id = w.bands[k].id;
         let toll = toll_of(w, id);
         if fought {
@@ -925,10 +925,10 @@ fn observe_deaths(w: &mut World) {
     }
 }
 
-/// Whether `who` died of a wound one of the valley's people struck (#1613): bleeding out, the
+/// Whether `who` died of a wound one of the territory's people struck (#1613): bleeding out, the
 /// wound that bleeds most; a fever of a wound gone bad, the foulest. Any other cause, thirst or
 /// cold or a fever from elsewhere, is not a fight whatever else was once struck.
-fn felled_by_the_valley(w: &World, who: AgentId, cause: &str, band: &Band) -> bool {
+fn felled_by_the_territory(w: &World, who: AgentId, cause: &str, band: &Band) -> bool {
     let Some(a) = w.agents.iter().find(|a| a.id == who) else {
         return false;
     };
@@ -975,7 +975,7 @@ fn unexplained(w: &World, b: &Band) -> u32 {
     b.lost.saturating_sub(of.iter().map(|x| x.1).sum())
 }
 
-/// Whether the valley's own hand broke the band (#1613): the losses not put down to something
+/// Whether the territory's own hand broke the band (#1613): the losses not put down to something
 /// else would by themselves have been half of it. A band that dwindled of thirst, cold or a
 /// fever went home as well, and nobody beat it.
 fn driven_off(w: &World, b: &Band) -> bool {
@@ -1167,7 +1167,7 @@ fn bands_step(w: &mut World) {
                 // Off the map and home: out of the world, with whatever is in their hands.
                 for m in gone {
                     if let Some(i) = idx(w, m) {
-                        crate::systems::society::leave_valley(w, i);
+                        crate::systems::society::leave_territory(w, i);
                     }
                 }
                 let still: usize = band
@@ -1284,10 +1284,10 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         if let Some(ci) = carrying {
             if w.agents[i].pos.dist(band.camp) <= 3 {
                 let it = w.items[ci].clone();
-                // Into the band's stores and out of the valley's: through the ledger.
+                // Into the band's stores and out of the territory's: through the ledger.
                 w.consume_item(it.id, it.count, "raided");
                 if !it.kind.is_food() {
-                    // A treasure carried off is a loss the valley names (#173).
+                    // A treasure carried off is a loss the territory names (#173).
                     let what = it
                         .story
                         .as_ref()
@@ -1685,7 +1685,7 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
                 st.aggrieve(tick);
             }
-            // Lost in a fight with the valley's people, kept or sent home (#1613).
+            // Lost in a fight with the territory's people, kept or sent home (#1613).
             let band_id = w.bands[k].id;
             toll_of(w, band_id).fought += 1;
             if crate::siege::keep(w, k, si, ri, &mut rng) {
@@ -1735,7 +1735,7 @@ fn rout(w: &mut World, k: usize) {
     w.bands[k].pursuits.clear();
     w.bands[k].raiders.clear();
     let (site_id, host) = (w.bands[k].site, w.bands[k].host);
-    // The valley is credited with a rout, and its people with a grudge against it, only when its
+    // The territory is credited with a rout, and its people with a grudge against it, only when its
     // own hand broke the band (#1613): a band that dwindled of something else goes home as well,
     // and no one beat it.
     if credit {
@@ -1759,7 +1759,7 @@ fn rout(w: &mut World, k: usize) {
     );
 }
 
-/// OST-119: the valley routed or drove off this host; its people remember when.
+/// OST-119: the territory routed or drove off this host; its people remember when.
 fn beaten(w: &mut World, k: usize) {
     let (site_id, tick) = (w.bands[k].site, w.meta.tick);
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site_id) {
@@ -1811,7 +1811,7 @@ fn envoys(w: &mut World, k: usize) {
                 if let Some(j) = idx(w, m) {
                     w.agents[j].relate(e, 0.4, 0.3, tick);
                     w.agents[i].relate(m, 0.2, 0.2, tick);
-                    // Talk at the fire: what each side knows of the old valley may pass.
+                    // Talk at the fire: what each side knows of the old territory may pass.
                     crate::lore::on_talk(w, i, j);
                 }
             }

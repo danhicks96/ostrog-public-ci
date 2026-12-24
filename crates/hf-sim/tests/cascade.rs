@@ -15,7 +15,7 @@ use hf_sim::world::TileFlags;
 use hf_sim::World;
 
 /// A flat meadow, one person asleep by a stockpile tile.
-fn valley(seed: u64) -> (World, usize, TilePos) {
+fn territory(seed: u64) -> (World, usize, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -84,7 +84,7 @@ fn cause_of(w: &World, id: EventId) -> EventId {
 
 #[test]
 fn a_flood_cascades_to_rot_vermin_bite_and_fester() {
-    let (mut w, sleeper, store) = valley(7);
+    let (mut w, sleeper, store) = territory(7);
     w.drop_item(ItemKind::GrainSheaf, 40, store);
     let flood = flood(&mut w, store);
     // Night one: the grain under water rots, and the rot draws vermin.
@@ -150,7 +150,7 @@ fn a_flood_cascades_to_rot_vermin_bite_and_fester() {
 #[test]
 fn no_recorded_flood_no_cascade() {
     // Flood water with no recorded flood row: nothing is taken by chance alone (D9).
-    let (mut w, _i, store) = valley(11);
+    let (mut w, _i, store) = territory(11);
     w.drop_item(ItemKind::GrainSheaf, 40, store);
     let mut t = w.grid.get(store);
     t.flags = t.flags.with(TileFlags::WATER);
@@ -182,7 +182,7 @@ fn flood_rot_respects_the_story_on_each_hide_across_a_save() {
         (true, true, true),
         (true, true, false),
     ] {
-        let (mut w, _, at) = valley(1333);
+        let (mut w, _, at) = territory(1333);
         let place = ItemPlace::Ground(at);
         let story = hf_sim::legend::Story {
             name: Some("Winter's End".into()),
@@ -245,7 +245,7 @@ fn flood_rot_respects_the_story_on_each_hide_across_a_save() {
 
 #[test]
 fn a_keepsake_does_not_replace_the_cause_of_an_existing_outbreak() {
-    let (mut w, _, at) = valley(1333);
+    let (mut w, _, at) = territory(1333);
     w.drop_item(ItemKind::Meal, 1, at);
     flood(&mut w, at);
     night(&mut w, 1);
@@ -273,7 +273,7 @@ fn a_keepsake_does_not_replace_the_cause_of_an_existing_outbreak() {
 #[test]
 fn the_cascade_is_deterministic() {
     fn run() -> (EventId, EventId, EventId, EventId) {
-        let (mut w, _sleeper, store) = valley(7);
+        let (mut w, _sleeper, store) = territory(7);
         w.drop_item(ItemKind::GrainSheaf, 40, store);
         let flood = flood(&mut w, store);
         night(&mut w, 1);
@@ -323,7 +323,7 @@ fn remaining(w: &World, at: TilePos, kind: ItemKind) -> u32 {
 #[test]
 fn flood_names_the_actual_losses_at_each_store_in_either_stack_order() {
     for reverse in [false, true] {
-        let (mut w, _, at) = valley(1333);
+        let (mut w, _, at) = territory(1333);
         let other = at.offset(20, 0, 0);
         let dry = at.offset(0, 1, 0);
         mixed_store(&mut w, at, reverse);
@@ -374,7 +374,7 @@ fn flood_names_the_actual_losses_at_each_store_in_either_stack_order() {
 #[test]
 fn rain_names_each_loss_with_the_burned_roof_as_cause() {
     for reverse in [false, true] {
-        let (mut w, _, at) = valley(1333);
+        let (mut w, _, at) = territory(1333);
         mixed_store(&mut w, at, reverse);
         let burned = w.events.push(
             w.meta.tick,
@@ -421,7 +421,7 @@ fn rain_names_each_loss_with_the_burned_roof_as_cause() {
 
 #[test]
 fn mixed_flood_loss_survives_a_save_before_and_after_the_night() {
-    let (mut w, _, at) = valley(1333);
+    let (mut w, _, at) = territory(1333);
     mixed_store(&mut w, at, false);
     let cause = flood(&mut w, at);
     let dir = tempfile::tempdir().unwrap();

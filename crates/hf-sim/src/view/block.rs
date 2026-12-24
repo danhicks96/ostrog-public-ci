@@ -554,7 +554,7 @@ fn describe_minerals(w: &World, p: TilePos, surface_z: i32) -> Vec<String> {
 fn describe_temperature(w: &World, p: TilePos, surface_z: i32) -> String {
     let below = crate::underground::below(w, p);
     let roofed = crate::building::roofed(w, p);
-    // The simulation's own reading at this tile (#268): the valley temperature lapsed by
+    // The simulation's own reading at this tile (#268): the territory temperature lapsed by
     // height above (or warmth by depth below) the founding site's ground, so a dug cellar
     // reads warmer than a winter surface and a height colder; the thin place's wrong
     // weather overlays it as it always did.

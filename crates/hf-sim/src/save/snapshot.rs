@@ -168,7 +168,7 @@ pub struct Snapshot<'a> {
     pub gone_below: Cow<'a, Vec<crate::taken::Taken>>,
     #[serde(default)]
     pub feuds: Cow<'a, Vec<crate::feuds::Feud>>,
-    /// Spells over the valley (#278).
+    /// Spells over the territory (#278).
     #[serde(default)]
     pub spells: Cow<'a, Vec<crate::spells::Spell>>,
     #[serde(default)]

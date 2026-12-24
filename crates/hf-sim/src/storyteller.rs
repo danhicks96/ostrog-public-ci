@@ -1,5 +1,5 @@
 //! The storyteller's daily read of the colony (OST-111, a slice of OST-110): how rich and how
-//! many the valley's communities are, how long since the latest party came, and how hard the
+//! many the territory's communities are, how long since the latest party came, and how hard the
 //! last days were (OST-112). A threat budget (OST-110) sizes and gates the generators by these.
 //! These slices only read and keep them; nothing acts on them yet (the threat points of OST-113
 //! are given and capped, not spent), and the fields for later slices stay at their defaults.
@@ -21,7 +21,7 @@ pub const READ_AT: u64 = 4 * TICKS_PER_HOUR + 30 * TICKS_PER_MINUTE;
 
 /// How much of the last read's tension carries into the next (OST-112): nine tenths a day,
 /// so three untimely deaths (0.69 with their hardships) fade below 0.1 after twenty quiet
-/// days in a thriving valley (0.69 * 0.9^20 = 0.084).
+/// days in a thriving territory (0.69 * 0.9^20 = 0.084).
 pub const TENSION_DECAY: f32 = 0.9;
 /// Tension per new hardship recorded since the last read: a raid or a rockfall weighs less
 /// than a death each, and several deaths from one cause still tally apart below.
@@ -30,18 +30,18 @@ pub const TENSION_PER_HARDSHIP: f32 = 0.08;
 /// 0.45 before their hardships and the community's fate are counted.
 pub const TENSION_PER_DEATH: f32 = 0.15;
 /// The least tension per stage of the worst living community's fate (0 thriving to 3
-/// collapsed, `fate.rs`): a valley that is failing or collapsed never rests below it (D170).
-/// A floor, not a daily addition, so a long-failing valley sits at 0.1 to 0.3 until something
+/// collapsed, `fate.rs`): a territory that is failing or collapsed never rests below it (D170).
+/// A floor, not a daily addition, so a long-failing territory sits at 0.1 to 0.3 until something
 /// happens to it rather than climbing to the top by itself.
 pub const TENSION_PER_FATE: f32 = 0.1;
 
 /// Threat points a day's read adds for each grown person, before the deity's lean (OST-113).
 pub const POINTS_PER_GROWN: f32 = 0.25;
-/// Days of a day's accrual a valley can hold unspent, before the deity's lean: the cap on
+/// Days of a day's accrual a territory can hold unspent, before the deity's lean: the cap on
 /// `Storyteller::points` is this many days of the base accrual (D205).
 pub const POINTS_CAP_DAYS: f32 = 12.0;
 
-/// How a deity leans the threat points a valley is given (OST-113): the multiplier on the base
+/// How a deity leans the threat points a territory is given (OST-113): the multiplier on the base
 /// accrual for one day, and the multiplier on the cap. Aun gives the same every day; Hask gives
 /// half as much again and lets half as much again be held; Mirre's day is drawn from its own
 /// stream (`purpose::STORYTELLER`, keyed by the day) between a quarter and one and three
@@ -77,7 +77,7 @@ pub struct Storyteller {
     pub days: u32,
     /// Memory of recent hardships and untimely deaths, 0 to 1 (OST-112). Not read yet.
     pub tension: f32,
-    /// The threat points the valley holds (OST-113): given each daily read by `accrual`, by
+    /// The threat points the territory holds (OST-113): given each daily read by `accrual`, by
     /// the deity's lean, up to its cap. Nothing spends them yet (OST-114 on).
     pub points: f32,
     /// The tick the latest band left having taken portions or lost members, or the latest siege
@@ -190,7 +190,7 @@ pub fn step(w: &mut World) {
 
 /// Each tick after `moving::observe`: count untimely deaths of community people toward the
 /// next daily read (OST-112), and note the tick a crisis ended (OST-123): a band leaving the
-/// valley having taken portions from its stores or lost members, or a siege ending (the host
+/// territory having taken portions from its stores or lost members, or a siege ending (the host
 /// sated or giving up). A band that came and went with nothing taken and nobody lost, or that
 /// was let eat and lost nobody, left no crisis to end, so it moves nothing.
 pub fn observe(w: &mut World) {

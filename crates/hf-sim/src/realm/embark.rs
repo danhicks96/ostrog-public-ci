@@ -1,5 +1,5 @@
-//! Embarking: which region the valley is, and the climate it brings to the valley's own
-//! generation. C24 provides the mapping; the valley is generated from it from C27 on (until
+//! Embarking: which region the territory is, and the climate it brings to the territory's own
+//! generation. C24 provides the mapping; the territory is generated from it from C27 on (until
 //! then `Character::of_seed` still decides an opening world's climate).
 
 use rand::Rng;
@@ -8,7 +8,7 @@ use super::map::{RBiome, RealmMap};
 use crate::rng::{purpose, stream};
 use crate::world::gen::biome::Character;
 
-/// The valley climate a region gives: wetness from its rain (a rank among land regions), warmth
+/// The territory climate a region gives: wetness from its rain (a rank among land regions), warmth
 /// from its yearly temperature, stoniness from its height. Each in -1..1, as Character expects.
 pub fn character_of(m: &RealmMap, i: usize) -> Character {
     let wetness = (m.rain[i] * 2.0 - 1.0).clamp(-1.0, 1.0);

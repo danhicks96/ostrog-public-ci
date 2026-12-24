@@ -46,7 +46,7 @@ pub fn sweep(w: &mut World) {
         // Leases are taken only to start a work plan (decide.rs) and belong to whoever is at
         // that work. Many things take someone off it without the work's own finish or abort:
         // a rite, an observance, a threat, a fey mood. Their leases were kept until they ran
-        // out, two game hours for a cook, so in a hungry valley the hearth was always held by
+        // out, two game hours for a cook, so in a hungry territory the hearth was always held by
         // someone not cooking and nobody cooked a meal all day (#743, FIXLOG 2026-11-12).
         let working: std::collections::BTreeSet<crate::ids::AgentId> = w
             .agents
@@ -1027,7 +1027,7 @@ fn uses_tool(kind: DesignationKind) -> bool {
     )
 }
 
-/// Agent `i` has spent hours over a record or tool from the old valley (C13). Whether it gives
+/// Agent `i` has spent hours over a record or tool from the old territory (C13). Whether it gives
 /// up its craft depends on what it is (a record says more than a tool), on their curiosity and
 /// their hands; it can be studied again by someone else, or by them after a while.
 pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {

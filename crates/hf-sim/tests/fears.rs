@@ -33,7 +33,7 @@ fn kin(w: &World, a: usize, b: usize) -> bool {
         || (x.father.is_some() && x.father == y.father)
 }
 
-/// A valley with a pond near its people frozen over, a grown fisher on its bank, and `n` grown
+/// A territory with a pond near its people frozen over, a grown fisher on its bank, and `n` grown
 /// neighbours, none of them kin to the fisher or caring for them, standing in plain sight of the
 /// ice within six tiles of it. Every one of them has middling caution and cheer, so the strength
 /// of a fear is the issue's base number times 1.1.
@@ -255,13 +255,13 @@ fn hold_frozen(w: &mut World, c: f32) {
     w.weather = wx;
 }
 
-/// A day of the pond world held frozen, the stores kept full (a fed valley: rule 7's
+/// A day of the pond world held frozen, the stores kept full (a fed territory: rule 7's
 /// override never fires) and a Fish order always open on the ice: each hour that no Fish order
 /// lies untaken, one is posted, so the order is there for `who` whenever they choose, not only
-/// when nobody else holds it. `who` stays in the valley: held as just back from the road
+/// when nobody else holds it. `who` stays in the territory: held as just back from the road
 /// (`last_caravan`), no party takes them away for days (one of them leading a caravan out on
 /// day 7 or day 12 of one twin, not the other, decided the count before). Each morning's ice
-/// fishing is counted: (by `who`, by anyone while `who` is in the valley: a morning they are
+/// fishing is counted: (by `who`, by anyone while `who` is in the territory: a morning they are
 /// gone, on a journey or dead, is not one they could have taken). `fearless` clears `who`'s
 /// fears before every step.
 fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
@@ -308,8 +308,8 @@ fn ice_day(p: &mut Pond, id: AgentId, fearless: bool) -> (u32, u32) {
 /// Over twenty consecutive fed days in `seed` while the witness remains, compare each day to a
 /// copy of the same morning without the seer's fear. This measures the effect on work from
 /// matched opportunities, including actual completed trips. A witness who dies or leaves the
-/// valley ends sampling, and the fifteen-morning minimum per pond still requires enough evidence.
-/// Returns `(afraid, all_afraid, fearless, all_fearless)`.
+/// territory ends sampling, and the fifteen-morning minimum per pond still requires enough
+/// evidence. Returns `(afraid, all_afraid, fearless, all_fearless)`.
 fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
     let mut p = try_frozen_pond(seed, 1).expect("a frozen pond with a neighbour in sight");
     let seer = p.others[0];
@@ -352,7 +352,7 @@ fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
     for _ in 0..20 {
         // The witness continues uninterrupted until lost. Only the counterfactual is
         // disposable. Both start with the same people, needs and open orders. Someone dead or
-        // walked out of the valley (`!alive` here) never returns, so no later morning can be
+        // walked out of the territory (`!alive` here) never returns, so no later morning can be
         // matched; someone on a journey (`overworld.away`) returns in both twins together.
         if p.w.agents.iter().any(|a| a.id == id && !a.alive) {
             break;
@@ -371,7 +371,7 @@ fn ice_fishing_sample(seed: u64) -> (u32, u32, u32, u32) {
         all_fearless += total;
     }
     eprintln!(
-        "seed {seed}, ice mornings over 20 days, of those while the seer was in the valley: \
+        "seed {seed}, ice mornings over 20 days, of those while the seer was in the territory: \
          afraid {afraid} of {all_afraid}, fearless {fearless} of {all_fearless} ({:.1}s)",
         started.elapsed().as_secs_f32()
     );
@@ -465,7 +465,7 @@ fn the_starving_still_fish_the_ice_and_say_they_were_afraid() {
     let order = post_fishing(w, p.spot);
     // Keep this order competitive after its first planning failure.
     w.designations[0].priority = 9;
-    let cid = w.agents[seer].community.expect("one of the valley");
+    let cid = w.agents[seer].community.expect("one of the territory");
     let days = hf_sim::systems::settlement::food_days(w, cid);
     assert!(days < 1.0, "the stores hold {days} days");
     let id = w.agents[seer].id;

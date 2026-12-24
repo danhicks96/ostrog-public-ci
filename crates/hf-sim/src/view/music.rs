@@ -1,7 +1,7 @@
 //! What the music answers to besides strain (#290 item 2, WP-08 slice 8.8): a death among the
-//! people of the valley is mourned (the melody falls silent for a while), and a birth, a band of
+//! people of the territory is mourned (the melody falls silent for a while), and a birth, a band of
 //! strangers welcomed or a caravan come home is welcomed (a resting score comes back early).
-//! Read-only; the bridge passes only events the valley knows of (`view::known::told`), so the
+//! Read-only; the bridge passes only events the territory knows of (`view::known::told`), so the
 //! music never answers a death nobody at the landing has heard of.
 
 use crate::agents::Species;

@@ -1,7 +1,7 @@
 //! The social weave (#295): gossip, favours owed and repaid, and making it up.
 //!
 //! Talking, people pass on what they think of someone else, and the listener leans a little
-//! toward it: a name travels, and a reputation is what most of the valley has come to think. A
+//! toward it: a name travels, and a reputation is what most of the territory has come to think. A
 //! good turn (tending, teaching) is owed; when the one owed goes hungry and the one who owes
 //! has eaten, it is repaid with food. Two who think ill of each other, talking in good spirits,
 //! now and then make it up.
@@ -80,7 +80,7 @@ pub fn quartiles(mut values: Vec<f64>) -> Option<(f64, f64, f64)> {
     Some((at(0.25), at(0.5), at(0.75)))
 }
 
-/// OST-439: what the valley thinks of each living adult, by quartile (read by the census only
+/// OST-439: what the territory thinks of each living adult, by quartile (read by the census only
 /// until reputation steers anything).
 pub fn reputation_quartiles(w: &World) -> Option<(f64, f64, f64)> {
     let tick = w.meta.tick;

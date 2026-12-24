@@ -25,7 +25,7 @@ fn water_tile() -> Tile {
 
 /// The whole map flat at level 1 (people stand at 2) with a stream two wide across it at y 30
 /// and 31, surveyed.
-fn valley(seed: u64) -> World {
+fn territory(seed: u64) -> World {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(0, 0, 64, 64, 1);
     w.plants.clear();
@@ -119,7 +119,7 @@ const LEN: i32 = 20;
 
 #[test]
 fn a_ditch_from_a_running_stream_waters_its_end() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (_, site) = cut_ditch(&mut w, CROP_X, LEN, None);
     assert!(stream_runs(&w));
     assert!(channels::waters(&w, site));
@@ -128,7 +128,7 @@ fn a_ditch_from_a_running_stream_waters_its_end() {
 
 #[test]
 fn a_ditch_waters_nothing_once_its_stream_has_run_dry() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (tiles, site) = cut_ditch(&mut w, CROP_X, LEN, None);
     run_dry(&mut w);
     assert!(!stream_runs(&w) && !w.grid.get(tiles[0].offset(0, 1, 0)).is_water());
@@ -141,7 +141,7 @@ fn a_ditch_waters_nothing_once_its_stream_has_run_dry() {
 
 #[test]
 fn a_ditch_waters_again_when_its_stream_runs_again_without_a_new_cut() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (_, site) = cut_ditch(&mut w, CROP_X, LEN, None);
     let before = w.channels.clone();
     run_dry(&mut w);
@@ -154,7 +154,7 @@ fn a_ditch_waters_again_when_its_stream_runs_again_without_a_new_cut() {
 
 #[test]
 fn a_cut_with_a_gap_waters_nothing_beyond_it_from_a_running_stream() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (_, site) = cut_ditch(&mut w, CROP_X, LEN, Some(8));
     assert!(stream_runs(&w));
     assert!(!watered(&w, site), "the end lies past the gap");
@@ -165,7 +165,7 @@ fn a_cut_with_a_gap_waters_nothing_beyond_it_from_a_running_stream() {
 
 #[test]
 fn a_ditch_with_no_stream_recorded_beside_its_start_still_waters_as_before() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     // Cut from beside no surveyed water at all (a channel staged as other tests do, or one an
     // old save holds): there is no source to have dried.
     let tiles: Vec<TilePos> = (0..LEN).map(|i| w.grid.surface(10, 20 - i)).collect();
@@ -186,7 +186,7 @@ fn a_ditch_with_no_stream_recorded_beside_its_start_still_waters_as_before() {
 
 #[test]
 fn the_dry_stream_is_saved_and_the_ditch_waters_again_after_resuming_into_the_rain() {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (_, site) = cut_ditch(&mut w, CROP_X, LEN, None);
     let wet = hf_sim::save::decode(
         &hf_sim::save::encode(&hf_sim::save::snapshot::Snapshot::capture(&w)).unwrap(),
@@ -220,7 +220,7 @@ enum Arm {
 /// forced weather, with the stream running, run dry before it was sown, or no ditch cut at all:
 /// its growth.
 fn grown(arm: Arm, drought: bool) -> f32 {
-    let mut w = valley(1622);
+    let mut w = territory(1622);
     let (_, site) = match arm {
         Arm::NoDitch => {
             let end = w.grid.surface(CROP_X, 29 - (LEN - 1));

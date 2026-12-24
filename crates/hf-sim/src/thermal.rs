@@ -14,10 +14,10 @@ pub const KILLING_FROST: f32 = -5.0;
 /// everywhere (the block facts long displayed the same 1.5).
 pub const LAPSE_C_PER_LEVEL: f32 = 1.5;
 
-/// The air temperature at height `z` when the valley reads `valley_c`, from the ground
+/// The air temperature at height `z` when the territory reads `territory_c`, from the ground
 /// of the founding site as the datum.
-pub fn lapse_c(valley_c: f32, base_z: i32, z: i32) -> f32 {
-    valley_c - LAPSE_C_PER_LEVEL * (z as f32 - base_z as f32)
+pub fn lapse_c(territory_c: f32, base_z: i32, z: i32) -> f32 {
+    territory_c - LAPSE_C_PER_LEVEL * (z as f32 - base_z as f32)
 }
 
 pub fn step(w: &mut World) {
@@ -25,11 +25,11 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_HOUR != 555 {
         return;
     }
-    // The valley reading and the founding site's ground: the frost and the hardening are
+    // The territory reading and the founding site's ground: the frost and the hardening are
     // reckoned per tile and per person from these (#268's lapse). The gate is the coldest
     // any surface tile can be, on the highest ground, so a marginal night that is no frost
-    // on the valley floor can still take a field on a height.
-    let valley = w.weather.temperature_c;
+    // on the low ground can still take a field on a height.
+    let territory = w.weather.temperature_c;
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
@@ -39,7 +39,7 @@ pub fn step(w: &mut World) {
         crate::time::Season::Spring | crate::time::Season::Autumn
     );
     if shoulder
-        && lapse_c(valley, base, high + 1) < KILLING_FROST
+        && lapse_c(territory, base, high + 1) < KILLING_FROST
         && (tick % TICKS_PER_DAY) / TICKS_PER_HOUR == 4
     {
         let fields: Vec<(crate::ids::CommunityId, Vec<crate::ids::TilePos>)> = w
@@ -58,8 +58,8 @@ pub fn step(w: &mut World) {
                     && p.growth < 1.0
                     && tiles.iter().any(|t| t.x == p.pos.x && t.y == p.pos.y)
                     // High ground frosts first (#268): a field on a height can be taken
-                    // on a night a field on the valley floor survives.
-                    && lapse_c(valley, base, p.pos.z) < KILLING_FROST
+                    // on a night a field on the low ground survives.
+                    && lapse_c(territory, base, p.pos.z) < KILLING_FROST
                 {
                     p.alive = false;
                     lost += 1;
@@ -80,13 +80,13 @@ pub fn step(w: &mut World) {
         }
     }
     // Once a day: hardening to the cold, or losing it, in the cold they are actually in
-    // (#268: a keeper of the heights hardens sooner than the valley's reading suggests).
+    // (#268: a keeper of the heights hardens sooner than the territory's reading suggests).
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR + 555 {
         return;
     }
     for a in w.agents.iter_mut().filter(|a| a.alive) {
         let cold_below = a.species_def().climate.comfort_c[0];
-        let temp = lapse_c(valley, base, a.pos.z);
+        let temp = lapse_c(territory, base, a.pos.z);
         if temp < cold_below && a.needs.warmth < 0.9 {
             a.hardened = (a.hardened + 0.3).min(4.0);
         } else if temp > cold_below + 10.0 {

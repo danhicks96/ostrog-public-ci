@@ -1,4 +1,4 @@
-//! How a community is faring, and the account of a failed valley (#353: "losing is fun").
+//! How a community is faring, and the account of a failed territory (#353: "losing is fun").
 //!
 //! Daily, each community is thriving, struggling (under three meals a head in store), failing
 //! (half its peak gone, or under one a head), or collapsed (three quarters gone); a change is on

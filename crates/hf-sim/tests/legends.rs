@@ -46,7 +46,7 @@ fn every_page_links_only_to_what_exists_and_tells_its_record() {
         for (kind, id) in links(&text) {
             let ok = match kind.as_str() {
                 "world" => true,
-                // What the valley knows (#351): one page.
+                // What the territory knows (#351): one page.
                 "known" => id == 0,
                 "people" => (id as usize) < r.peoples.len(),
                 "site" => (id as usize) < r.sites.len(),
@@ -100,8 +100,8 @@ fn the_map_shows_the_world_as_it_was_in_a_year() {
 }
 
 #[test]
-fn world_page_links_the_valley_communities() {
-    // OST-144: the valley the game is about is listed above the world, one link each.
+fn world_page_links_the_territory_communities() {
+    // OST-144: the territory the game is about is listed above the world, one link each.
     let mut w = hf_sim::World::opening_world(3);
     let c = Chronicle::in_memory().unwrap();
     let mut second = w.communities[0].clone();
@@ -114,11 +114,11 @@ fn world_page_links_the_valley_communities() {
         .filter(|(k, _)| k == "community")
         .collect();
     assert_eq!(found.len(), 2, "{page}");
-    let valley = page
+    let territory = page
         .find(&format!("[b]T{}[/b]", &w.land()[1..]))
         .expect("a section for the place itself");
     let world = page.find("The world").expect("the world section");
-    assert!(valley < world, "the place itself comes first");
+    assert!(territory < world, "the place itself comes first");
     let first = legends::page(&w, &c, &format!("community:{}", found[0].1));
     assert!(first.contains(&w.communities[0].name), "{first}");
     assert!(first.contains("[url=world:0]"), "{first}");
@@ -136,7 +136,7 @@ fn person_page_renders_life_and_kin() {
     let cid = w.communities[0].id;
     let home = w.communities[0].home;
     w.arrive_party(4, home, Some(cid));
-    // The four who came last: whoever else the valley held stays out of the family.
+    // The four who came last: whoever else the territory held stays out of the family.
     let mut ids: Vec<hf_sim::ids::AgentId> = w
         .agents
         .iter()
@@ -245,7 +245,7 @@ fn person_page_renders_life_and_kin() {
 }
 
 /// OST-145 (#62): a colonist who has died has a page too. The mother of a built family dies:
-/// her page says she lived in the valley, closes her years with the death and not "Still
+/// her page says she lived in the territory, closes her years with the death and not "Still
 /// living.", and still links her partner and child; their pages still link back to her, and the
 /// community page lists her among the remembered, each a link.
 #[test]

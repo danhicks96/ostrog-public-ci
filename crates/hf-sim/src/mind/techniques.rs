@@ -16,7 +16,7 @@ pub enum Technique {
     Poultice,
     /// When food is short, range far beyond the usual ground to find it.
     ForageFar,
-    // Old crafts of the valley (deep.rs), learned by studying what the hamlets left (C13).
+    // Old crafts of the territory (deep.rs), learned by studying what the hamlets left (C13).
     /// Setting a true edge: tools made by someone who knows it come out better.
     Smithing,
     /// Laying a roof that sheds snow: roofs they lay bear more.

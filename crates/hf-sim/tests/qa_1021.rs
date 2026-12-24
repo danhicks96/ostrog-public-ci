@@ -37,7 +37,7 @@ fn storied(
 }
 
 #[test]
-fn word_of_the_valley_carries_one_treasure_at_most_and_not_always() {
+fn word_of_the_territory_carries_one_treasure_at_most_and_not_always() {
     // #232: every band knew every named thing and its tile, and carried them all off in one
     // visit. Word of at most one reaches a band, by its fame, and often of none.
     let mut w = meadow(23201, 3);
@@ -193,7 +193,7 @@ fn guests_told_they_may_eat_leave_the_treasures_alone() {
 
 // Moving camp (C60) after the QA round: #208, #209, #210, #213, #214.
 
-fn big_valley(seed: u64) -> (World, hf_sim::ids::CommunityId) {
+fn big_territory(seed: u64) -> (World, hf_sim::ids::CommunityId) {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(2, 2, 120, 120, 1);
     w.plants.clear();
@@ -261,7 +261,7 @@ fn moves(w: &World, cid: hf_sim::ids::CommunityId) -> usize {
 #[test]
 fn a_proposal_answers_its_hardships() {
     // #208: the same three raids drove three proposals twenty days apart.
-    let (mut w, cid) = big_valley(20801);
+    let (mut w, cid) = big_territory(20801);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     hf_sim::systems::moving::consider(&mut w, cid);
@@ -283,7 +283,7 @@ fn a_proposal_answers_its_hardships() {
 #[test]
 fn the_cooldown_lives_on_the_community() {
     // #208, the second hole: the Move record could fall out of the capped project list.
-    let (mut w, cid) = big_valley(20802);
+    let (mut w, cid) = big_territory(20802);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     hf_sim::systems::moving::consider(&mut w, cid);
@@ -302,7 +302,7 @@ fn the_cooldown_lives_on_the_community() {
 #[test]
 fn this_is_home_counts_the_years_lived_here() {
     // #209: the hold was computed from age, so every grown arrival had it on day one.
-    let (mut w, cid) = big_valley(20901);
+    let (mut w, cid) = big_territory(20901);
     hard_times(&mut w, cid);
     // Nobody thinks anything of the proposer, nobody is unhappy: only the hold decides.
     regard_all(&mut w, cid, 0.0);
@@ -323,10 +323,10 @@ fn this_is_home_counts_the_years_lived_here() {
         .count();
     assert_eq!(
         stayed_home, 0,
-        "nobody a month in the valley stays for 'this is home'"
+        "nobody a month in the territory stays for 'this is home'"
     );
     // The same people, here twenty-five years: it holds them, and says so.
-    let (mut w, cid) = big_valley(20901);
+    let (mut w, cid) = big_territory(20901);
     w.meta.tick += 30 * year;
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.0);
@@ -350,7 +350,7 @@ fn this_is_home_counts_the_years_lived_here() {
 #[test]
 fn food_given_openly_is_no_hardship() {
     // #213: a welcomed band's taking counted as a raid and split the village.
-    let (mut w, cid) = big_valley(21301);
+    let (mut w, cid) = big_territory(21301);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     for open in [true, false] {
         let tick = w.meta.tick;
@@ -380,7 +380,7 @@ fn food_given_openly_is_no_hardship() {
 #[test]
 fn the_feed_gets_one_line_for_the_answers() {
     // #214: twenty Minor answers on one tick reached the screen as none.
-    let (mut w, cid) = big_valley(21401);
+    let (mut w, cid) = big_territory(21401);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     hf_sim::systems::moving::consider(&mut w, cid);
@@ -398,8 +398,8 @@ fn the_feed_gets_one_line_for_the_answers() {
 #[test]
 fn a_party_leaving_does_not_end_the_community_as_a_departure() {
     // #210: `left_for` was set when seven of forty-eight left, so the forty-one who later died
-    // were recorded as having left the valley.
-    let (mut w, cid) = big_valley(21001);
+    // were recorded as having left the territory.
+    let (mut w, cid) = big_territory(21001);
     hard_times(&mut w, cid);
     // Most think nothing of the proposer; the proposer and one friend go.
     regard_all(&mut w, cid, -0.5);
@@ -418,7 +418,7 @@ fn a_party_leaving_does_not_end_the_community_as_a_departure() {
         a.relationships.entry(ids[1]).or_default().opinion =
             if a.id == ids[0] { 0.9 } else { -0.5 };
     }
-    // No flat place in the valley to go to, and a settlement of the world known: they leave.
+    // No flat place in the territory to go to, and a settlement of the world known: they leave.
     w.overworld.sites[0].known_by.push(cid);
     for p in w.communities.iter_mut() {
         p.home = TilePos::new(4, 4, 2);
@@ -439,7 +439,7 @@ fn a_party_leaving_does_not_end_the_community_as_a_departure() {
 
 #[test]
 fn the_dead_are_laid_to_rest_by_someone_who_came_to_them() {
-    // #220: the rite was given on the tick of the death by someone asleep across the valley.
+    // #220: the rite was given on the tick of the death by someone asleep across the territory.
     use hf_sim::events::EventKind;
     let mut w = meadow(22001, 4);
     w.meta.autoplan = false;
@@ -531,7 +531,7 @@ fn seeking_out_a_friend_is_said_once_a_day() {
 // The records and their words: #227, #228, #215, #226, #222, #223, #233, #211.
 
 #[test]
-fn a_name_the_valley_has_given_is_not_given_again() {
+fn a_name_the_territory_has_given_is_not_given_again() {
     // #227: two oak figures by one maker were both Ironmourner.
     use hf_sim::ids::ItemId;
     let first = hf_sim::legend::tool_name(1, ItemId(7), ItemKind::Figurine, &[]);
@@ -565,7 +565,7 @@ fn a_hearth_tale_names_three_listeners_and_counts_the_rest() {
         kind: EventKind::HearthTale {
             teller: ids[0],
             listeners: ids[1..].to_vec(),
-            what: "how the valley was found".into(),
+            what: "how the territory was found".into(),
         },
     };
     let line = hf_sim::view::narrate::line(&w, &e);
@@ -761,7 +761,7 @@ fn the_pasts_deity_does_not_answer_the_same_stretch_every_five_years() {
 }
 
 #[test]
-fn an_echo_stands_for_one_of_the_valleys_own_who_died_alone() {
+fn an_echo_stands_for_one_of_the_territorys_own_who_died_alone() {
     // #229: no echo in 2,100 soak days; the lost are found alive within weeks, so "a lost
     // survivor who died" never happened. Now one who died with none of their own near is
     // echoed too.
@@ -769,7 +769,7 @@ fn an_echo_stands_for_one_of_the_valleys_own_who_died_alone() {
     let mut w = World::opening_world(3);
     let s = hf_sim::thin::stone(&w).unwrap();
     w.ensure_nav();
-    // Every lost survivor found at once, so only the valley's own dead can be echoed.
+    // Every lost survivor found at once, so only the territory's own dead can be echoed.
     for sl in w.survivor_pool.iter_mut() {
         if let hf_sim::opening::SurvivorState::Lost { agent, .. } = sl.state {
             sl.state = hf_sim::opening::SurvivorState::Lost { agent, found: true };

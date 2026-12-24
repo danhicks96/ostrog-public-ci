@@ -245,7 +245,10 @@ fn a_mouth_is_walked_in_and_out_to_a_real_cave() {
             }
         }
     }
-    assert!(mouths >= 8, "mouths are findable: {mouths} in ten valleys");
+    assert!(
+        mouths >= 8,
+        "mouths are findable: {mouths} in ten territories"
+    );
 }
 
 #[test]
@@ -288,7 +291,7 @@ fn a_mouth_is_cut_through_rock_and_roofed() {
 
 #[test]
 fn most_of_the_hillside_stays_closed() {
-    // Rare: at most three to a valley, none in some valleys, and far from every face.
+    // Rare: at most three to a territory, none in some territories, and far from every face.
     let (mut none, mut most) = (0, 0);
     for seed in SEEDS {
         let g = generate(seed, &GenParams::default());
@@ -307,8 +310,8 @@ fn most_of_the_hillside_stays_closed() {
             }
         }
     }
-    assert!(most <= 3, "no more than three to a valley, got {most}");
-    assert!(none >= 1, "some valleys have no mouth");
+    assert!(most <= 3, "no more than three to a territory, got {most}");
+    assert!(none >= 1, "some territories have no mouth");
     // And an ordinary house-building people still builds houses on the surface, not hollows.
     let human = species::library().iter().find(|s| s.id == "human").unwrap();
     assert_eq!(HomeForm::of(&human.habitat.builds), HomeForm::House);

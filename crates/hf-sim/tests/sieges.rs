@@ -7,7 +7,7 @@ use hf_sim::World;
 #[path = "../examples/crisis_census.rs"]
 mod crisis_census;
 
-/// An opening world four days on, with the first inhabited place beyond the valley holding a
+/// An opening world four days on, with the first inhabited place beyond the territory holding a
 /// grudge enough to send a host. Returns the world and that place's id.
 fn aggrieved(seed: u64) -> (World, u32) {
     let mut w = World::opening_world(seed);
@@ -61,7 +61,7 @@ fn a_host_carries_off_someone_brought_down_outside_the_wall() {
     let m = w.bands[k].members[0];
     let mi = w.agents.iter().position(|a| a.id == m).unwrap();
     w.agents[mi].pos = camp;
-    // One of the valley beside them, out in the open and already badly hurt.
+    // One of the territory beside them, out in the open and already badly hurt.
     let vi = w
         .agents
         .iter()
@@ -90,7 +90,7 @@ fn a_host_carries_off_someone_brought_down_outside_the_wall() {
     }
     assert!(
         w.overworld.away.iter().any(|a| a.id == victim),
-        "carried off out of the valley"
+        "carried off out of the territory"
     );
     assert!(w.bands[k].captives.contains(&victim));
     assert!(w
@@ -135,7 +135,7 @@ fn one_kept_is_ransomed_by_their_own_people_and_else_taken_in() {
         .iter()
         .any(|e| matches!(e.kind, EventKind::Ransomed { agent, .. } if agent == a)));
     assert!(w.agents[i].leaving && w.agents[i].held.is_none());
-    // A second, whose people have nothing to pay with, is in time one of the valley.
+    // A second, whose people have nothing to pay with, is in time one of the territory.
     for s in w.overworld.sites.iter_mut().filter(|s| s.id == site) {
         s.food = 0.0;
     }
@@ -214,7 +214,7 @@ fn someone_carried_off_may_be_let_go_and_come_home() {
         .any(|e| matches!(e.kind, EventKind::Returned { agent, .. } if agent == who)));
 }
 
-/// A camped host at noon with one member at its camp and one of the valley, downed, beside it.
+/// A camped host at noon with one member at its camp and one of the territory, downed, beside it.
 /// Returns (world, band index, victim's index).
 fn downed_beside_a_host(captives: usize) -> (World, usize, usize) {
     let (mut w, _) = aggrieved(3);
@@ -482,10 +482,10 @@ fn harder_walls_stand_longer_against_a_siege() {
     }
 }
 
-/// OST-517, OST-519: a host camped against the valley weighs on its people each day, and when
+/// OST-517, OST-519: a host camped against the territory weighs on its people each day, and when
 /// it goes they are relieved and remember the place.
 #[test]
-fn a_siege_weighs_on_the_valley_and_its_end_is_a_relief() {
+fn a_siege_weighs_on_the_territory_and_its_end_is_a_relief() {
     use hf_sim::events::Severity;
     use hf_sim::mind::{MemKind, Subject, ThoughtKind};
     use hf_sim::time::TICKS_PER_HOUR;
@@ -1370,7 +1370,7 @@ fn the_crisis_census_holds_a_bounded_prehistory_through_long_quiet() {
     assert!(!s.whole, "{s:?}");
 }
 
-/// OST-119 (#36): a town whose hosts the valley drives off three times in a year sets its
+/// OST-119 (#36): a town whose hosts the territory drives off three times in a year sets its
 /// grudge aside, on record, and sends no host for forty days, however aggrieved it is.
 #[test]
 fn a_beaten_town_sets_its_grudge_aside() {
@@ -1391,7 +1391,7 @@ fn a_beaten_town_sets_its_grudge_aside() {
         // Home again: off the map, and the band is gone at its next step.
         for m in w.bands[k].members.clone() {
             if let Some(i) = w.agents.iter().position(|a| a.id == m && a.alive) {
-                hf_sim::systems::society::leave_valley(&mut w, i);
+                hf_sim::systems::society::leave_territory(&mut w, i);
             }
         }
         for _ in 0..TICKS_PER_DAY {

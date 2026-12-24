@@ -9,7 +9,7 @@ use hf_sim::world::TileFlags;
 use hf_sim::World;
 
 /// A flat meadow, one person asleep by a stockpile tile.
-fn valley(seed: u64) -> (World, TilePos) {
+fn territory(seed: u64) -> (World, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -47,7 +47,7 @@ fn flood(w: &mut World, at: TilePos) -> EventId {
 fn the_time_under_water_belongs_to_the_food() {
     use hf_sim::items::ItemPlace::Ground;
     let sample = TICKS_PER_DAY + 21 * TICKS_PER_HOUR + 53;
-    let (mut initial, at) = valley(1333);
+    let (mut initial, at) = territory(1333);
     let dry = at.offset(-1, 0, 0);
     initial.meta.tick = sample - TICKS_PER_DAY;
     let cause = flood(&mut initial, at);
@@ -115,7 +115,7 @@ fn a_rescued_portion_keeps_its_own_clock_through_a_second_flood() {
     use hf_sim::items::ItemPlace::{Carried, Ground};
     use hf_sim::systems::{settlement, work};
     use hf_sim::work::{DesignationKind, Plan, Step};
-    let (mut base, at) = valley(1333);
+    let (mut base, at) = territory(1333);
     let who = base.agents[0].id;
     let lot = base.create_lone_item(ItemKind::Meal, 8, Ground(at), 1.0, "test");
     let first = flood(&mut base, at);
@@ -202,7 +202,7 @@ fn a_rescued_portion_keeps_its_own_clock_through_a_second_flood() {
 #[test]
 fn only_the_current_floor_and_the_observed_tick_are_charged() {
     use hf_sim::items::ItemPlace::Ground;
-    let (mut w, at) = valley(1333);
+    let (mut w, at) = territory(1333);
     w.create_lone_item(ItemKind::Meal, 8, Ground(at), 1.0, "test");
     flood(&mut w, at);
     let saved = hf_sim::save::encode(&hf_sim::save::snapshot::Snapshot::capture(&w)).unwrap();
@@ -222,7 +222,7 @@ fn only_the_current_floor_and_the_observed_tick_are_charged() {
 #[test]
 fn roof_loss_and_ordinary_spoilage_do_not_charge_a_submerged_lot_twice() {
     use hf_sim::items::ItemPlace::Ground;
-    let (mut w, at) = valley(1333);
+    let (mut w, at) = territory(1333);
     w.create_lone_item(ItemKind::Meal, 8, Ground(at), 1.0, "test");
     let dry = at.offset(-1, 0, 0);
     w.create_lone_item(ItemKind::Meal, 8, Ground(dry), 1.0, "test");
@@ -262,7 +262,7 @@ fn the_session_records_the_real_loss_once_across_reload() {
     use hf_sim::chronicle::Chronicle;
     use hf_sim::items::ItemPlace::Ground;
     use hf_sim::{debuglog, digest, Session};
-    let (mut w, at) = valley(1333);
+    let (mut w, at) = territory(1333);
     w.create_lone_item(ItemKind::Meal, 8, Ground(at), 1.0, "test");
     let source = flood(&mut w, at);
     advance(&mut w, TICKS_PER_DAY - 2);
@@ -313,7 +313,7 @@ fn the_session_records_the_real_loss_once_across_reload() {
 #[test]
 fn nearby_and_overlapping_floods_use_exact_coordinates() {
     use hf_sim::items::ItemPlace::Ground;
-    let (mut w, at) = valley(1333);
+    let (mut w, at) = territory(1333);
     flood(&mut w, at);
     // A dry floor shares both horizontal coordinates. A second wet site
     // 16 tiles away also maps to the same lookup slot.

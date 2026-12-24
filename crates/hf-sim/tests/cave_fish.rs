@@ -1,4 +1,4 @@
-//! #336 (WP-05 slice 5.4): the blind cave fish of the dark pools. A pool cavern the valley has
+//! #336 (WP-05 slice 5.4): the blind cave fish of the dark pools. A pool cavern the territory has
 //! opened is a fishing spot when there is no surface water worth the going; one never stood in,
 //! or walled up again, is not.
 

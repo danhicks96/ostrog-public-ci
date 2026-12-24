@@ -194,7 +194,7 @@ pub struct Stuck {
 
 /// Orders not done that nobody holds and that have waited at least `min_age` ticks, oldest
 /// first, at most `limit`, each with why it stands untaken (`reason`). For the "Waiting work"
-/// panel: the valley-wide answer to "why is nobody doing X?".
+/// panel: the territory-wide answer to "why is nobody doing X?".
 pub fn stuck(w: &World, min_age: u64, limit: usize) -> Vec<Stuck> {
     let now = w.meta.tick;
     let mut out: Vec<_> = w

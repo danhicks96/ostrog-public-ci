@@ -1,6 +1,6 @@
 //! Materials (C32): a table with properties, kept current in old saves; every source gives its
 //! material (the rock its blocks, the tree its logs, the deep its gems); stacks keep materials
-//! apart; crafts carry them through; the valley holds marble, tin and silver; icons exist.
+//! apart; crafts carry them through; the territory holds marble, tin and silver; icons exist.
 
 use hf_sim::ids::TilePos;
 use hf_sim::items::ItemPlace;
@@ -398,7 +398,7 @@ fn planks_keep_their_wood_and_bars_their_metal() {
 }
 
 #[test]
-fn valleys_hold_marble_tin_and_silver() {
+fn territories_hold_marble_tin_and_silver() {
     let (mut marble, mut tin, mut silver, mut gold) = (0, 0, 0, 0);
     for seed in 1..=6u64 {
         let w = World::generate(seed, GenParams::default());
@@ -421,10 +421,10 @@ fn valleys_hold_marble_tin_and_silver() {
         silver += (s > 0) as u32;
         gold += (g > 0) as u32;
     }
-    assert!(marble >= 3, "marble in {marble} of 6 valleys");
-    assert!(tin >= 5, "tin in {tin} of 6 valleys");
-    assert!(silver >= 4, "silver in {silver} of 6 valleys");
-    assert!(gold <= 5, "gold is rare: {gold} of 6 valleys");
+    assert!(marble >= 3, "marble in {marble} of 6 territories");
+    assert!(tin >= 5, "tin in {tin} of 6 territories");
+    assert!(silver >= 4, "silver in {silver} of 6 territories");
+    assert!(gold <= 5, "gold is rare: {gold} of 6 territories");
 }
 
 #[test]

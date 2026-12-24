@@ -159,7 +159,7 @@ fn world() -> World {
 }
 
 /// A grown beast at the surface of (x, y), its body made of `kind` with `units` of it whole.
-/// No creature of the valley has these bodies yet (#423 part 4 adds them), so a boar stands in.
+/// No creature of the territory has these bodies yet (#423 part 4 adds them), so a boar stands in.
 fn formed(w: &mut World, x: i32, y: i32, kind: Kind, units: u16) -> usize {
     let p = w.grid.surface(x, y);
     let id = w.spawn_agent(Species::Boar, p);
@@ -430,7 +430,7 @@ fn a_form_saves_and_old_bodies_have_none() {
     let back: hf_sim::body::Body =
         rmp_serde::from_slice(&rmp_serde::to_vec_named(&old).unwrap()).unwrap();
     assert_eq!(back.form, None);
-    // No beast of the valley has one of these bodies yet.
+    // No beast of the territory has one of these bodies yet.
     for s in [
         Species::Wolf,
         Species::Bear,
@@ -774,7 +774,7 @@ fn each_new_beast_is_born_whole_of_its_kind() {
             assert!(hf_sim::size::animal(s).is_some(), "{s:?} has a size");
         }
     }
-    // The valley's other beasts are skeletons, as before.
+    // The territory's other beasts are skeletons, as before.
     let id = w.spawn_agent(Species::Wolf, w.grid.surface(10, 10));
     assert!(w
         .agents

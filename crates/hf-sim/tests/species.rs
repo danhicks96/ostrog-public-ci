@@ -110,7 +110,7 @@ fn one_from_a_settlement_is_of_its_people() {
     assert!((30.0..=46.0).contains(&m), "{m}");
     assert!(a.hunger_scale() < 1.0 && a.heat_loss() > 1.0);
     assert!(a.lifespan_years() <= 40.0);
-    // Named in their people's language, not the valley's.
+    // Named in their people's language, not the territory's.
     let lang_name = w.realm.peoples[pi]
         .language
         .name(w.meta.seed, "person", id.0 as u64);

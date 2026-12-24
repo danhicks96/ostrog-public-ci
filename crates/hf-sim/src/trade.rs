@@ -1,11 +1,11 @@
-//! Trade with the world (C36). Each real settlement beyond the valley keeps stores of what its
+//! Trade with the world (C36). Each real settlement beyond the territory keeps stores of what its
 //! people's way of living and its land give (farmers grain, herders hides and meat, hunters
 //! hides and meat and timber, fisherfolk fish and reeds, miners ore, coal and stone), uses
 //! them up day by day, and wants what it lacks. A thing's price at a place is its worth (a
 //! day's food is about 1, `world::MaterialDef::value` for what is made of something) times how
 //! short of it the place is. A caravan sells what it carries for that price and is paid in
-//! goods from the settlement's own stores, those the valley is shortest of first, so what comes
-//! home was really there and is gone from there. Nothing is made from nothing: the valley's
+//! goods from the settlement's own stores, those the territory is shortest of first, so what comes
+//! home was really there and is gone from there. Nothing is made from nothing: the territory's
 //! ledger records the goods leaving ("trade") and arriving ("caravan").
 
 use std::collections::BTreeMap;
@@ -27,7 +27,7 @@ pub struct Trade {
     pub got: Vec<(ItemKind, u32)>,
 }
 
-/// One exchange between two settlements beyond the valley (P9), kept on both.
+/// One exchange between two settlements beyond the territory (P9), kept on both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Exchange {
     pub tick: u64,
@@ -241,7 +241,7 @@ pub fn sound(it: &Item) -> bool {
     !it.kind.is_food() || it.rot < GONE_OFF
 }
 
-/// How much the valley's community at `home` wants one of a kind: its worth times how short
+/// How much the territory's community at `home` wants one of a kind: its worth times how short
 /// the community is of it, by what lies within reach of home and how many there are.
 pub fn price_home(w: &World, home: TilePos, people: u32, kind: ItemKind, m: Material) -> f32 {
     let stock: u32 = w
@@ -295,7 +295,7 @@ pub fn daily(w: &mut World) {
     }
 }
 
-/// Whether the people of two settlements beyond the valley deal with each other: their realms
+/// Whether the people of two settlements beyond the territory deal with each other: their realms
 /// not at war, and the host's culture not holding other kinds in dread (P9).
 fn deal(w: &World, a: &Site, b: &Site) -> bool {
     let (Some(ra), Some(rb)) = (
@@ -325,9 +325,9 @@ fn deal(w: &World, a: &Site, b: &Site) -> bool {
     ra.people == rb.people || (!dread(ra.culture) && !dread(rb.culture))
 }
 
-/// Every ten days each pair of settlements beyond the valley that deal with each other swap
+/// Every ten days each pair of settlements beyond the territory that deal with each other swap
 /// what one has spare and the other lacks, at the buyer's prices (P9). Goods only move: what
-/// one gives the other has, so the world's prices move without the valley.
+/// one gives the other has, so the world's prices move without the territory.
 pub fn between_sites(w: &mut World) {
     let tick = w.meta.tick;
     let n = w.overworld.sites.len();
@@ -393,8 +393,8 @@ pub fn between_sites(w: &mut World) {
 
 /// What settlement `s` would do with `gave` of `kind` from the community at `home` (of
 /// `people`): it takes as many as it lacks and can pay for from its surplus (what it holds
-/// beyond half its need), and pays in the goods the valley is shortest of, no more than `capacity` can
-/// carry. How many it takes and what it gives, with materials. Changes nothing.
+/// beyond half its need), and pays in the goods the territory is shortest of, no more than
+/// `capacity` can carry. How many it takes and what it gives, with materials. Changes nothing.
 pub fn quote(
     w: &World,
     s: &Site,
@@ -432,7 +432,7 @@ pub fn quote_wanting(
     want: Option<ItemKind>,
 ) -> (u32, Vec<(ItemKind, Material, u32)>) {
     // It wants what it lacks: no more than takes it to half again its need. (The first
-    // soaks had farmers buying grain from the valley every week.)
+    // soaks had farmers buying grain from the territory every week.)
     let held = s.store_material.get(&kind).copied();
     let stock =
         if by_material(kind) && material != Material::AIR && held.is_some_and(|h| h != material) {
@@ -443,7 +443,7 @@ pub fn quote_wanting(
     let gave = gave.min((need(w, s, kind) * 1.5 - stock).floor().max(0.0) as u32);
     let unit = price_at(w, s, kind, material);
     let offered = unit * gave as f32;
-    // What it can spare, and what each is worth to the valley against what it costs here.
+    // What it can spare, and what each is worth to the territory against what it costs here.
     let mut goods: Vec<(ItemKind, Material, u32, f32, f32)> = s
         .stores
         .iter()
@@ -568,8 +568,8 @@ pub fn barter_wanting(
 /// never heard from again. A road that has cost lives is worth less.
 /// #1292: a site the community has seen come armed within the last 20 days is not an errand's
 /// destination — what a normal person would do here is not walk berries to the town whose men
-/// camped at the wall last week. Reads `Community.known_others`, what the valley itself saw
-/// (not `Site.grudge`, the town's own count, which nobody in the valley has perceived).
+/// camped at the wall last week. Reads `Community.known_others`, what the territory itself saw
+/// (not `Site.grudge`, the town's own count, which nobody in the territory has perceived).
 fn recently_hostile(w: &World, community: CommunityId, site: u32) -> bool {
     let Some(c) = w.communities.iter().find(|c| c.id == community) else {
         return false;
@@ -684,7 +684,7 @@ pub fn best_errand(
             if *n < spare_line {
                 continue;
             }
-            // What the trade would bring, as the valley values it, less what it gives up;
+            // What the trade would bring, as the territory values it, less what it gives up;
             // a long road is worth less.
             let carry = (*n - spare_line / 2).min(12);
             let m = carried_material(w, home, *kind);

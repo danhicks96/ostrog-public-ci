@@ -45,7 +45,7 @@ pub enum PlantKind {
     FungusTree,
     /// The bone forest's tree (C59): white-barked and leafless, over the underworld's stone.
     BoneTree,
-    // Appended (#286): the valley's flora by species. Trees by climate, each its own wood.
+    // Appended (#286): the territory's flora by species. Trees by climate, each its own wood.
     Alder,
     Ash,
     Yew,
@@ -264,7 +264,7 @@ impl PlantKind {
                     Nothing,
                 )
             },
-            // Trees by climate (#286): each its own wood, so a wall is of the wood the valley
+            // Trees by climate (#286): each its own wood, so a wall is of the wood the territory
             // grows.
             P::Alder => Lore {
                 wood: Some(M::ALDER),
@@ -668,7 +668,7 @@ impl PlantKind {
     pub fn is_tree(self) -> bool {
         self.yields_wood() && self != PlantKind::FungusTree
     }
-    /// A tree of the valley's woods (not the bone forest's, not the cavern's).
+    /// A tree of the territory's woods (not the bone forest's, not the cavern's).
     pub fn is_green_tree(self) -> bool {
         self.is_tree() && self != PlantKind::BoneTree
     }
@@ -808,7 +808,7 @@ pub fn ground_factor(ground: Material) -> f32 {
 }
 
 /// Whether seed can lodge and root in this ground at all: the soils, sands, gravels, mosses and
-/// frozen or snowed ground the valley's surfaces are made of, each with its own row in
+/// frozen or snowed ground the territory's surfaces are made of, each with its own row in
 /// `ground_factor`. Bare rock and laid stone take none, so a wild shrub does not sprout on them
 /// (#1710). Rock colonisation, if it is ever wanted, is a separate rule with its own growth rate.
 pub fn takes_root(ground: Material) -> bool {

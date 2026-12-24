@@ -217,7 +217,7 @@ fn a_beast_rising_where_nobody_is_gives_no_omen() {
 }
 
 #[test]
-fn a_siege_is_read_by_the_whole_valley_even_when_nobody_saw_the_host() {
+fn a_siege_is_read_by_the_whole_territory_even_when_nobody_saw_the_host() {
     // A siege, like a season turning, is not a sight: it is public, and the one followed in the
     // spirit reads it wherever it is laid.
     let (mut w, ids) = folk([(30, 30), (31, 30), (32, 30)]);

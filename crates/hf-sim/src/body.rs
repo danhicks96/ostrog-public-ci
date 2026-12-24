@@ -140,7 +140,7 @@ pub struct Wound {
     /// What a healer did for it, if anything (C74).
     #[serde(default)]
     pub treated: Option<Treatment>,
-    /// Struck in a fight between people of the valley (#404): a death or a lost limb from it is
+    /// Struck in a fight between people of the territory (#404): a death or a lost limb from it is
     /// a killing or a maiming at `by`'s hand. Not a blow struck in defence or by a stranger.
     #[serde(default)]
     pub in_anger: bool,
@@ -176,7 +176,7 @@ pub struct Illness {
     pub treated: Option<bool>,
 }
 
-/// The valley's sicknesses (#328), each with its own course and its own cause in what people
+/// The territory's sicknesses (#328), each with its own course and its own cause in what people
 /// did: a wound let go bad, crowded winter quarters, the dead left lying, the hunt.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum IllnessKind {

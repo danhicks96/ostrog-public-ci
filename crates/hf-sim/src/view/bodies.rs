@@ -46,7 +46,7 @@ impl Bodies {
             match &e.kind {
                 EventKind::Died { agent, .. } => {
                     self.list.retain(|b| b.agent != *agent);
-                    // A death with no place died away from the valley (#566): no body here.
+                    // A death with no place died away from the territory (#566): no body here.
                     if e.at.is_none() {
                         continue;
                     }

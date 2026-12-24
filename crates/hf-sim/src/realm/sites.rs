@@ -204,7 +204,7 @@ pub struct RealmEvent {
     pub kind: RealmEventKind,
 }
 
-/// A valley departure's destination, named and spotted at the choice (#1322) but not founded
+/// A territory departure's destination, named and spotted at the choice (#1322) but not founded
 /// until its first leaver actually steps off the map: the realm should hold who arrived, not
 /// who set out.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -238,7 +238,7 @@ pub struct Realm {
     /// Which deep site holds the caverns under each region (P10).
     #[serde(default)]
     pub claimed_deep: BTreeMap<usize, u32>,
-    /// Regions nobody of the realm settles: the valley the party comes into has its own past
+    /// Regions nobody of the realm settles: the territory the party comes into has its own past
     /// (deep.rs).
     #[serde(default)]
     pub reserved: std::collections::BTreeSet<usize>,
@@ -291,10 +291,10 @@ pub struct Realm {
     /// for news a traveller can bring back (the latest 200).
     #[serde(default)]
     pub news: Vec<(i64, usize, RealmEventKind)>,
-    /// The latest realm year the valley has heard news of, by settlement.
+    /// The latest realm year the territory has heard news of, by settlement.
     #[serde(default)]
     pub heard: BTreeMap<u32, i64>,
-    /// Valley departures named and spotted but not yet founded (#1322).
+    /// Territory departures named and spotted but not yet founded (#1322).
     #[serde(default)]
     pub pending: Vec<PendingSettle>,
     #[serde(default)]
@@ -386,7 +386,7 @@ impl Realm {
         self.found_named(people, region, kind, pop, parent, name, out);
     }
 
-    /// As `found`, with a name already drawn (#1322: a valley departure's site is named at the
+    /// As `found`, with a name already drawn (#1322: a territory departure's site is named at the
     /// choice, before anyone has arrived, so the departure line and the eventual founding agree).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn found_named(
@@ -816,7 +816,7 @@ pub fn run_with(
 }
 
 impl Realm {
-    /// The people whose settlement lies nearest a region (the valley's neighbours), if any.
+    /// The people whose settlement lies nearest a region (the territory's neighbours), if any.
     pub fn nearest_people(&self, region: usize) -> Option<&super::peoples::People> {
         if self.map_size == 0 {
             return None;

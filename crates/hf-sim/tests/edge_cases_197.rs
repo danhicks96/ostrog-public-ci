@@ -608,7 +608,7 @@ fn a_project_is_not_ended_because_its_proposer_is_away_on_the_road() {
 }
 /// Case 12: a band leaving for home whose edge tile cannot be reached. `go()` failed without a
 /// word, the members stood where they were, the band was never removed, and `busy` kept its
-/// site from ever sending another. Walled into pockets, they must still leave the valley.
+/// site from ever sending another. Walled into pockets, they must still leave the territory.
 #[test]
 fn a_leaving_band_that_cannot_reach_the_edge_still_goes() {
     let mut w = World::opening_world(3);
@@ -628,7 +628,7 @@ fn a_leaving_band_that_cannot_reach_the_edge_still_goes() {
     }
     let (band, site) = (w.bands[0].id, w.bands[0].site);
     w.bands[0].state = hf_sim::threat::BandState::Leaving;
-    // Every member shut into a pocket of wall of their own, in the middle of the valley.
+    // Every member shut into a pocket of wall of their own, in the middle of the territory.
     let members = w.bands[0].members.clone();
     let (cx, cy) = (w.grid.width / 2, w.grid.height / 2);
     for (k, m) in members.iter().enumerate() {
@@ -659,7 +659,7 @@ fn a_leaving_band_that_cannot_reach_the_edge_still_goes() {
     }
     assert!(
         w.bands.iter().all(|b| b.id != band),
-        "the band is still in the valley a day after it set off for home"
+        "the band is still in the territory a day after it set off for home"
     );
     assert!(
         w.bands.iter().all(|b| b.site != site),

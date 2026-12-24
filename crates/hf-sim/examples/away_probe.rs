@@ -1,4 +1,4 @@
-//! Finds a day on which someone of the valley is in another place the world map shows (#562),
+//! Finds a day on which someone of the territory is in another place the world map shows (#562),
 //! and saves the game there for a review shot. Prints each day's view::away rows when they
 //! change. usage: away_probe <seed> <max days> <save path> [days more after the first such day]
 use hf_sim::Session;

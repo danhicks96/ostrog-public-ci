@@ -1,5 +1,5 @@
-//! Spells over the valley (#278): a heat wave or a cold snap, a drought, a darkened sky, an ill
-//! wind, a good year. Each grips the whole valley for days, begins and lifts on record, and
+//! Spells over the territory (#278): a heat wave or a cold snap, a drought, a darkened sky, an ill
+//! wind, a good year. Each grips the whole territory for days, begins and lifts on record, and
 //! leans the weather and what follows from it (systems/weather.rs `current`, health.rs). One at
 //! a time; one begins on about one day in thirty, as the season allows.
 
@@ -53,7 +53,7 @@ pub struct Spell {
     pub until: u64,
 }
 
-/// The spell gripping the valley now, if any.
+/// The spell gripping the territory now, if any.
 pub fn now(w: &World) -> Option<SpellKind> {
     let t = w.meta.tick;
     w.spells

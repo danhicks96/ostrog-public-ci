@@ -197,7 +197,7 @@ fn biography_does_not_invent_a_loss_after_the_partnership_ended() {
     pair(&mut w, a, b);
     w.meta.tick += 1;
     w.unpair(b, hf_sim::agents::Parted::Left);
-    // A real departure removes the person from the valley. Keep them here
+    // A real departure removes the person from the territory. Keep them here
     // for the fixture but clear their lingering link before the later death.
     w.agents.iter_mut().find(|p| p.id == b).unwrap().partner = None;
     w.meta.tick += 1;
@@ -336,7 +336,7 @@ fn biography_chapters_in_life_order() {
     let mut w = World::generate(5, GenParams::small());
     let ids = w.found_party(3);
     let (a, b, child) = (ids[0], ids[1], ids[2]);
-    // A non-zero arrival epoch, so raw ticks are not already valley years.
+    // A non-zero arrival epoch, so raw ticks are not already territory years.
     w.meta.epoch = 10 * TICKS_PER_YEAR;
     let epoch = w.meta.epoch;
     let mut c = Chronicle::in_memory().unwrap();

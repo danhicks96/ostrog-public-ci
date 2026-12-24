@@ -431,7 +431,7 @@ fn newcomers_arrive_where_the_camp_can_be_reached() {
     use hf_sim::world::{Material, Tile};
     let (mut w, cid) = meadow(25401, 4);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
-    // A wall across the valley at y = 6 shuts the north strip off from the camp.
+    // A wall across the territory at y = 6 shuts the north strip off from the camp.
     let width = w.grid.width;
     for x in 0..width {
         for z in 1..5 {

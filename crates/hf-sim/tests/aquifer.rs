@@ -91,7 +91,7 @@ fn water_let_in_runs_along_the_workings() {
     assert!(w.seeping.is_empty(), "and its volume is spent");
 }
 
-/// #405: the valley digs one and two levels down (cellars, galleries, hollows into a hill).
+/// #405: the territory digs one and two levels down (cellars, galleries, hollows into a hill).
 /// Under the strata (#267) a basin's porous rock can lie two down: a cut there strikes water,
 /// and one down is never wet.
 #[test]

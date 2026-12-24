@@ -614,7 +614,7 @@ fn a_ring_with_no_kin_lies_where_they_fell() {
     assert_eq!(r.place, ItemPlace::Ground(pos), "it lies where they fell");
 }
 
-/// A band of two camped at `camp`, at night, beside a valley founded at (30, 30).
+/// A band of two camped at `camp`, at night, beside a territory founded at (30, 30).
 fn camped_band(seed: u64, camp: TilePos) -> World {
     use hf_sim::agents::Species;
     use hf_sim::threat::{Band, BandState};
@@ -727,7 +727,8 @@ fn raiders_do_not_take_ordinary_food_they_never_saw() {
 
 #[test]
 fn raiders_seek_a_renowned_piece_they_have_heard_of() {
-    // #173, the maintainer's call: word of the valley's treasures may reach them, and they come for one.
+    // #173, the maintainer's call: word of the territory's treasures may reach them, and they come
+    // for one.
     use hf_sim::items::ItemKind;
     let camp = TilePos::new(8, 8, 2);
     let mut w = camped_band(17302, camp);
@@ -761,7 +762,7 @@ fn raiders_seek_a_renowned_piece_they_have_heard_of() {
 }
 
 /// OST-385 (#281): a figure made in a fey mood stays in its maker's hands, cherished. Held, it is
-/// still the valley's renowned thing (D34): word of it reaches a band and they come for it where
+/// still the territory's renowned thing (D34): word of it reaches a band and they come for it where
 /// its maker was when the telling was made, and carry it off if its maker is still there.
 #[test]
 fn raiders_come_for_a_renowned_figure_held_by_its_maker() {
@@ -851,7 +852,7 @@ fn raiders_do_not_follow_a_figures_maker_about() {
         w.bands[0].heard.contains(&(figure, told)),
         "the figure is spoken of where its maker stood"
     );
-    // The maker goes elsewhere in the valley and stays there.
+    // The maker goes elsewhere in the territory and stays there.
     let away = home.offset(-9, -9, 0);
     let mut went_to_the_telling = false;
     for _ in 0..TICKS_PER_HOUR * 12 {
@@ -1064,13 +1065,13 @@ fn a_partner_away_on_a_caravan_is_widowed() {
 }
 
 #[test]
-fn leaving_the_valley_ends_a_pairing() {
-    // #175: one who left the valley stayed someone's partner for good.
+fn leaving_the_territory_ends_a_pairing() {
+    // #175: one who left the territory stayed someone's partner for good.
     let mut w = meadow(17503, 3);
     let (a, b) = (w.agents[0].id, w.agents[1].id);
     w.agents[0].partner = Some(b);
     w.agents[1].partner = Some(a);
-    hf_sim::systems::society::leave_valley(&mut w, 1);
+    hf_sim::systems::society::leave_territory(&mut w, 1);
     assert_eq!(w.agents[0].partner, None);
 }
 
@@ -1084,13 +1085,13 @@ fn an_exiled_partner_is_remembered_as_former() {
     w.agents[1].partner = Some(a);
     w.agents[1].exiled = true;
     let tick = w.meta.tick;
-    hf_sim::systems::society::leave_valley(&mut w, 1);
+    hf_sim::systems::society::leave_territory(&mut w, 1);
     assert_eq!(w.agents[0].partner, None);
     assert_eq!(w.agents[0].former, vec![(b, tick, Parted::Exiled)]);
     // One who walks out on their own is a different parting.
     w.agents[0].partner = Some(c);
     w.agents[2].partner = Some(a);
-    hf_sim::systems::society::leave_valley(&mut w, 2);
+    hf_sim::systems::society::leave_territory(&mut w, 2);
     assert_eq!(
         w.agents[0].former.last().map(|f| (f.0, f.2)),
         Some((c, Parted::Left))

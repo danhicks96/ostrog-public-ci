@@ -1,4 +1,4 @@
-//! Water: columns on the valley's lowest ground whose moisture noise is high become lakes;
+//! Water: columns on the territory's lowest ground whose moisture noise is high become lakes;
 //! a stream meanders across. A wet
 //! world (biome::Character) has more lake, a dry one less. Lake columns two or more tiles from
 //! any shore are deep. Returns the set of water columns for flora and founding-site use.
@@ -18,7 +18,7 @@ pub fn apply(seed: u64, p: &GenParams, grid: &mut WorldGrid, ch: &Character) -> 
     let mut lake = vec![false; n];
     let sea = p.sea_level_fraction * (1.0 + 0.5 * ch.wetness);
     let scale = 1.0 / (p.width.max(p.height) as f32 * 0.5);
-    // Lakes fill the valley's lowest ground: the lowest level that holds at least one column
+    // Lakes fill the territory's lowest ground: the lowest level that holds at least one column
     // in twenty (a handful of columns at a lower level would make only puddles).
     let lake_level = {
         let mut zs: Vec<i32> = grid.ground.clone();

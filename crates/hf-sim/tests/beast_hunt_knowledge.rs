@@ -18,7 +18,7 @@ fn idx(w: &World, id: AgentId) -> usize {
     w.agents.iter().position(|a| a.id == id).unwrap()
 }
 
-/// A flat valley with one awake, fed resident who holds that force settles things (`ids[0]`,
+/// A flat territory with one awake, fed resident who holds that force settles things (`ids[0]`,
 /// returned), the rest of the party asleep far off, and a wolf `dx` tiles east and `dy` tiles
 /// south of the resident that the world's tally says has hurt `hurt` people. A wall of bare
 /// granite one tile across stands four tiles east of the resident from eight tiles north to

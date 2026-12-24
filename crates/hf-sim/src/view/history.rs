@@ -16,7 +16,7 @@ pub type MajorLine = (i64, u64, String, Option<String>);
 #[derive(Clone, Debug)]
 pub struct Era {
     /// Which year. From 0 up, the colony's own years (0 is the HUD's Year 1); below 0, the
-    /// valley's past: -1 - n is n whole years before the portal, as `deep::ago` counts them.
+    /// territory's past: -1 - n is n whole years before the portal, as `deep::ago` counts them.
     pub year: i64,
     /// The year as the viewer reads it ("Year 1", "150 years before the portal").
     pub label: String,
@@ -24,7 +24,7 @@ pub struct Era {
     pub counts: Vec<(String, i64)>,
 }
 
-/// When a recorded tick was, as the viewer reads it: the valley's past counted back from the
+/// When a recorded tick was, as the viewer reads it: the territory's past counted back from the
 /// portal (`deep::ago`), the colony's own time on the HUD's calendar.
 pub fn when(w: &World, tick: u64) -> String {
     let epoch = w.meta.epoch;
@@ -43,7 +43,7 @@ pub fn when(w: &World, tick: u64) -> String {
 }
 
 /// Per-year counts of recorded events the viewer may be told of (view::known), oldest year
-/// first: the valley's past by years before the portal, then the colony's years.
+/// first: the territory's past by years before the portal, then the colony's years.
 pub fn eras(w: &World, c: &Chronicle) -> Result<Vec<Era>> {
     let sql = format!(
         "SELECT CASE WHEN tick < ?2 THEN -1 - (?2 - tick) / ?1 ELSE (tick - ?2) / ?1 END, \
@@ -102,7 +102,7 @@ pub fn event_from_row(id: i64, tick: u64, detail: &str) -> Option<Event> {
 }
 
 /// (history id, tick, headline, detail) for the most recent notable rows the viewer may be
-/// told of (view::known), latest first by when they happened: the valley's past sits below
+/// told of (view::known), latest first by when they happened: the territory's past sits below
 /// the arrival however late in the making of the world it was written.
 pub fn major(w: &World, c: &Chronicle, limit: usize) -> Result<Vec<MajorLine>> {
     let sql = format!(
@@ -501,12 +501,12 @@ pub fn custom_origins(w: &World, c: &Chronicle) -> Result<Vec<CustomOrigin>> {
 
 /// The history panel as the viewer reads it (#203, QA 2026-10-20): it opened on "501 years
 /// before the portal: settlements founded 8" and a row per year of the wider world before the
-/// colony's own record. Now the colony's years come first, newest first; the valley's own past
+/// colony's own record. Now the colony's years come first, newest first; the territory's own past
 /// after, newest first; and the wider world last, one line per century naming its great events.
 #[derive(Clone, Debug, Default)]
 pub struct Overview {
     pub colony: Vec<Era>,
-    pub valley: Vec<Era>,
+    pub territory: Vec<Era>,
     /// One per century before the portal, newest first; `year` is the century's newest year.
     pub world: Vec<Century>,
 }
@@ -539,15 +539,15 @@ pub fn overview(w: &World, c: &Chronicle) -> Result<Overview> {
             o.colony.push(e);
             continue;
         }
-        let (world, valley): (Vec<_>, Vec<_>) = e
+        let (world, territory): (Vec<_>, Vec<_>) = e
             .counts
             .into_iter()
             .partition(|(k, _)| k.starts_with("realm_"));
-        if !valley.is_empty() {
-            o.valley.push(Era {
+        if !territory.is_empty() {
+            o.territory.push(Era {
                 year: e.year,
                 label: e.label.clone(),
-                counts: valley,
+                counts: territory,
             });
         }
         if world.is_empty() {
@@ -615,7 +615,7 @@ pub fn overview(w: &World, c: &Chronicle) -> Result<Overview> {
         }
     }
     o.colony.reverse();
-    o.valley.reverse();
+    o.territory.reverse();
     o.world.reverse();
     Ok(o)
 }

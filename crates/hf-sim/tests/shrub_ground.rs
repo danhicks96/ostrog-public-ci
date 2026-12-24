@@ -60,7 +60,7 @@ fn ground_of(m: Material) -> impl Fn(&mut World, TilePos) {
     }
 }
 
-/// Run the valley's days through the spring and summer, one ecology step each, and count the
+/// Run the territory's days through the spring and summer, one ecology step each, and count the
 /// shrubs that sprang up. Each must stand beside a stump.
 fn sprouts(w: &mut World) -> Vec<TilePos> {
     let stumps = stump_sites();
@@ -92,8 +92,8 @@ fn shrubs_sprout_on_grass_beside_a_stump() {
 }
 
 #[test]
-fn shrubs_sprout_on_the_surface_grounds_of_the_valley() {
-    // None of the valley's own ground is shut out: each of these takes shrubs.
+fn shrubs_sprout_on_the_surface_grounds_of_the_territory() {
+    // None of the territory's own ground is shut out: each of these takes shrubs.
     for m in [
         Material::SOIL,
         Material::MEADOW,

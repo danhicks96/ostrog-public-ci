@@ -80,7 +80,7 @@ pub fn society_by_the_wall(
 ) -> (World, usize, TilePos, AgentId, AgentId, AgentId, AgentId) {
     use hf_sim::time::TICKS_PER_YEAR;
     let (mut w, k, entry, stand) = walled_way_down();
-    // The deep's nearest people lie under the valley.
+    // The deep's nearest people lie under the territory.
     let region = w.meta.setup.as_ref().and_then(|s| s.region).unwrap();
     let ds = w
         .realm
@@ -201,7 +201,7 @@ fn a_society_lets_the_deep_up_through_its_keepers_wall_and_a_child_is_taken() {
         w.designations.iter().any(
             |d| d.pos == entry && matches!(d.kind, hf_sim::work::DesignationKind::BuildWall(_))
         ),
-        "the valley sets about walling it again"
+        "the territory sets about walling it again"
     );
     let ti = w.agents.iter().position(|a| a.id == target).unwrap();
     assert!(w.agents[ti]
@@ -274,7 +274,7 @@ fn the_keeper_who_opened_it_is_named_exiled_and_the_society_comes_out() {
     for m in members.iter().filter(|m| **m != keeper) {
         assert!(
             w.agents[ti].opinion_of(*m) < 0.0,
-            "the valley turns from them"
+            "the territory turns from them"
         );
     }
 }
@@ -516,7 +516,7 @@ fn grown_below_they_come_up_to_seek_their_family_and_are_taken_back_naming_the_o
     ));
     let ci = w.agents.iter().position(|a| a.id == child).unwrap();
     assert_eq!(w.agents[ci].community, None, "a stranger until known");
-    // This test valley's way down has no path up to the houses, so the seeker stands at it;
+    // This test territory's way down has no path up to the houses, so the seeker stands at it;
     // the meeting is set up by hand below.
     let mi = w.agents.iter().position(|a| a.id == mother).unwrap();
     let grief = |w: &World| {

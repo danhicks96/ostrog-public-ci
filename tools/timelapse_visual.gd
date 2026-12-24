@@ -195,18 +195,18 @@ func _run() -> void:
 	await _capture()
 	check(str(_frame_at(int(growth[2]["tick"])).get("replay", "")) == "diverged", "a different state at a stored tick is reported as diverged")
 	check(_frame_at(int(growth[3]["tick"])).is_empty() and not FileAccess.file_exists(day3_png), "samples after a divergence are removed with their files")
-	# The whole valley, fitted to the window, at the settlement's level.
+	# The whole territory, fitted to the window, at the settlement's level.
 	main.view.known_only = false
 	var t0 := Time.get_ticks_msec()
-	main._use_valley_timelapse_view()
+	main._use_territory_timelapse_view()
 	while main.timelapse_capture_active:
 		await process_frame
-	var valley_ms := Time.get_ticks_msec() - t0
-	var valley: Dictionary = main.timelapse.frames[-1]
-	check(str(valley["camera"].get("mode", "")) == "valley", "the valley sample records its watch mode")
-	check(is_equal_approx(float(valley["camera"]["zoom"]), Timelapse.valley_zoom(main.get_viewport_rect().size, Vector2(main.view.w, main.view.h) * 32.0)), "the valley sample fits the whole map")
-	check(int(valley["image_pixels"][0]) <= Timelapse.CAPTURE_MAX.x and int(valley["image_pixels"][1]) <= Timelapse.CAPTURE_MAX.y, "the stored image is within the capture bound")
-	_copy_sample(valley, output_dir.path_join("valley"))
+	var territory_ms := Time.get_ticks_msec() - t0
+	var territory: Dictionary = main.timelapse.frames[-1]
+	check(str(territory["camera"].get("mode", "")) == "valley", "the territory sample records its watch mode")
+	check(is_equal_approx(float(territory["camera"]["zoom"]), Timelapse.territory_zoom(main.get_viewport_rect().size, Vector2(main.view.w, main.view.h) * 32.0)), "the territory sample fits the whole map")
+	check(int(territory["image_pixels"][0]) <= Timelapse.CAPTURE_MAX.x and int(territory["image_pixels"][1]) <= Timelapse.CAPTURE_MAX.y, "the stored image is within the capture bound")
+	_copy_sample(territory, output_dir.path_join("territory"))
 	# The review panel over the series, for the evidence screenshot.
 	main.panels.open(&"timelapse")
 	main._sync_timelapse_panel()
@@ -222,7 +222,7 @@ func _run() -> void:
 		if f.ends_with(".png"):
 			on_disk += FileAccess.get_file_as_bytes(series_dir.path_join(f)).size()
 	check(on_disk == main.timelapse.total_bytes, "retained bytes reported equal the PNG bytes on disk (%d)" % on_disk)
-	_finish({"equivalent_png_sha256": first["png_sha256"], "retained_files": retained_files, "growth": growth, "replayed": replayed, "valley_capture_ms": valley_ms, "valley_bytes": valley["bytes"], "retained_png_bytes": on_disk})
+	_finish({"equivalent_png_sha256": first["png_sha256"], "retained_files": retained_files, "growth": growth, "replayed": replayed, "territory_capture_ms": territory_ms, "territory_bytes": territory["bytes"], "retained_png_bytes": on_disk})
 
 func _frame_at(tick: int) -> Dictionary:
 	for f in main.timelapse.frames:

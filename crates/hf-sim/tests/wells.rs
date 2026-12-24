@@ -14,9 +14,9 @@ use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
 
 /// Flat dry ground at level 1 (people stand at 2), no water anywhere, six people. With
-/// `basin`, the rock under the whole valley is sandstone over a middle stratum four levels
-/// down, lower than the valley's usual break: water lies three and two levels down.
-fn dry_valley(seed: u64, basin: bool) -> (World, CommunityId, TilePos) {
+/// `basin`, the rock under the whole territory is sandstone over a middle stratum four levels
+/// down, lower than the territory's usual break: water lies three and two levels down.
+fn dry_territory(seed: u64, basin: bool) -> (World, CommunityId, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(0, 0, 64, 64, 1);
     w.plants.clear();
@@ -31,7 +31,7 @@ fn dry_valley(seed: u64, basin: bool) -> (World, CommunityId, TilePos) {
             *s = 1;
         }
     }
-    // No water in the valley.
+    // No water in the territory.
     for y in 0..64 {
         for x in 0..64 {
             for z in -8..6 {
@@ -116,7 +116,7 @@ fn well(w: &World) -> Option<&hf_sim::project::Project> {
 
 #[test]
 fn far_from_water_they_dig_a_well_down_to_the_water() {
-    let (mut w, cid, home) = dry_valley(4334, true);
+    let (mut w, cid, home) = dry_territory(4334, true);
     morning(&mut w);
     let p = well(&w).expect("a well is proposed");
     assert!(p.because.contains("no water"), "{}", p.because);
@@ -153,7 +153,7 @@ fn far_from_water_they_dig_a_well_down_to_the_water() {
 
 #[test]
 fn a_well_dug_to_dry_hard_rock_is_given_up_with_why() {
-    let (mut w, _, _) = dry_valley(4335, false);
+    let (mut w, _, _) = dry_territory(4335, false);
     morning(&mut w);
     assert!(well(&w).is_some(), "a well is proposed");
     for _ in 0..12 {
@@ -188,7 +188,7 @@ fn a_well_dug_to_dry_hard_rock_is_given_up_with_why() {
 
 #[test]
 fn water_a_short_walk_off_wants_no_well() {
-    let (mut w, _, home) = dry_valley(4336, true);
+    let (mut w, _, home) = dry_territory(4336, true);
     let pond = home.offset(5, 0, 0);
     w.grid.set(
         pond,
@@ -207,7 +207,7 @@ fn water_a_short_walk_off_wants_no_well() {
 /// water under it, not at a set step from home.
 #[test]
 fn a_well_is_sited_over_the_basin() {
-    let (mut w, _, home) = dry_valley(4342, false);
+    let (mut w, _, home) = dry_territory(4342, false);
     // A basin under a patch to the north-west of home only.
     for y in home.y - 10..=home.y - 6 {
         for x in home.x - 10..=home.x - 6 {
@@ -236,7 +236,7 @@ fn a_well_is_sited_over_the_basin() {
 /// #433: water under the shaft's own column is struck, though the rock round it is dry.
 #[test]
 fn water_under_the_shaft_alone_is_struck() {
-    let (mut w, _, home) = dry_valley(4343, false);
+    let (mut w, _, home) = dry_territory(4343, false);
     let spot = home.offset(-7, -7, 0);
     let c = w.grid.col(spot.x, spot.y);
     let (m, _, deep) = w.grid.strata[c];
@@ -300,21 +300,21 @@ mod unreachable_water {
 
     #[test]
     fn a_pond_six_tiles_off_inside_a_granite_ring_wants_a_well_all_the_same() {
-        let (mut w, _, home) = dry_valley(4334, true);
+        let (mut w, _, home) = dry_territory(4334, true);
         pond(&mut w, home, 6, true);
         assert!(proposed(w, 3));
     }
 
     #[test]
     fn the_same_pond_with_its_bank_open_wants_no_well() {
-        let (mut w, _, home) = dry_valley(4334, true);
+        let (mut w, _, home) = dry_territory(4334, true);
         pond(&mut w, home, 6, false);
         assert!(!proposed(w, 3));
     }
 
     #[test]
     fn an_unreachable_near_pond_does_not_mask_reachable_water_farther_off() {
-        let (mut w, _, home) = dry_valley(4334, true);
+        let (mut w, _, home) = dry_territory(4334, true);
         pond(&mut w, home, 6, true);
         // Twenty tiles the other way, in the open: a longer walk than a well is wanted over.
         pond(&mut w, home, -20, false);
@@ -323,16 +323,16 @@ mod unreachable_water {
 
     #[test]
     fn with_only_the_far_water_or_none_a_well_is_proposed() {
-        let (mut w, _, home) = dry_valley(4334, true);
+        let (mut w, _, home) = dry_territory(4334, true);
         pond(&mut w, home, -20, false);
         assert!(proposed(w, 3), "far water only");
-        let (w, _, _) = dry_valley(4334, true);
+        let (w, _, _) = dry_territory(4334, true);
         assert!(proposed(w, 3), "no water");
     }
 
     #[test]
     fn reachable_water_within_a_short_walk_still_suppresses_it_beside_a_sealed_pond() {
-        let (mut w, _, home) = dry_valley(4334, true);
+        let (mut w, _, home) = dry_territory(4334, true);
         pond(&mut w, home, 6, true);
         pond(&mut w, home, -5, false);
         assert!(!proposed(w, 3));

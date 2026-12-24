@@ -1,4 +1,4 @@
-//! Census of cave mouths (#482): for each seed, how many mouths the valley has, how long, and
+//! Census of cave mouths (#482): for each seed, how many mouths the territory has, how long, and
 //! how deep. Run: cargo run -p hf-sim --example mouth_census -- 1 12
 use hf_sim::setup::WorldSetup;
 use hf_sim::world::gen::generate;

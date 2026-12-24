@@ -32,7 +32,7 @@ fn reach(w: &World, i: usize) -> i32 {
 
 // ---- the grave ----
 
-/// A flat valley with a widow, fed and rested, at (24, 30) and a grave for her partner `dx`
+/// A flat territory with a widow, fed and rested, at (24, 30) and a grave for her partner `dx`
 /// tiles east of her, its marker standing there, at `hour` of the fifth day after founding with
 /// `eyes` of her eyes lost. Nothing is in her knowledge.
 fn staged_grave(seed: u64, dx: i32, hour: u64, eyes: u8) -> (World, AgentId, TilePos) {

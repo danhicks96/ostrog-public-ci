@@ -693,7 +693,7 @@ def strings_sim():
     for k in re.finditer(r'const (\w+): &\[&str\] = &\[(.*?)\];', nm.src, re.S):
         rows.append((k.group(1), ' '.join(LIT.findall(k.group(2)))))
     nm.covered.append((0, len(nm.src)))
-    parts.append('#### Name parts (`names.rs`)\n\nPeople, valleys and communities are named from '
+    parts.append('#### Name parts (`names.rs`)\n\nPeople, territories and communities are named from '
                  'these syllables by seed, so any name on screen is made of them.\n\n'
                  + table(['array', 'parts'], rows))
 

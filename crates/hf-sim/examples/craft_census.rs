@@ -1,4 +1,4 @@
-//! #1385: nobody can tell where the valley's know-how came from. A read-only census of each
+//! #1385: nobody can tell where the territory's know-how came from. A read-only census of each
 //! community's craft knowledge (`CRAFTS`, techniques.rs), by who knows it, how they learned it
 //! (`Learned`) and, in words, where it came from (`Know::from`, set by `learn_from`).
 //!

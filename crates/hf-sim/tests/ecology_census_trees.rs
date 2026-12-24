@@ -8,7 +8,7 @@ use hf_sim::systems::settlement::tree_census;
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn valley() -> World {
+fn territory() -> World {
     let mut w = World::generate(1, GenParams::default());
     w.flatten(2, 2, 160, 160, 1);
     w.plants.clear();
@@ -20,7 +20,7 @@ fn valley() -> World {
 
 #[test]
 fn tree_census_counts_mature_young_and_stumps_near_and_far() {
-    let mut w = valley();
+    let mut w = territory();
     let home = w.communities[0].home;
 
     // Near home (within the planner's 40-tile felling radius): one mature tree, one young
@@ -48,7 +48,7 @@ fn tree_census_counts_mature_young_and_stumps_near_and_far() {
     let c = tree_census(&w);
     assert_eq!(
         c.mature, 2,
-        "both mature trees, near and far, count valley-wide"
+        "both mature trees, near and far, count territory-wide"
     );
     assert_eq!(c.young, 1);
     assert_eq!(c.stumps, 1);
@@ -62,7 +62,7 @@ fn tree_census_counts_mature_young_and_stumps_near_and_far() {
 
 #[test]
 fn tree_census_ignores_dead_plants_and_non_tree_kinds() {
-    let mut w = valley();
+    let mut w = territory();
     let home = w.communities[0].home;
 
     let mut dead_tree = Plant::new(home.offset(3, 0, 0), PlantKind::Tree, 1.0, 0);

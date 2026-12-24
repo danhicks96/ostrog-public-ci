@@ -372,7 +372,7 @@ fn a_raid_makes_someone_who_holds_with_force_want_spears() {
 #[test]
 fn a_fetch_names_what_was_lacking() {
     // C59: no rock face within reach, the hearth still wants stone, and a known settlement has
-    // blocks to spare: someone goes to fetch them, carrying the logs the valley has too many of.
+    // blocks to spare: someone goes to fetch them, carrying the logs the territory has too many of.
     let mut w = village(5901, 14);
     let home = w.communities[0].home;
     let cid = w.communities[0].id;
@@ -422,7 +422,7 @@ fn a_fetch_names_what_was_lacking() {
     assert!(c.members.contains(&p.by));
 }
 
-/// As `a_fetch_names_what_was_lacking`, up to the settlement: a valley short of stone with no
+/// As `a_fetch_names_what_was_lacking`, up to the settlement: a territory short of stone with no
 /// face in reach, logs and meals to spare, and the index of a peopled settlement it knows.
 fn short_of_stone(seed: u64) -> (World, hf_sim::ids::CommunityId, usize) {
     let mut w = village(seed, 14);
@@ -623,7 +623,7 @@ fn builders_census_sees_a_planner_table_as_undecided() {
         hf_sim::view::builders::decided_by(&marks, TilePos::new(10, 10, 2)),
         None
     );
-    // Another floor of the valley is not the same place.
+    // Another floor of the territory is not the same place.
     assert_eq!(
         hf_sim::view::builders::decided_by(&marks, TilePos::new(38, 26, 3)),
         None

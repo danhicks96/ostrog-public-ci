@@ -35,7 +35,7 @@ var footage_n := 0
 var steps := 0
 var seed_v := 1
 ## --fixed-seed: the New game wizard opens on --seed (default 1) instead of a fresh random
-## valley (#559). Wizard shots always use --seed, so they are repeatable.
+## territory (#559). Wizard shots always use --seed, so they are repeatable.
 var fixed_seed_arg := false
 var stage := ""
 var zoom_arg := 1.0
@@ -48,7 +48,7 @@ var sense_box: CheckBox
 ## --debug-log[=PATH] or env OSTROG_DEBUG_LOG: the decision log (#565); "" is off.
 var debug_log := ""
 var ignite_arg := Vector2i(-1, -1)  # --ignite=x,y: set the ground alight (review shots)
-# --hungry-neighbour (review shots): empty the stores of one place beyond the valley before the
+# --hungry-neighbour (review shots): empty the stores of one place beyond the territory before the
 # run; whether and when its people come is still the simulation's (threat.rs).
 var hungry_arg := false
 var focus_band := false  # --at=band: centre on the first band's camp
@@ -224,7 +224,7 @@ var feedlog_positions := {}
 var summary_panel: PanelContainer
 ## The History text and the colony year opened in it (OST-142); shown in summary_box.
 var history_panel := HistoryPanel.new()
-## The valley's ending (C60): shown once, when nobody of any community is left in it.
+## The territory's ending (C60): shown once, when nobody of any community is left in it.
 var ending_shown := false
 var sim_failure_shown := false
 var ending_accum := 0.0
@@ -237,7 +237,7 @@ var legends_map: Atlas
 var legends_survey: Label
 var legends_year: HSlider
 var legends_year_label: Label
-## Those of the valley in another place (#562), under the map of the present.
+## Those of the territory in another place (#562), under the map of the present.
 var legends_away: RichTextLabel
 var legends_back: Array = []
 var selected_id := -1
@@ -264,10 +264,10 @@ var save_note_until := 0.0
 var settings_panel: PanelContainer
 ## WP-09 9.12: "Your files and data", opened from Settings.
 var files_page: PanelContainer
-## D94: the bar's Load asks before replacing the running valley.
+## D94: the bar's Load asks before replacing the running territory.
 var load_popup: PanelContainer
 var load_question_label: Label
-## A failed close save leaves the valley open until the player chooses recovery or explicit exit.
+## A failed close save leaves the territory open until the player chooses recovery or explicit exit.
 var close_popup: CenterContainer
 var close_actions: HBoxContainer
 var close_question_label: Label
@@ -457,7 +457,7 @@ func _ready() -> void:
 		var automated := headless or DisplayServer.get_name() == "headless" or save_at_end != ""
 		var hands_on := (wizard_shot_path != "" or not automated) and stage == "" and load_arg == "" and not fresh_arg
 		if hands_on:
-			# FIXLOG 2026-11-02 (#559): a New game is a fresh random valley. --seed alone (the
+			# FIXLOG 2026-11-02 (#559): a New game is a fresh random territory. --seed alone (the
 			# watch launcher passes one to skip the autosaves) no longer pins the wizard to it;
 			# --fixed-seed does, and a wizard shot always uses it.
 			var fixed := fixed_seed_arg or wizard_shot_path != ""
@@ -482,7 +482,7 @@ func _ready() -> void:
 
 ## A fresh world without the wizard (shots, footage, --fresh, a save that could not be read):
 ## the game's own start, the arrival through the portal paced steadily, not the old twelve-person
-## test valley, which has no portal stone, no lost and no past (#104).
+## test territory, which has no portal stone, no lost and no past (#104).
 func _fresh_world(s: int) -> void:
 	var err: String = sim.opening(s, [0, 1, 2], PackedInt64Array([]), "steady")
 	if err != "":
@@ -526,7 +526,7 @@ func _shoot_and_begin() -> void:
 		setup_panel.goto(k)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		# The valley's picture is made off the main thread (#560): shoot it once it is there.
+		# The territory's picture is made off the main thread (#560): shoot it once it is there.
 		var waited := 0
 		while setup_panel.preview_pending() and waited < 600:
 			await get_tree().process_frame
@@ -549,7 +549,7 @@ func _save_viewport(path: String) -> void:
 
 func _on_setup_chosen(setup: Dictionary) -> void:
 	# Everything the wizard chose travels together: the deity, the depth of the past, the
-	# valley, the three whose cards were on the screen (rerolls and all), and what they hold.
+	# territory, the three whose cards were on the screen (rerolls and all), and what they hold.
 	seed_v = int(setup["seed"])
 	var err: String = sim.begin(setup)
 	if err != "":
@@ -581,7 +581,7 @@ func _prepare_new_autosaves() -> void:
 		printerr("AUTOSAVE_RECOVERY could not reserve a separate ring; original rings untouched")
 
 ## The history reel over a new world (#561); false when the world has no history beyond the
-## valley to show.
+## territory to show.
 func _show_history_reel() -> bool:
 	var reel = HistoryReel.new()
 	add_child(reel)
@@ -1193,7 +1193,7 @@ func _build_ui() -> void:
 	fav_list_box.add_child(fav_empty_label)
 	layer.add_child(fav_panel)
 
-	# People panel (#351): everyone of the valley's communities, what they are doing and why.
+	# People panel (#351): everyone of the territory's communities, what they are doing and why.
 	people_panel = PanelContainer.new()
 	people_panel.set_anchors_preset(Control.PRESET_CENTER)
 	people_panel.offset_left = -420; people_panel.offset_right = 420
@@ -1475,7 +1475,7 @@ func _build_ui() -> void:
 	layer.add_child(timelapse_panel)
 	timelapse_panel.recording_changed.connect(_set_timelapse_recording)
 	timelapse_panel.use_current_requested.connect(_use_current_timelapse_view)
-	timelapse_panel.valley_requested.connect(_use_valley_timelapse_view)
+	timelapse_panel.territory_requested.connect(_use_territory_timelapse_view)
 	timelapse_panel.close_requested.connect(func(): panels.close(&"timelapse"))
 
 	_build_bottom_bar(layer)
@@ -1746,7 +1746,7 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	bar_toggle_btn.offset_bottom = -8
 	layer.add_child(bar_toggle_btn)
 
-	# The bar's Load asks before the running valley is replaced (D94).
+	# The bar's Load asks before the running territory is replaced (D94).
 	load_popup = PanelContainer.new()
 	load_popup.set_anchors_preset(Control.PRESET_CENTER)
 	load_popup.offset_left = -260; load_popup.offset_right = 260
@@ -1773,7 +1773,7 @@ func _build_bottom_bar(layer: CanvasLayer) -> void:
 	lp_btns.add_child(_make_btn("Load", "Load the saved territory", _do_load_manual))
 	layer.add_child(load_popup)
 
-	# A failed close save must leave a recovery path, never an automatic loss of the valley.
+	# A failed close save must leave a recovery path, never an automatic loss of the territory.
 	close_popup = CenterContainer.new()
 	close_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	close_popup.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -2554,7 +2554,7 @@ func _push_feed(rows: Array) -> void:
 		var because_txt: String = String(r[8]) if r.size() > 8 else ""
 		var formatted_line := Rules.format_feed_line(raw_txt, because_txt, col, fav, sev)
 		var toast_txt := ("★ " + raw_txt) if (fav and sev >= 2) else raw_txt
-		# How long it stays depends on what it says and how fast the valley runs (#1485).
+		# How long it stays depends on what it says and how fast the territory runs (#1485).
 		# The same news again joins the line already showing, "(x14)" (#1484, the key from #1483).
 		var entry := {"t": now_ms, "hold": Rules.feed_hold_ms(sev, SPEEDS[speed_idx]),
 			"text": formatted_line, "pos": Vector3i(r[1], r[2], r[3]), "key": String(r[9]) if r.size() > 9 else "",
@@ -2584,7 +2584,7 @@ func _push_feed(rows: Array) -> void:
 				# #351, WP-08 8.5: the same told event marks where it happened.
 				if r.size() > 3 and r[1] >= 0 and view != null and view.world_marks != null:
 					view.world_marks.mark(Vector3i(r[1], r[2], r[3]), Color(col), toast_txt)
-			# A repeat is not news: only the first time pauses the valley.
+			# A repeat is not news: only the first time pauses the territory.
 			if pause_on_major and sev >= 3 and speed_idx != 0 and nth == 1:
 				speed_idx = 0
 				_set_world_only(false)
@@ -2632,7 +2632,7 @@ func _look_at(p: Vector3i) -> void:
 	_fx("ui_click")
 
 ## Open the feed log (#411, OST-865): the retained lines, newest first, under the current
-## filter and search. Opening and closing never pause or modal the valley: it is a reading
+## filter and search. Opening and closing never pause or modal the territory: it is a reading
 ## panel like History, and the sim keeps running behind it.
 func _show_feed_log() -> void:
 	panels.open(&"feedlog")
@@ -3184,13 +3184,13 @@ func _use_current_timelapse_view() -> void:
 	}
 	_restart_timelapse_watch()
 
-## The whole valley at the settlement's level, fitted to the window at capture time.
-func _use_valley_timelapse_view() -> void:
+## The whole territory at the settlement's level, fitted to the window at capture time.
+func _use_territory_timelapse_view() -> void:
 	if view == null or cam == null:
 		return
 	var fs: Vector3i = sim.settlement_centre()
 	timelapse_watch = {
-		"mode": "valley",
+		"mode": "valley",  # the whole territory; stored frames hold the old word
 		"position": [view.w * TILE / 2.0, view.h * TILE / 2.0],
 		"z": clampi(fs.z, view.zmin, view.zmax),
 		"zoom": 0.0,
@@ -3223,7 +3223,7 @@ func _capture_timelapse() -> void:
 	var hidden_layers: Array = []
 	var watch: Dictionary = timelapse_watch.duplicate(true)
 	if str(watch.get("mode", "view")) == "valley":
-		watch["zoom"] = Timelapse.valley_zoom(get_viewport_rect().size, Vector2(view.w, view.h) * TILE)
+		watch["zoom"] = Timelapse.territory_zoom(get_viewport_rect().size, Vector2(view.w, view.h) * TILE)
 	cam.position = Vector2(watch["position"][0], watch["position"][1])
 	cam.zoom = Vector2.ONE * float(watch["zoom"])
 	view.view_z = int(watch["z"])
@@ -3495,7 +3495,7 @@ func _camera(d: float) -> void:
 		cam.position = cam.position.lerp(director_target, 1.0 - pow(0.02, d))
 	var vp := get_viewport_rect().size / cam.zoom
 	var half := vp / 2
-	# Let the camera run a quarter-frame past the valley edge so a subject at the edge can sit
+	# Let the camera run a quarter-frame past the territory edge so a subject at the edge can sit
 	# well inside the frame instead of on its border.
 	cam.position.x = clampf(cam.position.x, half.x * 0.5, view.w * TILE - half.x * 0.5) if view.w * TILE > vp.x else view.w * TILE / 2.0
 	cam.position.y = clampf(cam.position.y, half.y * 0.5, view.h * TILE - half.y * 0.5) if view.h * TILE > vp.y else view.h * TILE / 2.0
@@ -3752,7 +3752,7 @@ func _unhandled_input(e: InputEvent) -> void:
 							selected_block = Vector3i(-1, -1, -1)
 				lmb_dragging = false
 	# Only a drag pans, so only a drag stops following; the pointer merely moving over the
-	# valley used to drop follow as soon as it twitched (issue 35). Left-drag also pans once it
+	# territory used to drop follow as soon as it twitched (issue 35). Left-drag also pans once it
 	# moves past Rules.DRAG_PX (#413).
 	if e is InputEventMouseMotion:
 		if lmb_down and (lmb_dragging or Rules.is_drag(lmb_start, e.position)):

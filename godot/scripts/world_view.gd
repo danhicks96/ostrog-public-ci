@@ -545,7 +545,7 @@ func draw_wall(z: int, x: int, y: int, mat: int) -> void:
 		_ci.draw_rect(r, c.lightened(0.15))
 		_ci.draw_rect(Rect2(r.position + Vector2(0, TILE - 7), Vector2(TILE, 7)), c.darkened(0.45))
 		return
-	# A wall from the valley's past is weathered: darker, with moss, chips and cracks over it
+	# A wall from the territory's past is weathered: darker, with moss, chips and cracks over it
 	# (#202, QA 2026-10-20: it was drawn as crisp as a wall built today).
 	var ruin: bool = ruins.get(Vector3i(x, y, z), -1) == 1
 	if not ruin and name in ["wood","stone_block"]:

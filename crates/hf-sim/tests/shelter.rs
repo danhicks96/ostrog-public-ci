@@ -11,7 +11,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile, TileFlags};
 use hf_sim::World;
 
-fn valley(seed: u64, knoll: bool) -> (World, CommunityId, TilePos) {
+fn territory(seed: u64, knoll: bool) -> (World, CommunityId, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -104,7 +104,7 @@ fn shelter(w: &World) -> Option<&hf_sim::project::Project> {
 
 #[test]
 fn they_dig_in_after_a_raid() {
-    let (mut w, cid, home) = valley(5801, true);
+    let (mut w, cid, home) = territory(5801, true);
     hold(&mut w, Topic::Strangers, 0.6);
     hold(&mut w, Topic::Violence, -0.6);
     raiders_camped(&mut w, home);
@@ -133,7 +133,7 @@ fn they_dig_in_after_a_raid() {
 
 #[test]
 fn no_raid_no_shelter() {
-    let (mut w, _, _) = valley(5802, true);
+    let (mut w, _, _) = territory(5802, true);
     hold(&mut w, Topic::Strangers, 0.6);
     a_morning(&mut w);
     assert!(shelter(&w).is_none(), "nobody digs in without a cause");
@@ -141,7 +141,7 @@ fn no_raid_no_shelter() {
 
 #[test]
 fn one_who_holds_the_deep_is_not_to_be_dug_does_not_dig() {
-    let (mut w, _, home) = valley(5803, true);
+    let (mut w, _, home) = territory(5803, true);
     hold(&mut w, Topic::Strangers, 0.6);
     hold(&mut w, Topic::DeepDigging, -0.8);
     raiders_camped(&mut w, home);
@@ -151,7 +151,7 @@ fn one_who_holds_the_deep_is_not_to_be_dug_does_not_dig() {
 
 #[test]
 fn what_is_behind_the_shelter_door_is_kept_from_raiders() {
-    let (mut w, cid, home) = valley(5804, true);
+    let (mut w, cid, home) = territory(5804, true);
     let (mouth, room) =
         hf_sim::systems::settlement::find_hollow_site(&w, home, 30, &|r, _| r.len() >= 9).unwrap();
     for p in std::iter::once(mouth).chain(room.iter().copied()) {
@@ -182,7 +182,7 @@ fn what_is_behind_the_shelter_door_is_kept_from_raiders() {
 
 #[test]
 fn fungus_wood_when_the_trees_are_gone() {
-    let (mut w, _, home) = valley(5805, false);
+    let (mut w, _, home) = territory(5805, false);
     // No trees above; a stand of grown fungus trees within reach.
     for k in 0..4 {
         w.plants.push(Plant::new(
@@ -220,13 +220,13 @@ fn fungus_wood_when_the_trees_are_gone() {
         .any(|p| p.pos == d.pos && p.kind == PlantKind::FungusTree)));
 }
 
-/// #405: in the openings' valleys no rock face lay near home and few held either belief, so no
+/// #405: in the openings' territories no rock face lay near home and few held either belief, so no
 /// shelter was ever proposed. On flat ground a careful one proposes it after the raid on
 /// record, and it is dug down behind a door at the foot of the stair; what is behind the door
 /// is kept from raiders, and the stair's foot is not.
 #[test]
 fn on_flat_ground_a_careful_one_digs_a_shelter_down_behind_a_door() {
-    let (mut w, cid, home) = valley(5806, false);
+    let (mut w, cid, home) = territory(5806, false);
     hold(&mut w, Topic::Strangers, 0.0);
     hold(&mut w, Topic::Violence, 0.0);
     let careful = w
@@ -288,7 +288,7 @@ fn on_flat_ground_a_careful_one_digs_a_shelter_down_behind_a_door() {
 /// into wet ground) is ordered hauled out to dry ground, as anything loose is.
 #[test]
 fn food_in_a_flooded_store_is_hauled_out() {
-    let (mut w, _, home) = valley(5807, false);
+    let (mut w, _, home) = territory(5807, false);
     let dry = home.offset(4, 4, 0);
     let wet = home.offset(6, 4, 0);
     for p in [dry, wet] {

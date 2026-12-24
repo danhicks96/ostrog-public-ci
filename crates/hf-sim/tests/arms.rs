@@ -321,7 +321,7 @@ fn raided(seed: u64) -> World {
         .sites
         .iter_mut()
         .find(|s| s.people > 0)
-        .expect("an inhabited place beyond the valley");
+        .expect("an inhabited place beyond the territory");
     s.food = -(s.people as f32) * 4.0;
     s.hungry_days = 3;
     for a in w.agents.iter_mut().filter(|a| a.community.is_some()) {

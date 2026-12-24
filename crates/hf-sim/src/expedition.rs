@@ -48,11 +48,11 @@ pub struct Site {
     pub hungry_days: u32,
     #[serde(default)]
     pub last_band: u64,
-    /// C76: what the valley has done to their people (hurt, routed, kept); at four
+    /// C76: what the territory has done to their people (hurt, routed, kept); at four
     /// (`threat::GRUDGE_HOST`) they send a host to lay siege, not a hungry band.
     #[serde(default)]
     pub grudge: u32,
-    /// C76: people of the valley they carried off, and when.
+    /// C76: people of the territory they carried off, and when.
     #[serde(default)]
     pub captives: Vec<(crate::ids::AgentId, u64)>,
     /// The settlement of the world (World::realm) this place is, when it is one.
@@ -65,13 +65,13 @@ pub struct Site {
     /// What each held kind is made of (grain, goat hide, granite).
     #[serde(default)]
     pub store_material: BTreeMap<ItemKind, crate::world::Material>,
-    /// The last dozen exchanges with the valley.
+    /// The last dozen exchanges with the territory.
     #[serde(default)]
     pub trades: Vec<crate::trade::Trade>,
-    /// The last dozen exchanges with other settlements beyond the valley (P9).
+    /// The last dozen exchanges with other settlements beyond the territory (P9).
     #[serde(default)]
     pub exchanges: Vec<crate::trade::Exchange>,
-    /// OST-119: when the valley routed or drove off a host of theirs, within the last year.
+    /// OST-119: when the territory routed or drove off a host of theirs, within the last year.
     /// Not written while empty, so old saves and untroubled places encode as before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub beaten: Vec<u64>,
@@ -239,7 +239,7 @@ impl Overworld {
         self.sites.iter().find(|s| s.id == id)
     }
 
-    /// The valley's neighbours from its world (M3): the nearest living settlements, a working
+    /// The territory's neighbours from its world (M3): the nearest living settlements, a working
     /// mine, a ruin, and the nearest forest and lake country, each in the direction it lies
     /// and as many days away as the map puts it. Names are the settlements' own; the wild
     /// places take the nearest people's words for them.
@@ -272,7 +272,7 @@ impl Overworld {
         };
         // About two and a half regions a day on foot, at least a day.
         let days_of = |r: usize| (((d2(r) as f32).sqrt() / 2.5).round() as u32).clamp(1, 12);
-        // The deep's settlements (P10) are under the land, not on the roads out of the valley.
+        // The deep's settlements (P10) are under the land, not on the roads out of the territory.
         let mut by_distance: Vec<&crate::realm::sites::RSite> =
             realm.sites.iter().filter(|s| !s.deep).collect();
         by_distance.sort_by_key(|s| (d2(s.region), s.id));
@@ -344,7 +344,7 @@ impl Overworld {
 }
 
 impl Site {
-    /// A place beyond the valley: what it offers and wants and how dangerous the road is come
+    /// A place beyond the territory: what it offers and wants and how dangerous the road is come
     /// from its kind.
     pub fn new(id: u32, name: String, kind: SiteKind, edge: Edge, days: u32, people: u32) -> Site {
         let mut offers = BTreeMap::new();
@@ -406,7 +406,7 @@ impl Site {
         }
     }
 
-    /// The valley has done their people a wrong: the grudge rises by one, unless they have
+    /// The territory has done their people a wrong: the grudge rises by one, unless they have
     /// set it aside for now (OST-119).
     pub fn aggrieve(&mut self, tick: u64) {
         if tick >= self.grudge_set_aside_until {

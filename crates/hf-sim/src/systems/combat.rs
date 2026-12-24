@@ -1,4 +1,4 @@
-//! Blows, nerve, and the valley standing together (C75).
+//! Blows, nerve, and the territory standing together (C75).
 //!
 //! One blow is one roll: a weapon lands more often and cuts deeper, armour turns some and
 //! blunts the rest. Nerve is worked out when it is needed, not stored: a person's lean on

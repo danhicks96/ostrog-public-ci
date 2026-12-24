@@ -1,5 +1,5 @@
 //! OST-227, the away slice (#313): kin who are off the map when someone dies grieve once they
-//! are home, as those who were in the valley did. Each way home is taken in turn.
+//! are home, as those who were in the territory did. Each way home is taken in turn.
 
 use hf_sim::events::EventKind;
 use hf_sim::ids::{AgentId, EventId, TilePos};
@@ -20,7 +20,7 @@ struct Family {
 }
 
 /// Ten grown people of one community, the first four a family.
-fn valley() -> (World, Family, Vec<AgentId>) {
+fn territory() -> (World, Family, Vec<AgentId>) {
     let mut w = World::generate(1001, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -147,7 +147,7 @@ fn assert_grieves(w: &World, who: AgentId, dead: AgentId, tie: Tie, died: EventI
 
 #[test]
 fn a_partner_and_a_child_on_the_road_grieve_once_home() {
-    let (mut w, f, ids) = valley();
+    let (mut w, f, ids) = territory();
     let cid = w.communities[0].id;
     let site = w.overworld.sites[0].name.clone();
     // The widowed and a suitor like one another, and so do two others: all four could pair.
@@ -185,7 +185,7 @@ fn a_partner_and_a_child_on_the_road_grieve_once_home() {
 
 #[test]
 fn a_captive_grieves_once_let_go() {
-    let (mut w, f, _) = valley();
+    let (mut w, f, _) = territory();
     let site = w.overworld.sites[0].id;
     send_away(&mut w, f.partner);
     let now = w.meta.tick;
@@ -208,7 +208,7 @@ fn a_captive_grieves_once_let_go() {
 fn a_trader_grieves_once_the_caravan_is_home() {
     use hf_sim::expedition::Purpose;
     use hf_sim::items::ItemKind;
-    let (mut w, _, _) = valley();
+    let (mut w, _, _) = territory();
     let cid = w.communities[0].id;
     w.drop_item(ItemKind::Log, 40, TilePos::new(32, 30, 2));
     let site = w
@@ -268,7 +268,7 @@ fn a_trader_grieves_once_the_caravan_is_home() {
 #[test]
 fn one_who_went_below_grieves_once_up() {
     use hf_sim::taken::{Outcome, Stage, Taken};
-    let (mut w, f, ids) = valley();
+    let (mut w, f, ids) = territory();
     let taken_child = ids[4];
     let stand = at(&mut w, f.partner).pos;
     send_away(&mut w, taken_child);
@@ -301,7 +301,7 @@ fn one_who_went_below_grieves_once_up() {
 #[test]
 fn grief_heard_late_is_the_grief_felt_at_home() {
     let felt = |away: bool| {
-        let (mut w, f, _) = valley();
+        let (mut w, f, _) = territory();
         let kin = [f.partner, f.child, f.mother];
         if away {
             for k in kin {
@@ -346,7 +346,7 @@ fn grief_heard_late_is_the_grief_felt_at_home() {
 #[test]
 fn grief_not_yet_heard_survives_a_save() {
     use hf_sim::chronicle::Chronicle;
-    let (mut w, f, _) = valley();
+    let (mut w, f, _) = territory();
     send_away(&mut w, f.partner);
     let died = dies(&mut w, f.dead);
     let dir = tempfile::tempdir().unwrap();

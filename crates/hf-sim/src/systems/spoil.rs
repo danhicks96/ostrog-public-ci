@@ -18,9 +18,9 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_HOUR != 37 {
         return;
     }
-    // The valley reading: the datum the rot threshold compares against where the food has
+    // The territory reading: the datum the rot threshold compares against where the food has
     // no ground position (carried), and the base for the lapse where it does (#268).
-    let valley = w.weather.temperature_c;
+    let territory = w.weather.temperature_c;
     let raining = w.weather.sky.wet();
     let kept: std::collections::BTreeSet<_> = w
         .structures
@@ -80,8 +80,8 @@ pub fn step(w: &mut World) {
             rate *= 1.5;
         }
         // The cold that preserves is the cold where the food lies (#268): carried food
-        // rots at the valley reading, ground food at its own height's.
-        let temp = p.map(|p| w.temp_at(p)).unwrap_or(valley);
+        // rots at the territory reading, ground food at its own height's.
+        let temp = p.map(|p| w.temp_at(p)).unwrap_or(territory);
         if temp < 2.0 {
             rate *= 0.3;
         }

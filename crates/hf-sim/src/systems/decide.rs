@@ -88,7 +88,7 @@ enum Goal {
     Confront(AgentId, TilePos),
     /// Go to a band's camp and tell them they may eat.
     Welcome(u32, TilePos),
-    /// Sit over a record or a tool from the old valley and try to learn its craft (C13).
+    /// Sit over a record or a tool from the old territory and try to learn its craft (C13).
     Study(crate::ids::ItemId, TilePos),
     /// Go after a beast that has hurt people (creatures.rs).
     Avenge(AgentId, TilePos),
@@ -536,7 +536,7 @@ pub fn step(w: &mut World) {
         if a.species != crate::agents::Species::Person {
             continue;
         }
-        // Someone walking out of the valley for good is walked by society::leavers alone; a
+        // Someone walking out of the territory for good is walked by society::leavers alone; a
         // goal chosen here sent a hurt raider wandering back inland from the edge every time
         // they paused there, so the edge check (every 200 ticks) never caught them.
         // Unless a need has turned critical: someone on the road who is parched, starving or
@@ -1613,7 +1613,7 @@ pub fn wet(w: &World, p: TilePos) -> bool {
 }
 
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
-/// the valley's waters is in spate, ground a flood has covered before (the high-water line).
+/// the territory's waters is in spate, ground a flood has covered before (the high-water line).
 pub fn unsafe_ground(w: &World, p: TilePos) -> bool {
     w.grid.get(p).is_water()
         || wet(w, p)
@@ -3057,7 +3057,7 @@ fn choose(
     // their comfort every hour out costs warmth (hazards.rs cold_step), so a long food
     // trip in a hard cold is worth less the farther and colder it is. Current
     // temperature and their own body only — no forecast of tomorrow's weather. The cold
-    // is where they are (#268): the heights count colder than the valley floor.
+    // is where they are (#268): the heights count colder than the low ground.
     let cold = (a.species_def().climate.comfort_c[0] - a.hardened - w.temp_at(me)).max(0.0);
     // OST-475. This is the extra effort of the trip a person is considering,
     // independent of the cost of distance everyone already pays. No path search
@@ -3371,7 +3371,7 @@ fn choose(
         let target = w
             .structures
             .iter()
-            // A hearth they know of (seen, or told): not every fire in the valley. It must give
+            // A hearth they know of (seen, or told): not every fire in the territory. It must give
             // heat now (finished, lit, not under water) and have a side to stand at that they
             // can reach (#1627): the nearest such one, not the nearest of all.
             .filter(|s| {
@@ -4091,7 +4091,7 @@ fn choose(
             }
         }
     }
-    // Something from the old valley they know of that could teach them a craft (C13): the
+    // Something from the old territory they know of that could teach them a craft (C13): the
     // curious go and sit over it when nothing presses.
     // Not everyone: the curious, and those whose hands already know a craft.
     let inclined = a.traits.has(crate::mind::Trait::Curious)

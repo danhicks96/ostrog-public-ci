@@ -25,7 +25,7 @@ fn full_stores_draw_a_beast_in_and_it_eats() {
         w.grid.surface(home.x + 25, home.y),
     );
     // A summer: bears are about.
-    // (By the valley's own calendar, counted from the arrival.)
+    // (By the territory's own calendar, counted from the arrival.)
     let summer = (0..20 * TICKS_PER_DAY)
         .step_by(TICKS_PER_DAY as usize)
         .map(|t| w.meta.epoch + t)

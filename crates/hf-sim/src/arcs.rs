@@ -197,7 +197,7 @@ fn hurt_in(members: &[&crate::agents::Agent]) -> bool {
 }
 
 /// The settlements a trouble is felt in right now (#1619). Strangers, cold and fire are the
-/// valley's, not a settlement's, and name none.
+/// territory's, not a settlement's, and name none.
 fn felt_in(w: &World, t: Trouble) -> Vec<crate::ids::CommunityId> {
     let people = settled(w);
     let mut homes: Vec<crate::ids::CommunityId> = Vec::new();

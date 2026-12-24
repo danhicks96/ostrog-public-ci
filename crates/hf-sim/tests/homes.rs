@@ -11,7 +11,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
-fn valley(seed: u64, kind: Option<&str>) -> (World, CommunityId) {
+fn territory(seed: u64, kind: Option<&str>) -> (World, CommunityId) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -66,7 +66,7 @@ fn walls(w: &World, cid: CommunityId) -> usize {
 fn nobody_on_the_ground_no_house() {
     // Six people and no beds, but nobody has yet slept on the ground: before C57 the planner
     // marked out a house at once by its own rule.
-    let (mut w, cid) = valley(5701, None);
+    let (mut w, cid) = territory(5701, None);
     a_morning(&mut w);
     assert_eq!(walls(&w, cid), 0, "no house without someone who wants it");
     assert!(!w
@@ -77,7 +77,7 @@ fn nobody_on_the_ground_no_house() {
 
 #[test]
 fn a_home_has_a_proposer_and_a_cause() {
-    let (mut w, cid) = valley(5702, None);
+    let (mut w, cid) = territory(5702, None);
     slept_rough(&mut w, cid);
     a_morning(&mut w);
     let p = w
@@ -101,7 +101,7 @@ fn a_home_has_a_proposer_and_a_cause() {
 
 #[test]
 fn a_hollow_folk_digs_a_hollow() {
-    let (mut w, cid) = valley(5703, Some("grisk"));
+    let (mut w, cid) = territory(5703, Some("grisk"));
     // A hill of granite east of home, two levels high.
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     for z in home.z..=home.z + 1 {
@@ -146,7 +146,7 @@ fn a_hollow_folk_digs_a_hollow() {
 #[test]
 fn a_hollow_folk_without_rock_digs_down_and_says_why() {
     // C67: on flat ground with no rock face they dug no home and built a house instead.
-    let (mut w, cid) = valley(5704, Some("grisk"));
+    let (mut w, cid) = territory(5704, Some("grisk"));
     slept_rough(&mut w, cid);
     a_morning(&mut w);
     let p = w
@@ -190,8 +190,8 @@ fn a_hollow_folk_without_rock_digs_down_and_says_why() {
 
 #[test]
 fn a_hollow_folk_with_no_ground_to_dig_builds_a_house_and_says_why() {
-    let (mut w, cid) = valley(5704, Some("grisk"));
-    // Nothing a room can be dug in: an open void under the whole valley floor.
+    let (mut w, cid) = territory(5704, Some("grisk"));
+    // Nothing a room can be dug in: an open void under the whole territory.
     for y in 2..62 {
         for x in 2..62 {
             w.grid.set(TilePos::new(x, y, 0), Tile::AIR);
@@ -212,7 +212,7 @@ fn a_hollow_folk_with_no_ground_to_dig_builds_a_house_and_says_why() {
 
 #[test]
 fn a_tent_folk_raise_tents() {
-    let (mut w, cid) = valley(5705, Some("gnarrow"));
+    let (mut w, cid) = territory(5705, Some("gnarrow"));
     slept_rough(&mut w, cid);
     a_morning(&mut w);
     let tents = w
@@ -231,7 +231,7 @@ fn a_tent_folk_raise_tents() {
 
 #[test]
 fn walls_lost_to_fire_are_built_again() {
-    let (mut w, cid) = valley(5706, None);
+    let (mut w, cid) = territory(5706, None);
     slept_rough(&mut w, cid);
     a_morning(&mut w);
     let origin = w
@@ -276,7 +276,7 @@ fn walls_lost_to_fire_are_built_again() {
 
 #[test]
 fn a_wooded_house_site_keeps_a_way_round_its_neighbours() {
-    let (mut w, _) = valley(5707, None);
+    let (mut w, _) = territory(5707, None);
     // A standing house with its door to the south.
     let o = TilePos::new(30, 30, 2);
     for y in 0..6 {
@@ -307,7 +307,7 @@ fn a_wooded_house_site_keeps_a_way_round_its_neighbours() {
 fn a_hollow_left_undug_is_ordered_again_and_given_up_in_time() {
     // #163: a hollow's dropped orders were never posted again, and its home blocked every
     // later home for that community.
-    let (mut w, cid) = valley(5708, Some("grisk"));
+    let (mut w, cid) = territory(5708, Some("grisk"));
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     for z in home.z..=home.z + 1 {
         for y in home.y - 6..home.y + 6 {
@@ -364,7 +364,7 @@ fn a_hollow_left_undug_is_ordered_again_and_given_up_in_time() {
 fn a_lean_to_is_a_sleeping_place_with_a_roof_over_its_tile() {
     assert!(StructureKind::LeanTo.is_sleeping_place());
 
-    let (mut w, cid) = valley(10810, None);
+    let (mut w, cid) = territory(10810, None);
     let pos = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     w.structures.push(Structure {
         id: StructureId(9001),
@@ -403,7 +403,7 @@ fn a_lean_to_is_a_sleeping_place_with_a_roof_over_its_tile() {
 /// missed the lean-to, so a tired person with a finished lean-to in sight never slept in it.
 #[test]
 fn a_lean_to_in_sight_is_slept_in() {
-    let (mut w, cid) = valley(10811, None);
+    let (mut w, cid) = territory(10811, None);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     let lean_to_pos = home.offset(5, 0, 0);
     let lean_to_id = StructureId(9002);
@@ -482,7 +482,7 @@ fn a_lean_to_in_sight_is_slept_in() {
 #[test]
 fn a_lean_to_site_is_near_home_dry_and_not_where_one_was_hurt() {
     use hf_sim::mind::memory::{MemKind, Memory, Subject};
-    let (mut w, cid) = valley(10820, None);
+    let (mut w, cid) = territory(10820, None);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     let i = w
         .agents
@@ -561,7 +561,7 @@ fn a_lean_to_site_is_near_home_dry_and_not_where_one_was_hurt() {
 /// A tile inside a planned house is not a lean-to site.
 #[test]
 fn a_lean_to_site_keeps_out_of_a_house_plan() {
-    let (mut w, cid) = valley(10821, None);
+    let (mut w, cid) = territory(10821, None);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     let who = w
         .agents

@@ -320,7 +320,7 @@ fn a_craft_is_not_lost_while_its_knower_is_away_on_the_communitys_journey() {
         .learn(Technique::Potting, Learned::Past, 0.5, tick);
     at_lesson_time(&mut w);
     hf_sim::systems::crafts::step(&mut w);
-    // Off on a journey: out of the valley's agents, into the ones away.
+    // Off on a journey: out of the territory's agents, into the ones away.
     let potter = w.agents.remove(m[0]);
     w.overworld.away.push(potter);
     at_lesson_time(&mut w);
@@ -387,7 +387,7 @@ fn a_craft_lost_and_known_again_is_said() {
 
 #[test]
 fn a_craft_gone_with_a_split_is_said_once_and_rightly() {
-    // C72 soak: "gone from the region" of people who had split off to the valley's second
+    // C72 soak: "gone from the region" of people who had split off to the territory's second
     // community, said four times for one person.
     let (mut w, cid) = meadow(7006, 5);
     let m = members(&w, cid);

@@ -10,7 +10,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
-fn valley(seed: u64) -> (World, hf_sim::ids::CommunityId) {
+fn territory(seed: u64) -> (World, hf_sim::ids::CommunityId) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -39,7 +39,7 @@ fn way(w: &World, cid: hf_sim::ids::CommunityId) -> Option<CustomKind> {
 
 #[test]
 fn the_first_house_sets_the_way_of_building() {
-    let (mut w, cid) = valley(5810);
+    let (mut w, cid) = territory(5810);
     // A house standing, its walls of pine (two of oak), its roof just laid in thatch.
     let o = TilePos::new(30, 30, 2);
     // C67: thatch roofs need reeds within reach of home, so a reed bed stands by the house.
@@ -102,7 +102,7 @@ fn the_first_house_sets_the_way_of_building() {
 
 #[test]
 fn a_later_wall_is_of_their_wood_when_it_is_to_hand() {
-    let (mut w, cid) = valley(5811);
+    let (mut w, cid) = territory(5811);
     w.customs.push(hf_sim::culture::Custom {
         id: hf_sim::culture::CustomId(0),
         community: cid,
@@ -154,7 +154,7 @@ fn a_later_wall_is_of_their_wood_when_it_is_to_hand() {
     );
     // Everyone of the community knows where both lie, so whoever takes the order chooses between
     // them (#423 review: which member took it, and so whether they had seen the oak, followed
-    // agent ids, and a beast added to the valley changed it).
+    // agent ids, and a beast added to the territory changed it).
     let tick = w.tick();
     for a in w.agents.iter_mut().filter(|a| a.community == Some(cid)) {
         for (item, at) in [

@@ -1,8 +1,8 @@
-//! What the valley knows of the peoples beyond it (#349): built only from what its people saw.
+//! What the territory knows of the peoples beyond it (#349): built only from what its people saw.
 //! A place is added when strangers from it are sighted, with what was seen (how many, armed or
 //! not, from which side) and when it was last confirmed; where they live stays unknown until
-//! someone of the valley has been there (the place's `known_by`). Nothing in the simulation
-//! reads this: it is what the valley could tell a viewer.
+//! someone of the territory has been there (the place's `known_by`). Nothing in the simulation
+//! reads this: it is what the territory could tell a viewer.
 
 use crate::events::{EventKind, Severity};
 use crate::expedition::Edge;
@@ -20,12 +20,13 @@ pub struct KnownOther {
     pub most: u32,
     /// Whether any came armed (a host, or carrying arms).
     pub armed: bool,
-    /// The side of the valley they came in by.
+    /// The side of the territory they came in by.
     pub from: Edge,
 }
 
 impl KnownOther {
-    /// Whether the valley knows where they live (someone has been there), else only that they are.
+    /// Whether the territory knows where they live (someone has been there), else only that they
+    /// are.
     pub fn located(&self, w: &World, cid: crate::ids::CommunityId) -> bool {
         w.overworld
             .sites
@@ -34,7 +35,7 @@ impl KnownOther {
     }
 }
 
-/// The last tick's sightings, added to what the valley knows.
+/// The last tick's sightings, added to what the territory knows.
 pub fn observe(w: &mut World) {
     let tick = w.meta.tick;
     let seen: Vec<(crate::ids::AgentId, u32, u32)> = w

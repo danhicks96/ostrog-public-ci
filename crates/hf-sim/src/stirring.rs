@@ -1,13 +1,13 @@
 //! What stirs below (#455, docs/design-deep-ways.md): a beast of the deep woken by a breach comes
-//! up because of what the valley does near the way, not on a clock.
+//! up because of what the territory does near the way, not on a clock.
 //!
 //! A breach that wakes a beast gives its cavern a stir. Each hour the stir rises by the noise
-//! of the valley's people there: one for each in the cavern or within `EARSHOT` tiles of the
+//! of the territory's people there: one for each in the cavern or within `EARSHOT` tiles of the
 //! breach on its level, two more for each of them at noisy work (mining, digging, building). An
 //! hour with nobody there takes one off. At `WARN` those there hear something move below, on
 //! record, and keep a bad memory of the place; at `RISE` the beast comes up through the way if
 //! it is open, or finds it walled and goes back down. Before this (C75, #273) it came up two days
-//! after the breach whatever the valley did; saves from then keep their due day
+//! after the breach whatever the territory did; saves from then keep their due day
 //! (`Creatures::rising`).
 
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,7 @@ use crate::mind::{Activity, MemKind, Subject};
 use crate::work::DesignationKind;
 use crate::world_state::World;
 
-/// How far from the breach, on its level, the valley's noise carries down.
+/// How far from the breach, on its level, the territory's noise carries down.
 pub const EARSHOT: i32 = 6;
 /// The stir at which those there hear something move below.
 pub const WARN: u32 = 12;

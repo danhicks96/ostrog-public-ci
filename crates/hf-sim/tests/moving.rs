@@ -10,11 +10,11 @@ use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::World;
 
-fn valley(seed: u64) -> (World, CommunityId) {
-    valley_of(seed, 8)
+fn territory(seed: u64) -> (World, CommunityId) {
+    territory_of(seed, 8)
 }
 
-fn valley_of(seed: u64, party: usize) -> (World, CommunityId) {
+fn territory_of(seed: u64, party: usize) -> (World, CommunityId) {
     let mut w = World::generate(seed, GenParams::default());
     w.flatten(2, 2, 120, 120, 1);
     w.plants.clear();
@@ -81,7 +81,7 @@ fn events_of(w: &mut World, f: impl Fn(&EventKind) -> bool) -> Vec<EventKind> {
 
 #[test]
 fn no_hard_times_no_move() {
-    let (mut w, cid) = valley(6001);
+    let (mut w, cid) = territory(6001);
     regard_all(&mut w, cid, 0.6);
     hf_sim::systems::moving::consider(&mut w, cid);
     assert!(!w
@@ -92,7 +92,7 @@ fn no_hard_times_no_move() {
 
 #[test]
 fn a_move_has_a_proposer_and_a_cause() {
-    let (mut w, cid) = valley(6002);
+    let (mut w, cid) = territory(6002);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
@@ -134,7 +134,7 @@ fn a_move_has_a_proposer_and_a_cause() {
 
 #[test]
 fn those_who_stay_say_why() {
-    let (mut w, cid) = valley(6003);
+    let (mut w, cid) = territory(6003);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, -0.6);
     hf_sim::systems::moving::consider(&mut w, cid);
@@ -157,14 +157,14 @@ fn those_who_stay_say_why() {
 }
 
 #[test]
-fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
+fn a_community_that_leaves_the_territory_becomes_a_settlement_of_the_world() {
     let mut w = World::opening_world(6004);
     let cid = w.communities[0].id;
     w.meta.tick += TICKS_PER_DAY * 30;
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     let sites = w.realm.sites.len();
-    // No way to any better place in the valley: out of it, to where they know of.
+    // No way to any better place in the territory: out of it, to where they know of.
     w.nav = None;
     for st in w.overworld.sites.iter_mut() {
         st.known_by.retain(|c| *c != cid);
@@ -182,7 +182,7 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
     w.overworld.sites[0].known_by.push(cid);
     hf_sim::systems::moving::consider(&mut w, cid);
     let left = events_of(&mut w, |k| matches!(k, EventKind::LeftTheValley { .. }));
-    assert_eq!(left.len(), 1, "they leave the valley");
+    assert_eq!(left.len(), 1, "they leave the territory");
     // #1322: the realm holds who arrived, not who set out; nobody has stepped off the map yet.
     assert_eq!(
         w.realm.sites.len(),
@@ -194,7 +194,7 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
         .collect();
     assert!(goers.len() >= 2);
     for &i in &goers {
-        hf_sim::systems::society::leave_valley(&mut w, i);
+        hf_sim::systems::society::leave_territory(&mut w, i);
     }
     assert_eq!(
         w.realm.sites.len(),
@@ -207,7 +207,7 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
         goers.len(),
         "the realm holds everyone who arrived"
     );
-    // Everyone thinks well of the one who proposed it, so nobody stayed: the valley's story
+    // Everyone thinks well of the one who proposed it, so nobody stayed: the territory's story
     // has ended, and the ending says where they went.
     assert!(
         !w.agents.iter().any(|a| a.alive && a.community == Some(cid)),
@@ -220,10 +220,10 @@ fn a_community_that_leaves_the_valley_becomes_a_settlement_of_the_world() {
 }
 
 /// A realm with no room for them takes nobody: with nowhere to settle, a community that would
-/// have left the valley stays, and no one is sent out "to the world beyond" bound for no place.
+/// have left the territory stays, and no one is sent out "to the world beyond" bound for no place.
 /// Control: the same community with a realm to settle in leaves.
 #[test]
-fn nobody_leaves_the_valley_when_the_world_has_no_room() {
+fn nobody_leaves_the_territory_when_the_world_has_no_room() {
     let mut w = World::opening_world(6004);
     let cid = w.communities[0].id;
     w.meta.tick += TICKS_PER_DAY * 30;
@@ -254,7 +254,7 @@ fn nobody_leaves_the_valley_when_the_world_has_no_room() {
             .agents
             .iter()
             .any(|a| a.alive && a.community == Some(cid)),
-        "the community is still in the valley"
+        "the community is still in the territory"
     );
     hf_sim::systems::moving::consider(&mut w, cid);
     let left = events_of(&mut w, |k| matches!(k, EventKind::LeftTheValley { .. }));
@@ -263,7 +263,7 @@ fn nobody_leaves_the_valley_when_the_world_has_no_room() {
 
 #[test]
 fn dying_out_is_recorded() {
-    let (mut w, cid) = valley(6005);
+    let (mut w, cid) = territory(6005);
     for a in w.agents.iter_mut().filter(|a| a.community == Some(cid)) {
         a.alive = false;
     }
@@ -289,7 +289,7 @@ fn dying_out_is_recorded() {
 #[test]
 fn a_bands_raids_are_one_hardship() {
     // In C60's first soaks one band's nightly raids alone moved a village.
-    let (mut w, cid) = valley(6006);
+    let (mut w, cid) = territory(6006);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     for _ in 0..5 {
         w.meta.tick += TICKS_PER_DAY;
@@ -312,16 +312,16 @@ fn a_bands_raids_are_one_hardship() {
     assert_eq!(c.hardships.len(), 1, "{:?}", c.hardships);
 }
 
-/// D184: what a band's raid took is weighed against what the valley held. A band that has taken
+/// D184: what a band's raid took is weighed against what the territory held. A band that has taken
 /// a berry, or two portions, has cost the stores nothing; six portions out of an empty store are
 /// a hardship, and out of a thousand are not; and a treasure carried off always is.
 #[test]
 fn a_few_portions_taken_are_no_hardship() {
     assert!(hf_sim::items::FOODS.iter().all(|k| k.is_food()));
-    let (mut base, cid) = valley(6007);
+    let (mut base, cid) = territory(6007);
     base.items.retain(|it| !it.kind.is_food());
     let home = base.communities.iter().find(|c| c.id == cid).unwrap().home;
-    // A band of the valley's neighbours that has taken `taken` portions so far, the latest
+    // A band of the territory's neighbours that has taken `taken` portions so far, the latest
     // armful just now.
     let hardships = |taken: u32, stored: u32, what: &str| -> usize {
         let mut w = base.clone();
@@ -392,7 +392,7 @@ fn a_few_portions_taken_are_no_hardship() {
 /// project ends, and at the new camp a wall can be proposed again.
 #[test]
 fn a_wall_is_left_with_the_old_camp() {
-    let (mut w, cid) = valley(6005);
+    let (mut w, cid) = territory(6005);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
@@ -488,7 +488,7 @@ fn a_wall_is_left_with_the_old_camp() {
 /// cannot suppress the next camp's wall proposal until another planner pass.
 #[test]
 fn a_completed_wall_project_is_closed_with_the_old_camp() {
-    let (mut w, cid) = valley(6007);
+    let (mut w, cid) = territory(6007);
     hard_times(&mut w, cid);
     regard_all(&mut w, cid, 0.6);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
@@ -540,8 +540,8 @@ fn a_completed_wall_project_is_closed_with_the_old_camp() {
 /// when any of the places it finds has it.
 #[test]
 fn a_move_goes_to_water() {
-    let (mut w, cid) = valley(6011);
-    // A stream two wide down the valley's east side, 35 tiles from home.
+    let (mut w, cid) = territory(6011);
+    // A stream two wide down the territory's east side, 35 tiles from home.
     for y in 2..=120 {
         for x in 95..=96 {
             w.grid.set(
@@ -566,7 +566,7 @@ fn a_move_goes_to_water() {
         .find(|p| matches!(p.kind, ProjectKind::Move { .. }))
         .expect("someone proposes moving camp")
         .clone();
-    let to = p.site.expect("a place in the valley");
+    let to = p.site.expect("a place in the territory");
     assert!(
         hf_sim::wells::water_within(&w, to, hf_sim::wells::SHORT_WALK).is_some(),
         "{to:?} by the stream"
@@ -577,7 +577,7 @@ fn a_move_goes_to_water() {
 /// without waiting for hard times to pile up.
 #[test]
 fn a_dry_camp_whose_well_failed_moves_to_water() {
-    let (mut w, cid) = valley(6012);
+    let (mut w, cid) = territory(6012);
     for y in 2..=120 {
         for x in 95..=96 {
             w.grid.set(
@@ -615,7 +615,7 @@ fn a_dry_camp_whose_well_failed_moves_to_water() {
         .expect("they move for water")
         .clone();
     assert!(p.because.contains("no water"), "{}", p.because);
-    let to = p.site.expect("a place in the valley");
+    let to = p.site.expect("a place in the territory");
     assert!(hf_sim::wells::water_within(&w, to, hf_sim::wells::SHORT_WALK).is_some());
 }
 
@@ -639,7 +639,7 @@ struct Decline {
     rows: [EventId; 4],
 }
 
-/// Day `d` of the staged arc at `tick_in_day` (the valley starts on day 30 at 08:00).
+/// Day `d` of the staged arc at `tick_in_day` (the territory starts on day 30 at 08:00).
 fn on_day(d: u64, tick_in_day: u64) -> u64 {
     (30 + d) * TICKS_PER_DAY + tick_in_day
 }
@@ -662,14 +662,14 @@ fn the_row(w: &World, f: impl Fn(&EventKind) -> bool) -> EventId {
     rows[0]
 }
 
-/// Nine grown people in the valley, `distrusting` of them at -0.6 of P and the rest at +0.6.
+/// Nine grown people in the territory, `distrusting` of them at -0.6 of P and the rest at +0.6.
 /// Day 1: the first dies (P's mother) "drowned through the ice"; day 3: the second dies "bled
 /// out"; day 5: a band's raid on the store, ten tiles from home; day 7: the rock comes down near
 /// home. Every step of it is `w.step()`; between the days the clock is set, not run (a week of
 /// walking about would change the moods and opinions this scene sets). Returns the world with
 /// the clock one tick short of day 8's 08:17, when people take stock of what they want.
 fn declining(seed: u64, distrusting: usize) -> Decline {
-    let (mut w, cid) = valley_of(seed, 9);
+    let (mut w, cid) = territory_of(seed, 9);
     let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
     let people = w
         .communities
@@ -893,7 +893,7 @@ fn proposal(d: &mut Decline) -> String {
         "the last hardship is its source"
     );
     assert_eq!(mv.proposed, w.meta.tick);
-    let to = mv.site.expect("a place in the valley");
+    let to = mv.site.expect("a place in the territory");
     assert_eq!(mv.kind, ProjectKind::Move { to: Some(to) });
     assert!(to.dist(d.home) >= 20, "{to:?} is far from {:?}", d.home);
     // The proposal answers the hardships it names: they are cleared, and not twice in a season.
@@ -981,7 +981,7 @@ fn members_of(w: &World, cid: CommunityId) -> Vec<AgentId> {
 
 /// #1721: Seed 4's decline, end to end through `World::step`, from real deaths, a raid and a
 /// rockfall to a proposal to move camp, the answers by trust, and what the answers make of the
-/// camp. Nothing here is seed 4 itself: the scene is staged on a flat valley, on three seeds.
+/// camp. Nothing here is seed 4 itself: the scene is staged on a flat territory, on three seeds.
 /// Two of the six who answer distrust the proposer, so the camp splits (`Split`: those who went
 /// found a community at the new place and the two stay at the old); with one, the whole
 /// community moves (`MovedCamp`, the lone one who stayed staying as one of it still).
@@ -1089,7 +1089,7 @@ fn a_hardship_names_a_drowning_plainly() {
 /// clears the survivor's `partner`), the death among four hardships, and every member at the
 /// same mood. Returns the world, the community, the widow and the dead partner.
 fn widowed_camp(seed: u64, regard: f32) -> (World, CommunityId, AgentId, AgentId) {
-    let (mut w, cid) = valley(seed);
+    let (mut w, cid) = territory(seed);
     regard_all(&mut w, cid, regard);
     let mut ids: Vec<AgentId> = w
         .agents
@@ -1206,10 +1206,10 @@ mod unheld_food {
     use super::*;
     use hf_sim::items::ItemKind;
 
-    /// Whether a band that has taken ten portions has taken a real loss when the valley's
+    /// Whether a band that has taken ten portions has taken a real loss when the territory's
     /// only settlement holds no food and `meals` lie `away` tiles east of its home.
     fn weighs(away: i32, meals: u32, with_second_settlement_at: Option<i32>) -> bool {
-        let (mut w, _) = valley(6007);
+        let (mut w, _) = territory(6007);
         w.items.retain(|it| !it.kind.is_food());
         let home = TilePos::new(60, 60, 2);
         if let Some(x) = with_second_settlement_at {
@@ -1247,7 +1247,7 @@ mod unheld_food {
     #[test]
     fn food_beside_another_standing_settlement_is_its_store() {
         // The same pile 48 tiles from the first home but at the door of a second settlement:
-        // the valley holds it, as before.
+        // the territory holds it, as before.
         assert!(!weighs(48, 191, Some(108)));
     }
 }
@@ -1282,7 +1282,7 @@ fn relic_place(w: &World, id: ItemId) -> ItemPlace {
 fn moving_one_relic_does_not_authorize_later_moves_of_another() {
     let mut results = vec![];
     for carrying in [false, true] {
-        let (mut w, cid) = valley(6002);
+        let (mut w, cid) = territory(6002);
         hard_times(&mut w, cid);
         regard_all(&mut w, cid, 0.6);
         let old = w.communities[0].home;

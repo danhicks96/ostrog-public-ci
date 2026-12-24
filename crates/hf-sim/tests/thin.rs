@@ -138,7 +138,7 @@ fn record_run(seed: u64) -> (usize, usize, usize) {
                         Some(cause.as_str()),
                         "and tells the truth"
                     );
-                    // One of the lost, or (C68, #229) one of the valley's own who died
+                    // One of the lost, or (C68, #229) one of the territory's own who died
                     // with none of their people near.
                     assert!(
                         d.died_alone
@@ -242,7 +242,7 @@ fn left_open_it_leads_the_living_lost_home() {
         .count();
     assert!(
         led >= 2,
-        "{led} valleys saw one of the lost led toward the stone"
+        "{led} territories saw one of the lost led toward the stone"
     );
 }
 

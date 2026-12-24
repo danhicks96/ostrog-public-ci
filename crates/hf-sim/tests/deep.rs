@@ -44,7 +44,7 @@ fn cave_peoples_live_below() {
                 s.name
             );
         }
-        // The roads out of the valley lead to the land's settlements, never the deep's.
+        // The roads out of the territory lead to the land's settlements, never the deep's.
         for o in &w.overworld.sites {
             if let Some(rs) = o.realm_site {
                 assert!(!r.sites[rs as usize].deep);
@@ -135,14 +135,14 @@ fn the_breach_is_a_row() {
             }
         }
     }
-    assert!(breached > 0, "some valley has a deep cavern");
+    assert!(breached > 0, "some territory has a deep cavern");
 }
 
 #[test]
 fn a_beast_near_the_breach_is_known_by_its_record() {
     let mut w = World::from_setup(&hf_sim::setup::WorldSetup::new(52));
     let region = w.meta.setup.as_ref().and_then(|s| s.region).unwrap();
-    // The world's first beast, lairing under the valley.
+    // The world's first beast, lairing under the territory.
     let b = w
         .realm
         .beasts

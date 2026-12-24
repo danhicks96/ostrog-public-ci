@@ -1,6 +1,6 @@
 //! The world goes on after the arrival (M3, C29): once a game year the realm takes its next
-//! year (settlements, figures, realms, wars), the valley's neighbours follow what became of
-//! their settlements, and notable things are kept for news. Nothing of it is told in the valley
+//! year (settlements, figures, realms, wars), the territory's neighbours follow what became of
+//! their settlements, and notable things are kept for news. Nothing of it is told in the territory
 //! (view::known::told) until someone back from out there brings word.
 
 use super::sites::{RealmEventKind, SiteKind};
@@ -102,7 +102,7 @@ pub fn step(w: &mut World) {
         w.realm.news.drain(..n - 200);
     }
     w.realm_map = Some(map);
-    // The valley's neighbours are what their settlements have become.
+    // The territory's neighbours are what their settlements have become.
     for s in w.overworld.sites.iter_mut() {
         let Some(rs) = s.realm_site.and_then(|i| w.realm.sites.get(i as usize)) else {
             continue;
@@ -120,7 +120,7 @@ pub fn step(w: &mut World) {
     }
 }
 
-/// Someone back from the overworld place `site` tells what happened near it since the valley
+/// Someone back from the overworld place `site` tells what happened near it since the territory
 /// last heard from there: up to three things, the latest first.
 pub fn news(w: &mut World, site: u32, teller: AgentId) {
     let Some(place) = w.overworld.sites.iter().find(|s| s.id == site) else {
@@ -163,7 +163,7 @@ pub fn news(w: &mut World, site: u32, teller: AgentId) {
     }
 }
 
-/// People who fled one of the valley's neighbours this year (P9) come over the edge on that
+/// People who fled one of the territory's neighbours this year (P9) come over the edge on that
 /// neighbour's side: a few of those the record says fled, of that people and raised in their
 /// ways, heading for the nearest community, as wanderers do.
 pub fn refugees(w: &mut World, rows: &[super::sites::RealmEvent]) {
@@ -242,13 +242,14 @@ pub fn refugees(w: &mut World, rows: &[super::sites::RealmEvent]) {
     }
 }
 
-/// Whether the realm could settle a departure from the valley at all: it holds peoples and a map.
+/// Whether the realm could settle a departure from the territory at all: it holds peoples and a
+/// map.
 fn realm_open(w: &World) -> bool {
     !w.realm.peoples.is_empty() && w.realm.map_size != 0
 }
 
-/// Where a departure from the valley would settle: the folk to settle it and the free region
-/// nearest the valley's own (not one another pending departure has claimed). `None` when no
+/// Where a departure from the territory would settle: the folk to settle it and the free region
+/// nearest the territory's own (not one another pending departure has claimed). `None` when no
 /// free land is in reach.
 fn departure_spot(
     w: &World,
@@ -272,8 +273,8 @@ fn departure_spot(
     Some((folk, region))
 }
 
-/// Whether a departure from the valley has anywhere to settle, asked before anyone is asked to
-/// go (`moving::consider`): the same finding as `reserve_settle_from_valley`, which it leaves
+/// Whether a departure from the territory has anywhere to settle, asked before anyone is asked to
+/// go (`moving::consider`): the same finding as `reserve_settle_from_territory`, which it leaves
 /// unmade.
 pub fn settle_spot_free(w: &World, species: crate::species::SpeciesId) -> bool {
     if !realm_open(w) {
@@ -296,15 +297,15 @@ pub fn settle_spot_free(w: &World, species: crate::species::SpeciesId) -> bool {
     departure_spot(w, map, species).is_some()
 }
 
-/// A community that left the valley settles out in the world (C60): a hamlet of its people in
-/// the nearest free land near the valley's region, recorded as the realm records a founding,
+/// A community that left the territory settles out in the world (C60): a hamlet of its people in
+/// the nearest free land near the territory's region, recorded as the realm records a founding,
 /// and simulated from then on with the rest of the realm.
 ///
-/// A valley departure's destination, named and spotted at the choice (#1322), before anyone
+/// A territory departure's destination, named and spotted at the choice (#1322), before anyone
 /// has walked anywhere; the site itself is founded only once the first leaver arrives
 /// (`settle_arrived`), so the realm holds who arrived, not who set out. Returns the pending
 /// settlement id (for `Agent.bound_for`) and the name to narrate now.
-pub fn reserve_settle_from_valley(
+pub fn reserve_settle_from_territory(
     w: &mut World,
     species: crate::species::SpeciesId,
 ) -> Option<(u32, String)> {

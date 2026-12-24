@@ -1,6 +1,7 @@
-//! How deep the valley digs and what it meets there (#405, #274): an opening of one seed run DAYS
-//! game-days, with the deepest cut below the ground, what was mined by rock and the rows of the
-//! way down counted (mines sunk and deepened, the deep reached, caverns found, breaches, walls).
+//! How deep the territory digs and what it meets there (#405, #274): an opening of one seed run
+//! DAYS game-days, with the deepest cut below the ground, what was mined by rock and the rows of
+//! the way down counted (mines sunk and deepened, the deep reached, caverns found, breaches,
+//! walls).
 //!
 //! Run: cargo run --release -p hf-sim --example deep_census <seed> [days [from to]] [off]
 //! (`off`: no mine is sunk, `World::meta.no_delving`, to compare what the mine costs: deaths by

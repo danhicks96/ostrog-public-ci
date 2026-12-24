@@ -1,8 +1,8 @@
-//! The valley's food web (#486): each wild kind lives on what it eats, so a change in one moves
+//! The territory's food web (#486): each wild kind lives on what it eats, so a change in one moves
 //! the others. Grazers bear young only when the browse has fed them and starve when it has been
 //! gone too long; wolves and foxes bear young only after a kill, and hunters starve when the
 //! game is gone; crows bear young where something has died; a carcass, once picked over, greens the ground
-//! about it; and where a tree was felled, browse springs up in the light. A valley that loses a
+//! about it; and where a tree was felled, browse springs up in the light. A territory that loses a
 //! kind entirely is found again from the hills when there is food for it.
 //!
 //! Every link reads a state other systems already keep (a plant's growth, a kill, a carcass, a
@@ -117,7 +117,7 @@ pub fn starves_today(seed: u64, a: &crate::agents::Agent, tick: u64) -> bool {
 }
 
 /// Daily, after the breeding pass: animals the world has not yet seen eat are taken as fed
-/// today (new young, old saves), browse springs up by stumps, and a kind gone from the valley
+/// today (new young, old saves), browse springs up by stumps, and a kind gone from the territory
 /// comes back over the hills when there is food for it.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
@@ -137,7 +137,7 @@ pub fn step(w: &mut World) {
     incomers(w);
 }
 
-/// The growth on the low plants grazers eat, above what grazing leaves, over the valley's
+/// The growth on the low plants grazers eat, above what grazing leaves, over the territory's
 /// surface.
 pub fn browse(w: &World) -> f32 {
     let floor = crate::systems::animals::GRAZED_DOWN;
@@ -148,7 +148,7 @@ pub fn browse(w: &World) -> f32 {
         .sum()
 }
 
-/// `browse`, of only the growth a grazer coming over the valley's edge could walk to (#1712):
+/// `browse`, of only the growth a grazer coming over the territory's edge could walk to (#1712):
 /// on ground that joins a tile of the edge the incomers appear on. Shrubs below ground or
 /// walled in, with no way out to the edge, feed no arrival. By the walkable ground's connected
 /// components (`Nav::component_of`), so the cost is the edge's length and one lookup a plant,
@@ -167,7 +167,7 @@ pub fn reachable_browse(w: &World) -> f32 {
         .sum()
 }
 
-/// The wild browsers (unkept) a wolf or fox coming over the valley's edge could walk to
+/// The wild browsers (unkept) a wolf or fox coming over the territory's edge could walk to
 /// (#1755): standing on ground that joins a tile of the edge the incomers appear on. Deer
 /// walled in rock or in a pocket with no way out to the edge are game nobody arrives for. With
 /// no navigation built yet there is nothing to judge by, and all of them count.
@@ -297,9 +297,9 @@ fn open_ground(w: &World, q: TilePos) -> bool {
             .any(|c| !c.dissolved && c.field_tiles.contains(&q))
 }
 
-/// A kind gone from the valley comes back from the hills when there is food for it: grazers
+/// A kind gone from the territory comes back from the hills when there is food for it: grazers
 /// when the browse they could reach from the edge has grown thick, wolves and foxes when there is game, crows when something
-/// has died. One at a time, at the valley's edge.
+/// has died. One at a time, at the territory's edge.
 fn incomers(w: &mut World) {
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
@@ -350,7 +350,7 @@ fn incomers(w: &mut World) {
     }
 }
 
-/// Walkable surface near the valley's edge, a few tries from a seeded stream.
+/// Walkable surface near the territory's edge, a few tries from a seeded stream.
 fn edge(w: &World, r: &mut rand_chacha::ChaCha8Rng) -> Option<TilePos> {
     let (wd, ht) = (w.grid.width, w.grid.height);
     (0..12).find_map(|_| {

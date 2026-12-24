@@ -31,7 +31,7 @@ pub struct WorldMeta {
     #[serde(default = "default_true")]
     pub autoplan: bool,
     /// Harness only (C60): nobody proposes moving camp. The 500-person profile holds its party
-    /// in place so it measures 500 people, not a valley its people have left.
+    /// in place so it measures 500 people, not a territory its people have left.
     #[serde(default)]
     pub settled: bool,
     /// Harness only (#405): no mine is sunk (delving.rs), to measure what the mine costs.
@@ -112,9 +112,9 @@ pub struct World {
     pub gone_below: Vec<crate::taken::Taken>,
     /// Feuds between families (feuds.rs, #404).
     pub feuds: Vec<crate::feuds::Feud>,
-    /// Spells over the valley (#278, spells.rs).
+    /// Spells over the territory (#278, spells.rs).
     pub spells: Vec<crate::spells::Spell>,
-    /// Rivals of the valley from beyond it (nemesis.rs).
+    /// Rivals of the territory from beyond it (nemesis.rs).
     pub rivals: Vec<crate::nemesis::Rival>,
     /// Fish in each stretch of water (fish.rs): (stock, as of tick), by 16-tile square.
     pub fish: std::collections::BTreeMap<(i32, i32), (f32, u64)>,
@@ -145,11 +145,11 @@ pub struct World {
     /// Burning tiles, flooded tiles, and the rain and dry counters that drive the water.
     pub fires: Vec<crate::systems::hazards::Fire>,
     pub flooded: std::collections::BTreeSet<TilePos>,
-    /// The valley's bodies of water, their catchments and how high they stand (floods.rs, #393).
+    /// The territory's bodies of water, their catchments and how high they stand (floods.rs, #393).
     pub waters: crate::floods::Waters,
     /// Where fire burned (the ground under it) and when: ash for a while, then grown over.
     pub scorched: std::collections::BTreeMap<TilePos, u64>,
-    /// Bands of outsiders in the valley (threat.rs).
+    /// Bands of outsiders in the territory (threat.rs).
     pub bands: Vec<crate::threat::Band>,
     /// How each band's losses came about (threat.rs, #1613).
     pub band_tolls: Vec<crate::threat::Toll>,
@@ -158,7 +158,7 @@ pub struct World {
     pub deity_answers: Vec<crate::deity::Answer>,
     /// The thin place at the portal stone (thin.rs).
     pub thin: crate::thin::ThinState,
-    /// When the valley was seen empty, and when new people may come (resettle.rs).
+    /// When the territory was seen empty, and when new people may come (resettle.rs).
     pub fallow: Option<crate::resettle::Fallow>,
     /// Where the next tick's decisions begin (decide.rs round robin).
     pub decide_cursor: usize,
@@ -170,7 +170,7 @@ pub struct World {
     pub storyteller: crate::storyteller::Storyteller,
     /// Signs read and waiting to be borne out, observances kept (faith.rs, #297).
     pub faith: crate::faith::Faith,
-    /// The world the valley is part of: its peoples, settlements, figures and realms (M3).
+    /// The world the territory is part of: its peoples, settlements, figures and realms (M3).
     pub realm: crate::realm::sites::Realm,
     /// The realm's region map, regenerated from the seed when the world first needs it after
     /// a load (never saved).
@@ -201,7 +201,7 @@ pub struct World {
     pub next_project_id: u32,
     /// Ditches dug from open water to dry fields (channels.rs, #325), open and ended.
     pub channels: Vec<crate::channels::Channel>,
-    /// The valley's past before the portal (deep.rs).
+    /// The territory's past before the portal (deep.rs).
     pub history: crate::deep::History,
     /// Migrating ducks, carrion, beasts' records, the Hart's sightings (creatures.rs).
     pub creatures: crate::creatures::CreatureState,
@@ -268,7 +268,7 @@ impl World {
         self.meta.params.landform.within()
     }
 
-    /// The air temperature at `p` (#268): the valley reading lapsed by height above (or
+    /// The air temperature at `p` (#268): the territory reading lapsed by height above (or
     /// warmth by depth below) the founding site's ground — heights frost earlier and
     /// drain warmth faster, dug cellars keep warmer than the surface reading.
     pub fn temp_at(&self, p: TilePos) -> f32 {
@@ -480,8 +480,8 @@ impl World {
     }
 
     /// Ticks since the latest party arrived (OST-130): the first portal's, unless a later party
-    /// has settled the valley. The newcomer grace, the first days no band knows of the valley,
-    /// the deity's first day and fate's settled days count from here; years do not.
+    /// has settled the territory. The newcomer grace, the first days no band knows of the
+    /// territory, the deity's first day and fate's settled days count from here; years do not.
     pub fn since_party(&self) -> u64 {
         self.meta
             .tick
@@ -687,8 +687,8 @@ impl World {
         id
     }
 
-    /// Whoever was paired to `id` (dead, or gone from the valley) is free again: everyone in the
-    /// valley and everyone away on a journey, whether or not they still remember `id` (FIXLOG
+    /// Whoever was paired to `id` (dead, or gone from the territory) is free again: everyone in the
+    /// territory and everyone away on a journey, whether or not they still remember `id` (FIXLOG
     /// 2026-10-20 #175, C62: the partner was cleared only through a relationship entry, which
     /// a full list can evict, and never for the away or on leaving).
     ///

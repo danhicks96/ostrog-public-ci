@@ -76,7 +76,7 @@ fn newcomers(w: &mut World) {
     } else {
         0.08
     };
-    // Word travels: a valley with a thin larder draws fewer strangers. The Engine then sets how
+    // Word travels: a territory with a thin larder draws fewer strangers. The Engine then sets how
     // often the door is knocked on; it does not decide who knocks.
     let food: u32 = w
         .items
@@ -127,7 +127,7 @@ fn newcomers(w: &mut World) {
     let Some(ids) = w.arrive_party_from_edge(n, p, home) else {
         return;
     };
-    // From a settlement on that side of the valley, of its people and species (P3); from
+    // From a settlement on that side of the territory, of its people and species (P3); from
     // nowhere the world knows, human.
     let edge = [
         crate::expedition::Edge::North,
@@ -166,7 +166,7 @@ fn newcomers(w: &mut World) {
             }
         }
     }
-    // From somewhere: what their families remember of the old valley comes with them.
+    // From somewhere: what their families remember of the old territory comes with them.
     crate::lore::newcomers(w, &ids);
     // They tell what they passed on the way in, if anything: word of the lost comes only from
     // someone who was near them.
@@ -185,7 +185,7 @@ fn newcomers(w: &mut World) {
     }
 }
 
-/// People who were turned away head for the nearest map edge and leave the valley.
+/// People who were turned away head for the nearest map edge and leave the territory.
 /// An edge tile from which `home` can be reached (#254): `p` itself if it can, else the
 /// nearest reachable tile on that side, else on another side; None when no side has one.
 pub fn arrival_tile(w: &World, p: TilePos, side: usize, home: TilePos) -> Option<TilePos> {
@@ -319,7 +319,7 @@ fn leavers(w: &mut World) {
                 }
                 Some((_, ChildDeparture::Together)) | None => {}
             }
-            leave_valley(w, i);
+            leave_territory(w, i);
             w.events.push(
                 tick,
                 Some(p),
@@ -363,7 +363,7 @@ fn leavers(w: &mut World) {
 /// them; what they carry, the tool in their hand and the clothes they wear go with them and
 /// out of the ledger (`consume_item`), so nothing is left in the hands of someone who is no
 /// longer here.
-pub fn leave_valley(w: &mut World, i: usize) {
+pub fn leave_territory(w: &mut World, i: usize) {
     let id = w.agents[i].id;
     w.reservations.release_all(id);
     let carried: Vec<(crate::ids::ItemId, u32)> = w
@@ -388,7 +388,7 @@ pub fn leave_valley(w: &mut World, i: usize) {
     a.alive = false;
     a.activity = Activity::Idle;
     a.path.clear();
-    // #1322: the realm holds who arrived, not who set out; a valley departure's destination is
+    // #1322: the realm holds who arrived, not who set out; a territory departure's destination is
     // founded (or grown) only now, the first of them to actually step off the map.
     let bound_for = a.bound_for.take();
     if let Some(pending) = bound_for {
@@ -404,7 +404,7 @@ fn judge_newcomers(w: &mut World) {
         .iter()
         .filter(|a| a.alive && a.species == Species::Person && a.community.is_none())
         // A band camped near the settlement is not asking to join (threat.rs), and nor is
-        // anyone on their way out of the valley.
+        // anyone on their way out of the territory.
         .filter(|a| a.band.is_none() && !a.leaving)
         // Nor is one kept after a fight (C76, siege.rs): ransomed or taken in in time.
         .filter(|a| a.held.is_none())

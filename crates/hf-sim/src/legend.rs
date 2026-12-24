@@ -101,7 +101,7 @@ pub const NAME_DEEDS: usize = 3;
 // Three families of deeds, not five (#233: with five, nothing was spoken of in 1,500 soak
 // days; tools break before they do five kinds of work).
 pub const LEGEND_DEEDS: usize = 3;
-/// Days a tool must have been in this valley before people speak of it.
+/// Days a tool must have been in this territory before people speak of it.
 pub const LEGEND_DAYS: u64 = 10;
 /// Quality at which a piece is named when it is made.
 pub const FINE: f32 = 0.85;
@@ -167,7 +167,7 @@ fn metal(m: crate::world::Material) -> &'static str {
     }
 }
 
-/// A name of the kind people give a tool they are proud of, not one the valley has given
+/// A name of the kind people give a tool they are proud of, not one the territory has given
 /// already (#227: two oak figures by one maker were both "Ironmourner"; the pool is fifty a
 /// kind, so by the sixth a repeat was likelier than not).
 pub fn tool_name(seed: u64, id: ItemId, k: ItemKind, taken: &[String]) -> String {
@@ -201,7 +201,7 @@ pub fn tool_name(seed: u64, id: ItemId, k: ItemKind, taken: &[String]) -> String
     format!("{name} the younger")
 }
 
-/// The names the valley's things already carry.
+/// The names the territory's things already carry.
 pub fn names_given(w: &World) -> Vec<String> {
     w.items
         .iter()
@@ -774,7 +774,7 @@ pub(crate) fn describe_item(
         // A trophy says how it was taken, not who made it.
         _ if it.kind == ItemKind::Hide => String::new(),
         Some(_) => format!(" {} made in {}", s.maker_name, when(w, s.made)),
-        // Found from the valley's past: who made it, and roughly when.
+        // Found from the territory's past: who made it, and roughly when.
         None if !s.origin.is_empty() => format!(
             " made by {}, {}",
             s.maker_name,

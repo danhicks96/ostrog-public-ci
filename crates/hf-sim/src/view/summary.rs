@@ -79,7 +79,7 @@ fn since_i64(
     })
 }
 
-/// The kinds that change who is in the valley or what they are, most weighty first (#1443).
+/// The kinds that change who is in the territory or what they are, most weighty first (#1443).
 /// There is no recorded "parted" row yet; add it here, at its weight, when one exists.
 const CHANGE_KINDS: [&str; 12] = [
     "died",

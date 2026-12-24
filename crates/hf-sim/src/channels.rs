@@ -1,5 +1,5 @@
 //! Dug channels (#325, option W0 of docs/design-fluids.md): a community whose fields lie dry
-//! but whose valley holds open water a short way off digs a ditch from the water to the field.
+//! but whose territory holds open water a short way off digs a ditch from the water to the field.
 //! Water is not simulated along it: a channel is a recorded line of cut tiles that starts at the
 //! shore, never runs uphill from where the water stands, and carries water as far as the cut
 //! reaches without a gap. Crops within three tiles of a tile the water reaches drink as they do

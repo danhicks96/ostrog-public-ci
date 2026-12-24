@@ -4,7 +4,7 @@
 //! exposed covers in a cold winter); this module is the simulation's own statement
 //! of the same rules, so behaviour can key on what the player sees. Derived from
 //! the saved weather alone — nothing new is stored per tile — and keyed on the
-//! valley reading exactly as the client's rules are, so the two never disagree.
+//! territory reading exactly as the client's rules are, so the two never disagree.
 
 use crate::ids::TilePos;
 use crate::time::Season;

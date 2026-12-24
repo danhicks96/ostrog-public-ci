@@ -1,6 +1,6 @@
 //! Drinking water (#433): where people can drink, and whether the water serves.
 //!
-//! Fresh water is a body of the valley's surveyed waters (a stream, a lake, a pond, #393) where
+//! Fresh water is a body of the territory's surveyed waters (a stream, a lake, a pond, #393) where
 //! it still stands, or a well. Flood water spread over the land and water standing in the
 //! workings (let in from the rock or a broken-in pond) is muddy and does not serve. In a hard
 //! frost the open water is ice (as fishing has it, below -2 C): then a well serves, and so does
@@ -103,8 +103,8 @@ fn spot(stand: TilePos, drink_from: DrinkSource) -> Spot {
     }
 }
 
-/// Whether the open water is frozen over, valley-wide: the sky's snow-or-rain call and the
-/// hearth-water offers stay on the valley reading (#268's lapse is a per-tile rule).
+/// Whether the open water is frozen over, territory-wide: the sky's snow-or-rain call and the
+/// hearth-water offers stay on the territory reading (#268's lapse is a per-tile rule).
 pub fn frozen(w: &World) -> bool {
     w.weather.temperature_c < ICE_C
 }
@@ -116,7 +116,7 @@ fn melts_snow(w: &World, s: &Structure) -> bool {
 }
 
 /// Whether the water at `p` is iced over (#268): a tarn on the heights freezes in a cold
-/// the valley floor does not.
+/// the low ground does not.
 pub fn frozen_at(w: &World, p: TilePos) -> bool {
     w.temp_at(p) < ICE_C
 }
@@ -168,7 +168,7 @@ fn stand_by_where(w: &World, p: TilePos, usable: impl Fn(TilePos) -> bool) -> Op
 }
 
 /// Every place to drink within `radius` of `near`, nearest first by the straight line: the
-/// shores of the valley's waters where they serve, and finished wells.
+/// shores of the territory's waters where they serve, and finished wells.
 pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
     let mut out: Vec<(i32, Spot)> = Vec::new();
     for s in w

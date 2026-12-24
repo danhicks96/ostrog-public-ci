@@ -23,8 +23,8 @@ fn same_choices_same_world() {
     let pick = |s: &mut WorldSetup| {
         s.engine = Engine::Whimsical;
         s.history_years = 300;
-        // The valley this was written against (since M3 a valley takes its region's climate,
-        // and a dry steppe valley may have no hamlets for a deity to answer).
+        // The territory this was written against (since M3 a territory takes its region's climate,
+        // and a dry steppe territory may have no hamlets for a deity to answer).
         s.character = Some(hf_sim::world::gen::biome::Character::of_seed(31));
         s.chosen = [2, 5, 7];
         s.ideology = vec![(Topic::Hunger, -0.7)];
@@ -110,7 +110,7 @@ fn history_depth_is_chosen() {
 }
 
 #[test]
-fn the_valley_is_the_one_chosen() {
+fn the_territory_is_the_one_chosen() {
     let share = |w: &World, b: Biome| {
         let mut n = 0;
         for y in 0..w.grid.height {

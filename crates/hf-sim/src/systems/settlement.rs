@@ -299,7 +299,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         return;
     }
     // What this community holds: what lies within reach of its home and nearer it than any
-    // other community's (the M4 review: every count was valley-wide, so after a split a hungry
+    // other community's (the M4 review: every count was territory-wide, so after a split a hungry
     // community saw its neighbours' full stores and sowed one plot through a famine).
     let here = Here::of(w, cid, home);
     let house = c.house_sites.first().copied();
@@ -700,8 +700,9 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .map(|p| p.id)
     {
         let size = shelter_room(people);
-        // Into a rock face, or, where there is none near (#405: none in four openings' valleys),
-        // down into the ground behind a door at the foot of the stair, as a dug-out home is.
+        // Into a rock face, or, where there is none near (#405: none in four openings'
+        // territories), down into the ground behind a door at the foot of the stair, as a dug-out
+        // home is.
         let site = find_hollow_site(w, home, 30, &|r, _| r.len() >= size)
             .map(|(m, r)| (m, r, false))
             .or_else(|| {
@@ -762,7 +763,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         };
         // Stone if there is stone enough to hand for the new walls, else timber
         // (house_style). To hand means what this community holds, not blocks anywhere in the
-        // valley (FIXLOG, C54).
+        // territory (FIXLOG, C54).
         let blocks = (count_kind(w, &here, ItemKind::StoneBlock)
             + count_kind(w, &here, ItemKind::RoughStone)) as usize;
         let mut marked: Option<(TilePos, Vec<TilePos>, Vec<TilePos>, &str)> = None;
@@ -3188,7 +3189,7 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
             w.give_back(gone);
         }
         // The rest of the outline (slopes, the edges of other levels) must not let anyone
-        // walk round the wall (C73: in a hilly valley the ring was 40 tiles of a 130-tile
+        // walk round the wall (C73: in a hilly territory the ring was 40 tiles of a 130-tile
         // outline, the rest open, and the night's raiders walked in).
         let (mut x0, mut x1) = (
             pal.ring.iter().map(|q| q.x).min().unwrap_or(0),
@@ -4083,7 +4084,7 @@ pub fn find_flat_area(
 }
 
 /// `find_flat_area`, looking no further than `radius` rings from `near` (C60: a move's search
-/// tries several far points; thirty rings at each cost a 500-person valley 168 ms).
+/// tries several far points; thirty rings at each cost a 500-person territory 168 ms).
 pub fn find_flat_area_within(
     w: &World,
     near: TilePos,
@@ -4280,9 +4281,9 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
 }
 
 /// Mature green trees (`growth >= 0.95`, `Plant::mature`), young green trees and stumps,
-/// valley-wide and within 40 tiles of any living community's home — the planner's felling
+/// territory-wide and within 40 tiles of any living community's home — the planner's felling
 /// radius (`chop_candidates` above). For the ecology census (#1361): a run that strips the
-/// woods around a settlement should show it here even while the valley-wide count still looks
+/// woods around a settlement should show it here even while the territory-wide count still looks
 /// fine.
 pub fn tree_census(w: &World) -> TreeCensus {
     let homes: Vec<TilePos> = w

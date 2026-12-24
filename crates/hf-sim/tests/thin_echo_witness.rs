@@ -27,18 +27,18 @@ fn echo_tick(seed: u64) -> u64 {
 struct Scene {
     w: World,
     stone: TilePos,
-    /// The valley's dead one, whose echo it will be.
+    /// The territory's dead one, whose echo it will be.
     dead: AgentId,
     /// Living settlers free to be placed, in the order the world lists them.
     people: Vec<usize>,
 }
 
 /// The opening world with the stone awake and open; every living settler sent far from it, a
-/// flat open yard around the stone, and one of the valley's own dead alone far away.
+/// flat open yard around the stone, and one of the territory's own dead alone far away.
 fn scene(seed: u64) -> Scene {
     let mut w = World::opening_world(seed);
     let stone = hf_sim::thin::stone(&w).expect("the stone stands where they came through");
-    // Every lost survivor counts as found, so only the valley's own dead can be echoed.
+    // Every lost survivor counts as found, so only the territory's own dead can be echoed.
     for sl in w.survivor_pool.iter_mut() {
         if let hf_sim::opening::SurvivorState::Lost { agent, .. } = sl.state {
             sl.state = hf_sim::opening::SurvivorState::Lost { agent, found: true };
@@ -56,7 +56,7 @@ fn scene(seed: u64) -> Scene {
         })
         .collect();
     assert!(living.len() >= 3, "the opening three, to place");
-    // The rest of the valley, far from the stone and from the one who dies.
+    // The rest of the territory, far from the stone and from the one who dies.
     for (k, &i) in living.iter().enumerate() {
         w.agents[i].pos = TilePos::new(stone.x, stone.y + 30 + k as i32, stone.z);
         w.agents[i].activity = Activity::Idle;

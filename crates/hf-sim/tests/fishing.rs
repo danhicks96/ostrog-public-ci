@@ -10,7 +10,7 @@ use hf_sim::World;
 
 #[test]
 fn a_bank_is_found_fish_are_caught_and_the_water_fills_again() {
-    // A valley with water near its people.
+    // A territory with water near its people.
     let mut found = None;
     for seed in 0..20u64 {
         let w = World::opening_world(seed);
@@ -247,9 +247,9 @@ fn those_who_saw_the_ice_give_way_learn_it() {
         .any(|o| o.kind == ObservationKind::Cold));
 }
 
-/// A valley with a pond near its landing (`fish::spot`) and the day's weather as it would be,
+/// A territory with a pond near its landing (`fish::spot`) and the day's weather as it would be,
 /// but with the cold held at `c` C or colder before every step (`hold_weather`).
-fn pond_valley() -> (World, TilePos) {
+fn pond_territory() -> (World, TilePos) {
     for seed in 0..20u64 {
         let w = World::opening_world(seed);
         let home = w.communities[0].home;
@@ -323,11 +323,11 @@ fn fish_orders_posted(
     at
 }
 
-/// A valley short of food but with a day and a fifth of it in hand: in summer, with open water,
+/// A territory short of food but with a day and a fifth of it in hand: in summer, with open water,
 /// the planner still sends someone to the bank.
 #[test]
 fn the_planner_still_orders_fishing_in_summer_when_food_runs_short() {
-    let (mut w, spot) = pond_valley();
+    let (mut w, spot) = pond_territory();
     hold_weather(&mut w, 15.0, false);
     assert!(!hf_sim::fish::is_ice(&w, spot), "open water in summer");
     assert_eq!(
@@ -343,7 +343,7 @@ fn the_planner_still_orders_fishing_in_summer_when_food_runs_short() {
 /// holding more than a day, no order goes out onto the ice.
 #[test]
 fn nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food() {
-    let (mut w, spot) = pond_valley();
+    let (mut w, spot) = pond_territory();
     hold_weather(&mut w, -8.0, true);
     assert!(
         hf_sim::fish::is_ice(&w, spot),
@@ -366,7 +366,7 @@ fn nobody_is_ordered_onto_the_ice_while_there_is_a_day_of_food() {
 /// The same frozen pond, the larder under a day: the order goes out onto the ice as it did.
 #[test]
 fn the_starving_are_still_ordered_onto_the_ice() {
-    let (mut w, spot) = pond_valley();
+    let (mut w, spot) = pond_territory();
     hold_weather(&mut w, -8.0, true);
     assert!(hf_sim::fish::is_ice(&w, spot));
     empty_the_larder(&mut w);

@@ -29,7 +29,7 @@ pub enum StructureKind {
     Smelter,
     Furnace,
     Kiln,
-    /// A grave marker from the valley's past (deep.rs).
+    /// A grave marker from the territory's past (deep.rs).
     Grave,
     /// A timber prop holding up the roof of a dug gallery (underground.rs).
     Support,

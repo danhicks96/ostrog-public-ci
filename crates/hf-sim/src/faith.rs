@@ -128,7 +128,7 @@ pub fn inclination(w: &World, id: AgentId) -> f32 {
     r.gen_range(-1.0..1.0)
 }
 
-/// Is this answer a kindness to the valley, or a hardness?
+/// Is this answer a kindness to the territory, or a hardness?
 fn kind_answer(lever: Lever, strength: f32) -> bool {
     match lever {
         Lever::Cold | Lever::DryStorms | Lever::WolfHunger => false,
@@ -158,7 +158,7 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-/// After the flush: the deity's answers over the valley are read aloud; readings and omens are
+/// After the flush: the deity's answers over the territory are read aloud; readings and omens are
 /// heard, heeded or scoffed at.
 pub fn observe(w: &mut World) {
     let before = leans(w);
@@ -304,7 +304,7 @@ fn turned(w: &mut World, before: &[(usize, f32)]) {
     }
 }
 
-/// Each answer the deity made over the valley this tick is read by each community's one
+/// Each answer the deity made over the territory this tick is read by each community's one
 /// followed in the spirit, once per trigger.
 fn read_answers(w: &mut World) {
     let tick = w.meta.tick;

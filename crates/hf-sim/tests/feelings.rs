@@ -221,7 +221,7 @@ fn fear_of_a_fight_needs_sight_of_it() {
 
 #[test]
 fn the_afraid_wander_less() {
-    // The same valley twice, for two days; in one, everyone is badly afraid and stays so.
+    // The same territory twice, for two days; in one, everyone is badly afraid and stays so.
     let wandering = |afraid: bool| -> u32 {
         let mut w = World::opening_world(5);
         let mut n = 0;
@@ -290,7 +290,7 @@ fn a_birth_gladdens_the_family() {
 
 #[test]
 fn a_birth_is_gladness_only_to_those_who_see_the_child() {
-    // A grandmother on the far side of the valley has not been told and cannot see the birth:
+    // A grandmother on the far side of the territory has not been told and cannot see the birth:
     // she is not glad at the moment of the birth, and is glad once, when the child is shown to
     // her. The brother at the birth is glad at once. A friend who never sees the child never is.
     let (mut w, p) = party(7);
@@ -937,7 +937,7 @@ fn relief_follows_the_beast_that_was_slain_not_its_namesake() {
 /// of the death, and so knows whose child the fellow griever is. Returns those hours: the ones they
 /// chose the fellow griever and the ones they chose the other.
 /// How the dead's child stands to the mourner (`mourner_chooses`): of their own community, a
-/// stranger to the valley, or a stranger who is the one who told them of the death.
+/// stranger to the territory, or a stranger who is the one who told them of the death.
 #[derive(Clone, Copy, PartialEq)]
 enum Tie {
     Neighbour,
@@ -960,7 +960,7 @@ fn mourner_chooses(kin_first: bool, knows: bool, tie: Tie) -> (u32, u32) {
     let places = [(m, 30), (kin, 24), (other, 36)];
     w.agents[lost].alive = false;
     if tie != Tie::Neighbour {
-        // The dead's child is of no community of the valley: a mourner has nothing to have
+        // The dead's child is of no community of the territory: a mourner has nothing to have
         // learned of the tie from, except being told by them.
         w.agents[kin].community = None;
     }
@@ -1088,7 +1088,7 @@ fn a_mourner_who_knows_nothing_of_the_neighbours_grief_is_not_drawn_to_it() {
 }
 
 /// The mourner was told of the death by the other neighbour, and the dead's child, who grieves it,
-/// is a stranger to the valley: nothing the mourner holds says whose child that stranger is, so
+/// is a stranger to the territory: nothing the mourner holds says whose child that stranger is, so
 /// the arm is not raised and a tie goes to whoever they met first. (Control: the same scene with
 /// the child a neighbour is `griever_seeks_one_who_also_grieves`.) And the same stranger, when it
 /// was they who told the mourner of the death, is known for the dead's child.

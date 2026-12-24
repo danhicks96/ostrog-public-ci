@@ -15,7 +15,7 @@ use hf_sim::world::Material;
 use hf_sim::World;
 
 /// A party of `n` by (30, 30), all heeding the signs, with a shrine twenty tiles off.
-fn valley(seed: u64, n: usize) -> (World, Vec<AgentId>, TilePos) {
+fn territory(seed: u64, n: usize) -> (World, Vec<AgentId>, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.meta.founding_site = TilePos::new(30, 30, 2);
@@ -74,7 +74,7 @@ fn dies(w: &mut World, who: AgentId) {
 
 #[test]
 fn the_keepers_tool_becomes_a_relic_kept_at_the_shrine_and_its_theft_is_felt() {
-    let (mut w, ids, shrine) = valley(2971, 6);
+    let (mut w, ids, shrine) = territory(2971, 6);
     let cid = w.communities[0].id;
     w.faith.keepers.push(hf_sim::keepers::Keeper {
         community: cid,
@@ -102,7 +102,7 @@ fn the_keepers_tool_becomes_a_relic_kept_at_the_shrine_and_its_theft_is_felt() {
         Some(true)
     );
 
-    // One of them picks it up and leaves the valley with it.
+    // One of them picks it up and leaves the territory with it.
     w.last_events.clear();
     w.events.drain();
     w.meta.tick += 1;
@@ -111,7 +111,7 @@ fn the_keepers_tool_becomes_a_relic_kept_at_the_shrine_and_its_theft_is_felt() {
     assert!(hf_sim::relics::is_relic(&w, tool), "carried is not lost");
     let before = w.agents[idx(&w, ids[2])].opinion_of(ids[1]);
     let thief = idx(&w, ids[1]);
-    hf_sim::systems::society::leave_valley(&mut w, thief);
+    hf_sim::systems::society::leave_territory(&mut w, thief);
     w.meta.tick += 1;
     hf_sim::relics::step(&mut w);
     let lost = w.events.pending.iter().find_map(|e| match &e.kind {
@@ -133,7 +133,7 @@ fn the_keepers_tool_becomes_a_relic_kept_at_the_shrine_and_its_theft_is_felt() {
 
 #[test]
 fn only_the_revered_leave_relics_and_a_move_takes_them_along() {
-    let (mut w, ids, _) = valley(2972, 6);
+    let (mut w, ids, _) = territory(2972, 6);
     // Two warnings of theirs borne out and none belied: revered.
     w.faith.record.push((ids[1], 2, 0));
     // As many belied as borne out: not.
@@ -184,7 +184,7 @@ fn hours(w: &mut World, days: u64, mut f: impl FnMut(&mut World) -> bool) {
 
 #[test]
 fn in_grief_a_believer_goes_to_the_shrine_and_is_eased_but_not_while_hungry() {
-    let (mut w, ids, shrine) = valley(2973, 6);
+    let (mut w, ids, shrine) = territory(2973, 6);
     let tick = w.meta.tick;
     for &id in &ids[1..3] {
         let i = idx(&w, id);
@@ -327,7 +327,7 @@ fn warn(w: &mut World, cid: CommunityId, reader: AgentId, ev: u32) {
     });
 }
 
-/// `keeper`'s tool becomes a relic on their death, then is carried out of the valley.
+/// `keeper`'s tool becomes a relic on their death, then is carried out of the territory.
 fn lose_relic(w: &mut World, cid: CommunityId, keeper: AgentId) {
     w.faith.keepers.push(hf_sim::keepers::Keeper {
         community: cid,
@@ -344,7 +344,7 @@ fn lose_relic(w: &mut World, cid: CommunityId, keeper: AgentId) {
         cid,
         tool,
         "a hammer",
-        "it was carried away from the valley",
+        "it was carried away from the territory",
         None,
     );
 }
@@ -363,7 +363,7 @@ fn count_pilgrimages(w: &mut World, why: &str, going: &mut Vec<AgentId>) {
 /// long as it stays open; a second warning sends them again.
 #[test]
 fn one_warning_sends_each_person_to_pray_once() {
-    let (mut w, ids, _shrine) = valley(2973, 4);
+    let (mut w, ids, _shrine) = territory(2973, 4);
     let cid = w.communities[0].id;
     let mut going = Vec::new();
     warn(&mut w, cid, ids[0], 900_001);
@@ -393,7 +393,7 @@ fn one_warning_sends_each_person_to_pray_once() {
 /// few hours for the five days the thought lasts; a second loss sends them again.
 #[test]
 fn one_loss_sends_each_person_to_pray_once() {
-    let (mut w, ids, _shrine) = valley(2973, 4);
+    let (mut w, ids, _shrine) = territory(2973, 4);
     let cid = w.communities[0].id;
     let mut going = Vec::new();
     lose_relic(&mut w, cid, ids[0]);
@@ -423,7 +423,7 @@ fn one_loss_sends_each_person_to_pray_once() {
 /// shrine or relic event to pray over; it never sends believers out hour after hour.
 #[test]
 fn a_loss_without_a_source_event_does_not_loop_pilgrimages() {
-    let (mut w, ids, _shrine) = valley(2973, 4);
+    let (mut w, ids, _shrine) = territory(2973, 4);
     let now = w.meta.tick;
     for id in &ids {
         let i = idx(&w, *id);
@@ -452,7 +452,7 @@ fn a_loss_without_a_source_event_does_not_loop_pilgrimages() {
 /// evict the loss from `prayed_over` and send the believer back to pray over it a second time.
 #[test]
 fn nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss() {
-    let (mut w, ids, _shrine) = valley(2973, 4);
+    let (mut w, ids, _shrine) = territory(2973, 4);
     let cid = w.communities[0].id;
     let mut going = Vec::new();
     lose_relic(&mut w, cid, ids[0]);
@@ -503,7 +503,7 @@ fn nine_pilgrimages_inside_five_days_do_not_rearm_an_active_loss() {
 /// (`overworld.away`) releases their place among the community's `AT_ONCE` pilgrims.
 #[test]
 fn an_incapacitated_or_lost_pilgrim_releases_their_slot() {
-    let (mut w, ids, _shrine) = valley(2973, 5);
+    let (mut w, ids, _shrine) = territory(2973, 5);
     let cid = w.communities[0].id;
     lose_relic(&mut w, cid, ids[0]);
     // Nobody walks yet: believers set out until all `AT_ONCE` places are taken.
@@ -563,7 +563,7 @@ fn an_incapacitated_or_lost_pilgrim_releases_their_slot() {
 /// it left, whether a Prayed thought came, and whether the pilgrim still holds a place.
 fn arrival(arm: impl FnOnce(&mut World, usize, TilePos)) -> (f32, f32, bool, bool) {
     use hf_sim::pilgrimage::Pilgrim;
-    let (mut w, ids, shrine) = valley(2975, 3);
+    let (mut w, ids, shrine) = territory(2975, 3);
     let k = idx(&w, ids[1]);
     let tick = w.meta.tick;
     w.agents[k].pos = w.grid.surface(shrine.x + 1, shrine.y + 1);
@@ -725,7 +725,7 @@ mod warning_heard {
     /// asleep at the reading who is up again afterwards, and one spare. Returns the world and
     /// the ids (reader, listener, far, sleeper, spare).
     fn staged(seed: u64) -> (World, [AgentId; 5]) {
-        let (mut w, ids, _) = valley(seed, 5);
+        let (mut w, ids, _) = territory(seed, 5);
         let far = idx(&w, ids[2]);
         w.agents[far].pos = w.grid.surface(56, 30);
         w.agents[far].needs.hunger = 1.0;

@@ -17,7 +17,7 @@ fn idx(w: &World, id: AgentId) -> usize {
     w.agents.iter().position(|a| a.id == id).unwrap()
 }
 
-/// A flat valley with a widow, fed and rested (`returned.1`), and a grave (`returned.2`) for her
+/// A flat territory with a widow, fed and rested (`returned.1`), and a grave (`returned.2`) for her
 /// partner (dead) `dx` tiles east of her, with its marker standing there. A wall of bare granite
 /// one tile across stands four tiles east of her from eight tiles north to eight tiles south of
 /// her when `walled`. Nothing is in her knowledge. It is midday, two days after the death.

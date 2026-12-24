@@ -32,11 +32,11 @@ let item = rows.filter_map(|row| row.ok());
 let tail = "{told} AND id NOT IN (\
                  SELECT history_id FROM entity_ref)";
 let begin = "BEGIN; SELECT count(*) FROM real_history;";
-let caption = "The valley remembers.";
+let caption = "The territory remembers.";
 let explanation = "Choose SELECT to show the records.";
 '''
         self.assertEqual(list(REF.inventory_literals(src)), [
-            (7, "The valley remembers."),
+            (7, "The territory remembers."),
             (8, "Choose SELECT to show the records."),
         ])
 

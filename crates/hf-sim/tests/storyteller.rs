@@ -70,7 +70,7 @@ fn tension_rises_with_losses_and_decays() {
     assert_eq!(w.storyteller.grown, 10);
     assert_eq!(
         w.storyteller.tension, 0.0,
-        "a thriving valley starts untroubled"
+        "a thriving territory starts untroubled"
     );
 
     // Mid-morning the next day, three grown members fall to their deaths.
@@ -158,7 +158,7 @@ fn pending_losses_survive_a_reload_and_old_saves_default() {
 }
 
 /// A world with one living community of `n` and the clock one tick before `day`'s read.
-fn valley(seed: u64, n: usize) -> (World, hf_sim::ids::CommunityId, TilePos, u64) {
+fn territory(seed: u64, n: usize) -> (World, hf_sim::ids::CommunityId, TilePos, u64) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     let home = w.grid.surface(30, 30);
@@ -178,11 +178,11 @@ fn read_on(w: &mut World, day: u64) {
     hf_sim::storyteller::step(w);
 }
 
-/// OST-112 (#29, D170): a failing valley's fate is a floor under the tension, 0.1 a stage, not a
+/// OST-112 (#29, D170): a failing territory's fate is a floor under the tension, 0.1 a stage, not a
 /// sum added every day: a year at stage two sits at 0.2, and a fright above it fades back to it.
 #[test]
-fn a_failing_valleys_fate_is_a_floor_not_a_climb() {
-    let (mut w, cid, _, day) = valley(1114, 6);
+fn a_failing_territorys_fate_is_a_floor_not_a_climb() {
+    let (mut w, cid, _, day) = territory(1114, 6);
     w.communities.iter_mut().find(|c| c.id == cid).unwrap().fate = 2;
     for d in 0..30 {
         read_on(&mut w, day + d);
@@ -221,7 +221,7 @@ fn a_failing_valleys_fate_is_a_floor_not_a_climb() {
 /// is read alone.
 #[test]
 fn the_fate_of_a_dissolved_or_empty_community_weighs_nothing() {
-    let (mut w, cid, home, day) = valley(1115, 6);
+    let (mut w, cid, home, day) = territory(1115, 6);
     let far = home.offset(20, 20, 0);
     let dissolved = w.found_community(far);
     let empty = w.found_community(far.offset(5, 0, 0));
@@ -248,7 +248,7 @@ fn the_fate_of_a_dissolved_or_empty_community_weighs_nothing() {
 #[test]
 fn deaths_of_old_age_raise_no_tension() {
     use hf_sim::time::TICKS_PER_HOUR;
-    let (mut w, _, _, day) = valley(1116, 10);
+    let (mut w, _, _, day) = territory(1116, 10);
     w.drop_item(ItemKind::Meal, 300, w.meta.founding_site);
     w.step();
     assert_eq!(w.storyteller.tension, 0.0);
@@ -324,7 +324,7 @@ fn until_left(w: &mut World, band: u32) -> u64 {
 /// leaves it where it was; one that left with members lost sets it again.
 #[test]
 fn a_crisis_end_is_recorded() {
-    let (mut w, _, _, _) = valley(1117, 6);
+    let (mut w, _, _, _) = territory(1117, 6);
     w.meta.tick = 3 * TICKS_PER_DAY;
     assert_eq!(w.storyteller.last_crisis_end, 0);
 
@@ -349,16 +349,16 @@ fn a_crisis_end_is_recorded() {
     assert!(later > left);
     assert_eq!(
         w.storyteller.last_crisis_end, later,
-        "a band that lost members to the valley's defence ends one too"
+        "a band that lost members to the territory's defence ends one too"
     );
 }
 
 /// D184: a band that left with one berry ended no crisis (and two portions are under the floor
-/// too); six portions end one, as `a_crisis_end_is_recorded` has it. With the valley's stores
+/// too); six portions end one, as `a_crisis_end_is_recorded` has it. With the territory's stores
 /// swollen to a thousand portions, six are under one part in twenty and end none either.
 #[test]
 fn a_band_that_took_next_to_nothing_ends_no_crisis() {
-    let (mut w, _, home, _) = valley(1117, 6);
+    let (mut w, _, home, _) = territory(1117, 6);
     w.meta.tick = 3 * TICKS_PER_DAY;
     for (id, taken) in [(51u32, 1u32), (52, 2)] {
         leaving_band(&mut w, id, taken, 0);
@@ -383,7 +383,7 @@ fn a_band_that_took_next_to_nothing_ends_no_crisis() {
 #[test]
 fn guests_end_no_crisis_but_a_siege_over_does() {
     use hf_sim::siege::Ending;
-    let (mut w, _, _, _) = valley(1118, 6);
+    let (mut w, _, _, _) = territory(1118, 6);
     w.meta.tick = 3 * TICKS_PER_DAY;
     leaving_band(&mut w, 51, 6, 0);
     w.bands.last_mut().unwrap().welcomed = true;
@@ -421,7 +421,7 @@ fn points_accrue_by_deity() {
     use hf_sim::engine::Engine;
     use hf_sim::storyteller::{accrual, POINTS_PER_GROWN};
     let run = |engine: Engine| -> Vec<f32> {
-        let (mut w, _, _, day) = valley(5113, 20);
+        let (mut w, _, _, day) = territory(5113, 20);
         w.meta.engine = engine;
         let mut held = Vec::new();
         for d in 0..40 {
@@ -464,7 +464,7 @@ fn points_accrue_by_deity() {
     assert!((ga[0] - POINTS_PER_GROWN * 20.0).abs() < 1e-3, "{ga:?}");
     assert!(sd(&gm) > 0.1, "Mirre's days differ: {gm:?}");
     // Nobody grown, nothing given.
-    let (mut w, _, _, day) = valley(5114, 0);
+    let (mut w, _, _, day) = territory(5114, 0);
     w.meta.engine = Engine::Relentless;
     read_on(&mut w, day);
     assert_eq!(w.storyteller.points, 0.0);

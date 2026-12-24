@@ -13,8 +13,8 @@ const CELL: TilePos = TilePos::new(10, 10, 2);
 const FAR: TilePos = TilePos::new(45, 40, 2);
 const PAIR: [TilePos; 2] = [TilePos::new(45, 40, 2), TilePos::new(46, 40, 2)];
 
-/// A flat valley with a settlement and nothing else alive but its people. The goats it keeps stand
-/// at `at`, in that order; with `sealed`, the first is shut in a one-tile cell of granite.
+/// A flat territory with a settlement and nothing else alive but its people. The goats it keeps
+/// stand at `at`, in that order; with `sealed`, the first is shut in a one-tile cell of granite.
 fn herd(seed: u64, at: &[TilePos], sealed: bool) -> (World, CommunityId, Vec<AgentId>) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);

@@ -37,7 +37,7 @@ pub enum EventKind {
     SiteHungry {
         site: String,
     },
-    /// Off the map: hungry people set out from a place toward the valley.
+    /// Off the map: hungry people set out from a place toward the territory.
     BandSetOut {
         band: u32,
         site: String,
@@ -64,7 +64,7 @@ pub enum EventKind {
         agent: AgentId,
         band: u32,
     },
-    /// The band left the valley.
+    /// The band left the territory.
     BandLeft {
         band: u32,
         site: String,
@@ -125,7 +125,7 @@ pub enum EventKind {
         beast: String,
         hurt: u32,
     },
-    /// Someone studied a record or tool from the old valley (C13).
+    /// Someone studied a record or tool from the old territory (C13).
     Studied {
         agent: AgentId,
         what: String,
@@ -172,7 +172,7 @@ pub enum EventKind {
         pupil: AgentId,
         craft: String,
     },
-    /// A newcomer brought a tale of the old valley from a neighbouring place (lore.rs).
+    /// A newcomer brought a tale of the old territory from a neighbouring place (lore.rs).
     TaleBrought {
         agent: AgentId,
         from: String,
@@ -200,7 +200,7 @@ pub enum EventKind {
         from: String,
         site: String,
     },
-    /// The valley's past (deep.rs), recorded before the arrival.
+    /// The territory's past (deep.rs), recorded before the arrival.
     OldFounded {
         site: String,
         by: String,
@@ -212,7 +212,7 @@ pub enum EventKind {
         site: String,
         what: String,
     },
-    /// The deity leaned on an old hamlet's fortunes in the valley's past (deep.rs).
+    /// The deity leaned on an old hamlet's fortunes in the territory's past (deep.rs).
     OldAnswered {
         site: String,
         deity: String,
@@ -220,7 +220,7 @@ pub enum EventKind {
         lever: String,
     },
     /// The founders' choices at the arrival (setup.rs): who watches, how deep the past runs,
-    /// the valley, and what they hold in common.
+    /// the territory (the field keeps its old name for saves), and what they hold in common.
     SetupChosen {
         deity: String,
         history_years: u64,
@@ -383,7 +383,7 @@ pub enum EventKind {
         agent: AgentId,
         community: CommunityId,
     },
-    /// People who fled a settlement beyond the valley came to it (P9): of that settlement's
+    /// People who fled a settlement beyond the territory came to it (P9): of that settlement's
     /// people, with the cause the world's record gives.
     Refugees {
         agents: Vec<AgentId>,
@@ -417,7 +417,7 @@ pub enum EventKind {
         /// Up to three of the stayers' reasons, each with a name.
         reasons: Vec<String>,
     },
-    /// A whole community moved camp within the valley (C60), led by who proposed it.
+    /// A whole community moved camp within the territory (C60), led by who proposed it.
     MovedCamp {
         community: CommunityId,
         leader: AgentId,
@@ -425,7 +425,8 @@ pub enum EventKind {
         to: TilePos,
         cause: String,
     },
-    /// The last of a community walked out of the valley to settle in the world (C60).
+    /// The last of a community walked out of the territory to settle in the world (C60). Saves
+    /// hold the old name.
     LeftTheValley {
         community: CommunityId,
         leader: AgentId,
@@ -433,7 +434,7 @@ pub enum EventKind {
         to: String,
         cause: String,
     },
-    /// Nobody of a community is left in the valley (C60): died out, or gone.
+    /// Nobody of a community is left in the territory (C60): died out, or gone.
     CommunityEnded {
         community: CommunityId,
         name: String,
@@ -456,7 +457,7 @@ pub enum EventKind {
         agent: AgentId,
         role: String,
     },
-    /// Walked out of the valley (turned away, or no reason to stay).
+    /// Walked out of the territory (turned away, or no reason to stay).
     Left {
         agent: AgentId,
     },
@@ -587,7 +588,8 @@ pub enum EventKind {
     Rotted {
         what: String,
     },
-    /// Someone back from a place beyond the valley tells what happened out there (realm/live.rs).
+    /// Someone back from a place beyond the territory tells what happened out there
+    /// (realm/live.rs).
     NewsHeard {
         teller: AgentId,
         from: String,
@@ -653,7 +655,7 @@ pub enum EventKind {
         of: AgentId,
         because: String,
     },
-    /// Someone of the valley stood in a deep cavern for the first time (P10).
+    /// Someone of the territory stood in a deep cavern for the first time (P10).
     Breached {
         agent: AgentId,
         cavern: String,
@@ -892,7 +894,7 @@ pub enum EventKind {
     Routed {
         site: String,
         lost: u32,
-        /// Appended (#1613): how many of those lost were lost in a fight with the valley.
+        /// Appended (#1613): how many of those lost were lost in a fight with the territory.
         #[serde(default)]
         fought: u32,
         /// Appended (#1613): what the others died of, by the cause on record. A loss that is in
@@ -926,7 +928,7 @@ pub enum EventKind {
         #[serde(default)]
         why: String,
     },
-    /// Appended (C76): someone of the valley was carried off.
+    /// Appended (C76): someone of the territory was carried off.
     Captured {
         agent: AgentId,
         site: String,
@@ -970,7 +972,7 @@ pub enum EventKind {
         /// They had not done it (the record knows; the judge did not).
         wrongly: bool,
     },
-    /// Appended (C77): sent out of the community and the valley.
+    /// Appended (C77): sent out of the community and the territory.
     Exiled {
         agent: AgentId,
         to: String,
@@ -996,7 +998,7 @@ pub enum EventKind {
         beast: String,
         cavern: String,
     },
-    /// Appended (#278): a spell over the valley began.
+    /// Appended (#278): a spell over the territory began.
     SpellBegan {
         what: String,
         how: String,
@@ -1057,7 +1059,7 @@ pub enum EventKind {
         by: AgentId,
         to: AgentId,
     },
-    /// Appended (nemesis): a stranger who fought someone of the valley and lived.
+    /// Appended (nemesis): a stranger who fought someone of the territory and lived.
     RivalMade {
         name: String,
         foe: AgentId,
@@ -1150,7 +1152,7 @@ pub enum EventKind {
         agent: AgentId,
         animal: AgentId,
     },
-    /// Appended (#349): the valley first knows of a people beyond it.
+    /// Appended (#349): the territory first knows of a people beyond it.
     FirstWord {
         community: CommunityId,
         people: String,
@@ -1345,12 +1347,13 @@ pub enum EventKind {
         how: String,
         by: Option<AgentId>,
     },
-    /// Appended (#404): `agent` died of a wound `by`, one of the valley, struck in a fight.
+    /// Appended (#404): `agent` died of a wound `by`, one of the territory, struck in a fight.
     Killing {
         agent: AgentId,
         by: AgentId,
     },
-    /// Appended (#404): `agent` lost `part` to a wound `by`, one of the valley, struck in a fight.
+    /// Appended (#404): `agent` lost `part` to a wound `by`, one of the territory, struck in a
+    /// fight.
     Maiming {
         agent: AgentId,
         by: AgentId,
@@ -1371,7 +1374,7 @@ pub enum EventKind {
         why: String,
     },
     /// Appended (#297): a relic of `community` was lost: "it is gone", "it was carried out of
-    /// the valley" (by `by`), "it was taken by those who split away" (by their leader).
+    /// the territory" (by `by`), "it was taken by those who split away" (by their leader).
     RelicLost {
         community: CommunityId,
         what: String,
@@ -1521,7 +1524,7 @@ pub enum EventKind {
         left: u32,
         cause: String,
     },
-    /// Appended (#486): a wild animal of a kind gone from the valley came back over the hills,
+    /// Appended (#486): a wild animal of a kind gone from the territory came back over the hills,
     /// there being food for it again (ecology.rs `incomers`).
     CameOver {
         agent: AgentId,
@@ -1613,7 +1616,8 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
-    /// Appended (OST-129): every community of the valley has ended; it begins to lie fallow.
+    /// Appended (OST-129): every community of the territory has ended; it begins to lie fallow.
+    /// Saves hold the old name.
     ValleyFallow {
         since: u64,
     },
@@ -1636,7 +1640,7 @@ pub enum EventKind {
         agent: AgentId,
         of: crate::mind::fears::FearOf,
     },
-    /// Appended (OST-119): a place whose hosts the valley beat three times in a year has set
+    /// Appended (OST-119): a place whose hosts the territory beat three times in a year has set
     /// its grudge aside for now (threat.rs `sites_daily`).
     GrudgeSetAside {
         site: String,

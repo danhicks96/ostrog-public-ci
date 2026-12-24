@@ -29,7 +29,7 @@ fn a_record_teaches_its_makers_craft() {
                 _ => None,
             }
         })
-        .expect("the valley's past left a record");
+        .expect("the territory's past left a record");
     // Someone who does not know the craft, standing by it.
     let a = w.spawn_agent(Species::Person, rpos);
     let ia = w.agents.iter().position(|x| x.id == a).unwrap();

@@ -208,8 +208,8 @@ static func fit_capture(image: Image) -> Image:
 		out.resize(maxi(1, int(round(out.get_width() * s))), maxi(1, int(round(out.get_height() * s))), Image.INTERPOLATE_BILINEAR)
 	return out
 
-## The camera zoom that fits a whole map of `map_pixels` into `viewport` (the valley view).
-static func valley_zoom(viewport: Vector2, map_pixels: Vector2) -> float:
+## The camera zoom that fits a whole map of `map_pixels` into `viewport` (the territory view).
+static func territory_zoom(viewport: Vector2, map_pixels: Vector2) -> float:
 	if map_pixels.x <= 0.0 or map_pixels.y <= 0.0:
 		return 1.0
 	return minf(viewport.x / map_pixels.x, viewport.y / map_pixels.y)

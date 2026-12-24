@@ -174,7 +174,7 @@ fn history_view_reads_the_record() {
     assert!(!major.is_empty());
 }
 
-/// Issues #88, #92: a world with 150 years behind it. The valley's past is counted back from
+/// Issues #88, #92: a world with 150 years behind it. The territory's past is counted back from
 /// the portal and every year of it says what happened; the colony's first year is the HUD's
 /// Year 1; record lines from before the portal are dated before it, not on day 1.
 #[test]
@@ -191,7 +191,7 @@ fn the_past_is_dated_from_the_portal() {
     let past: Vec<_> = eras.iter().filter(|e| e.year < 0).collect();
     assert!(
         past.len() > 10,
-        "years of the valley's past: {}",
+        "years of the territory's past: {}",
         past.len()
     );
     let old = [
@@ -208,7 +208,7 @@ fn the_past_is_dated_from_the_portal() {
             "a past year is dated from the portal: {}",
             e.label
         );
-        // The valley's own past (deep.rs) or the wider world's (realm/, M3).
+        // The territory's own past (deep.rs) or the wider world's (realm/, M3).
         assert!(
             e.counts
                 .iter()
@@ -293,11 +293,11 @@ fn history_opens_on_the_colony_and_names_the_world() {
         "newest first"
     );
     assert!(
-        o.valley.windows(2).all(|p| p[0].year > p[1].year),
+        o.territory.windows(2).all(|p| p[0].year > p[1].year),
         "newest first"
     );
     assert!(o
-        .valley
+        .territory
         .iter()
         .all(|e| e.counts.iter().all(|(k, _)| !k.starts_with("realm_"))));
     assert!(

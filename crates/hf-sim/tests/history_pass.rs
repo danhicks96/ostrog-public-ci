@@ -1,4 +1,4 @@
-//! A world with a past (Phase 17c, issue #50): the valley is simulated before the portal opens,
+//! A world with a past (Phase 17c, issue #50): the territory is simulated before the portal opens,
 //! and everything it leaves (ruins, graves, roads, found tools) traces to a recorded row.
 
 #[path = "support/cpu.rs"]
@@ -24,7 +24,7 @@ fn history_only_from_simulation() {
         let h = &w.history;
         assert!(
             !h.sites.is_empty(),
-            "seed {seed}: the valley had people before"
+            "seed {seed}: the territory had people before"
         );
         let r = rows(&w);
         for s in &h.sites {
@@ -94,7 +94,7 @@ fn found_objects_say_who_made_them_and_why_they_lie_there() {
 
 #[test]
 fn stone_outlasts_timber() {
-    // Over many valleys: the walls still standing, per wall planned, by material.
+    // Over many territories: the walls still standing, per wall planned, by material.
     let (mut wood, mut wood_n, mut stone, mut stone_n) = (0, 0, 0, 0);
     for seed in 0..16u64 {
         let w = World::opening_world(seed);
@@ -190,8 +190,8 @@ fn history_pass_budget() {
 }
 
 #[test]
-fn dry_valleys_have_a_past_too() {
-    // A valley with little watered flat ground was still settled: people dug wells, and the
+fn dry_territories_have_a_past_too() {
+    // A territory with little watered flat ground was still settled: people dug wells, and the
     // well stands in the ruin.
     let mut empty = 0;
     let mut wells = 0;
@@ -210,7 +210,7 @@ fn dry_valleys_have_a_past_too() {
             );
         }
     }
-    assert!(empty <= 1, "{empty} of 30 valleys had no past");
+    assert!(empty <= 1, "{empty} of 30 territories had no past");
     assert!(wells >= 5, "{wells}");
 }
 

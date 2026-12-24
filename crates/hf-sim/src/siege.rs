@@ -1,8 +1,8 @@
 //! Sieges and prisoners (C76, backlog 9.2).
 //!
-//! A place beyond the valley whose people were hurt, routed or kept by the valley holds a
+//! A place beyond the territory whose people were hurt, routed or kept by the territory holds a
 //! grudge (`Site::grudge`); at four (`threat::GRUDGE_HOST`) it sends a host, not a hungry band (threat.rs). The host
-//! camps, raids the stores like any band, and by day goes for anyone of the valley out beyond
+//! camps, raids the stores like any band, and by day goes for anyone of the territory out beyond
 //! the wall, carrying off those it brings down. It lifts its siege when the wall holds and the
 //! stores stay out of reach. Prisoners go both ways: a raider hurt in a fight may be kept, then
 //! ransomed by their own people for food or, in time, taken in; someone carried off may be let
@@ -80,7 +80,7 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
 }
 
 /// A camped host, by day: each member not busy raiding goes for the nearest person of the
-/// valley out beyond the wall within twenty tiles of the camp, strikes when beside them, and
+/// territory out beyond the wall within twenty tiles of the camp, strikes when beside them, and
 /// carries off one they bring down (one a day). Someone already down is not struck again: they
 /// are carried off if the host may still take one, and else left lying; a host that holds all
 /// the captives it may take goes for nobody and keeps to its camp, guarding them (#402).
@@ -273,7 +273,7 @@ pub fn knock_down(w: &mut World, q: TilePos, cid: Option<crate::ids::CommunityId
     w.grid.materials.get(of).name.clone()
 }
 
-/// Someone of the valley brought down by a host is carried off to its place.
+/// Someone of the territory brought down by a host is carried off to its place.
 fn carry_off(w: &mut World, k: usize, j: usize) {
     let tick = w.meta.tick;
     let id = w.agents[j].id;
@@ -315,7 +315,7 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     );
 }
 
-/// The valley's people nearest the camp: the living grown members of the community whose home
+/// The territory's people nearest the camp: the living grown members of the community whose home
 /// is closest.
 pub fn besieged(w: &World, camp: TilePos) -> Vec<usize> {
     let tick = w.meta.tick;
@@ -415,13 +415,13 @@ pub fn ended(w: &mut World, k: usize, since: u64, why: Ending) {
 pub enum Ending {
     /// The host took all it came for.
     Sated,
-    /// Half the host or more was lost, in a fight with the valley's people.
+    /// Half the host or more was lost, in a fight with the territory's people.
     DrivenOff,
     /// Three days at a closed wall with less than half of what it came for (`lifts`).
     WallHeld,
     /// Ten days camped and not sated.
     Tired,
-    /// Half the host or more was lost, and not for the most part to the valley's hand (#1613).
+    /// Half the host or more was lost, and not for the most part to the territory's hand (#1613).
     Dwindled,
 }
 
@@ -486,7 +486,7 @@ pub fn daily(w: &mut World) {
                 },
             );
         } else if held_days >= 10 {
-            // Nobody came for them: in time they are one of the valley.
+            // Nobody came for them: in time they are one of the territory.
             w.agents[i].held = None;
             w.join_community(id, cid);
             let at = w.agents[i].pos;

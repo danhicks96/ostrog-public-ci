@@ -1,4 +1,4 @@
-//! OST-133: why someone leaving the valley stands still. Steps an opening; every 200 ticks (the
+//! OST-133: why someone leaving the territory stands still. Steps an opening; every 200 ticks (the
 //! cadence of `society::leavers`), for each living person who is leaving with no community and
 //! no path, prints their tile, the edge tile the straight-line rule picks, and whether that tile
 //! is walkable, reachable by the nav regions, or already remembered as a failed path. Counts

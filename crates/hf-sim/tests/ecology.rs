@@ -1,4 +1,4 @@
-//! #486: the valley's food web. Each wild kind lives on what it eats, so a change in one moves
+//! #486: the territory's food web. Each wild kind lives on what it eats, so a change in one moves
 //! the others: grazers on the browse, wolves and foxes on the game, crows on carrion, the browse
 //! on the ground a carcass greens and the light a felled tree lets in. Every case is a staged
 //! scenario with its control.
@@ -186,7 +186,7 @@ fn foxes_hunt_hares() {
 
 #[test]
 fn hunting_the_grazers_lets_the_browse_recover() {
-    // The same browse and herd; in one valley the herd is hunted out on the first day.
+    // The same browse and herd; in one territory the herd is hunted out on the first day.
     let mut grazed = meadow(5);
     browse(&mut grazed);
     herd(&mut grazed, Species::Deer, 12);
@@ -205,7 +205,7 @@ fn hunting_the_grazers_lets_the_browse_recover() {
     );
     assert!(
         h > g + 5.0,
-        "the hunted valley's browse is thicker: {h:.1} against {g:.1}"
+        "the hunted territory's browse is thicker: {h:.1} against {g:.1}"
     );
 }
 
@@ -294,7 +294,7 @@ fn a_tree_reaches_harvest_size_in_about_three_years() {
 }
 
 #[test]
-fn a_kind_gone_from_the_valley_comes_back_when_there_is_food() {
+fn a_kind_gone_from_the_territory_comes_back_when_there_is_food() {
     // Game and browse, no wolves: wolves come over the hills.
     let mut w = meadow(8);
     browse(&mut w);
@@ -310,7 +310,7 @@ fn a_kind_gone_from_the_valley_comes_back_when_there_is_food() {
     let t = run(&mut bare, 12);
     assert!(
         t.came.is_empty(),
-        "nothing came to a bare valley: {:?}",
+        "nothing came to a bare territory: {:?}",
         t.came
     );
 }
@@ -372,7 +372,7 @@ fn dig_the_block_under(w: &mut World) {
 
 /// The kinds that came over the hills in `days`, in order, and how many of them were deer and
 /// hares. (Not `run`: its count of the young reads an arrival with the first agent id as no
-/// newcomer in a valley that starts with no animals.)
+/// newcomer in a territory that starts with no animals.)
 fn arrivals(w: &mut World, days: u64) -> (Vec<Species>, usize, usize) {
     let mut came = Vec::new();
     for _ in 0..days * TICKS_PER_DAY {
@@ -391,7 +391,7 @@ fn arrivals(w: &mut World, days: u64) -> (Vec<Species>, usize, usize) {
 #[test]
 fn grazers_do_not_come_to_browse_they_could_not_reach() {
     // #1712: the same sixty shrubs, in the open, walled in with granite, and in a room cut
-    // underground. The open valley draws deer and hares over the edge; the other two have the
+    // underground. The open territory draws deer and hares over the edge; the other two have the
     // same growth and draw none.
     let seed = 48620;
     let mut open = meadow(seed);
@@ -491,7 +491,7 @@ fn deer_in_a_row(w: &mut World, n: i32, x: i32, y: i32, z: i32) {
 #[test]
 fn wolves_and_foxes_do_not_come_for_game_they_could_not_reach() {
     // #1755: the same twelve deer, in the open, walled in with granite, and in a room cut
-    // underground. The open valley draws wolves and foxes over the edge; the other two hold the
+    // underground. The open territory draws wolves and foxes over the edge; the other two hold the
     // same count and draw none. (Crows fly: their gate is unchanged and is not looked at here.)
     let seed = 48620;
     let hunters = |came: &[Species]| {

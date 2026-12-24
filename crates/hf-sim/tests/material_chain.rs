@@ -11,7 +11,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::Material;
 use hf_sim::World;
 
-fn valley(seed: u64) -> (World, CommunityId) {
+fn territory(seed: u64) -> (World, CommunityId) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -47,7 +47,7 @@ fn a_morning(w: &mut World, cid: CommunityId) {
 
 #[test]
 fn walls_want_made_things_and_the_benches_are_ordered_to_make_them() {
-    let (mut w, cid) = valley(6711);
+    let (mut w, cid) = territory(6711);
     a_morning(&mut w, cid);
     let walls: Vec<_> = w
         .designations

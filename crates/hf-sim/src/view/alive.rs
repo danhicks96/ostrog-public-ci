@@ -653,7 +653,7 @@ impl Default for AliveTally {
 }
 
 /// The counts of the latest `observe_ties`: `top` ties in everyone's top five, `saturated` of
-/// them; `all` ties to someone the world holds (alive or dead, in the valley or away); the
+/// them; `all` ties to someone the world holds (alive or dead, in the territory or away); the
 /// `frozen` ties and the longest gap of any close tie in whole days; `to_dead` of the `all`
 /// ties that are to someone no longer alive; and the opinions held toward people who left or
 /// were exiled and have not been met for 100 or more days (`departed_opinions`).
@@ -915,11 +915,11 @@ impl AliveTally {
     /// one (not expected) is added like any other.
     pub fn observe_ties(&mut self, w: &World) {
         // Who the world holds, and how: `Some(true)` living, `Some(false)` dead (`death` set),
-        // `None` gone from the valley without dying (left or exiled, `systems/society.rs`
-        // `leave_valley`). Everyone in the valley and everyone off the map (a journey, a captive,
-        // a taken child; `w.overworld.away` keeps them whole and alive, and someone who dies away
-        // is put back in `w.agents` first, systems/expedition.rs). A tie to an id found in
-        // neither is to no one the world can say is dead, so it is read as neither dead nor
+        // `None` gone from the territory without dying (left or exiled, `systems/society.rs`
+        // `leave_territory`). Everyone in the territory and everyone off the map (a journey, a
+        // captive, a taken child; `w.overworld.away` keeps them whole and alive, and someone who
+        // dies away is put back in `w.agents` first, systems/expedition.rs). A tie to an id found
+        // in neither is to no one the world can say is dead, so it is read as neither dead nor
         // living (FIXLOG 2026-11-14 #1491 fix). No one is in both lists, so the order of the
         // chain below decides nothing; were someone in both, `w.agents` (inserted last) would win.
         let mut state_of: BTreeMap<AgentId, Option<bool>> = BTreeMap::new();

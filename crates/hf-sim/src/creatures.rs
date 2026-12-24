@@ -4,8 +4,8 @@
 //! - Ducks fly off in autumn and come back to the water in spring.
 //! - Crows come down where something has died (a carcass, a kill, a grave freshly dug).
 //! - Wolves keep together behind the pack's leader and bring down deer together.
-//! - The White Hart: one pale stag in most valleys, warier than any deer, never hunted for meat;
-//!   whoever sees it remembers, and if it is ever brought down it is a legend.
+//! - The White Hart: one pale stag in most territories, warier than any deer, never hunted for
+//!   meat; whoever sees it remembers, and if it is ever brought down it is a legend.
 //! - A beast that keeps hurting people is hunted down by those inclined to: its pelt becomes a
 //!   trophy with a story.
 
@@ -35,7 +35,7 @@ pub struct CreatureState {
     /// until when it keeps at it.
     #[serde(default)]
     pub drawn: Vec<(AgentId, TilePos, u64)>,
-    /// C75: beasts of the deep come up through a breach; they hunt the valley by night.
+    /// C75: beasts of the deep come up through a breach; they hunt the territory by night.
     #[serde(default)]
     pub risen: Vec<AgentId>,
     /// C75: people in a beast's shape under the full moon, until the given tick.
@@ -322,7 +322,7 @@ fn water_tile(w: &World) -> Option<TilePos> {
     best.map(|b| b.1)
 }
 
-/// The White Hart comes to most valleys: one, far from where the party lands, in the trees.
+/// The White Hart comes to most territories: one, far from where the party lands, in the trees.
 pub fn place_hart(w: &mut World) {
     let mut r = stream(w.meta.seed, &[purpose::ANIMALS, 0x4A27]);
     if !r.gen_bool(0.65) {

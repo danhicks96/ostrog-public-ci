@@ -14,7 +14,7 @@ fn mushrooms_spread_below_ground_and_stop_where_they_crowd() {
             .count()
     };
     let before = count(&w);
-    assert!(before > 0, "a valley with cave mushrooms");
+    assert!(before > 0, "a territory with cave mushrooms");
     for d in 1..120u64 {
         w.meta.tick = d * TICKS_PER_DAY + 3 * TICKS_PER_HOUR + 444;
         hf_sim::cave_life::step(&mut w);

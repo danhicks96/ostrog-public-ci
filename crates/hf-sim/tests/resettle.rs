@@ -1,4 +1,4 @@
-//! OST-130: the "first days" graces count from the latest party to settle the valley, not from
+//! OST-130: the "first days" graces count from the latest party to settle the territory, not from
 //! the first portal, so a party arriving long after the first still gets its quiet first days.
 
 use hf_sim::engine::Engine;
@@ -7,7 +7,7 @@ use hf_sim::items::ItemKind;
 use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::World;
 
-/// An opened world four days in, with one inhabited place beyond the valley gone hungry.
+/// An opened world four days in, with one inhabited place beyond the territory gone hungry.
 fn hungry_world(seed: u64) -> World {
     let mut w = World::opening_world(seed);
     w.meta.autoplan = true;
@@ -20,7 +20,7 @@ fn hungry_world(seed: u64) -> World {
         .sites
         .iter_mut()
         .find(|s| s.people > 0)
-        .expect("an inhabited place beyond the valley");
+        .expect("an inhabited place beyond the territory");
     s.food = -(s.people as f32) * 4.0;
     s.hungry_days = 3;
     w
@@ -46,7 +46,7 @@ fn grace_counts_from_the_latest_party() {
     assert_eq!(w.since_party(), w.since_arrival(), "no later party yet");
     assert!(band_sets_out_within(&mut w, 6), "the control sends a band");
 
-    // A new party has just arrived: nobody out there knows of the valley for four days.
+    // A new party has just arrived: nobody out there knows of the territory for four days.
     let mut w = hungry_world(3);
     let year = w.calendar().year;
     w.meta.arrived = w.meta.tick;
@@ -67,7 +67,7 @@ fn grace_counts_from_the_latest_party() {
 }
 
 #[test]
-fn an_empty_valley_starts_its_fallow_clock() {
+fn an_empty_territory_starts_its_fallow_clock() {
     // OST-129: when the last community dies out, the next midnight starts a fallow clock of
     // forty to sixty days under Steady, with one line in the feed.
     let mut w = World::opening_world(11);
@@ -99,7 +99,7 @@ fn an_empty_valley_starts_its_fallow_clock() {
 }
 
 #[test]
-fn a_valley_with_people_keeps_no_fallow_clock() {
+fn a_territory_with_people_keeps_no_fallow_clock() {
     let mut w = World::opening_world(11);
     w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 3) * TICKS_PER_DAY;
     hf_sim::resettle::step(&mut w);
@@ -107,17 +107,17 @@ fn a_valley_with_people_keeps_no_fallow_clock() {
 }
 
 #[test]
-fn the_world_turns_back_to_the_valley() {
-    // OST-131: once a new party settles an emptied valley, the valley-facing systems wake for
+fn the_world_turns_back_to_the_territory() {
+    // OST-131: once a new party settles an emptied territory, the territory-facing systems wake for
     // the new chapter. A wanderer comes over the edge, a hungry neighbour sends a band after
-    // the new-party grace (OST-130), and the deity answers something of the valley. The old
+    // the new-party grace (OST-130), and the deity answers something of the territory. The old
     // chapter's long quiet must not answer on the new party's first days: the quiet counts
     // from the latest arrival, not from the old chapter's last major event (deity.rs).
     let mut w = World::opening_world(7);
     w.meta.autoplan = true;
     w.meta.engine = Engine::Whimsical;
 
-    // The valley empties; the fallow clock starts at the next midnight (OST-129).
+    // The territory empties; the fallow clock starts at the next midnight (OST-129).
     for a in w.agents.iter_mut() {
         a.alive = false;
     }
@@ -134,10 +134,10 @@ fn the_world_turns_back_to_the_valley() {
     // Through the fallow, to the midnight after its due day.
     w.meta.tick = (f.due / TICKS_PER_DAY + 1) * TICKS_PER_DAY;
 
-    // A new party settles the emptied valley — staged here the way the arrival path a sibling
+    // A new party settles the emptied territory — staged here the way the arrival path a sibling
     // item builds will: people at the old home, a community founded, the party clock
     // restarted, the fallow spent. Their packs are well stocked, and the dry spell that
-    // emptied the valley is still on, so when the deity stirs the world has a valley lever
+    // emptied the territory is still on, so when the deity stirs the world has a territory lever
     // (dry storms, or the cold if the season has turned) beside the neighbour's harvest.
     let home = w
         .communities
@@ -171,7 +171,7 @@ fn the_world_turns_back_to_the_valley() {
     // Sixty more days.
     let mut stranger_came = false;
     let mut band_after_grace = false;
-    let mut deity_of_the_valley = false;
+    let mut deity_of_the_territory = false;
     for _ in 0..60 * TICKS_PER_DAY {
         w.meta.tick += 1;
         hf_sim::systems::run_pipeline(&mut w);
@@ -193,7 +193,7 @@ fn the_world_turns_back_to_the_valley() {
                         "the old chapter's long quiet answered on the new party's first days"
                     );
                     if place == w.land() {
-                        deity_of_the_valley = true;
+                        deity_of_the_territory = true;
                     }
                 }
                 _ => {}
@@ -207,10 +207,10 @@ fn the_world_turns_back_to_the_valley() {
     );
     assert!(
         band_after_grace,
-        "a hungry neighbour should send a band once it learns of the valley again"
+        "a hungry neighbour should send a band once it learns of the territory again"
     );
     assert!(
-        deity_of_the_valley,
-        "the deity should answer something of the valley in the new chapter"
+        deity_of_the_territory,
+        "the deity should answer something of the territory in the new chapter"
     );
 }

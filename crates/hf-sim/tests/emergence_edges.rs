@@ -6,7 +6,7 @@ use hf_sim::items::ItemKind;
 use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::World;
 
-/// §4.5 A raid takes every tool. Damper: work goes on bare-handed (slower), and the valley makes
+/// §4.5 A raid takes every tool. Damper: work goes on bare-handed (slower), and the territory makes
 /// tools again; a capability collapse, not a dead world.
 #[test]
 fn when_every_tool_is_taken_work_goes_on_and_tools_are_made_again() {
@@ -22,7 +22,10 @@ fn when_every_tool_is_taken_work_goes_on_and_tools_are_made_again() {
         .filter(|it| it.kind == ItemKind::Tool)
         .map(|it| (it.id, it.count))
         .collect();
-    assert!(!tools.is_empty(), "fixture: the valley had tools to lose");
+    assert!(
+        !tools.is_empty(),
+        "fixture: the territory had tools to lose"
+    );
     for a in w.agents.iter_mut() {
         a.tool = None;
         a.tool_quality = 0.0;
@@ -63,7 +66,7 @@ fn when_every_tool_is_taken_work_goes_on_and_tools_are_made_again() {
         .iter()
         .filter(|a| a.alive && a.community.is_some())
         .count();
-    assert!(alive > 0, "the valley died");
+    assert!(alive > 0, "the territory died");
 }
 
 /// The community's one knower of a craft, alone in knowing it, everyone else's knowledge of it
@@ -149,7 +152,7 @@ fn the_only_knower_away_on_the_road_is_not_a_lost_craft() {
 /// an eight-person home two days after the arrival. Found 2026-11-12: with the opening's
 /// provisions, a day of food per head covers the whole flood, so the default takes in all who ask
 /// (8 -> 44 on seed 3, nobody turned away); the gate binds only as the store runs down. The
-/// requirement pinned here is the hard one: the valley bends, it does not break.
+/// requirement pinned here is the hard one: the territory bends, it does not break.
 fn flood(norm: hf_sim::society::WelcomeNorm) -> (usize, usize, usize, usize) {
     use hf_sim::agents::Species;
     let mut w = World::opening_world(3);
@@ -192,7 +195,7 @@ fn flood(norm: hf_sim::society::WelcomeNorm) -> (usize, usize, usize, usize) {
 }
 
 #[test]
-fn a_refugee_flood_bends_the_valley_and_does_not_break_it() {
+fn a_refugee_flood_bends_the_territory_and_does_not_break_it() {
     use hf_sim::society::WelcomeNorm;
     let (before_fed, after_fed, joined_fed, _) = flood(WelcomeNorm::WhenFed);
     assert!(joined_fed > 0, "the default welcome took nobody in");

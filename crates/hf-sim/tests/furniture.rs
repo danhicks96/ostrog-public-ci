@@ -11,7 +11,7 @@ use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
 use hf_sim::World;
 
-fn valley(seed: u64) -> (World, CommunityId, TilePos) {
+fn territory(seed: u64) -> (World, CommunityId, TilePos) {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
@@ -37,7 +37,7 @@ fn valley(seed: u64) -> (World, CommunityId, TilePos) {
 /// the shelf and they are still on its tile, while the third has been hauled.
 #[test]
 fn tools_on_a_shelf_stay_there() {
-    let (mut w, _cid, home) = valley(1773);
+    let (mut w, _cid, home) = territory(1773);
     // Nothing else lying loose to haul first.
     w.items.clear();
 
@@ -97,7 +97,7 @@ fn tools_on_a_shelf_stay_there() {
 /// a finished shelf's tile, not only one carried or in a chest.
 #[test]
 fn a_shelf_tool_is_in_reach_for_whittling() {
-    let (mut w, _cid, home) = valley(1774);
+    let (mut w, _cid, home) = territory(1774);
     w.items.clear();
 
     let shelf_pos = home.offset(5, 0, 0);
@@ -341,7 +341,7 @@ fn sitting_on_a_stool_restores_comfort() {
     use hf_sim::mind::{Activity, Stay};
     use hf_sim::structures::StructureKind::{Chair, Stool, Table};
 
-    let (mut camp, cid, home) = valley(490);
+    let (mut camp, cid, home) = territory(490);
     let i = camp
         .agents
         .iter()

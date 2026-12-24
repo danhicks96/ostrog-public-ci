@@ -61,7 +61,7 @@ static func when(year: int, last_year: int) -> String:
 	var back := last_year - year + 1
 	return "the year before the portal" if back == 1 else "%d years before the portal" % back
 
-## Start on the world the sim holds. False when it has no world beyond the valley, and then
+## Start on the world the sim holds. False when it has no world beyond the territory, and then
 ## there is nothing to show.
 func start(p_sim) -> bool:
 	sim = p_sim
@@ -72,7 +72,7 @@ func start(p_sim) -> bool:
 	first = 0
 	for row in sim.history_reel():
 		lines_by_year[int(row[0])] = row[1]
-		# The valley's own past can run deeper than the world's (300 years of it in a world of
+		# The territory's own past can run deeper than the world's (300 years of it in a world of
 		# 200): start where the record starts.
 		first = mini(first, int(row[0]))
 	base = sim.legends_map(first - 1)

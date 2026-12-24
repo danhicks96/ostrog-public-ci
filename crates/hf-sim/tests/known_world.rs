@@ -5,7 +5,7 @@ use hf_sim::view::{known_world, legends};
 use hf_sim::World;
 
 #[test]
-fn the_valley_knows_only_what_it_has_heard_and_says_what_it_does_not() {
+fn the_territory_knows_only_what_it_has_heard_and_says_what_it_does_not() {
     let mut w = World::opening_world(1);
     let c = Chronicle::in_memory().unwrap();
     for s in w.overworld.sites.iter_mut() {
@@ -39,12 +39,12 @@ fn the_valley_knows_only_what_it_has_heard_and_says_what_it_does_not() {
 }
 
 #[test]
-fn the_page_does_not_leak_what_the_valley_cannot_know() {
+fn the_page_does_not_leak_what_the_territory_cannot_know() {
     let mut w = World::opening_world(1);
     for s in w.overworld.sites.iter_mut() {
         s.known_by.clear();
     }
-    // Someone on a journey who has died out there: the valley does not know it yet.
+    // Someone on a journey who has died out there: the territory does not know it yet.
     let ix = w.agents.iter().position(|a| a.community.is_some()).unwrap();
     let mut a = w.agents.remove(ix);
     let name = a.name.clone();

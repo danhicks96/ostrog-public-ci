@@ -479,7 +479,7 @@ fn travel_day(w: &mut World) {
                                 // (Eaten or robbed on the road.)
                             } else {
                                 // Sold at the settlement's price, paid from its own stores in what
-                                // the valley is shortest of (trade.rs, C36).
+                                // the territory is shortest of (trade.rs, C36).
                                 let home = w
                                     .communities
                                     .iter()

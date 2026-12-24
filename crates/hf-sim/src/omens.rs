@@ -3,14 +3,14 @@
 //! warning, gladness for a blessing. The reading is on record.
 //!
 //! Outside pressure is read before it is seen (#297 ask 4, threat.rs): while a band is on the
-//! road to the valley and nobody has sighted it, birds rise over the strangers; someone of a
+//! road to the territory and nobody has sighted it, birds rise over the strangers; someone of a
 //! community who is awake, outdoors, able to see at all and within `BIRDS_SEEN` tiles of a walker
 //! (beyond the 12 of a sighting) sees it, and reads a warning in it if devout enough
 //! (`observances::LEADS_AT`), once for each band. A warning read this way is a sign like any other (faith.rs), borne out
 //! if the band costs a life. Crows were once read by a roll, not by anyone seeing them
 //! (OST-1312). A beast rising, a neighbour in a beast's shape and a way broken into the deep are
 //! read the same way, only where someone saw them (D186); a siege or a season turning is the
-//! whole valley's to read.
+//! whole territory's to read.
 
 use crate::body::Part;
 use crate::events::{EventKind, Severity};
@@ -146,7 +146,7 @@ pub fn observe(w: &mut World) {
             _ => continue,
         };
         if !eyes {
-            // A siege or a season turning is the whole valley's to see: every reader reads it.
+            // A siege or a season turning is the whole territory's to see: every reader reads it.
             signs.push((what, good, e.at, None));
             continue;
         }

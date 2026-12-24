@@ -633,7 +633,7 @@ fn births(w: &mut World) {
                 _ => 1.0,
             }
         };
-        // OST-901: crowding is a per-community effect, not a valley-wide census. A band of
+        // OST-901: crowding is a per-community effect, not a territory-wide census. A band of
         // raiders camped at the edge (spawned as Species::Person with community == None,
         // see threat.rs) must not halve the births of a community they are not part of.
         let community_people = w
@@ -692,7 +692,7 @@ pub fn die(w: &mut World, id: AgentId, cause: String) {
     die_at(w, id, cause, true);
 }
 
-/// Death away from the valley (lost on the road, lost in the deep): the body is not here, so
+/// Death away from the territory (lost on the road, lost in the deep): the body is not here, so
 /// the death has no place, nobody can walk to it, and the rite is given at home in its absence
 /// (#566, FIXLOG 2026-11-02). Before this the body was put back at the tile they left from and
 /// buried there as if it had come home.
@@ -702,7 +702,7 @@ pub fn die_away(w: &mut World, id: AgentId, cause: String) {
 
 /// A person or a kept (herd) animal's death is Major; a wild creature's is Minor when a
 /// person saw it (same rule as `accounts::witnessed`'s sight check) and Trace otherwise, so a
-/// bat dying unseen in a cave does not read as more important than the valley's own people
+/// bat dying unseen in a cave does not read as more important than the territory's own people
 /// (#809, FIXLOG 2026-11-15).
 fn death_severity(w: &World, dead: usize) -> Severity {
     let a = &w.agents[dead];
@@ -798,7 +798,7 @@ fn die_at(w: &mut World, id: AgentId, cause: String, body_here: bool) {
     }
     // Their people lay them to rest by a rite (P7), once someone awake has come to them
     // (C68, #220: before this the rite was done on the tick of the death, by someone who could
-    // be asleep across the valley); a person nobody lays to rest within a day begins unrested
+    // be asleep across the territory); a person nobody lays to rest within a day begins unrested
     // (P11).
     if w.agents[i].species == crate::agents::Species::Person {
         match community {
