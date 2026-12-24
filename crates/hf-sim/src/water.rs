@@ -520,6 +520,13 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
 /// steps from home keeps a day's water in a barrel by home, filled a vessel at a time by
 /// whoever takes the order, while it has a bucket, a pot or a skin (a hide) to carry it in.
 pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
+    // A store with no barrel left holds nothing: the water went with it, and a barrel built
+    // later starts empty (#1966).
+    if barrel(w, home).is_none() {
+        if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+            c.water = 0;
+        }
+    }
     let Some(far) = crate::wells::water_within(w, home, 40) else {
         return;
     };
@@ -583,4 +590,29 @@ pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         d.community = Some(cid);
         w.designations.push(d);
     }
+}
+
+/// Whether a vessel of water can still be poured into community `cid`'s store: a finished
+/// barrel by its home to pour into, water within reach of it, and a vessel to carry it in
+/// (#1937). Without these, finishing a fetch order makes no water.
+pub fn fetch_can_complete(w: &World, cid: crate::ids::CommunityId) -> bool {
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return false;
+    };
+    let Some(b) = barrel(w, c.home) else {
+        return false;
+    };
+    if crate::wells::water_within(w, b, 40).is_none() {
+        return false;
+    }
+    let here = crate::systems::settlement::Here::of(w, cid, c.home);
+    w.items.iter().any(|it| {
+        matches!(
+            it.kind,
+            crate::items::ItemKind::Bucket
+                | crate::items::ItemKind::Vessel
+                | crate::items::ItemKind::Hide
+                | crate::items::ItemKind::Leather
+        ) && here.holds_item(it)
+    })
 }

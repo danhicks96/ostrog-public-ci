@@ -815,6 +815,13 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
 - Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
 - Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
+## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D323)
+
+- Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
+- Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
+- Fix: `water::plan_store` zeroes the store when no finished barrel stands by home; the fetch effect now needs a barrel to pour into, water in reach of it and a vessel held at home (`water::fetch_can_complete`), else the order fails and makes nothing.
+- Tests (`tests/water_store_accounting.rs`, 2, and `fetch_water_tests`, 2 in `work.rs`; the two that remove the barrel fail on the old code): the store goes with the last barrel and a new barrel starts empty; a fetch after barrel and vessel are gone makes none; controls: one of two barrels lost keeps the store, a fetch with barrel, well and bucket still pours a vessel.
+- Not shown: where the lost water goes in the fiction; ruined (not destroyed) barrels, which still count as finished; water already carried when its source dries.
 
 ## 2026-12-23 — A cave crocodile rests after a strike and cannot strike through rock (#1602, D298)
 
