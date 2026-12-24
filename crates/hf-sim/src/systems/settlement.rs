@@ -136,11 +136,32 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Plant(d.pos))
                 .is_none();
+        // A harvest with nothing ripe, a dig where the ground is no longer clay or sand, a mend
+        // of something gone, a quarry or stair where the rock is gone, snow to clear that has
+        // gone, or a floor to sweep that is clean, that no worker holds, is let go, and what was
+        // delivered to it comes back (#1940). One a worker holds ends by their own check at the
+        // site.
+        let stale_target = !d.done
+            && crate::work::planner::target_gone(w, d).is_some()
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
+        // A structure whose site is under water, shut in or taken that no worker holds is let go
+        // and what was delivered comes back (#1935), as a personal project is cancelled at its
+        // site; the need stays and the settlement posts another. A wall, door or roof stays.
+        let stale_site = !d.done
+            && matches!(d.kind, DesignationKind::BuildStructure(..))
+            && crate::work::planner::site_fault(w, d).is_some()
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
         !d.done
             && (d.failures <= 12 || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
+            && !stale_target
+            && !stale_site
     });
     w.designations = ds;
     w.give_back(gone);
@@ -4748,10 +4769,11 @@ fn note_building_way(
     crate::systems::culture::add_custom(w, cid, way, event, tick, narrative);
 }
 
-/// Whether a seed sown at `p` takes (#1611): the ground below is soil or the like, not rock or
-/// ore (`plants::takes_root`). Field plots on stone are neither posted a Sow nor left one.
+/// Whether a seed sown at `p` takes (#1611, #1939): the ground below is soil or the like, not
+/// rock or ore, and the tile is open, dry and unbuilt (`plants::sowable`). Field plots that are
+/// not are neither posted a Sow nor left one.
 fn sowable_ground(w: &World, p: TilePos) -> bool {
-    crate::plants::takes_root(w.grid.get(p.offset(0, 0, -1)).material)
+    crate::plants::sowable(w, p)
 }
 
 #[cfg(test)]

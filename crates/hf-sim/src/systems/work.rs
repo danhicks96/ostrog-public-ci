@@ -735,11 +735,32 @@ pub fn run(w: &mut World, i: usize) -> bool {
             if w.designations[dix].kind == DesignationKind::Sow
                 && (here.z != dpos.z
                     || w.plants.iter().any(|p| p.alive && p.pos == dpos)
-                    || !crate::plants::takes_root(w.grid.get(dpos.offset(0, 0, -1)).material)
+                    || !crate::plants::sowable(w, dpos)
                     || w.reservations.holder(crate::work::ResKey::Plant(dpos)) != Some(who)
                     || carried_seed(w, i, dpos).is_none())
             {
                 return abort(w, i, "the field or seed has changed");
+            }
+            // A harvest with nothing ripe to cut, earth to dig where the ground is no longer
+            // clay or sand, or a mend of a thing that is gone is not done (#1940): the work
+            // makes no progress and earns nothing, and the order is spent, so what was
+            // delivered to it is given back when it is swept.
+            if let Some(why) = crate::work::planner::target_gone(w, &w.designations[dix]) {
+                w.designations[dix].done = true;
+                return abort(w, i, why);
+            }
+            // A site that no longer takes the build (a roof its wall no longer holds, water over
+            // the tile, something standing there) makes no progress, and nothing is built
+            // (#1935). A structure order is spent, so what was delivered is given back when it is
+            // swept; a wall, door or roof order waits on the board.
+            if let Some(why) = crate::work::planner::site_fault(w, &w.designations[dix]) {
+                if matches!(
+                    w.designations[dix].kind,
+                    DesignationKind::BuildStructure(..)
+                ) {
+                    w.designations[dix].done = true;
+                }
+                return abort(w, i, why);
             }
             // At the site, before any progress, practice or completion on this tick.
             // A new fire in the same place does not inherit the old station lease.
@@ -1488,6 +1509,16 @@ fn apply_effect(
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
+    // The site is asked again as the build completes, before anyone is moved off it or the
+    // plants on it are cleared (#1935): the work rejects what the site no longer takes, with no
+    // building made and nobody credited. A structure order is spent and its delivered materials
+    // are given back by the sweep; a wall, door or roof order waits for the site to take it.
+    if crate::work::planner::site_fault(w, &d).is_some() {
+        if matches!(d.kind, DesignationKind::BuildStructure(..)) {
+            w.designations[dix].done = true;
+        }
+        return false;
+    }
     // Anyone standing on a tile about to become solid steps aside first.
     if matches!(
         d.kind,
@@ -1766,15 +1797,28 @@ fn apply_effect(
             // The plank is worked in and the thing is sound again (OST-308).
             if let Some(s) = w.structures.iter_mut().find(|s| s.id == sid) {
                 s.condition = 1.0;
+            } else {
+                // Gone since the plank was brought: nothing mended, and the plank is not used.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Sweep(heart) => {
-            // The floor is swept and the dirt goes out of the door (OST-820).
+            // The floor is swept and the dirt goes out of the door (OST-820). A floor with no
+            // dirt on it is not swept, and the sweeper is not credited for it (#1940).
+            if !crate::houses::dirty(w, heart) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::houses::sweep(w, heart, crate::systems::decide::SWEPT);
         }
         DesignationKind::ClearRoof => {
             // Up on the roof with a board: the snow comes off this stretch of roof (the tiles
-            // within reach of the ladder).
+            // within reach of the ladder). With none lying there is nothing to clear (#1940).
+            if !crate::work::planner::snow_in_reach(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             for (p, r) in w.roofs.iter_mut() {
                 if p.z == pos.z && p.dist(pos) <= 3 {
                     r.snow = 0.0;
@@ -1842,6 +1886,12 @@ fn apply_effect(
         }
         DesignationKind::Mine => {
             let t = w.grid.get(pos);
+            // Rock already cut away leaves nothing to quarry (#1940): no stone, no record, no
+            // credit, and the order is spent.
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             // Damp stone, water close behind it: a cautious digger leaves it (#390).
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
@@ -2027,6 +2077,11 @@ fn apply_effect(
         }
         DesignationKind::DigStairs => {
             let t = w.grid.get(pos);
+            // So is a stair cut where the rock is gone (#1940).
+            if t.shape != Shape::Wall {
+                w.designations[dix].done = true;
+                return false;
+            }
             if t.shape == Shape::Wall && crate::aquifer::left_damp(w, i, dix, pos) {
                 return false;
             }
@@ -2098,7 +2153,7 @@ fn apply_effect(
                 return false;
             };
             if w.plants.iter().any(|p| p.pos == pos && p.alive)
-                || !crate::plants::takes_root(w.grid.get(pos.offset(0, 0, -1)).material)
+                || !crate::plants::sowable(w, pos)
                 || !w.consume_item(w.items[seed].id, 1, "sown")
             {
                 return false;
@@ -2111,19 +2166,18 @@ fn apply_effect(
             w.plants.push(Plant::new(pos, crop, 0.02, variant));
         }
         DesignationKind::Engrave => {
+            // A wall that is gone, or already carved, is not carved again (#1936): the order is
+            // spent and earns the carver nothing.
+            if !crate::engrave::carvable(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::engrave::carve(w, i, pos);
             w.agents[i].skills.practise(Skill::Construction, 0.5);
         }
         DesignationKind::DigEarth => {
             // Clay from a wet bank, sand from sand (C34); the ground is left as it was.
-            let ground = w.grid.get(pos.offset(0, 0, -1)).material;
-            let got = match ground {
-                Material::WET_SOIL | Material::MUD | Material::CLAY => {
-                    Some((ItemKind::Clay, Material::CLAY))
-                }
-                Material::SAND => Some((ItemKind::Sand, Material::SAND)),
-                _ => None,
-            };
+            let got = crate::work::planner::earth_at(w, pos);
             if let Some((kind, m)) = got {
                 let drop = w.agents[i].pos;
                 let id = w.create_item_of(kind, m, 3, ItemPlace::Ground(drop), 0.6, "dig");
@@ -2134,10 +2188,20 @@ fn apply_effect(
                     kind as u16,
                 );
                 w.agents[i].skills.practise(Skill::Mining, 0.2);
+            } else {
+                // Nothing to dig: not a success with no clay in it.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::DigChannel => {
             // One tile of a ditch (channels.rs): the ground is left as it was, the cut recorded.
+            // A tile built over, or of a cut that has ended, is not dug (#1936): the cut is not
+            // marked, and the planner ends it as it finds the way blocked.
+            if !crate::channels::still_open(w, pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
             crate::channels::dug(w, pos);
             w.agents[i].skills.practise(Skill::Mining, 0.2);
         }
@@ -2146,17 +2210,7 @@ fn apply_effect(
             // nettles and flax fibre for the loom, dye plants dyestuff, healing herbs a
             // poultice in the hands of one who knows herb lore (roots-and-herbs otherwise),
             // and a field crop its harvest.
-            if let Some(px) = w.plants.iter().position(|p| {
-                p.pos == pos
-                    && p.alive
-                    && (p.kind.is_crop()
-                        || matches!(
-                            p.kind.lore().gives,
-                            crate::plants::Gives::Fibre(_)
-                                | crate::plants::Gives::Dye(_)
-                                | crate::plants::Gives::Medicine
-                        ))
-            }) {
+            if let Some(px) = crate::work::planner::harvest_target(w, pos) {
                 let kind = w.plants[px].kind;
                 let lore = kind.lore();
                 // A crop is harvested grown (settlement.rs posts it then); a wild plant is cut.
@@ -2204,6 +2258,10 @@ fn apply_effect(
                         at: pos,
                     },
                 );
+            } else {
+                // Nothing ripe stands there: no cut is made, recorded or credited.
+                w.designations[dix].done = true;
+                return false;
             }
         }
         DesignationKind::Douse => {
@@ -2608,7 +2666,14 @@ fn apply_effect(
             }
         }
         DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
-        DesignationKind::Snare => crate::traps::set(w, i, d.pos),
+        DesignationKind::Snare => {
+            // A tile built over, flooded or already holding a snare takes none (#1936).
+            if !crate::traps::site_ok(w, d.pos) {
+                w.designations[dix].done = true;
+                return false;
+            }
+            crate::traps::set(w, i, d.pos)
+        }
         DesignationKind::Tame(beast) => {
             // A goat that has since been kept, or has died, is not tamed (#1938): the order is
             // spent and earns the tamer nothing.
