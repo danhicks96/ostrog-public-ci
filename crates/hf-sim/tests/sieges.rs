@@ -642,7 +642,7 @@ fn besieged_beside_quiet(seed: u64) -> Option<([f32; 3], bool)> {
 /// 1-8 their mood is at least 0.25 lower than in the same worlds without the host. One world
 /// alone does not say: people already as low as mood goes cannot fall further.
 #[test]
-fn a_siege_weighs_on_the_valley_while_it_lasts() {
+fn a_siege_weighs_on_the_settlement_while_it_lasts() {
     let seen: Vec<_> = std::thread::scope(|s| {
         let runs: Vec<_> = (1..=8)
             .map(|seed| s.spawn(move || besieged_beside_quiet(seed)))
