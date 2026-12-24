@@ -25,7 +25,8 @@
   are walled out; without the check the body lay unrested. Someone old enough who is asleep beside
   it is still waited for: `one_old_enough_asleep_beside_the_dead_is_waited_for`. All four are in
   `tests/rite_outcomes.rs`.
-- Scaffold: the age for giving the rite is a fixed cutoff.
+- Scaffold: the age for giving the rite is a fixed cutoff, and so are the day the dead wait and
+  the six hours before they are mourned at home. The mourners should weigh how long to wait.
 
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
