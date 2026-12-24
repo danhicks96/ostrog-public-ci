@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-23 — Carcasses and pack feeding are accounted for where they happen (#1691, #1692, #1694)
+
+- #1691: a hunt left a whole day's carrion beside a kill the hunter had already harvested,
+  though the meat and hide were in the hunter's hands. A hunted kill now leaves scraps that last six
+  hours; any other death still leaves the whole carcass, and the hunt event is untouched. The six hours
+  is a judgement, not a measurement. `a_harvested_kill_leaves_scraps_not_a_whole_carcass`.
+- #1692: when a wolf pack brought down a deer, every living wolf in the valley was marked fed and
+  given a two-day cooldown. Now only the wolves at the kill (within two tiles on its level, the ones
+  that count toward bringing it down) are. `only_the_wolves_at_a_kill_are_fed`.
+- #1694: a deer or other wild animal dying of old age left no carrion, because carrion listened to
+  events and old age is deliberately not an event. The death now drops its remains directly, once,
+  with no feed event. `an_old_age_death_leaves_remains`. All in `tests/hunt_carrion_feeding.rs`.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

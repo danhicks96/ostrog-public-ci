@@ -90,19 +90,26 @@ pub fn carrion_near(w: &World, p: TilePos, reach: i32) -> Option<TilePos> {
         .map(|(c, _, _)| *c)
 }
 
+/// How long what a hunter leaves of a harvested kill lasts (#1691).
+const SCRAPS: u64 = 6 * TICKS_PER_HOUR;
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     // Every tick: deaths leave carrion.
-    let deaths: Vec<TilePos> = w
+    // A kill the hunter harvested leaves only scraps (#1691): the meat and hide are already in
+    // the hunter's hands, so what is left for the crows lasts hours, not a day. Any other death
+    // leaves the whole carcass.
+    let deaths: Vec<(TilePos, u64)> = w
         .last_events
         .iter()
         .filter_map(|e| match e.kind {
-            EventKind::Died { .. } | EventKind::Hunted { .. } => e.at,
+            EventKind::Died { .. } => e.at.map(|p| (p, TICKS_PER_DAY)),
+            EventKind::Hunted { .. } => e.at.map(|p| (p, SCRAPS)),
             _ => None,
         })
         .collect();
-    for p in deaths {
-        w.creatures.carrion.push((p, tick + TICKS_PER_DAY, false));
+    for (p, lasts) in deaths {
+        w.creatures.carrion.push((p, tick + lasts, false));
     }
     if !tick.is_multiple_of(TICKS_PER_HOUR) {
         return;
