@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D325)
+
+- Symptom: a lamp sealed in a granite pocket lit the gallery beyond it, with the same firelight, sight radius and Dark-thought result as an open lamp (#1654, seed 2851). A lamp lit or removed mid-hour changed nothing until the next hourly rebuild; a cave bear beside a new lamp attacked as if there were none (#1666).
+- Cause:  used same-level distance and source type only; the list of lights was rebuilt only on the hour or when empty.
+- Fix: a light counts only where the line to it crosses no solid tile;  rebuilds the list as soon as the lit lamps, hearths, smelters or fires differ from the cached ones (a pass over structures and fires per tick).
+- Tests (, 3; two fail on the old code): a sealed lamp lights nothing beyond; a lamp lit then removed mid-hour lights then darkens the gallery at once; control: the same lamp in an open gallery lights it.
+- A lamp set in a wall niche lights outward from it (its own tile and the next are not counted as stone); `the_deep` caught this.
+- Not shown: fungus glow through stone is also blocked now and was not measured; the cost of the per-tick comparison at 500 colonists.
+
+## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D326)
+
+- Symptom: a cave slime that fled a light came back into it 1,076 to 1,697 times in seven days (#1665); 70 to 100% of a crawler's roving paths crossed lit tiles although every destination was dark (#1670). Staged with a central hearth; not an ordinary-play rate.
+- Cause: only the endpoint was checked for light. The slime's nest, food and shore destinations were not checked at all, and routes came from ordinary navigation.
+- Fix:  drops a walk to lit ground or across light; crawler and blind cave bear roving () take the first of up to six tries dark all the way, else stay put.
+- Tests (, 2; both fail on the old code): a crawler's and a slime's routes from the dark side of a lamp-lit hall cross no light.
+- Not shown: a true dark detour (the route is not planned around light; a destination is tried again instead); behaviour when hunger or a hunter drives a beast.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`
