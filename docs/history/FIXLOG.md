@@ -1,5 +1,21 @@
 # Fix log
 
+## 2026-12-24 — A material switch is judged on known stock and keeps its order (#1445, #1446, D329)
+
+- Symptom (source findings): a settler could rewrite a community wall, floor or roof order to another material on stock it had never perceived (#1445), and the rewrite gave the order a new id and reset its failure count and creation time, orphaning what was keyed to the old id (#1446).
+- Cause: `initiative::alternative`'s last gate summed `Board::ground`, world truth; the replacement `*old = d` kept only priority.
+- Fix: the gate counts only items the settler has a belief of (confidence at least 0.4, at the position), and the replacement keeps the old id, creation time and failures.
+- Tests (`tests/autonomy_projects.rs`, 2 new; both fail on the old code): with the planks lying unseen, a settler who knows only of the block switches; a switched order keeps its id and four failures.
+- Not shown: work already done or materials delivered are not an issue because only untouched orders are switched (`d.work_left == d.work_total`, nothing delivered).
+
+## 2026-12-24 — An order with ten failures is still weighed (#1920, D330)
+
+- Symptom (#1920): orders with 10 to 12 failures were admitted, kept and reported as takeable, but silently scored zero or negative (`weighs nothing now`) until failures decayed one per four hours.
+- Cause: the work score was multiplied by `1 - 0.1 * failures`, which is 0 at ten.
+- Fix: the factor is floored at 0.1.
+- Tests (`an_order_with_ten_failures_is_still_weighed`; fails on the old code): a fresh order is taken (control) and so is one with ten failures.
+- Not shown: how many orders sit at ten failures in play.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

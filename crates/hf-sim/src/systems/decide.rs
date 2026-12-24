@@ -4511,7 +4511,7 @@ fn choose(
                 * dist_discount(d.pos)
                 * a.place_multiplier(d.pos, now)
                 * belief
-                * (1.0 - d.failures as f32 * 0.1)
+                * (1.0 - d.failures as f32 * 0.1).max(0.1)
                 * schedule
                 * travel;
             job.set(Some(d));
