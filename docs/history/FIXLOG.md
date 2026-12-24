@@ -18437,3 +18437,7 @@ it opened moves it earlier by a quarter hour; otherwise it settles back a tenth 
 The most it moves is an hour and a half either way, and the existing rest window still clamps
 the result. No rng. A person whose night never moved saves nothing.
 
+Measured (OST-538): `examples/night_awake.rs`, seed 3, 60 days, day-folk wakings. On main the
+busiest five-minute window held 11.1 percent of wakings (06:20); with the drift it holds 5.1
+percent (07:15), spread over the morning.
+
