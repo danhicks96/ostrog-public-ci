@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-24 — The block panel reads the fish that are there (#1925)
+
+- Symptom: water nobody had fished showed no fish suffix, and a stretch fished to nothing stayed
+  unlabelled after a day (0.6) or six (3.6) of regrowth.
+- Cause: `view/block.rs` read the raw `World.fish` snapshot, defaulting a missing stretch to zero and
+  ignoring regrowth.
+- Fix: it reads `fish::stock`, the same lazily regrown value fishing uses; wording cutoffs, the
+  visibility gates upstream and the read-only inspector are unchanged. View only.
+- Test: `the_block_panel_reads_the_fish_that_are_there` (`tests/fishing.rs`) fails on the old code.
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

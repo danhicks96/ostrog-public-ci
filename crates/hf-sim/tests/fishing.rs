@@ -378,3 +378,45 @@ fn the_starving_are_still_ordered_onto_the_ice() {
         "an order went out onto the ice: {at:?}"
     );
 }
+
+/// #1925: the block inspector says what fish the water holds now, not what the last snapshot
+/// said. Never-fished water reads full, a regrown stretch reads its regrowth, a stretch fished
+/// to nothing reads bare, and looking does not write a record.
+#[test]
+fn the_block_panel_reads_the_fish_that_are_there() {
+    let mut found = None;
+    for seed in 0..20u64 {
+        let w = World::opening_world(seed);
+        let home = w.communities[0].home;
+        if let Some(spot) = hf_sim::fish::spot(&w, home) {
+            found = Some((w, spot));
+            break;
+        }
+    }
+    let (mut w, spot) = found.expect("water near a landing in twenty seeds");
+    let water = |w: &World| hf_sim::view::block::inspect(w, spot).water;
+    let key = (spot.x / 16, spot.y / 16);
+    w.fish.remove(&key);
+    assert!(
+        water(&w).contains("holds fish"),
+        "never fished: {}",
+        water(&w)
+    );
+    assert!(!w.fish.contains_key(&key), "looking writes no record");
+    // Fished to nothing a moment ago: bare.
+    w.fish.insert(key, (0.0, w.meta.tick));
+    assert!(!water(&w).contains("fish"), "depleted: {}", water(&w));
+    // A day on, 0.6 has come back: a few; ten days on (6.0) it holds fish again.
+    w.meta.tick += TICKS_PER_DAY;
+    assert!(water(&w).contains("a few fish"), "a day on: {}", water(&w));
+    w.meta.tick += 9 * TICKS_PER_DAY;
+    assert!(
+        water(&w).contains("holds fish"),
+        "ten days on: {}",
+        water(&w)
+    );
+    // A few: stock between 0.5 and 3 from regrowth alone (three days, 1.8).
+    w.fish.insert(key, (0.0, w.meta.tick));
+    w.meta.tick += 3 * TICKS_PER_DAY;
+    assert!(water(&w).contains("a few fish"), "{}", water(&w));
+}
