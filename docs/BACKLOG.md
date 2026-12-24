@@ -2142,7 +2142,7 @@ Only an idle person decides freely, and a busy one re-decides only for a critica
 
 **Depends on:** its slices OST-273, OST-274 and others not yet opened publicly.
 
-**Slice 2 (plumbing):** `decide::Interrupt`, `opportunity` and the 1.5x `keeps_goal` hysteresis, no new trigger; branch `fix/opportunity-interrupts-foundation`. Triggers (fire, fight, raider, leisure re-weigh) follow, each its own slice.
+**Slice 2 (plumbing):** `decide::Interrupt`, `opportunity` and the 1.5x `keeps_goal` hysteresis, no new trigger; branch `fix/opportunity-interrupts-foundation`. Fire trigger (slice 3): branch `fix/a-fire-in-sight-stops-the-hauler`. Fight, raider and leisure re-weigh follow, each its own slice.
 
 **Acceptance:** Scenario tests, one per slice. Probe on seeds 1-8, all three deities: a fire within 18 tiles of an awake adult in sight is responded to (Respond, Flee or confront) within 10 minutes in at least 80% of cases; activity switches per person per day rise by at most 20% (`Agent.switches`).
 

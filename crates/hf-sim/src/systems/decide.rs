@@ -3526,10 +3526,11 @@ fn choose(
         if matches!(x.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
-        !alarm
-            && !x.done
-            && x.owner == Some(a.id)
-            && !(w.policy.projects && crate::initiative::is_project(x))
+        // A fire in sight (`alarm`) stops them: what they own no longer shuts them out of it.
+        if alarm {
+            return false;
+        }
+        !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
     });
     {
         use crate::mind::beliefs::Topic;
