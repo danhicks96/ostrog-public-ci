@@ -714,7 +714,7 @@ pub fn step(w: &mut World) {
         }
         // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
         // scaffold: once an hour at most, and carry on unless they flee or fight it, are fixed
-        // rules until a fire's score can be weighed against the task (D329).
+        // rules until a fire's score can be weighed against the task.
         if looks_only {
             w.agents[i]
                 .work_cooldowns
