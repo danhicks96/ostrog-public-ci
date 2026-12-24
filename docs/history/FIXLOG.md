@@ -808,8 +808,8 @@
 
 - Symptom (#159): when a besieging host broke in a fight, or lost half its number to something else, the people it had besieged kept `UnderSiege` until it wore off, were never `Relieved` and did not remember where it had camped. A host that gave up or took its fill did all three.
 - Cause: relief and the memory hang on the siege's end record, which only the camped arm of `threat::bands_step` writes. `resolve_pursuits` runs before that arm and calls `rout`, which sets the band leaving, so a broken host never reached it and its siege had no end on record.
-- Fix: `rout` puts the end of a camped host's siege on record through `siege::ended` before the host turns for home: "driven off" when the valley's hand broke it, "lost half its number" when it did not (#1613).
-- Tests (`tests/siege_rout_relief.rs`, 5; three fail on the old code): a host the valley broke and one that dwindled of thirst leave their people relieved, with the camp remembered and one end on record; controls: a host that tires still does, and a routed hungry band or a host broken on its way in ends no siege.
+- Fix: `rout` puts the end of a camped host's siege on record through `siege::ended` before the host turns for home: "driven off" when the settlers broke it, "lost half its number" when they did not (#1613).
+- Tests (`tests/siege_rout_relief.rs`, 5; three fail on the old code): a host the settlers broke and one that dwindled of thirst leave their people relieved, with the camp remembered and one end on record; controls: a host that tires still does, and a routed hungry band or a host broken on its way in ends no siege.
 - Not shown: how often a siege ends in a rout in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

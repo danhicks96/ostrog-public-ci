@@ -3,7 +3,7 @@
 //!
 //! `bands_step` settles pursuits, and with them a rout, before it looks at how a camped host
 //! fares. A routed host was already going home by then, so its siege never ended on record and
-//! nobody was relieved: the one ending the valley wins by its own hand.
+//! nobody was relieved: the one ending the settlers win by their own hand.
 
 use hf_sim::agents::Species;
 use hf_sim::body::{Part, WoundKind};
@@ -19,11 +19,11 @@ struct Stage {
     w: World,
     /// The members of the band, in order.
     members: Vec<AgentId>,
-    /// A settler of the valley, who can strike them.
+    /// A settler, who can strike them.
     settler: AgentId,
 }
 
-/// A band of `size` strangers camped in the valley, from the first site of the world.
+/// A band of `size` strangers camped in the territory, from the first site of the world.
 fn stage(seed: u64, size: usize, host: bool, welcomed: bool) -> Stage {
     let mut w = World::opening_world(seed);
     let tick = 12 * TICKS_PER_HOUR;
@@ -181,7 +181,7 @@ fn assert_relieved(s: &Stage, held: &[AgentId]) {
 }
 
 #[test]
-fn a_host_routed_by_the_valley_leaves_its_people_relieved() {
+fn a_host_routed_by_the_settlers_leaves_its_people_relieved() {
     let (mut s, held) = under_siege(3);
     for n in 0..3 {
         s.is_felled(n);
