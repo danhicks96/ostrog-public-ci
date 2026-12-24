@@ -9,17 +9,6 @@
   settlement, while `lifts` used `threat::target`.
 - Fix: both read `threat::target`, the settlement the host came for.
 - Tests (`tests/siege_own_target.rs`): both fail on the old code.
-## 2026-12-23 — A wall that fell with the weather is not a fire (#1632)
-
-- Symptom (#1632, staged at seed 7312): an abandoned camp's wall falling with the weather was recorded
-  as `Burned`; the Chronicle said it burned, and an awake settler beside it took a fire lesson
-  (fire lean 0 to 0.09, 0.42 after twelve falls).
-- Cause: `left_sites::decay` pushed `EventKind::Burned`, which the narrator and `beliefs::observe` read
-  as a fire.
-- Fix: a new appended event `Weathered` (save-compatible: appended last), narrated as a fall, grouped
-  with `burned` in the history, teaching nothing. A real burn is unchanged.
-- Test (`tests/left_sites.rs`): `a_wall_fallen_with_the_weather_is_no_fire_and_teaches_none` fails on
-  the old code.
 ## 2026-12-23 — An unwelcome host does not drink the defenders' barrel (#1603)
 
 - Symptom (#1603, seed 81001): a besieging host in frost drank 158 times from the defenders' barrel, with no
@@ -156,7 +145,7 @@ and one or none now. News of food at the place that is newer than the note clear
   A later credible report is not yet a route to the thought (left for a follow-up).
 - Test (`tests/cultures.rs`): `a_sleeper_takes_no_offence_at_a_rite_they_did_not_see` fails on
   the old code; `two_rites_two_thoughts` now stands the other-rite keeper at the body.
-## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D331)
+## 2026-12-24 — Underground light stops at stone and follows the lamp at once (#1654, #1666, D333)
 
 - Symptom: a lamp sealed in a granite pocket lit the gallery beyond it, with the same firelight, sight radius and Dark-thought result as an open lamp (#1654, seed 2851). A lamp lit or removed mid-hour changed nothing until the next hourly rebuild; a cave bear beside a new lamp attacked as if there were none (#1666).
 - Cause:  used same-level distance and source type only; the list of lights was rebuilt only on the hour or when empty.
@@ -165,7 +154,7 @@ and one or none now. News of food at the place that is newer than the note clear
 - A lamp set in a wall niche lights outward from it (its own tile and the next are not counted as stone); `the_deep` caught this.
 - Not shown: fungus glow through stone is also blocked now and was not measured; the cost of the per-tick comparison at 500 colonists.
 
-## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D332)
+## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D334)
 
 - Symptom: a cave slime that fled a light came back into it 1,076 to 1,697 times in seven days (#1665); 70 to 100% of a crawler's roving paths crossed lit tiles although every destination was dark (#1670). Staged with a central hearth; not an ordinary-play rate.
 - Cause: only the endpoint was checked for light. The slime's nest, food and shore destinations were not checked at all, and routes came from ordinary navigation.
@@ -221,6 +210,19 @@ and one or none now. News of food at the place that is newer than the note clear
   the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
 - Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
   fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
+## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
+  were `WorldGrid::get` searching a `BTreeMap` for the chunk of every tile a look, a path step or a
+  line of sight read.
+- Change: `WorldGrid::chunks` is now a `ChunkMap` (`world/chunk_map.rs`): the chunks in a vector, a
+  flat index over their bounding box for lookups, and the ordered key map kept for iteration. It
+  iterates in ascending key order and serializes as the same map, so saves and digests are unchanged.
+- Result: the digest and `world.bin` of the same runs match the old build byte for byte (seeds 1, 2,
+  3, 5 and 7, with and without `--opening`); a 6,000-tick 500-person run took about 10 to 20 percent
+  less wall time.
+- Tests (`world/chunk_map.rs`): reads, keys and iteration order match a `BTreeMap` through
+  out-of-order and negative inserts; the serialized bytes equal the `BTreeMap`'s and round-trip.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
@@ -870,36 +872,36 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
-## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D327)
+## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D329)
 
 - Symptom (#1949, seed 27): a band camped on reachable ground used up its drinking options inside 60 tiles and stayed there; three members died of thirst while water lay 69 to 85 tiles away.
 - Cause: `choose_band` searched for water within 60 tiles only; if none, food search, camp return, sleep or wander remained, with no water fallback.
 - Fix: when thirsty and nothing is in the 60-tile search, the member walks to the nearest reachable water they remember that is not believed salt; failing that, below 0.3 thirst, they walk to a random reachable tile up to 40 tiles away to look. No unseen water is revealed.
 - Tests (`tests/camped_band_seeks_water.rs`, 2; one fails on the old code): a camped band in a valley with no water, remembering a far well, heads for it (old code slept); control: remembered salt is not walked to.
 - Not shown: how often bands do this in play, or that the search finds water.
-## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D333)
+## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D335)
 
 - Symptom (#1928, seed 16): founders landed on a long salt shore were offered no water and died of thirst on day 2, though fresh water was in reach; the first place not salt was number 60 to 62.
 - Cause: `water::candidates` kept the nearest 48 places before anyone checked what they believed of the water; `drink_choices` then removed the ones believed salt, so 48 salt places left nothing.
 - Fix: `drink_choices` drops places believed salt, and stands lately found dry, before the nearest 48 are kept (`candidates_where`). Foul water is still kept for the desperate.
 - Tests (`tests/salt_shore_shortlist.rs`, 2; one fails on the old code): fifty wells known salt do not hide a fresh well beyond them; control: a near fresh place is still chosen first.
 - Not shown: how often this happens in play.
-## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D330)
+## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D332)
 
 - Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
-- Cause: wall completion looked only at the target tile (and, since D328, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Cause: wall completion looked only at the target tile (and, since D330, at a neighbour whose last exit it was), not at what the wall cut off beyond.
 - Fix:  walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
 - Tests (, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
 - Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
 
-## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D328)
+## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D330)
 
 - Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
 - Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
 - Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
 - Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
 - Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
-## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D329)
+## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D331)
 
 - Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
 - Cause: the stored count is a scalar on the community. Nothing reconciled it when the barrel was destroyed, and the fetch effect added a vessel of water unconditionally.
@@ -1084,6 +1086,20 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `work::planner::site_fault` names a roof no standing wall holds, a wall, door or structure site under water, a site with a structure already standing on it, and a structure site shut in rock. `planner::supported` turns such an order away; the work asks again at the site before any progress and as it completes, before anyone is moved off the tile or plants cleared, and rejects the build with nothing made, recorded or credited. A structure order is spent and the sweep (`stale_site`) lets go of one nobody holds, giving back what was delivered; a wall, door or roof order stays on the board with its materials.
 - Tests (`tests/construction_needs_a_site.rs`, 16; ten fail on the old code): a roof a wall holds, a wall on open ground, a door in a built wall and a bed on dry ground are built and credited; a roof whose wall goes, a wall across a new hearth, a wall or door into water, a bed into water and a bench over a hearth or in rock are not built, credit nobody and, for a structure, give back its planks when swept; orders on such sites are given no job; a structure order on a flooded site nobody holds is let go, a wall order is kept.
 - Not shown: how often a site changes under a builder in play; the floor and stair arms were already checked and are not touched.
+## 2026-12-24 — A wall that falls with the weather is not recorded as a fire (#1632, D327)
+
+- Symptom (#1632): the daily decay of an abandoned camp's walls recorded each fallen wall as `Burned` ("a wall of the old camp, fallen with the weather"). The feed read "The a wall of the old camp, fallen with the weather burned."; the fold of repeated news and History read it as a fire; and an awake person standing by the wall took the lesson a burning teaches (a fire lean of about 0.095) although nothing had burned.
+- Cause: `left_sites::decay` had no kind of its own for weathering and borrowed `Burned`, whose consumers (`beliefs::observe`, the narrator, the fold key, the History grouping) all read it as a fire.
+- Fix: a new kind, `EventKind::FellToWeather { at, what }`, appended at the end of the enum (minor, `fell_to_weather`); `left_sites::decay` records it with `what` "wall of the old camp"; the narrator says "The wall of the old camp fell with the weather."; the fold key is `fell_to_weather:{what}`; History groups it with the world's rows. `beliefs::observe` still reads only `Burned` and `Doused`, so a real burning teaches what it did and a weathered wall teaches nothing.
+- Tests (`tests/weathering_is_not_fire.rs`, 6; four fail on the old code, two controls pass on both): the first wall to fall is recorded as `FellToWeather` at a wall of the old camp, with no `Burned` row; the narrator's line says it fell with the weather and does not say burned; the fold key is not a fire's and a burning with the same words keeps its own key; an awake watcher where the wall fell takes no fire lean from it; control: the same watcher at a real `Burned` row takes one and a sleeper takes none; control: a house burning is still told as "The house burned."
+- Not shown: whether anyone in play stood by a weathering wall; the other rows recorded as `Burned` are all from fires (`systems/hazards.rs`).
+## 2026-12-24 — A parent is relieved only by news that the child is well (#1661, D328)
+
+- Symptom (#1661): a parent's want to look after a sick child was formed from a recent sighting, but closed as met by the first morning look after the child's body read well, whether or not the parent had seen the child, been told, or even knew where they were (a child who moved out of the community, or was tended elsewhere out of sight, closed it the same way).
+- Cause: `aims::progress` for `CareFor` read only the child's true body (alive and not needing care) and nothing of what the parent knew.
+- Fix: the same reading plus the parent's own news: a sighting of the child newer than the want and no older than an hour (the span a sighting counted for when the want was formed). A sighting passed on by someone who had one carries the teller's own sighting time and counts the same, so a child tended by another and told of is a relief too. Nothing is stored; no save changes.
+- Tests (`tests/care_needs_news.rs`, 7; three fail on the old code, four controls pass on both): a parent who has just seen the child well is relieved, and the morning look closes the want; a child well where the parent has not looked since the want was taken up, or whom they have never laid eyes on, leaves it open; a sighting from the day before is not news of this morning; a sighting of a child still sick leaves it open; word from someone who saw the child well relieves them; a child who has died does not.
+- Not shown: how often a parent is in sight of a recovered child at the morning look in play, so how many wants now run out instead of being met; the time the child stopped needing care is not recorded.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
@@ -18829,13 +18845,3 @@ witnesses, omen witnesses, flame location, fear and feeling by sight,
 resonance witnesses, justice witnesses and a band's food lookout. What a
 person remembers or is told is unaffected. Guard:
 `a_sightless_person_is_not_named_as_the_witness`.
-
-## 2026-12-23 — A parent is relieved only on news of the recovery (#1661)
-
-A parent's care-for-child aim completed on the child's true health, so an
-unseen recovery, or a recovery elsewhere with no word sent, relieved them
-instantly. It now needs the parent to have had word of the child since the aim
-began (a sighting or a telling that stamps their knowledge of the child), on
-top of the child being well. Limit: the knowledge record keeps when, not what,
-so a later sighting of a still-ill child followed by an unseen recovery can
-still complete it. Guard: `care_for_completes_only_on_news_of_the_recovery`.

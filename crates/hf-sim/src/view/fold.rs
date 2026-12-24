@@ -27,6 +27,8 @@ pub fn key(e: &Event) -> Option<String> {
             community, label, ..
         } => format!("custom_lapsed:{}:{label}", community.0),
         K::Burned { what, .. } => format!("burned:{what}"),
+        K::FellToWeather { what, .. } => format!("fell_to_weather:{what}"),
+        K::WaterSpilled { community, .. } => format!("water_spilled:{}", community.0),
         K::Talked { a, b, .. } => {
             let (x, y) = if a.0 <= b.0 { (a.0, b.0) } else { (b.0, a.0) };
             format!("talked:{x}:{y}")

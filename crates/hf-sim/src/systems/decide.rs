@@ -1718,6 +1718,9 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
             if let Some(p) = remembered {
                 return Some(Goal::Seek(p));
             }
+            // scaffold: the 0.3 thirst bar and the six random draws up to 40 tiles out are fixed. The
+            // member's own weighing (thirst against loyalty and fear of leaving) and the band's
+            // weighing of a move replace them (#1949, ruling W484).
             if a.needs.thirst < 0.3 {
                 for _ in 0..6 {
                     let to = w.grid.surface(
@@ -1933,6 +1936,9 @@ pub fn refuses_living_tree(a: &crate::agents::Agent) -> bool {
 }
 
 /// How long a bare meal site is left alone (#1950): long enough for fruit to come back.
+// scaffold: three days for everyone and every plant. It should be what the person knows of how
+// fast that food returns (berries seen ripening, a field tended), or being told or seeing that
+// it is back (#1950).
 const EMPTY_SITE_MEMORY: u64 = 3 * crate::time::TICKS_PER_DAY;
 
 /// Whether this person found the place bare within the time food takes to return.

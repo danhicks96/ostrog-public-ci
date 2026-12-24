@@ -1246,14 +1246,11 @@ pub fn line(w: &World, e: &Event) -> String {
             }
         }
         Burned { what, .. } => format!("The {what} burned."),
-        Weathered { what, .. } => {
-            let mut c = what.chars();
-            let first: String = c.next().map(|f| f.to_uppercase().collect()).unwrap_or_default();
-            format!("{first}{} fell with the weather.", c.as_str())
-        }
         Doused { agent, .. } => format!("{} threw water on the fire.", named_as(w, e.tick, *agent)),
         Flooded { tiles } => format!("The water has risen over {}.", count_tiles(*tiles)),
         Receded => "The flood has drawn back.".to_string(),
+        FellToWeather { what, .. } => format!("The {what} fell with the weather."),
+        WaterSpilled { amount, .. } => format!("The stored water is gone ({amount} drinks) with the last barrel."),
         Broke { agent, kind, .. } => {
             format!("{} broke down: {}.", named_as(w, e.tick, *agent), kind)
         }

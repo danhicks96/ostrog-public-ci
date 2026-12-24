@@ -1248,6 +1248,8 @@ fn bands_step(w: &mut World) {
 
 /// Whether a camped band has no ration left to share and half or more of its living members
 /// are starving (#1599).
+// scaffold: "half or more starving" is a fixed share (#1599); each member's own hunger and
+// standing should decide whether the band stays.
 fn out_of_food(w: &World, k: usize) -> bool {
     let b = &w.bands[k];
     if b.taken > b.eaten {
