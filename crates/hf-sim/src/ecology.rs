@@ -103,9 +103,9 @@ pub fn starving(a: &crate::agents::Agent, tick: u64, season: Season) -> Option<&
 }
 
 /// Whether a starving animal dies today (a seeded roll per animal and day).
-pub fn starves_today(seed: u64, a: &crate::agents::Agent, tick: u64) -> bool {
+pub fn starves_today(w: &World, a: &crate::agents::Agent, tick: u64) -> bool {
     let mut r = stream(
-        seed,
+        w.meta.seed,
         &[
             purpose::ECOLOGY,
             0x57A2,
@@ -113,7 +113,14 @@ pub fn starves_today(seed: u64, a: &crate::agents::Agent, tick: u64) -> bool {
             tick / TICKS_PER_DAY,
         ],
     );
-    r.gen::<f32>() < STARVE_CHANCE
+    crate::check::check(
+        w,
+        "ecology.starves",
+        Some(a.id),
+        &mut r,
+        crate::check::Mode::Float32(STARVE_CHANCE),
+    )
+    .passed
 }
 
 /// Daily, after the breeding pass: animals the world has not yet seen eat are taken as fed
@@ -248,7 +255,15 @@ fn clearings(w: &mut World) {
                 day,
             ],
         );
-        if !r.gen_bool(CLEARING_CHANCE) {
+        if !crate::check::check(
+            w,
+            "ecology.clearing",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(CLEARING_CHANCE),
+        )
+        .passed
+        {
             continue;
         }
         let crowd = w
@@ -330,7 +345,15 @@ fn incomers(w: &mut World) {
             continue;
         }
         let mut r = stream(w.meta.seed, &[purpose::ECOLOGY, 0x1C0E, k as u64, day]);
-        if !r.gen_bool(0.2) {
+        if !crate::check::check(
+            w,
+            "ecology.predator_arrives",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.2),
+        )
+        .passed
+        {
             continue;
         }
         let Some(at) = edge(w, &mut r) else {

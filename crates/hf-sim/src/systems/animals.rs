@@ -225,7 +225,15 @@ pub fn step(w: &mut World) {
             ))
         } else if species == Species::Wolf {
             // The leader takes the pack after a deer now and then, or a hare, else roams.
-            let deer = if r.gen_bool(0.3) {
+            let deer = if crate::check::check(
+                w,
+                "animals.wolf_leader_hunts_deer",
+                None,
+                &mut r,
+                crate::check::Mode::Bool(0.3),
+            )
+            .passed
+            {
                 w.agents
                     .iter()
                     .filter(|o| {
@@ -264,7 +272,7 @@ pub fn step(w: &mut World) {
         {
             // A fox a day from its last kill goes after the nearest hare it can see (#486).
             Some(h)
-        } else if graze_now(&mut r, species, w.agents[i].needs.hunger) {
+        } else if graze_now(w, &mut r, species, w.agents[i].needs.hunger) {
             // Graze: head for a nearby bush or shrub with something left on it. A grazer heads
             // for what it eats (`browsed`, what `graze_bite` takes from): sent to the nearest of
             // any grazed kind, a berry bush or reeds it does not bite, it went hungry beside
@@ -347,7 +355,17 @@ pub fn step(w: &mut World) {
                     .work_cooldowns
                     .get(&FED_KEY)
                     .is_some_and(|t| *t > tick);
-                if pack && !fed && r.gen_bool(0.5) {
+                if pack
+                    && !fed
+                    && crate::check::check(
+                        w,
+                        "animals.pack_hunts",
+                        None,
+                        &mut r,
+                        crate::check::Mode::Bool(0.5),
+                    )
+                    .passed
+                {
                     // The pack eats and rests two days before it hunts deer again.
                     let wolves: Vec<usize> = (0..w.agents.len())
                         .filter(|&k| w.agents[k].alive && w.agents[k].species == Species::Wolf)
@@ -430,8 +448,9 @@ fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
 
 /// Whether an animal heads for forage this turn: half the time, and always when a grazer is
 /// hungry (#422).
-fn graze_now(r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
-    let coin = r.gen_bool(0.5);
+fn graze_now(w: &World, r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
+    let coin =
+        crate::check::check(w, "animals.graze", None, r, crate::check::Mode::Bool(0.5)).passed;
     coin || (crate::size::grazes(species) && hunger < HUNGRY)
 }
 
@@ -878,7 +897,17 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
             };
             // They hunt from dusk to dawn.
             let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-            if !hungry || (6..18).contains(&hour) || !r.gen_bool(0.3) {
+            if !hungry
+                || (6..18).contains(&hour)
+                || !crate::check::check(
+                    w,
+                    "animals.hunts_at_night",
+                    None,
+                    r,
+                    crate::check::Mode::Bool(0.3),
+                )
+                .passed
+            {
                 return false;
             }
             let home = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home);
@@ -904,7 +933,16 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
             // going for whoever is out alone; it does not go in under a roof unless it has
             // broken its way in (#422).
             let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
-            if (6..19).contains(&hour) || !r.gen_bool(0.5) {
+            if (6..19).contains(&hour)
+                || !crate::check::check(
+                    w,
+                    "animals.breach_beast_hunts",
+                    None,
+                    r,
+                    crate::check::Mode::Bool(0.5),
+                )
+                .passed
+            {
                 return false;
             }
             let inside = broke_in_lately(w, i);
@@ -931,7 +969,15 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
             // The pale crawler is blind and hunts by sound, at any hour, but it shuns fire: it
             // will not go for anyone a lamp, hearth or flame reaches, and it goes for someone
             // alone.
-            if !r.gen_bool(0.4) {
+            if !crate::check::check(
+                w,
+                "animals.crawler_hunts",
+                None,
+                r,
+                crate::check::Mode::Bool(0.4),
+            )
+            .passed
+            {
                 return false;
             }
             w.agents
@@ -952,7 +998,15 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
         Species::BlindCaveBear => {
             // The blind bear of the deep is territorial, not a hunter: it goes for whoever
             // comes within reach of where it lies up, and only where no light reaches (#336).
-            if !r.gen_bool(0.25) {
+            if !crate::check::check(
+                w,
+                "animals.blind_bear_hunts",
+                None,
+                r,
+                crate::check::Mode::Bool(0.25),
+            )
+            .passed
+            {
                 return false;
             }
             w.agents
@@ -985,7 +1039,17 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
                 .map(|(j, _)| j);
             // (A bear dens up for the winter.)
             let winter = w.calendar().season == crate::time::Season::Winter;
-            if close.is_none() || winter || !r.gen_bool(0.02) {
+            if close.is_none()
+                || winter
+                || !crate::check::check(
+                    w,
+                    "animals.bear_goes_for_someone",
+                    None,
+                    r,
+                    crate::check::Mode::Bool(0.02),
+                )
+                .passed
+            {
                 return false;
             }
             close
@@ -1026,7 +1090,14 @@ pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng
     let armed = crate::systems::arms::edge(w, j).is_some();
     let stands = !w.agents[j].activity.is_asleep()
         && w.agents[j].beliefs.lean(Topic::Violence) > -0.3
-        && r.gen_bool(if armed { 0.8 } else { 0.55 });
+        && crate::check::check(
+            w,
+            "animals.target_stands_ground",
+            Some(w.agents[j].id),
+            r,
+            crate::check::Mode::Bool(if armed { 0.8 } else { 0.55 }),
+        )
+        .passed;
     let driven_off = company > 0 || stands;
     let (cause, sev) = match species {
         Species::Bear => ("mauled by a bear", r.gen_range(0.4..0.8)),
@@ -1075,7 +1146,16 @@ pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng
     let bites = if driven_off { 1 } else { 2 };
     for _ in 0..bites {
         let part = parts[r.gen_range(0..parts.len())];
-        let kind = if matches!(species, Species::Bear | Species::BlindCaveBear) && r.gen_bool(0.3) {
+        let kind = if matches!(species, Species::Bear | Species::BlindCaveBear)
+            && crate::check::check(
+                w,
+                "animals.bear_breaks_bone",
+                None,
+                r,
+                crate::check::Mode::Bool(0.3),
+            )
+            .passed
+        {
             WoundKind::Break
         } else {
             WoundKind::Cut
@@ -1286,16 +1366,32 @@ fn breed_and_age(w: &mut World) {
                 &[purpose::ANIMALS, 0xB1, a.id.0 as u64, tick / TICKS_PER_DAY],
             );
             let years = a.age_years(tick) as f32;
-            if years > life_years && r.gen::<f32>() < 0.15 {
+            if years > life_years
+                && crate::check::check(
+                    w,
+                    "animals.old_age",
+                    Some(a.id),
+                    &mut r,
+                    crate::check::Mode::Float32(0.15),
+                )
+                .passed
+            {
                 deaths.push((a.id, "old age"));
             } else if let Some(cause) = crate::ecology::starving(a, tick, season)
-                .filter(|_| crate::ecology::starves_today(seed, a, tick))
+                .filter(|_| crate::ecology::starves_today(w, a, tick))
             {
                 // The food web (#486): too long without its food, it dies of the want.
                 deaths.push((a.id, cause));
             } else if n < cap
                 && years >= 1.0
-                && r.gen::<f32>() < chance
+                && crate::check::check(
+                    w,
+                    "animals.breeds",
+                    Some(a.id),
+                    &mut r,
+                    crate::check::Mode::Float32(chance),
+                )
+                .passed
                 && crate::ecology::fit_to_bear(a, tick)
             {
                 births.push((species, a.pos));
@@ -1530,7 +1626,15 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
         away(w, i, fire, 4);
         return;
     }
-    if r.gen_bool(0.5) {
+    if crate::check::check(
+        w,
+        "animals.slime_stays",
+        None,
+        r,
+        crate::check::Mode::Bool(0.5),
+    )
+    .passed
+    {
         return;
     }
     if w.agents[i].needs.hunger < HUNGRY {

@@ -78,7 +78,9 @@ fn same_stream_and_world_with_and_without_recording() {
         let rows: Vec<Value> = raw
             .lines()
             .map(|l| serde_json::from_str(l).unwrap())
-            .filter(|v: &Value| v["t"] == "check")
+            .filter(|v: &Value| {
+                v["t"] == "check" && v["site"].as_str().is_some_and(|s| s.starts_with("test."))
+            })
             .collect();
         assert_eq!(rows.len(), 160);
         for batch in rows.chunks_exact(10) {
