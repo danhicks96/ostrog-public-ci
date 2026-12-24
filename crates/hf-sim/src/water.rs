@@ -26,11 +26,18 @@ pub const STORE_BEYOND: i32 = 6;
 /// drinking.
 const FLUX_CHANCE: f32 = 0.2;
 
-/// A community's water barrel: a finished barrel within four tiles of home.
+/// A community's water barrel: a finished, sound barrel within four tiles of home. A ruined one
+/// (no condition left, as everywhere else a structure is usable) serves nothing and keeps
+/// nothing (#1966).
 pub fn barrel(w: &World, home: TilePos) -> Option<TilePos> {
     w.structures
         .iter()
-        .filter(|s| s.kind == StructureKind::Barrel && s.progress >= 1.0 && s.pos.dist(home) <= 4)
+        .filter(|s| {
+            s.kind == StructureKind::Barrel
+                && s.progress >= 1.0
+                && s.condition > 0.0
+                && s.pos.dist(home) <= 4
+        })
         .min_by_key(|s| (s.pos.dist(home), s.pos))
         .map(|s| s.pos)
 }
@@ -385,6 +392,24 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
         ((s.kind == StructureKind::Well && s.progress >= 1.0) || melts_snow(w, s))
             && reaches(at, s.pos)
     })
+}
+
+/// The water kept for a community lasts as long as a sound barrel by home to keep it in (#1966).
+/// The count is one number for the household, not a tally per barrel, so it is read each hour
+/// against the barrel: with none left (burned, fallen, crushed, buried or ruined, or the camp
+/// moved off from it) the water went with it and the count goes to nothing. It is not left to
+/// be drunk at the next barrel, which would serve water nobody had carried to it. With a sound
+/// barrel left, whatever else was lost, the count is kept as it was.
+pub fn keep_store(w: &mut World) {
+    if w.meta.tick % crate::time::TICKS_PER_HOUR != 41 {
+        return;
+    }
+    let unkept: Vec<usize> = (0..w.communities.len())
+        .filter(|&k| w.communities[k].water > 0 && barrel(w, w.communities[k].home).is_none())
+        .collect();
+    for k in unkept {
+        w.communities[k].water = 0;
+    }
 }
 
 fn barrel_store_at(w: &World, at: TilePos) -> Option<usize> {
