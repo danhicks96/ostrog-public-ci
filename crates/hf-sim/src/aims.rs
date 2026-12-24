@@ -596,6 +596,10 @@ fn additional(w: &World, i: usize) -> Option<(AimKind, u64, String)> {
                 && job.work_left < job.work_total
                 && now.saturating_sub(job.created) > TICKS_PER_DAY
                 && a.pos.dist(job.pos) < 10
+                // Only a job they can see is one they know of (#1656): nothing tells a settler
+                // of work behind rock.
+                && a.pos.z == job.pos.z
+                && crate::mind::perception::line_of_sight(&w.grid, a.pos, job.pos)
                 && available(Finish(job.id))
             {
                 return Some((
