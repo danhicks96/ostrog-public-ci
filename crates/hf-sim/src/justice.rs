@@ -282,8 +282,17 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
             tick,
         ],
     );
-    use rand::Rng;
-    if !what.contains("fight") && !grave(what) && !r.gen_bool(0.35) {
+    if !what.contains("fight")
+        && !grave(what)
+        && !crate::check::check(
+            w,
+            "justice.offence",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.35),
+        )
+        .passed
+    {
         return;
     }
     let near = |w: &World, d: i32| -> Vec<usize> {
@@ -309,7 +318,15 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
     } else {
         // Nobody saw: half the time whoever finds it lays it on the one near they like least
         // (D48, lay_blame below).
-        if r.gen_bool(0.5) {
+        if crate::check::check(
+            w,
+            "justice.offence.2",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.5),
+        )
+        .passed
+        {
             return;
         }
         let around = near(w, 14);

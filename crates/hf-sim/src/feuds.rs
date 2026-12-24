@@ -220,7 +220,6 @@ pub fn judged(
         .find(|c| c.id == cid)
         .and_then(|c| c.leaders[crate::justice::Domain::Social as usize]);
     if leader == Some(judge) && w.feuds[n].side_of(judge).is_none() {
-        use rand::Rng;
         let mut r = crate::rng::stream(
             w.meta.seed,
             &[
@@ -230,7 +229,15 @@ pub fn judged(
                 tick,
             ],
         );
-        if r.gen_bool(SETTLED_BY_JUDGE) {
+        if crate::check::check(
+            w,
+            "feuds.judged",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(SETTLED_BY_JUDGE),
+        )
+        .passed
+        {
             end(w, n, "settled by the judgement of", Some(judge));
             return true;
         }

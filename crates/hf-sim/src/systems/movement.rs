@@ -332,7 +332,15 @@ pub fn fall(w: &mut World, i: usize, levels: i32, into_water: bool, cause: &str)
         ],
     );
     let death = FALL_DEATH[(h as usize).min(FALL_DEATH.len() - 1)];
-    if r.gen::<f32>() < death {
+    if crate::check::check(
+        w,
+        "movement.fall",
+        None,
+        &mut r,
+        crate::check::Mode::Float32(death),
+    )
+    .passed
+    {
         let id = w.agents[i].id;
         crate::systems::life::die(w, id, "fell".into());
         return;
@@ -342,7 +350,16 @@ pub fn fall(w: &mut World, i: usize, levels: i32, into_water: bool, cause: &str)
     let wounds = if h >= 4 { 2 } else { 1 };
     for k in 0..wounds {
         let sev = (0.1 + 0.15 * h as f32 + r.gen::<f32>() * 0.15).min(1.0);
-        let kind = if h >= 2 && r.gen::<f32>() < 0.3 + 0.2 * h as f32 {
+        let kind = if h >= 2
+            && crate::check::check(
+                w,
+                "movement.fall.2",
+                None,
+                &mut r,
+                crate::check::Mode::Float32(0.3 + 0.2 * h as f32),
+            )
+            .passed
+        {
             WoundKind::Break
         } else {
             WoundKind::Bruise

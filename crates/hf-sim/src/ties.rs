@@ -7,7 +7,6 @@ use crate::ids::{AgentId, CommunityId};
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::World;
-use rand::Rng;
 
 fn kin(w: &World, a: usize, b: AgentId) -> bool {
     let x = &w.agents[a];
@@ -86,7 +85,9 @@ pub fn step(w: &mut World) {
                 tick / TICKS_PER_DAY,
             ],
         );
-        if !r.gen_bool(0.1) || w.agents[i].activity.is_asleep() {
+        if !crate::check::check(w, "ties.step", None, &mut r, crate::check::Mode::Bool(0.1)).passed
+            || w.agents[i].activity.is_asleep()
+        {
             continue;
         }
         if let Some(home) = w

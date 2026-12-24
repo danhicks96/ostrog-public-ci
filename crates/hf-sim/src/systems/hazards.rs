@@ -463,7 +463,15 @@ fn fire_step(w: &mut World) {
             .map(|s| s.pos)
             .collect();
         for h in hearths {
-            if r.gen::<f32>() < 1.0 / 20_000.0 {
+            if crate::check::check(
+                w,
+                "hazards.fire_step",
+                None,
+                &mut r,
+                crate::check::Mode::Float32(1.0 / 20_000.0),
+            )
+            .passed
+            {
                 // A spark lands beside the hearth, never in it.
                 let (dx, dy) = [
                     (1, 0),
@@ -486,8 +494,24 @@ fn fire_step(w: &mut World) {
         matches!(w.weather.sky, Sky::Overcast) && temp > if storms > 1.0 { 9.0 } else { 15.0 };
     // A storm's lightning (#279): it strikes, though the rain gives it little to take.
     let wet_storm = w.weather.sky == Sky::Storm;
-    if (dry_storm && r.gen::<f32>() < storms / 3_000.0)
-        || (wet_storm && r.gen::<f32>() < 1.0 / 900.0)
+    if (dry_storm
+        && crate::check::check(
+            w,
+            "hazards.fire_step.2",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(storms / 3_000.0),
+        )
+        .passed)
+        || (wet_storm
+            && crate::check::check(
+                w,
+                "hazards.fire_step.3",
+                None,
+                &mut r,
+                crate::check::Mode::Float32(1.0 / 900.0),
+            )
+            .passed)
     {
         let g = &w.grid;
         let x = r.gen_range(2..g.width - 2);
@@ -525,7 +549,16 @@ fn fire_step(w: &mut World) {
             if w.fires.iter().any(|g| g.pos == q) || spread.contains(&q) {
                 continue;
             }
-            if fuel(w, q) > 0 && r.gen::<f32>() < chance {
+            if fuel(w, q) > 0
+                && crate::check::check(
+                    w,
+                    "hazards.fire_step.4",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Float32(chance),
+                )
+                .passed
+            {
                 spread.push(q);
             }
         }

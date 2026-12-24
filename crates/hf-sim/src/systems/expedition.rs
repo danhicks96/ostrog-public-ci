@@ -385,7 +385,16 @@ fn travel_day(w: &mut World) {
                             back_day: day,
                         });
                     }
-                    if r.gen::<f32>() < 0.08 && members.len() > 1 {
+                    if crate::check::check(
+                        w,
+                        "expedition.travel_day",
+                        None,
+                        &mut r,
+                        crate::check::Mode::Float32(0.08),
+                    )
+                    .passed
+                        && members.len() > 1
+                    {
                         let who = members.remove(r.gen_range(0..members.len()));
                         lost_members.push(who);
                         log.push(format!(
@@ -409,7 +418,14 @@ fn travel_day(w: &mut World) {
                         _ => None,
                     };
                     if let Some(food) = food {
-                        let found = r.gen::<f32>() < 0.15 * land;
+                        let found = crate::check::check(
+                            w,
+                            "expedition.travel_day.2",
+                            None,
+                            &mut r,
+                            crate::check::Mode::Float32(0.15 * land),
+                        )
+                        .passed;
                         let skill_of = |w: &World, m: AgentId| {
                             w.overworld
                                 .away
@@ -569,7 +585,14 @@ fn travel_day(w: &mut World) {
                     }
                 } else if rations == 0
                     && cargo.iter().all(|(k, _)| !k.is_food())
-                    && r.gen::<f32>() < 0.35
+                    && crate::check::check(
+                        w,
+                        "expedition.travel_day.3",
+                        None,
+                        &mut r,
+                        crate::check::Mode::Float32(0.35),
+                    )
+                    .passed
                 {
                     log.push("no food and no road; nothing more was heard".into());
                     CaravanState::Lost

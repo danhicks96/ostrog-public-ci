@@ -14,7 +14,6 @@ use crate::ids::{AgentId, EventId, TilePos};
 use crate::mind::{MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::world_state::World;
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// How far a death is seen from, on the same level, in sight.
@@ -517,7 +516,15 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
             w.meta.seed,
             &[purpose::ACCOUNTS, teller.0 as u64, listener.0 as u64, tick],
         );
-        if !r.gen_bool(0.5) {
+        if !crate::check::check(
+            w,
+            "accounts.on_talk",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.5),
+        )
+        .passed
+        {
             continue;
         }
         let dark = w.agents[t]
@@ -525,7 +532,15 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
             .lean(crate::mind::beliefs::Topic::Strangers)
             > 0.2
             || w.agents[t].traits.has(crate::mind::Trait::Cautious);
-        let said = if r.gen_bool(if dark { 0.45 } else { 0.2 }) {
+        let said = if crate::check::check(
+            w,
+            "accounts.on_talk.2",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(if dark { 0.45 } else { 0.2 }),
+        )
+        .passed
+        {
             acc.said.drift()
         } else {
             acc.said.clone()

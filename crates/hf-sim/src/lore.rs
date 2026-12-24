@@ -229,7 +229,15 @@ pub fn newcomers(w: &mut World, ids: &[AgentId]) {
                     .as_ref()
                     .map(|(_, why)| Claim::truth(why))
                     .unwrap_or(Claim::YoungLeft);
-                let claim = if r.gen_bool(0.5) {
+                let claim = if crate::check::check(
+                    w,
+                    "lore.newcomers",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Bool(0.5),
+                )
+                .passed
+                {
                     truth.drift()
                 } else {
                     truth
@@ -261,7 +269,16 @@ pub fn newcomers(w: &mut World, ids: &[AgentId]) {
             },
         );
         // And, often, what the old people at home say keeps happening in this valley.
-        if !sensed.is_empty() && r.gen_bool(0.5) {
+        if !sensed.is_empty()
+            && crate::check::check(
+                w,
+                "lore.newcomers.2",
+                None,
+                &mut r,
+                crate::check::Mode::Bool(0.5),
+            )
+            .passed
+        {
             let (site, claim) = sensed[r.gen_range(0..sensed.len())].clone();
             w.agents[i].tales.push(Tale {
                 site,
@@ -348,7 +365,15 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                 tick,
             ],
         );
-        if !r.gen_bool(0.5) {
+        if !crate::check::check(
+            w,
+            "lore.on_talk",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.5),
+        )
+        .passed
+        {
             continue;
         }
         let tname = w.agents[t].name.clone();
@@ -391,7 +416,14 @@ pub fn tell(
         > 0.2
         || w.agents[t].traits.has(crate::mind::Trait::Cautious);
     let drift_chance = if dark { 0.45 } else { 0.2 };
-    let changed = r.gen_bool(drift_chance);
+    let changed = crate::check::check(
+        w,
+        "lore.tell",
+        None,
+        &mut *r,
+        crate::check::Mode::Bool(drift_chance),
+    )
+    .passed;
     let claim = if changed {
         tale.claim.drift()
     } else {

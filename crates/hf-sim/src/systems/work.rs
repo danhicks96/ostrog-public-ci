@@ -875,7 +875,15 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     &[crate::rng::purpose::AGENT_BIRTH, 0x4EA5, who.0 as u64, tick],
                 );
                 let chance = 0.00006 * (1.4 - w.agents[i].tool_quality).max(0.4);
-                if r.gen::<f32>() < chance {
+                if crate::check::check(
+                    w,
+                    "work.run",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Float32(chance),
+                )
+                .passed
+                {
                     let (part, wk, cause) = match kind_now {
                         DesignationKind::Chop => (
                             crate::body::Part::LEG_L,
@@ -1108,7 +1116,14 @@ pub(crate) fn study(w: &mut World, i: usize, item: crate::ids::ItemId) {
             0.1
         } + if curious { 0.15 } else { 0.0 }
             + w.agents[i].skills.level(Skill::Crafting) / 60.0;
-    let success = r.gen::<f32>() < chance;
+    let success = crate::check::check(
+        w,
+        "work.study",
+        None,
+        &mut r,
+        crate::check::Mode::Float32(chance),
+    )
+    .passed;
     let who = w.agents[i].id;
     if success {
         let from = format!("studying the {what} left at {site}");
@@ -1306,7 +1321,15 @@ fn roof_allows_cut(w: &mut World, i: usize, dix: usize, pos: crate::ids::TilePos
         w.meta.seed,
         &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xCA7E],
     );
-    if r.gen::<f32>() < 0.35 {
+    if crate::check::check(
+        w,
+        "work.roof_allows_cut",
+        None,
+        &mut r,
+        crate::check::Mode::Float32(0.35),
+    )
+    .passed
+    {
         let fall: Vec<_> = unheld.into_iter().filter(|q| *q != pos).collect();
         if !fall.is_empty() {
             crate::underground::collapse(w, i, pos, &fall);
@@ -2700,10 +2723,18 @@ fn apply_effect(
                     );
                     // A spear keeps a cornered beast at its length (C33).
                     let reach = crate::systems::arms::edge(w, i).map(|e| e.1).unwrap_or(0.0);
-                    if r.gen::<f32>()
-                        < fight
-                            * (1.2 - w.agents[i].skills.level(Skill::Animals) / 25.0)
-                            * (1.0 - 0.4 * reach.min(1.0))
+                    if crate::check::check(
+                        w,
+                        "work.apply_effect.2",
+                        None,
+                        &mut r,
+                        crate::check::Mode::Float32(
+                            fight
+                                * (1.2 - w.agents[i].skills.level(Skill::Animals) / 25.0)
+                                * (1.0 - 0.4 * reach.min(1.0)),
+                        ),
+                    )
+                    .passed
                     {
                         let part = [
                             crate::body::Part::LEG_L,

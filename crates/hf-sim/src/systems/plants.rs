@@ -2,7 +2,6 @@
 //! so growth is cheap and still smooth at observation scale.
 
 use crate::world_state::World;
-use rand::Rng;
 
 pub const STRIPE: u64 = 60;
 
@@ -239,7 +238,15 @@ pub fn step(w: &mut World) {
                         t / STRIPE,
                     ],
                 );
-                if !r.gen_bool(0.008) {
+                if !crate::check::check(
+                    w,
+                    "plants.step",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Bool(0.008),
+                )
+                .passed
+                {
                     continue;
                 }
                 if w.plants.iter().any(|p| p.alive && p.pos == *f) {
