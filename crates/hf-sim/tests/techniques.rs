@@ -191,6 +191,50 @@ fn survivors_bring_what_their_pasts_taught() {
     );
 }
 
+/// #440 (OST-272 slice 3), review of #1987: someone who has just set off to fight a fire can see it
+/// too, but the alarm must not drop that job and give them a second order for the same fire. Three
+/// people who know how to beat flames, near one, each own at most one order to fight it throughout.
+#[test]
+fn someone_on_the_way_to_a_fire_keeps_their_one_order() {
+    let mut w = grass_meadow(2102);
+    let ids = w.found_party(3);
+    w.meta.autoplan = true;
+    w.ensure_nav();
+    for (k, x) in [28, 29, 30].into_iter().enumerate() {
+        let at = TilePos::new(x, 30, 2);
+        let ag = &mut w.agents[k];
+        ag.pos = at;
+        ag.from = at;
+        ag.path.clear();
+        ag.techniques
+            .learn(Technique::BeatFlames, Learned::Past, 0.9, 0);
+        ag.needs.hunger = 1.0;
+        ag.needs.thirst = 1.0;
+        ag.needs.rest = 1.0;
+    }
+    assert!(w.ignite(TilePos::new(36, 30, 2), "in a test"));
+    let mut most = 0;
+    for _ in 0..400 {
+        w.step();
+        for id in &ids {
+            let owned = w
+                .designations
+                .iter()
+                .filter(|d| {
+                    !d.done
+                        && d.owner == Some(*id)
+                        && matches!(d.kind, DesignationKind::Douse | DesignationKind::BeatOut)
+                })
+                .count();
+            most = most.max(owned);
+        }
+    }
+    assert!(
+        most <= 1,
+        "one person owned {most} orders for the same fire"
+    );
+}
+
 /// #440 (OST-272 slice 3): a fire in sight stops someone in the middle of a long talk, who goes
 /// to fight it, where before they kept talking to the end; the alarm is spaced to once an hour.
 #[test]

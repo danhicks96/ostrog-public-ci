@@ -8,8 +8,13 @@
   sight within 18 tiles (`hazards::can_locate_flame`) re-decides, at most once an hour (their own
   `work_cooldowns` slot, no new saved state). A task they own no longer blocks answering the fire
   for that rethink; unless they flee it or go to it, they carry on with what they were doing
-  (a stand-in for the 1.5x hysteresis until scores are comparable). Sleepers are not changed.
+  (a stand-in for the 1.5x hysteresis until scores are comparable; scaffold, D329). Sleepers are not changed.
+- Review changes: the alarm leaves out people at fire-fighting, tending, taking a limb or a hunt (as
+  `answerable` does for a cry), and an open order to fight a fire still counts as owned, so someone on
+  the way to a fire keeps that order and takes no second one (`someone_on_the_way_to_a_fire_keeps_their_one_order`);
+  the debug log records an abandoned task only when they really leave it.
 - Test: `a_fire_in_sight_stops_a_long_talk` (`tests/techniques.rs`) fails without the change.
+
 ## 2026-12-24 — Plumbing for opportunity interrupts (#440, OST-272 slice 2)
 
 - No behaviour change. `decide::Interrupt` (Fire, Fight, Threat, Arrival, Better) gives a rethink

@@ -662,7 +662,10 @@ pub fn step(w: &mut World) {
         } else {
             interrupted_by(&w.agents[i], freezing)
         };
-        if crate::debuglog::enabled() && !idle {
+        // Only a fire in sight stopped them: they look, and the log hears of it below only if
+        // they really leave the task.
+        let looks_only = alarmed && !idle && !pressed && !work_break && !greeting && !crying;
+        if crate::debuglog::enabled() && !idle && !looks_only {
             let a = &w.agents[i];
             let reason = format!("interrupted by {by}");
             crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
@@ -710,12 +713,19 @@ pub fn step(w: &mut World) {
             continue;
         }
         // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
-        if alarmed && !idle && !pressed && !work_break && !greeting && !crying {
+        // scaffold: once an hour at most, and carry on unless they flee or fight it, are fixed
+        // rules until a fire's score can be weighed against the task (D329).
+        if looks_only {
             w.agents[i]
                 .work_cooldowns
                 .insert(FIRE_ALARM_KEY, tick + TICKS_PER_HOUR);
             if !matches!(goal, Some(Goal::Respond(..)) | Some(Goal::Flee(_))) {
                 continue;
+            }
+            if crate::debuglog::enabled() {
+                let a = &w.agents[i];
+                let reason = format!("interrupted by {by}");
+                crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
             }
         }
         // Try at most three plans. An unsuccessful atomic lease leaves nothing to unwind.
@@ -1451,10 +1461,10 @@ fn fire_alarm(w: &World, a: &crate::agents::Agent, tick: u64) -> bool {
     !matches!(
         a.activity,
         Activity::Eating { .. } | Activity::Drinking { .. }
-    ) && a
-        .work_cooldowns
-        .get(&FIRE_ALARM_KEY)
-        .is_none_or(|until| *until <= tick)
+    ) && !at_urgent_work(w, a)
+        && a.work_cooldowns
+            .get(&FIRE_ALARM_KEY)
+            .is_none_or(|until| *until <= tick)
         && w.fires
             .iter()
             .any(|f| super::hazards::can_locate_flame(w, a, f.pos))
@@ -2155,21 +2165,30 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
         Activity::Sleeping { .. } => false,
         Activity::Going { to, .. } => to.dist(c.at) > 1,
         Activity::Working { plan } => {
-            !crate::systems::moods::is_fey_work(w, plan.designation)
-                && !w.designations.iter().any(|d| {
-                    d.id == plan.designation
-                        && matches!(
-                            d.kind,
-                            DesignationKind::Douse
-                                | DesignationKind::BeatOut
-                                | DesignationKind::Tend(_)
-                                | DesignationKind::TakeLimb(_)
-                                | DesignationKind::Hunt(_)
-                        )
-                })
+            !crate::systems::moods::is_fey_work(w, plan.designation) && !at_urgent_work(w, a)
         }
         _ => true,
     }
+}
+
+/// Whether they are at work that must not be dropped for a cry or a fire in sight: fighting a
+/// fire, tending the hurt, taking a limb, or a hunt. A fire alarm leaves them to it, as a cry
+/// does (`answerable`), so a healer is not pulled off a patient.
+fn at_urgent_work(w: &World, a: &crate::agents::Agent) -> bool {
+    let Activity::Working { plan } = &a.activity else {
+        return false;
+    };
+    w.designations.iter().any(|d| {
+        d.id == plan.designation
+            && matches!(
+                d.kind,
+                DesignationKind::Douse
+                    | DesignationKind::BeatOut
+                    | DesignationKind::Tend(_)
+                    | DesignationKind::TakeLimb(_)
+                    | DesignationKind::Hunt(_)
+            )
+    })
 }
 
 /// Leave completed deliveries in place and put loose inputs down before
@@ -3526,8 +3545,10 @@ fn choose(
         if matches!(x.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
-        // A fire in sight (`alarm`) stops them: what they own no longer shuts them out of it.
-        if alarm {
+        // A fire in sight (`alarm`) stops them: what they own no longer shuts them out of it,
+        // except an open order to fight a fire, which still counts, so someone already on the
+        // way to a fire keeps that order and takes no second one.
+        if alarm && !matches!(x.kind, DesignationKind::Douse | DesignationKind::BeatOut) {
             return false;
         }
         !x.done && x.owner == Some(a.id) && !(w.policy.projects && crate::initiative::is_project(x))
