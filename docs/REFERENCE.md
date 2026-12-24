@@ -1398,7 +1398,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4606 strings (click to open)</summary>
+<details><summary>4607 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2203,22 +2203,23 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:293 | fight |
-| justice.rs:446 | missing food |
-| justice.rs:459 | let the deep's people up |
-| justice.rs:461 | setting a fire |
-| justice.rs:465 | a killing |
-| justice.rs:467 | maiming |
-| justice.rs:1056 | fight |
-| justice.rs:1061 | exiled |
-| justice.rs:1063 | pardoned |
-| justice.rs:1065 | to make amends |
-| justice.rs:1070 | {verdict} (did not come) |
-| justice.rs:1112 | to make amends |
-| justice.rs:1119 | exiled |
-| justice.rs:1148 | pardoned |
-| justice.rs:1160 | exiled |
-| justice.rs:1229 | the wilds |
+| justice.rs:299 | fight |
+| justice.rs:341 | fight |
+| justice.rs:463 | missing food |
+| justice.rs:476 | let the deep's people up |
+| justice.rs:478 | setting a fire |
+| justice.rs:482 | a killing |
+| justice.rs:484 | maiming |
+| justice.rs:1090 | fight |
+| justice.rs:1097 | exiled |
+| justice.rs:1099 | pardoned |
+| justice.rs:1101 | to make amends |
+| justice.rs:1106 | {verdict} (did not come) |
+| justice.rs:1150 | to make amends |
+| justice.rs:1157 | exiled |
+| justice.rs:1186 | pardoned |
+| justice.rs:1198 | exiled |
+| justice.rs:1267 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | wall of the old camp |
 | left_sites.rs:268 | their own fear |
