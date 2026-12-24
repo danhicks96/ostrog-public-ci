@@ -594,7 +594,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | ValleyFallow | valley_fallow | Notable | The region lies empty. |
 | WentThroughIce | through_ice | Notable | {agent} went through the ice. |
 | CameToFear | came_to_fear | Minor | {agent} has come to fear {what}. / the place where it happened / it |
-| GaveFood | gave_food | (computed at the push site) | {by} brought {to} something to eat. |
+| GaveFood | gave_food | Notable | {by} brought {to} something to eat. |
 | AimTaken | aim_taken | Minor | {agent} has set their mind on {goal}: {because}. / to learn from item # / studying an unfamiliar object |
 | RaisedAlarm | raised_alarm | Notable | {by} was keeping watch and called out: {what} at the stores. |
 | WidelySuspected | widely_suspected | Notable | {of} is whispered about: {count} now say {because}. |
@@ -2741,9 +2741,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:395 | {name}'s family is at feud with theirs |
+| social.rs:397 | they think ill of {name} |
+| social.rs:405 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |

@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-24 — A hungry person asks the one they are talking to for food (#362, OST-416)
+
+- Symptom (#362, audit seed 7): a hungry person never asked anyone; they ate, foraged or searched,
+  and food reached a hungry friend only when a giver happened to bring it (OST-379) or a debt was
+  repaid beside them.
+- Fix: `social::ask_for_food`, read from the `Talked` event. An asker below 0.3 hunger with no food
+  on them asks the one they are talking to, once a day, within three tiles on the same level. The
+  helper gives one portion they carry (an item moved by `give_portion`, none made) when fed above 0.5,
+  not feuding with the asker, not thinking ill of them (opinion at least -0.3), and either liking them
+  (0.1 or more) or owing them. The gift is a `GaveFood`, so the asker thinks better of the helper and
+  owes them as for any food brought. A helper who could give and will not cools the asker's opinion by
+  0.05. No rng; nobody is ordered.
+- Tests (`tests/ask_for_food.rs`): a friend gives and one real portion moves; ill will refuses and
+  cools; a hungry helper, a fed asker or an asker with food does not ask; once a day and not from afar.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

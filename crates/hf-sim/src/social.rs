@@ -110,6 +110,9 @@ pub fn observe(w: &mut World) {
                 make_up(w, a, b, warmth);
                 crate::fears::told(w, a, b); // a fear told to the trusted (OST-352)
                 crate::fears::told(w, b, a);
+                // A hungry one asks the other for food, at the talk (#362).
+                ask_for_food(w, a, b);
+                ask_for_food(w, b, a);
             }
             EventKind::Tended { healer, patient } => owe(w, patient, healer, tick),
             EventKind::Taught { teacher, pupil, .. } => owe(w, pupil, teacher, tick),
@@ -168,6 +171,78 @@ fn kin_take_sides(w: &mut World, a: AgentId, b: AgentId, tick: u64) {
             w.agents[ki].relate(other, -0.1, 0.02, tick);
         }
     }
+}
+
+/// The cooldown key for a hungry person's asking (#362): once a day, kept by the asker.
+const ASK_KEY: u32 = 0x4A00_0000;
+
+/// Hunger below which someone asks the one they are talking to for food (#362).
+pub const ASK_HUNGER: f32 = 0.3;
+/// How fed the one asked must be to give a portion away (#362).
+pub const ASK_HELPER_FED: f32 = 0.5;
+/// How far the helper stands from the asker for the ask to be heard and the portion passed.
+pub const ASK_REACH: i32 = 3;
+/// What a refusal costs the helper in the asker's opinion (#362).
+pub const REFUSED_COOLING: f32 = -0.05;
+
+/// The food `who` carries themselves, the item index of the first stack.
+fn carried_food(w: &World, who: AgentId) -> Option<usize> {
+    w.items.iter().position(|it| {
+        it.kind.is_food() && matches!(it.place, crate::items::ItemPlace::Carried(id) if id == who)
+    })
+}
+
+/// #362: `asker`, hungry and with nothing to eat on them, asks `helper`, the one they are
+/// talking to, for food. Nobody is ordered: the asker acts from their own need, once a day, on
+/// someone they know and who stands within reach. The helper gives one portion they carry
+/// (a real item, moved, none made) when they are fed and neither feuding with the asker nor
+/// thinking ill of them, and either like them or owe them; the gift is a `GaveFood`, so the
+/// asker thinks better of them and owes them as for any food brought. A helper who could give
+/// and will not cools the asker's opinion a little. No rng.
+fn ask_for_food(w: &mut World, asker: AgentId, helper: AgentId) {
+    let tick = w.meta.tick;
+    let (Some(i), Some(j)) = (idx(w, asker), idx(w, helper)) else {
+        return;
+    };
+    let (a, h) = (&w.agents[i], &w.agents[j]);
+    if !a.alive
+        || !h.alive
+        || a.needs.hunger >= ASK_HUNGER
+        || h.needs.hunger <= ASK_HELPER_FED
+        || a.pos.z != h.pos.z
+        || a.pos.dist(h.pos) > ASK_REACH
+        || a.work_cooldowns.get(&ASK_KEY).is_some_and(|t| *t > tick)
+        || carried_food(w, asker).is_some()
+    {
+        return;
+    }
+    let Some(ix) = carried_food(w, helper) else {
+        return;
+    };
+    w.agents[i]
+        .work_cooldowns
+        .insert(ASK_KEY, tick + TICKS_PER_DAY);
+    let willing = !crate::feuds::across(w, helper, asker)
+        && w.agents[j].opinion_of(asker) >= -0.3
+        && (w.agents[j].opinion_of(asker) >= 0.1 || w.agents[j].owes.iter().any(|x| x.0 == asker));
+    if !willing {
+        w.agents[i].relate(helper, REFUSED_COOLING, 0.0, tick);
+        return;
+    }
+    let at = w.agents[j].pos;
+    let moved = give_portion(w, ix, asker);
+    w.agents[i]
+        .knowledge
+        .note(crate::mind::knowledge::Known::Item(moved), at, tick, 0);
+    w.events.push(
+        tick,
+        Some(at),
+        Severity::Notable,
+        EventKind::GaveFood {
+            by: helper,
+            to: asker,
+        },
+    );
 }
 
 /// How much better one brought food unasked thinks of the one who brought it (OST-379).
