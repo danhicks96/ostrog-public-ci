@@ -465,6 +465,14 @@ pub struct Relation {
     /// When the feed last told of this pair's ties, for the once-in-ten-days limit (OST-107).
     #[serde(default)]
     pub told_at: u64,
+    /// Appended (OST-833): how much they have warmed to each other as more than friends, 0..1,
+    /// built only by courting and fading when untended.
+    #[serde(default)]
+    pub romance: f32,
+    /// Appended (OST-833): how drawn they are to this one; `None` reads the seeded default
+    /// (`social::attraction`). A test or a later item may set it.
+    #[serde(default)]
+    pub attraction: Option<f32>,
 }
 
 impl Relation {

@@ -137,6 +137,8 @@ pub enum ThoughtKind {
     /// Appended (OST-534): a person's reaction on entering a ford.
     WadedCold,
     SplashedThrough,
+    /// Appended (OST-833): courted someone who did not welcome it.
+    Rebuffed,
 }
 
 impl ThoughtKind {
@@ -204,6 +206,7 @@ impl ThoughtKind {
             ThoughtKind::Reminded => (-0.2, 0.5),
             ThoughtKind::Longing => (-0.15, 1.5),
             ThoughtKind::Inspired => (0.35, 1.0),
+            ThoughtKind::Rebuffed => (-0.2, 2.0),
             ThoughtKind::UnderSiege => (-0.35, 1.5),
             ThoughtKind::FledTheWater => (-0.3, 3.0),
             ThoughtKind::Relieved => (0.3, 2.0),
@@ -308,6 +311,7 @@ impl ThoughtKind {
             ThoughtKind::Reminded => "reminded of them",
             ThoughtKind::Longing => "missing someone",
             ThoughtKind::Inspired => "inspired by a run of good days",
+            ThoughtKind::Rebuffed => "turned away",
             ThoughtKind::UnderSiege => "under siege",
             ThoughtKind::FledTheWater => "fled the rising water",
             ThoughtKind::Relieved => "relieved it is over",

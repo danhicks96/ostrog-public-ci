@@ -15,6 +15,7 @@ pub mod channels;
 pub mod chronicle;
 pub mod conditions;
 pub mod cooperation;
+pub mod courting;
 pub mod cover;
 pub mod creatures;
 pub mod crossing;
