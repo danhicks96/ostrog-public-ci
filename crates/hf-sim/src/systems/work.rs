@@ -1520,8 +1520,12 @@ fn wall_closes_pocket(w: &World, pos: crate::ids::TilePos) -> bool {
         .filter(|d| !d.done && d.kind == DesignationKind::BuildDoor)
         .map(|d| d.pos)
         .collect();
-    let people: BTreeSet<crate::ids::TilePos> =
-        w.agents.iter().filter(|a| a.alive).map(|a| a.pos).collect();
+    let people: BTreeSet<crate::ids::TilePos> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.species == crate::agents::Species::Person)
+        .map(|a| a.pos)
+        .collect();
     let mut steps = Vec::new();
     let mut claimed: BTreeSet<crate::ids::TilePos> = BTreeSet::new();
     for &seed in &seeds {
@@ -1581,18 +1585,23 @@ fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
     if vertical(pos) {
         return true;
     }
-    w.agents.iter().filter(|a| a.alive).any(|a| {
-        let at = a.pos;
-        let beside =
-            at.z == pos.z && at.dist(pos) == 1 && at.x.abs_diff(pos.x) + at.y.abs_diff(pos.y) == 1;
-        beside
-            && w.grid.walkable(at)
-            && !vertical(at)
-            && ![(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                let q = at.offset(*dx, *dy, 0);
-                q != pos && w.grid.walkable(q)
-            })
-    })
+    // A living person only: a goat in the yard is no reason to hold a wall off (#1946).
+    w.agents
+        .iter()
+        .filter(|a| a.alive && a.species == crate::agents::Species::Person)
+        .any(|a| {
+            let at = a.pos;
+            let beside = at.z == pos.z
+                && at.dist(pos) == 1
+                && at.x.abs_diff(pos.x) + at.y.abs_diff(pos.y) == 1;
+            beside
+                && w.grid.walkable(at)
+                && !vertical(at)
+                && ![(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                    let q = at.offset(*dx, *dy, 0);
+                    q != pos && w.grid.walkable(q)
+                })
+        })
 }
 
 /// An order whose effect is refused at completion (#1935, #1936, #1937, #1946): a refusal that
@@ -3644,6 +3653,17 @@ mod wall_keeps_the_way_out_tests {
     #[test]
     fn control_a_wall_goes_up_when_the_neighbour_has_another_way_out() {
         let (mut w, at) = pocket(true);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(apply_effect(&mut w, builder, id, None));
+        assert!(w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn a_wall_is_not_held_off_for_an_animal_whose_last_way_out_it_is() {
+        let (mut w, at) = pocket(false);
+        let n = w.agents.len() - 1;
+        w.agents[n].species = Species::Deer;
         let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
         let builder = w.agents.len() - 2;
         assert!(apply_effect(&mut w, builder, id, None));

@@ -49,6 +49,7 @@ fn camped(remember: Option<(TilePos, u16)>) -> (World, usize) {
         welcomed: false,
         pursuits: vec![],
         raiders: vec![],
+        rations: Vec::new(),
         envoys: vec![],
         eaten: 0,
         night: 0,
@@ -100,4 +101,27 @@ fn a_thirsty_camped_band_does_not_walk_to_remembered_salt() {
     w.agents[i].needs.thirst = 0.4;
     decide::step(&mut w);
     assert_ne!(walking_to(&w, i), Some(TilePos::new(60, 30, 2)));
+}
+
+/// #1949: remembered water they can see is dry now (no water there at all) is not walked to; they
+/// go on searching rather than standing at a dry pond.
+#[test]
+fn a_thirsty_camped_band_does_not_wait_at_remembered_water_in_sight_that_is_dry() {
+    let pond = TilePos::new(10, 30, 2);
+    let (mut w, i) = camped(Some((pond, TAG_WATER_FRESH)));
+    decide::step(&mut w);
+    assert_ne!(walking_to(&w, i), Some(pond), "{:?}", w.agents[i].activity);
+}
+
+/// #1949: water they failed to drink at lately is passed over even when out of sight.
+#[test]
+fn a_thirsty_camped_band_passes_over_remembered_water_it_lately_found_dry() {
+    let far = TilePos::new(60, 30, 2);
+    let (mut w, i) = camped(Some((far, TAG_WATER_FRESH)));
+    let until = w.meta.tick + 1000;
+    w.agents[i]
+        .work_cooldowns
+        .insert(hf_sim::water::dry_key(far), until);
+    decide::step(&mut w);
+    assert_ne!(walking_to(&w, i), Some(far), "{:?}", w.agents[i].activity);
 }

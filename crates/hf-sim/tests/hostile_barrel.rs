@@ -49,6 +49,7 @@ fn beside_the_barrel(role: &str) -> (World, usize) {
             welcomed: role == "guest",
             pursuits: vec![],
             raiders: vec![],
+            rations: Vec::new(),
             envoys: vec![],
             eaten: 0,
             night: 0,

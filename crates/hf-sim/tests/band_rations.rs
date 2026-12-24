@@ -63,3 +63,38 @@ fn a_town_never_rations_more_than_it_has() {
         "{days} person-days sent from a stock of {before}"
     );
 }
+
+/// #1599: a member sent raiding who carries only the band's own rations has taken nothing: no
+/// portions are counted as taken and no raid is recorded until they pick something up.
+#[test]
+fn a_raider_carrying_only_rations_has_taken_nothing() {
+    let (mut w, _, k) = host_from(3, 30.0);
+    let camp = w.bands[k].camp;
+    let who = w.bands[k].members[0];
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    w.agents[i].pos = camp;
+    w.bands[k].state = hf_sim::threat::BandState::Camped(w.meta.tick);
+    assert!(carried_meals(&w, k) > 0, "the host set out with rations");
+    // Sent after a figure that is not there: they cannot take anything.
+    w.bands[k]
+        .raiders
+        .push((who, hf_sim::ids::ItemId(u32::MAX)));
+    w.events.drain();
+    let band = w.bands[k].id;
+    for _ in 0..200 {
+        w.step();
+        if !w.bands.iter().any(|b| b.id == band) {
+            break;
+        }
+    }
+    if let Some(b) = w.bands.iter().find(|b| b.id == band) {
+        assert_eq!(b.taken, 0, "the rations are not counted as taken");
+    }
+    assert!(
+        !w.events
+            .drain()
+            .iter()
+            .any(|e| matches!(e.kind, hf_sim::events::EventKind::Raided { .. })),
+        "no raid is recorded for meals the band brought"
+    );
+}

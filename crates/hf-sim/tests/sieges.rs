@@ -748,6 +748,7 @@ fn two_to_be_taken() -> (World, [hf_sim::ids::AgentId; 3]) {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,

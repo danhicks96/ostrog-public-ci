@@ -59,6 +59,10 @@ pub struct Band {
     /// Members out raiding: (raider, food item they are going for).
     #[serde(default)]
     pub raiders: Vec<(AgentId, crate::ids::ItemId)>,
+    /// The meals the band set out with (`provision`), which are theirs and not the valley's: a
+    /// raider carrying one has taken nothing (#1599).
+    #[serde(default)]
+    pub rations: Vec<crate::ids::ItemId>,
     /// Settlers on their way to the camp to say the band may eat.
     #[serde(default)]
     pub envoys: Vec<AgentId>,
@@ -649,6 +653,8 @@ fn sites_daily(w: &mut World) {
 }
 
 /// Person-days of food a settlement gives each member of a band it sends out (#1599).
+// scaffold: three person-days for every member, whatever the road or the settlement; the
+// settlement should size the ration by what it expects the band to need and can spare (#1599).
 pub const RATION_DAYS: f32 = 3.0;
 /// Meals in a person-day (a meal feeds six hours of the day's twenty-four).
 const MEALS_PER_DAY: f32 = 4.0;
@@ -657,29 +663,32 @@ const MEALS_PER_DAY: f32 = 4.0;
 /// taken from its stock at `RATION_DAYS` person-days a member. One that cannot spare so much
 /// sends less, down to nothing, and never goes into debt for it: the food in hand is not what
 /// the band takes from the valley (`taken` is unchanged).
-fn provision(w: &mut World, site: u32, members: &[AgentId]) {
+fn provision(w: &mut World, site: u32, members: &[AgentId]) -> Vec<crate::ids::ItemId> {
     let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
-        return;
+        return Vec::new();
     };
     let n = members.len() as f32;
     if n == 0.0 || st.food <= 0.0 {
-        return;
+        return Vec::new();
     }
     let days = RATION_DAYS.min(st.food / n);
     let meals = (days * MEALS_PER_DAY).floor() as u32;
     if meals == 0 {
-        return;
+        return Vec::new();
     }
     st.food -= meals as f32 / MEALS_PER_DAY * n;
-    for m in members {
-        w.create_item(
-            crate::items::ItemKind::Meal,
-            meals,
-            crate::items::ItemPlace::Carried(*m),
-            0.5,
-            "rations for the road",
-        );
-    }
+    members
+        .iter()
+        .map(|m| {
+            w.create_item(
+                crate::items::ItemKind::Meal,
+                meals,
+                crate::items::ItemPlace::Carried(*m),
+                0.5,
+                "rations for the road",
+            )
+        })
+        .collect()
 }
 
 fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
@@ -751,7 +760,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         }
         members.push(a);
     }
-    provision(w, site, &members);
+    let rations = provision(w, site, &members);
     // What their people remember of the valley: a hamlet whose last people came to them.
     let kin = w
         .history
@@ -817,6 +826,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations,
         envoys: Vec::new(),
         eaten: 0,
         night: 0,
@@ -1337,8 +1347,13 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
     let mut still_out = Vec::new();
     for (r, item) in band.raiders.iter().copied() {
         let Some(i) = idx(w, r) else { continue };
+        // What they carry is loot unless it is the band's own rations (#1599): only food picked
+        // up on the raid is taken, so nothing is counted as stolen or recorded as a raid for
+        // meals they brought.
         let carrying = w.items.iter().position(|it| {
-            it.place == ItemPlace::Carried(r) && (it.kind.is_food() || it.story.is_some())
+            it.place == ItemPlace::Carried(r)
+                && (it.kind.is_food() || it.story.is_some())
+                && !band.rations.contains(&it.id)
         });
         if let Some(ci) = carrying {
             if w.agents[i].pos.dist(band.camp) <= 3 {

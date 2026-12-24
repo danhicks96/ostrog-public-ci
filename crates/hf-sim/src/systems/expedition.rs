@@ -738,6 +738,8 @@ fn arrive(w: &mut World, ci: usize) {
             // food). A road day without a meal costs five times a fed day, so a long hungry road
             // comes home hungrier than a short one, and a party that ate its last ration on the
             // way home pays only for the days it went without.
+            // scaffold: 0.05 a hungry road day and 0.01 a fed one are fixed costs; they should come
+            // from what the walk and the load cost the body (#1451).
             let hungry = c.hungry_days.min(days);
             let cost = 0.05 * hungry as f32 + 0.01 * (days - hungry) as f32;
             a.needs.hunger = (a.needs.hunger - cost).max(0.12);

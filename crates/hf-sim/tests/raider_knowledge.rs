@@ -78,6 +78,7 @@ fn staged(seed: u64, walled: bool, dx: i32, dy: i32) -> (World, AgentId, AgentId
         welcomed: false,
         pursuits: vec![],
         raiders: vec![(r, ItemId(0))],
+        rations: Vec::new(),
         envoys: vec![],
         eaten: 0,
         night: 0,

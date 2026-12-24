@@ -326,6 +326,7 @@ fn band(w: &mut World, taken: u32) {
         welcomed: false,
         pursuits: vec![],
         raiders: vec![],
+        rations: Vec::new(),
         envoys: vec![],
         eaten: 0,
         night: 0,

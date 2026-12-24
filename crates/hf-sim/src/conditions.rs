@@ -750,7 +750,7 @@ pub fn suspect(w: &mut World, i: usize, ev: EventId, because: &str) {
 }
 
 /// As `suspect`; with `perceived` only a neighbour who could actually take the evidence in
-/// (awake, within twenty tiles with nothing solid between) may form the suspicion (#1952). The
+/// (awake, within twenty tiles, who sees them or would hear a cry from where they lie) may form the suspicion (#1952). The
 /// condition's own event is recorded either way.
 fn suspect_by(w: &mut World, i: usize, ev: EventId, because: &str, perceived: bool) {
     let tick = w.meta.tick;
@@ -767,7 +767,10 @@ fn suspect_by(w: &mut World, i: usize, ev: EventId, because: &str, perceived: bo
                 && (!perceived
                     || (!(a.activity.is_asleep()
                         || (w.cry_wakes.0 == tick && w.cry_wakes.1.contains(&a.id)))
-                        && crate::mind::perception::line_of_sight(&w.grid, a.pos, me)))
+                        // Someone who sees them, or hears a cry from where they lie: a wall
+                        // dulls a cry, it does not silence it (#1952).
+                        && (crate::mind::perception::line_of_sight(&w.grid, a.pos, me)
+                            || crate::systems::perceive::hears_a_cry_at(w, a, me))))
         })
         .min_by_key(|&j| (w.agents[j].pos.dist(me), w.agents[j].id))
     else {

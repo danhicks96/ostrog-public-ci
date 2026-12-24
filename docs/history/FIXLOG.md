@@ -1,5 +1,23 @@
 # Fix log
 
+
+## 2026-12-24 — Review changes to the bundle: rations, dry ponds, cries, animals and walls (#1599, #1949, #1952, #1946)
+
+- Symptom: a host set out with rations and the raid code counted those meals as stolen (238 of 412
+  portions in six seeds) and recorded raids for them; a thirsty band walked to remembered water it
+  could see was dry and stayed; a cry could not carry through a wooden wall, so a sleeper indoors
+  was rarely suspected; a goat in the yard held a wall off.
+- Fix: a band keeps the ids of the meals it set out with (`Band::rations`) and a raider carrying
+  only those has taken nothing; remembered water they lately found dry or can see is dry or frozen
+  is passed over; a cry is heard by the hearing pass's own rule (`perceive::hears_a_cry_at`, each
+  solid tile on the line costing `WALL_COST`) as well as seen; walls are held off for living people
+  only. The rations, the road's hunger cost, the ice odds, the barrel bar, the exile partner's
+  twenty days, the bare-site memory and the half-starving share are tagged `// scaffold:` with
+  decision rows.
+- Tests: `a_raider_carrying_only_rations_has_taken_nothing`, the two dry-water tests in
+  `camped_band_seeks_water`, `a_cry_is_heard_through_a_wooden_wall`,
+  `a_wall_is_not_held_off_for_an_animal_whose_last_way_out_it_is`.
+
 ## 2026-12-23 — A siege batters and strains the settlement it besieges, not another (#1933)
 
 - Symptom (#1933, staged at seed 3): with the target unwalled, an unrelated closed palisade near the

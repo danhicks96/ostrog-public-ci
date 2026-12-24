@@ -156,6 +156,8 @@ pub fn is_ice(w: &World, p: TilePos) -> bool {
 /// the thaw's edge down to -5 C, gives way three times in a hundred; the hard cold of midwinter
 /// thickens it, the chance falling to nothing by -12 C. (Cold stands for thickness until the ice
 /// has one of its own.)
+// scaffold: the three-in-a-hundred chance and the two temperatures are fixed numbers standing for
+// ice thickness; the ice should have a thickness of its own that the odds read (#168).
 pub fn break_chance(temp_c: f32) -> f64 {
     const THIN: f32 = -5.0;
     const SOLID: f32 = -12.0;

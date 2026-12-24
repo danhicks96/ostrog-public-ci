@@ -457,3 +457,49 @@ fn a_cry_no_one_perceives_makes_no_suspicion() {
         "sleepers heard nothing"
     );
 }
+
+/// #1952: a wooden wall between a sleeper and the neighbour awake nearby stops the look, not the
+/// cry: the neighbour hears it and comes to suspect them.
+#[test]
+fn a_cry_is_heard_through_a_wooden_wall() {
+    let mut w = World::opening_world(61);
+    let cid = w.communities[0].id;
+    let who = w
+        .agents
+        .iter()
+        .find(|a| a.community == Some(cid))
+        .unwrap()
+        .id;
+    let i = hollow_sleeper(&mut w, who);
+    let s = hf_sim::thin::stone(&w).unwrap();
+    // The awake neighbour three steps off, with two wooden wall tiles on the line to them.
+    let awake = w
+        .agents
+        .iter()
+        .position(|a| a.id != who && a.community == Some(cid) && !a.activity.is_asleep())
+        .expect("one neighbour awake");
+    w.agents[awake].pos = s.offset(7, 0, 0);
+    for dx in [5, 6] {
+        for dy in -1..=1 {
+            w.grid.set(
+                s.offset(dx, dy, 0),
+                hf_sim::world::Tile::solid(hf_sim::world::Material::WOOD),
+            );
+        }
+    }
+    assert!(
+        !hf_sim::mind::perception::line_of_sight(&w.grid, w.agents[awake].pos, w.agents[i].pos),
+        "the wall blocks the look"
+    );
+    let mut suspected = false;
+    for d in 1..120 {
+        at(&mut w, d, 1);
+        keep_sleeping(&mut w, i);
+        w.agents[awake].activity = Activity::Idle;
+        suspected |= pending(
+            &w,
+            |k| matches!(k, EventKind::Suspected { of, .. } if *of == who),
+        ) > 0;
+    }
+    assert!(suspected, "the cry carried through the wall");
+}

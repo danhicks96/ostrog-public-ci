@@ -1713,6 +1713,21 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
                 .iter_kind(|k| matches!(k, Known::Water(_)))
                 .filter(|(_, b)| b.tag != crate::floods::TAG_WATER_SALT)
                 .map(|(_, b)| b.pos)
+                // Not water they have just found dry: a stand they failed to drink at lately,
+                // or one in plain sight now that is dry or frozen. They go on searching.
+                .filter(|p| {
+                    let lately_dry = (-1..=1).any(|dx| {
+                        (-1..=1).any(|dy| {
+                            a.work_cooldowns
+                                .get(&crate::water::dry_key(p.offset(dx, dy, 0)))
+                                .is_some_and(|t| *t > w.meta.tick)
+                        })
+                    });
+                    let seen_dry = p.dist(me) <= 8
+                        && crate::mind::perception::can_see(&w.grid, me, *p)
+                        && !crate::water::fresh(w, *p);
+                    !lately_dry && !seen_dry
+                })
                 .filter(|p| nav.reach(me, *p))
                 .min_by_key(|p| p.dist(me));
             if let Some(p) = remembered {

@@ -194,6 +194,7 @@ fn every_band_that_has_gone_is_removed_in_one_step() {
             welcomed: false,
             pursuits: Vec::new(),
             raiders: Vec::new(),
+            rations: Vec::new(),
             envoys: Vec::new(),
             eaten: 0,
             night: 0,

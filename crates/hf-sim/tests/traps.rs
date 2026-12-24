@@ -80,6 +80,7 @@ fn band(w: &World, id: u32, site: &str, camp: TilePos) -> hf_sim::threat::Band {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,

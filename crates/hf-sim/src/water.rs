@@ -408,6 +408,8 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
 /// Whether agent `i` may drink from `community`'s store as an ordinary drink (#1603): not a
 /// member of an unwelcome band. A host's people taking the defenders' water is a taking, not
 /// hospitality; the open water, wells' and hearths' melt stay open to them.
+// scaffold: an unwelcome band is simply barred from the barrel. Who is let drink should follow
+// the keepers' own regard and the guest's standing, not a flag on the band (#1603).
 pub(crate) fn barrel_open_to(w: &World, i: usize, community: crate::ids::CommunityId) -> bool {
     let a = &w.agents[i];
     if a.community == Some(community) {
