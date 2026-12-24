@@ -18545,3 +18545,9 @@ robbers, fog and losses, which are now separate causes. The values are unchanged
 0.12, anything else 0.06) but now live in `ROAD_ROUGHNESS` and `road_roughness`, so they can be tuned
 against the road census in one place. A test checks each kind's danger against the table. The census
 comparison and any tuning that follows it are not part of this change.
+## 2026-12-23 — A failed soak verdict exits non-zero (#1858)
+
+`soak` printed `SOAK FAIL` and still returned success, so `tools/soak/run4.sh` and any other caller
+read a failed threshold verdict as a pass. The verdict text and thresholds are unchanged; after the
+diagnostic is printed a failing verdict now returns an error, so the exit status is non-zero. run4.sh
+already finishes every seed and reports a non-zero child. A unit test checks the exit for both verdicts.
