@@ -514,6 +514,15 @@ pub fn step(w: &mut World) {
     let mut heat = super::hazards::Heat::default();
     // Anyone home from the road within the hour (OST-275). Almost always nobody, so the sight
     // checks for a greeting run only when there is a homecoming to see.
+    // The blows struck this tick (`Fought`), for the fight trigger (#444).
+    let blows: Vec<TilePos> = w
+        .last_events
+        .iter()
+        .filter_map(|e| match e.kind {
+            crate::events::EventKind::Fought { .. } => e.at,
+            _ => None,
+        })
+        .collect();
     let homecoming = w.agents.iter().any(|o| {
         o.alive && o.home_from_road > 0 && tick.saturating_sub(o.home_from_road) < GREET_WINDOW
     });
@@ -629,7 +638,10 @@ pub fn step(w: &mut World) {
         let greeting = homecoming && a.activity.can_greet() && back_in_sight(w, a).is_some();
         // A fire in sight stops someone at a task, once an hour at most (#440, `Interrupt::Fire`).
         let alarmed = !idle && !w.fires.is_empty() && fire_alarm(w, a, tick);
-        let may_rethink = idle || work_break || pressed || greeting || crying || alarmed;
+        // A fight in sight stops them the same way, spaced apart from the fire's alarm (#444).
+        let watching = !idle && !alarmed && !blows.is_empty() && fight_alarm(w, a, tick, &blows);
+        let may_rethink =
+            idle || work_break || pressed || greeting || crying || alarmed || watching;
         if !may_rethink {
             continue;
         }
@@ -655,9 +667,11 @@ pub fn step(w: &mut World) {
         });
         let by = if crying && !pressed {
             "a cry from one of their own"
-        } else if let (Some(why), false, false) =
-            (opportunity(greeting, alarmed), pressed, work_break)
-        {
+        } else if let (Some(why), false, false) = (
+            opportunity(greeting, alarmed, watching),
+            pressed,
+            work_break,
+        ) {
             why.word()
         } else {
             interrupted_by(&w.agents[i], freezing)
@@ -710,11 +724,22 @@ pub fn step(w: &mut World) {
             continue;
         }
         // A fire stopped them only to weigh it: unless they flee it or go to it, they carry on.
-        if alarmed && !idle && !pressed && !work_break && !greeting && !crying {
+        if (alarmed || watching) && !idle && !pressed && !work_break && !greeting && !crying {
+            let key = if alarmed {
+                FIRE_ALARM_KEY
+            } else {
+                FIGHT_ALARM_KEY
+            };
             w.agents[i]
                 .work_cooldowns
-                .insert(FIRE_ALARM_KEY, tick + TICKS_PER_HOUR);
-            if !matches!(goal, Some(Goal::Respond(..)) | Some(Goal::Flee(_))) {
+                .insert(key, tick + TICKS_PER_HOUR);
+            let answers = match goal {
+                Some(Goal::Flee(_)) => true,
+                Some(Goal::Respond(..)) => alarmed,
+                Some(Goal::Investigate(..)) => watching,
+                _ => false,
+            };
+            if !answers {
                 continue;
             }
         }
@@ -1433,9 +1458,11 @@ pub fn keeps_goal(current: f32, best: f32) -> bool {
 
 /// The opportunity that lets someone thinks again this tick, if any. `greeting` is the OST-275
 /// homecoming test already made by `step`.
-pub fn opportunity(greeting: bool, fire: bool) -> Option<Interrupt> {
+pub fn opportunity(greeting: bool, fire: bool, fight: bool) -> Option<Interrupt> {
     if fire {
         Some(Interrupt::Fire)
+    } else if fight {
+        Some(Interrupt::Fight)
     } else {
         greeting.then_some(Interrupt::Arrival)
     }
@@ -1443,6 +1470,32 @@ pub fn opportunity(greeting: bool, fire: bool) -> Option<Interrupt> {
 
 /// The work-cooldown slot that spaces a person's fire alarms (once an hour at most).
 const FIRE_ALARM_KEY: u32 = 0x7F1F_0000;
+
+/// The work-cooldown slot that spaces a person's fight alarms (once an hour at most).
+const FIGHT_ALARM_KEY: u32 = 0x7F20_0000;
+
+/// How near a blow must be, and in sight, to stop someone (tiles).
+const FIGHT_SIGHT: i32 = 10;
+
+/// Whether a blow struck this tick within 10 tiles and in plain sight should stop `a` now: awake,
+/// not at a meal or a drink, not asleep, and not stopped by a fight in the last hour. They think
+/// again and may go to look (`Goal::Investigate`, the curious look of OST-465 and the sound a
+/// blow makes) or run; the rest carry on.
+fn fight_alarm(w: &World, a: &crate::agents::Agent, tick: u64, blows: &[TilePos]) -> bool {
+    !a.activity.is_asleep()
+        && !matches!(
+            a.activity,
+            Activity::Eating { .. } | Activity::Drinking { .. }
+        )
+        && a.work_cooldowns
+            .get(&FIGHT_ALARM_KEY)
+            .is_none_or(|until| *until <= tick)
+        && blows.iter().any(|&p| {
+            p.z == a.pos.z
+                && p.dist(a.pos) <= FIGHT_SIGHT
+                && crate::mind::perception::line_of_sight(&w.grid, a.pos, p)
+        })
+}
 
 /// Whether a live fire in sight within 18 tiles (`hazards::can_locate_flame`) should stop `a` now:
 /// awake, not at a meal or a drink, and not already stopped by a fire in the last hour. The cooldown
