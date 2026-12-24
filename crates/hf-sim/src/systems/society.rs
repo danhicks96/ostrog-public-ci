@@ -396,6 +396,9 @@ pub fn leave_valley(w: &mut World, i: usize) {
     }
 }
 
+/// How far a community's standing of someone moves its welcome bar (OST-574).
+pub const STANDING_BAR: f32 = 0.3;
+
 /// Unaffiliated people near a community are judged by its welcome norm.
 fn judge_newcomers(w: &mut World) {
     let tick = w.meta.tick;
@@ -507,7 +510,10 @@ fn judge_newcomers(w: &mut World) {
             }
             continue;
         }
-        let bar = welcome_bar * (1.0 + crate::mind::beliefs::CAP * wary);
+        // OST-574: what the community has between them of this person, from their own ties,
+        // moves the bar: one they hold well is let in more readily, one they hold ill less.
+        let known = crate::social::standing_in(w, who, cid).unwrap_or(0.0);
+        let bar = welcome_bar * (1.0 + crate::mind::beliefs::CAP * wary) - STANDING_BAR * known;
         let verdict = match norm {
             WelcomeNorm::Open => Ok(()),
             WelcomeNorm::Closed => Err("strangers are not taken in"),

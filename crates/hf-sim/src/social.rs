@@ -34,6 +34,34 @@ pub fn reputation(w: &World, of: AgentId) -> f32 {
     }
 }
 
+/// How much a community's members, between them, hold of `of` (OST-574): each member who has
+/// any tie to them gives a regard (their own opinion, lifted when they owe them for care), and
+/// the community's standing is the mean of those, weighted by how well each knows them. It is
+/// built only from what members hold, so someone nobody here has met has no standing (`None`),
+/// and a stranger known only by hearsay stands as the hearsay has made them. Between -1 and 1.
+pub fn standing_in(w: &World, of: AgentId, cid: crate::ids::CommunityId) -> Option<f32> {
+    let members = &w.communities.iter().find(|c| c.id == cid)?.members;
+    let (mut sum, mut weight) = (0.0f32, 0.0f32);
+    for m in members.iter().filter(|m| **m != of) {
+        let Some(a) = w.agents.iter().find(|a| a.id == *m && a.alive) else {
+            continue;
+        };
+        let Some(r) = a.relationships.get(&of) else {
+            continue;
+        };
+        let regard = r.opinion
+            + if a.owes.iter().any(|o| o.0 == of) {
+                0.3
+            } else {
+                0.0
+            };
+        let known = r.familiarity.max(0.1);
+        sum += regard * known;
+        weight += known;
+    }
+    (weight > 0.0).then(|| (sum / weight).clamp(-1.0, 1.0))
+}
+
 /// How one pairing came about (OST-420): the days from the pair's first talk to the pairing,
 /// and the talks between them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

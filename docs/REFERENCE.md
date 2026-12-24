@@ -2741,9 +2741,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:348 | {name}'s family is at feud with theirs |
+| social.rs:350 | they think ill of {name} |
+| social.rs:358 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -4275,18 +4275,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs:352 | stay in the region |
 | systems/society.rs:353 | found no way out |
 | systems/society.rs:376 | carried off |
-| systems/society.rs:501 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:513 | strangers are not taken in |
-| systems/society.rs:531 | there is not enough food to share |
-| systems/society.rs:692 | hunger and bad blood |
-| systems/society.rs:694 | bad blood between the factions |
-| systems/society.rs:813 | {:?} a{} b{} |
-| systems/society.rs:870 | trade |
-| systems/society.rs:872 | nothing |
-| systems/society.rs:883 | trade |
-| systems/society.rs:885 | {back} {} |
-| systems/society.rs:913 | {moved} {} |
-| systems/society.rs:978 | trade |
+| systems/society.rs:504 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:519 | strangers are not taken in |
+| systems/society.rs:537 | there is not enough food to share |
+| systems/society.rs:698 | hunger and bad blood |
+| systems/society.rs:700 | bad blood between the factions |
+| systems/society.rs:819 | {:?} a{} b{} |
+| systems/society.rs:876 | trade |
+| systems/society.rs:878 | nothing |
+| systems/society.rs:889 | trade |
+| systems/society.rs:891 | {back} {} |
+| systems/society.rs:919 | {moved} {} |
+| systems/society.rs:984 | trade |
 | systems/spoil.rs:101 | rotted |
 | systems/spoil.rs:113 | {n} {k} |
 | systems/strain.rs:491 | hunger |

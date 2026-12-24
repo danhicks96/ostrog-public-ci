@@ -4078,6 +4078,8 @@ Who people turn to in a hunger shows what the valley knows of each other. Tracki
 
 The prodigal's return should turn on what they were known for, a healer or a brawler, as well as on who still loves them. Tracking issue: [#583](https://github.com/danhicks96/ostrog-public-ci/issues/583).
 
+**Landed in part:** `social::standing_in` and the bar moved by it (D339), tested in `tests/community_standing.rs`; the per-deed regards (`Tended`, `Fought`) are not built.
+
 **Acceptance:** Test `crates/hf-sim/tests/justice.rs::a_returning_exile_known_for_good_is_taken_back`: the same returning exile, with the same opinions held of them, set so the bar alone sits 0.1 short of a welcome: taken in when the community holds five `Tended` regards of them, turned away when it holds five `Fought` regards. Measured: returns taken in and turned away, in a related item's census. development-history entry.
 
 ### OST-600 · Chairs, shelves, crates, cooking pots, fence posts and furnaces are never built, while food rots on the ground

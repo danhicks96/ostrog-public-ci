@@ -18426,3 +18426,13 @@ Construction for every recipe. It now uses the same skill as the work itself,
 with the original scoring formula. A decision trace compares a novice,
 the relevant specialist and an unrelated specialist for poultices, planks
 and dressed stone.
+
+## 2026-12-24 — a community's regard of a person moves its welcome (OST-574, #583)
+
+A returning or known stranger was judged by the welcome norm alone. `social::standing_in` now
+reads what a community as a whole holds of someone, built only from its members' own ties to
+them (each member's opinion, lifted a little when they owe them care, weighted by how well they
+know them); someone nobody here has met has no standing. `judge_newcomers` moves the welcome
+bar by 0.3 times that standing, so a person the valley holds well is let in more readily under a
+fed-first welcome and one held ill less so. Open and closed welcomes are unchanged.
+
