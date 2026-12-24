@@ -193,6 +193,15 @@ and one or none now. News of food at the place that is newer than the note clear
   and the words alone with no blow are not. A beast felled in a fight still counts, as #405
   intends; which creature deaths should is left as a design question. Tests:
   `tests/deity_killing.rs`; `tests/combat.rs` still passes.
+## 2026-12-23 — A settlement with food to spare sends its band out with rations (#1599)
+
+- Symptom (#1599, OST-1579): a well-fed town sent a winter host with nothing in hand; it ate the
+  forage in reach in a day and camped on while starving.
+- Fix: `threat::provision` gives each member of a band three person-days (twelve meals) of the
+  origin's stock as real carried meals, less when the stock cannot spare it, never below nothing;
+  the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
+- Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
+  fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
 
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 

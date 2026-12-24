@@ -648,6 +648,40 @@ fn sites_daily(w: &mut World) {
     crate::siege::daily(w);
 }
 
+/// Person-days of food a settlement gives each member of a band it sends out (#1599).
+pub const RATION_DAYS: f32 = 3.0;
+/// Meals in a person-day (a meal feeds six hours of the day's twenty-four).
+const MEALS_PER_DAY: f32 = 4.0;
+
+/// A settlement with food to spare sends its band out with rations in hand, as real meals,
+/// taken from its stock at `RATION_DAYS` person-days a member. One that cannot spare so much
+/// sends less, down to nothing, and never goes into debt for it: the food in hand is not what
+/// the band takes from the valley (`taken` is unchanged).
+fn provision(w: &mut World, site: u32, members: &[AgentId]) {
+    let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
+        return;
+    };
+    let n = members.len() as f32;
+    if n == 0.0 || st.food <= 0.0 {
+        return;
+    }
+    let days = RATION_DAYS.min(st.food / n);
+    let meals = (days * MEALS_PER_DAY).floor() as u32;
+    if meals == 0 {
+        return;
+    }
+    st.food -= meals as f32 / MEALS_PER_DAY * n;
+    for m in members {
+        w.create_item(
+            crate::items::ItemKind::Meal,
+            meals,
+            crate::items::ItemPlace::Carried(*m),
+            0.5,
+            "rations for the road",
+        );
+    }
+}
+
 fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
     use crate::expedition::Edge;
     let tick = w.meta.tick;
@@ -717,6 +751,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         }
         members.push(a);
     }
+    provision(w, site, &members);
     // What their people remember of the valley: a hamlet whose last people came to them.
     let kin = w
         .history
