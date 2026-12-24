@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-24 — Field orders do not hold the goods on their plot (#1921, D336)
+
+- Symptom (#1921, seed 1907): surplus crop stacks on a plot with a Sow or Uproot order could not be planned for Cook, Craft(ALE) or sale, and loose goods on an Uproot plot were never given a Haul order, though the same goods on a Sow plot were.
+- Cause: `planner::locked_by_work` exempted Sow and Uproot only when the goods were wanted as an input (#1907), but `on_work_site` (used by `spare_seed`) asked with the flag off; `settlement::site_tile` listed Sow and Harvest as free kinds but not Uproot.
+- Fix: Sow and Uproot are free kinds in `locked_by_work` unconditionally, and Uproot joins them in `site_tile`.
+- Tests (`work::planner::field_site_tests`, 2, and `tests/field_orders_haul.rs`, 3; one of each group fails on the old code): neither order locks its tile; goods on an Uproot plot get a Haul, as on a Sow plot; controls: a building order still locks its tile and its goods are not hauled.
+- Not shown: how often surplus lies on a field plot in play.
+
 ## 2026-12-21 — Tests for the checks #1750, #1755 and #1756 asked for
 
 - #1750 asked that an abandoned goat with browse in reach still survive: `an_abandoned_goat_lives_on_the_browse_in_reach_and_starves_without_any`

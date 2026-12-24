@@ -3699,6 +3699,7 @@ fn site_tile(w: &World, p: TilePos) -> bool {
                     | DesignationKind::Chop
                     | DesignationKind::Mine
                     | DesignationKind::Sow
+                    | DesignationKind::Uproot
                     | DesignationKind::Harvest
                     | DesignationKind::DigEarth
                     | DesignationKind::DigChannel
