@@ -78,8 +78,7 @@ fn someone_with_no_saved_core_is_not_moved() {
     assert_eq!(changed(&w), 0);
 }
 
-#[test]
-fn losing_a_partner_quiets_the_widow_a_little_for_good() {
+fn lose(opinion: f32) -> f32 {
     let (mut w, ids) = party();
     let (dead, wid) = (ids[0], ids[1]);
     for a in w.agents.iter_mut() {
@@ -88,7 +87,7 @@ fn losing_a_partner_quiets_the_widow_a_little_for_good() {
         }
         if a.id == wid {
             a.partner = Some(dead);
-            a.relationships.entry(dead).or_default().opinion = 0.9;
+            a.relationships.entry(dead).or_default().opinion = opinion;
         }
     }
     let k = ix(&w, wid);
@@ -113,11 +112,27 @@ fn losing_a_partner_quiets_the_widow_a_little_for_good() {
     w.last_events = vec![e];
     hf_sim::systems::strain::observe(&mut w);
     let after = w.agents[k].dispositions.unwrap().sociability;
-    assert!((after - before - GRIEF_SOCIABILITY).abs() < 1e-5);
+    let moved = after - before;
     let shift = w.agents[k].core_shifts.last().unwrap();
     assert_eq!(shift.axis, Axis::Sociability);
     assert_eq!(shift.cause, Some(id), "the record names the death");
     // Someone the dead one was not tied to is untouched.
     let other = ids.iter().find(|x| **x != dead && **x != wid);
     assert!(other.is_none() || w.agents[ix(&w, *other.unwrap())].core_shifts.is_empty());
+    moved
+}
+
+#[test]
+fn losing_a_partner_quiets_the_widow_a_little_for_good() {
+    let moved = lose(0.9);
+    assert!(
+        moved < 0.0 && moved >= GRIEF_SOCIABILITY * 1.5 - 1e-5,
+        "{moved}"
+    );
+}
+
+#[test]
+fn a_close_loss_changes_someone_more_than_a_distant_one() {
+    let (close, distant) = (lose(0.95), lose(0.1));
+    assert!(close < distant, "close {close}, distant {distant}");
 }
