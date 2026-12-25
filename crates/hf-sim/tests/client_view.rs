@@ -346,3 +346,70 @@ fn a_pairing_gift_names_the_recorded_giver_only() {
         "{line}"
     );
 }
+
+#[test]
+fn a_bench_job_shows_its_true_progress() {
+    use hf_sim::structures::StructureKind;
+    use hf_sim::view::block::inspect;
+    use hf_sim::work::recipes::PLANK;
+    use hf_sim::work::{Designation, DesignationId, DesignationKind, Requirement};
+    use hf_sim::world::Material;
+
+    // W173: bench recipes already track per-job progress on the order itself
+    // (work_left of work_total, set from the recipe's minutes when the order is posted);
+    // the block panel states it plainly while the job runs.
+    let mut w = World::opening_world(3);
+    let p = w.grid.surface(30, 30);
+    w.place_structure(StructureKind::CarpenterBench, p, Material::WOOD, false);
+    let recipe = hf_sim::work::recipes::recipe(PLANK);
+    let total = recipe.minutes * hf_sim::time::TICKS_PER_MINUTE as u32;
+    w.designations.push(Designation {
+        id: DesignationId(900_001),
+        kind: DesignationKind::Craft(PLANK),
+        pos: p,
+        requirements: vec![Requirement {
+            kind: hf_sim::items::ItemKind::Log,
+            needed: 1,
+            delivered: 1,
+            material: Material::WOOD,
+            want: None,
+            quality: 0.5,
+            lots: Vec::new(),
+        }],
+        work_left: total - total * 3 / 5,
+        work_total: total,
+        max_workers: 1,
+        priority: 6,
+        created: w.meta.tick,
+        failures: 0,
+        done: false,
+        community: None,
+        owner: None,
+    });
+    let info = inspect(&w, p);
+    assert!(
+        info.structures.iter().any(|s| s == "Making planks (60%)"),
+        "structures: {:?}",
+        info.structures
+    );
+
+    // Materials not yet brought: the meter says what is actually happening.
+    w.designations[0].requirements[0].delivered = 0;
+    let info = inspect(&w, p);
+    assert!(
+        info.structures
+            .iter()
+            .any(|s| s == "Gathering materials to make planks"),
+        "structures: {:?}",
+        info.structures
+    );
+
+    // A finished order says nothing.
+    w.designations[0].done = true;
+    let info = inspect(&w, p);
+    assert!(
+        !info.structures.iter().any(|s| s.contains("planks")),
+        "structures: {:?}",
+        info.structures
+    );
+}
