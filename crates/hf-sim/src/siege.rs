@@ -500,32 +500,49 @@ pub fn daily(w: &mut World) {
     }
     // The carried off.
     let seed = w.meta.seed;
-    let mut home_again: Vec<(AgentId, u32)> = Vec::new();
+    let mut home_again: Vec<(AgentId, u64, u32)> = Vec::new();
     for s in w.overworld.sites.iter_mut() {
         let mut keep = Vec::new();
         for (who, since) in std::mem::take(&mut s.captives) {
             let mut r = stream(seed, &[purpose::THREATS, 0xCA97, who.0 as u64, day]);
             if tick.saturating_sub(since) >= 8 * TICKS_PER_DAY && r.gen_bool(0.25) {
-                home_again.push((who, s.id));
-                s.grudge = s.grudge.saturating_sub(1);
+                home_again.push((who, since, s.id));
             } else {
                 keep.push((who, since));
             }
         }
         s.captives = keep;
     }
-    for (who, site) in home_again {
+    for (who, since, site) in home_again {
+        // A captive let go is let go only once the road is open (#2002): if the way home is shut
+        // today (no home, or no edge tile of the place they are held that anyone from home can
+        // reach), they stay on the site's roll and are tried again on a later day, as a
+        // journey that cannot arrive is kept (`journeys::back`), and the grudge is eased only
+        // when they are in fact home. Nobody away to hold, or no such place, leaves nothing to
+        // keep.
         let Some(ix) = w.overworld.away.iter().position(|a| a.id == who) else {
             continue;
         };
         let Some(s) = w.overworld.sites.iter().find(|s| s.id == site).cloned() else {
             continue;
         };
-        let home = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home);
-        let Some(home) = home else { continue };
-        let Some(edge) = crate::systems::expedition::edge_tile(w, s.edge, home) else {
+        let way = w
+            .communities
+            .iter()
+            .find(|c| !c.dissolved)
+            .map(|c| c.home)
+            .and_then(|home| {
+                crate::systems::expedition::edge_tile(w, s.edge, home).map(|edge| (home, edge))
+            });
+        let Some((home, edge)) = way else {
+            if let Some(held) = w.overworld.sites.iter_mut().find(|s| s.id == site) {
+                held.captives.push((who, since));
+            }
             continue;
         };
+        if let Some(released) = w.overworld.sites.iter_mut().find(|s| s.id == site) {
+            released.grudge = released.grudge.saturating_sub(1);
+        }
         let mut a = w.overworld.away.remove(ix);
         // A captive in an older save may still carry a departed party's id.
         a.caravan = None;
