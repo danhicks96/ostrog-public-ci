@@ -56,7 +56,7 @@
 - Fix: it reads `fish::stock`, the same lazily regrown value fishing uses; wording cutoffs, the
   visibility gates upstream and the read-only inspector are unchanged. View only.
 - Test: `the_block_panel_reads_the_fish_that_are_there` (`tests/fishing.rs`) fails on the old code.
-## 2026-12-24 — A camp that moves plans a hearth at its new home (#1927, D336)
+## 2026-12-24 — A camp that moves plans a hearth at its new home (#1927)
 
 - Symptom (#1927, seed 16): a settlement moved 34 tiles on day 120, still had no new hearth on day 140, and four froze on days 137 to 140.
 - Cause: `Here::holds` counts anything within 45 tiles of home, and a move is 25 to 45 tiles, so the old hearth and old beds still counted as the new home's.
@@ -64,7 +64,7 @@
 - Tests (`tests/camp_move_hearth.rs`, 2; one fails on the old code): a camp moved 30 tiles from its hearth posts a hearth order; control: one still beside its hearth posts none.
 - Not shown: that the new hearth is built in time; `old_camps` forgets a camp after 100 days and only when the next move happens.
 
-## 2026-12-24 — A sealed follower does not keep the observance (#1926, D337)
+## 2026-12-24 — A sealed follower does not keep the observance (#1926)
 
 - Symptom (#1926, seed 2853): a follower ringed by granite, with neither path nor sight to the shrine, was counted as attending the noon observance and gained belief (.36 to .38); a sealed leader still conducted it.
 - Cause: participation was counted by level, distance and wakefulness only.
@@ -138,7 +138,7 @@
   participant's community, else the settlement's centre (`director::home_of`); the bridge passes it.
   `observe` is unchanged. Not a sim change.
 - Test: `word_of_a_death_on_the_road_draws_the_camera_home` (`tests/director.rs`) fails on the old code.
-## 2026-12-24 — A material switch is judged on known stock and keeps its order (#1445, #1446, D339)
+## 2026-12-24 — A material switch is judged on known stock and keeps its order (#1445, #1446)
 
 - Symptom (source findings): a settler could rewrite a community wall, floor or roof order to another material on stock it had never perceived (#1445), and the rewrite gave the order a new id and reset its failure count and creation time, orphaning what was keyed to the old id (#1446).
 - Cause: `initiative::alternative`'s last gate summed `Board::ground`, world truth; the replacement `*old = d` kept only priority.
@@ -146,7 +146,7 @@
 - Tests (`tests/autonomy_projects.rs`, 2 new; both fail on the old code): with the planks lying unseen, a settler who knows only of the block switches; a switched order keeps its id and four failures.
 - Not shown: work already done or materials delivered are not an issue because only untouched orders are switched (`d.work_left == d.work_total`, nothing delivered).
 
-## 2026-12-24 — An order with ten failures is still weighed (#1920, D340)
+## 2026-12-24 — An order with ten failures is still weighed (#1920)
 
 - Symptom (#1920): orders with 10 to 12 failures were admitted, kept and reported as takeable, but silently scored zero or negative (`weighs nothing now`) until failures decayed one per four hours.
 - Cause: the work score was multiplied by `1 - 0.1 * failures`, which is 0 at ten.
