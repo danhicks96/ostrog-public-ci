@@ -1726,16 +1726,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1351 | Shared food with {other} |
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
-| creatures.rs:347 | the White Hart |
-| creatures.rs:375 | trophy |
-| creatures.rs:381 | the White Hart's hide |
-| creatures.rs:383 | {name}'s pelt |
-| creatures.rs:386 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:389 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:390 | person |
-| creatures.rs:390 | people |
-| creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:524 | eaten by a beast in the stores |
+| creatures.rs:354 | the White Hart |
+| creatures.rs:382 | trophy |
+| creatures.rs:388 | the White Hart's hide |
+| creatures.rs:390 | {name}'s pelt |
+| creatures.rs:393 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:396 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:397 | person |
+| creatures.rs:397 | people |
+| creatures.rs:400 | taken from {name} by {hname} |
+| creatures.rs:531 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
