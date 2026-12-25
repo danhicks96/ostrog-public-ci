@@ -2742,9 +2742,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:325 | {name}'s family is at feud with theirs |
+| social.rs:327 | they think ill of {name} |
+| social.rs:335 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3091,8 +3091,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:135 | caught in a snare |
 | traps.rs:171 | snared |
 | traps.rs:172 | snare |
-| underground.rs:239 | under the fallen rock |
-| underground.rs:262 | buried under the fallen rock |
+| underground.rs:245 | under the fallen rock |
+| underground.rs:268 | buried under the fallen rock |
 | underground.rs:631 | since they touched the underworld's rock in {} |
 | underground.rs:680 | deep_caverns |
 | vocation.rs:29 | Mason |
