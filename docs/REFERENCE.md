@@ -3094,8 +3094,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:36 | strangers from  |
 | traps.rs:37 |  took from the store |
 | traps.rs:133 | caught in a snare |
-| traps.rs:169 | snared |
-| traps.rs:170 | snare |
+| traps.rs:174 | snared |
+| traps.rs:175 | snare |
 | underground.rs:245 | under the fallen rock |
 | underground.rs:268 | buried under the fallen rock |
 | underground.rs:631 | since they touched the underworld's rock in {} |

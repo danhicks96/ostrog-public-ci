@@ -1068,6 +1068,14 @@
 - Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
 - Not shown: how often a place has two eligible rivals.
 
+## 2026-12-25 — A snared animal leaves a death record and a carrion marker (#2020, D358)
+
+- Symptom (#2020): a hare taken by a snare was dead with cause "snared" and two raw meat lay at the trap, but the tick's events held only `Snared` for it and no `Died`, so `creatures::step` left no carrion marker (no crows, no carcass greening) and the chronicle never held the death. A hare killed through `life::die` in the same meadow left one marker.
+- Cause: the dawn branch of `traps::step` wrote `alive = false` and `death = "snared"` on the animal directly instead of dying through `life::die`, the one place that records a death.
+- Fix: the animal is put at the snare, where its meat is laid, and dies through `life::die` with cause "snared": one `Died` event at that tile and so one marker a day long. `Snared` is still pushed for the trapper's side. The chance, the reach, the meat and the ten-day spend are unchanged, and a stranger caught by the leg is as before.
+- Tests (`tests/a_snared_animal_leaves_a_death_record_and_carrion.rs`, 10; five fail on the old code, five are controls): a snared hare has one `Died` with cause "snared", at the snare; it leaves one carrion marker there once the tick's events are read; a fox does the same; `Snared` is still told once; the death is recorded once however many dawns follow; and the controls: the animal is dead with its cause, two raw meat lie at the snare and it is spent; a snare with no game within three tiles records nothing and stays set; a stranger caught by the leg is hurt, not recorded dead, and leaves no marker; a hare killed through `life::die` leaves one marker.
+- Not shown: the old-age death (#1694) and the hunt's double accounting (#1691) are separate and unchanged.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
