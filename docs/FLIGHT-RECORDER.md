@@ -24,6 +24,17 @@ endpoint. The latest buffered data may not yet appear. Records identify what was
 the relevant hooks; adjacent records are not a claim that one necessarily caused the other.
 An empty result means no matching retained evidence, not that no action took place.
 
+## Check rows
+
+Rolls made through `check::check` also write a row, `"t":"check"`, with the tick, the `site` (a
+name for the roll, for example `siege.captive_comes_home`), the `agent` it was for when there is
+one, the `mode` (`points`, `f32`, `f64` or `gen_bool`), the `difficulty`, any `modifiers`, the
+`roll` (and `raw_u64` for `gen_bool`), whether it `passed` and by what `margin`. The row is
+written only after the roll has been made, so recording never changes a world. A roll that is
+thrown for every animal every turn (the graze coin) is left out so it does not crowd the
+decisions out of the recorder's fixed space. Many sites pass no agent yet, so
+`read_flight.py --agent` will not find those rolls.
+
 ## Retention and limits
 
 - `survey.jsonl` has the session header, daily counters and coverage notices. It is separate
