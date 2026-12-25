@@ -510,6 +510,7 @@ impl Identity {
             rough_nights: 0,
             prayed_over: Vec::new(),
             graves_read: Vec::new(),
+            graves_known: Vec::new(),
             suspicions: Vec::new(),
             whispered: None,
             hearth_heard: Vec::new(),

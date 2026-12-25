@@ -26,6 +26,22 @@
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+
+## 2026-12-21 — Wait for someone able to give a funeral rite (#1725 follow-up)
+
+- A small child is not sent to give the rite when capable people are unavailable:
+  `a_small_child_waits_for_an_able_doer_or_the_dead_are_left_unrested`.
+- Keep the existing deadline and prefer eligible kin, including the widowed partner.
+- Preserve mourning and the in-absence rite with an eligible officiant:
+  `the_mourning_in_absence_route_still_needs_someone_able`.
+- A small child who is the only one able to reach the body does not hold up the mourning at home:
+  `a_small_child_shut_in_with_the_dead_does_not_hold_up_the_mourning_at_home`, where two adults
+  are walled out; without the check the body lay unrested. Someone old enough who is asleep beside
+  it is still waited for: `one_old_enough_asleep_beside_the_dead_is_waited_for`. All four are in
+  `tests/rite_outcomes.rs`.
+- Scaffold: the age for giving the rite is a fixed cutoff, and so are the day the dead wait and
+  the six hours before they are mourned at home. The mourners should weigh how long to wait.
+
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
@@ -683,6 +699,55 @@
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+
+## 2026-12-23 — A marker says a grave is there; reading it, or being told, says whose (#1819)
+
+- Symptom (staged at seed 7): a mourner who saw or had once noticed any marker was offered a visit
+  to it by name when it happened to be the grave of their own dead, though they had never read it,
+  been at the burial or been told; and someone who had only seen a marker passed it on in talk to
+  exactly the person whose dead lay there.
+- Cause: a grave was known only as a structure at a place. Whose it was came from the world's own
+  list of graves, joined to the mourner's loss in `systems::decide` and in `act::tell_places`.
+- Fix: each person keeps what they know of a grave beyond that it stands there (`graves_known`):
+  whose it is, how that was first known (dug it, saw the burial, read the marker) and who told
+  them. A visit is offered only to a grave known that way. A mourner who knows of a grave but not
+  whose it is may go and look; standing by the marker they read it, and one with no words tells
+  them nothing and is not gone back to. A teller who knows whose it is says so and how it is
+  known; one who only saw the marker says that a grave is there; one who knows it for somebody
+  else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- The same rule now holds where a grave in sight brings the dead to mind
+  (`mind::bereavement::reminders`), where standing by one counts as mourning (`mind::acts`, which
+  nothing reads yet) and where a daze of grief is spent at the grave (`systems::strain`): each took
+  the grave of the dead from the world's list. Someone who does not know where they lie is dazed
+  where they are.
+- Tests (`tests/grave_sources.rs`): the bystander is
+  `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
+  `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
+  `reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is`,
+  `a_mourner_sent_to_look_walks_there_and_reads_it`,
+  `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
+  `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
+  code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
+  remembers whose grave it is, not only that a marker stands there. For the three places above:
+  `a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is` (`tests/mourning.rs`),
+  `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
+  `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
+  old code.
+- Two faults in the first cut of this, found in review. The look was offered only at the nearest
+  unread marker, so one with no way to it (walled in, say) hid others they could walk to: one open
+  to them now comes first. And past the 64 graves a person remembers the oldest went, whoever lay
+  there, so strangers' markers could push out their own dead: markers with no words now go first,
+  then graves of people they do not mourn, and the one just learned goes only before the graves of
+  those they mourn. `a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to`,
+  `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
+  `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
+  these.
+- Since a cave-in takes a grave's record with it (#2009), its tile can be dug again for someone
+  else. Whoever knew the first grave kept its name for the tile, so even the one who dug the second
+  did not know whose it was. Seeing a burial, or reading a marker that names someone else, now
+  replaces what they knew
+  (`a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now`).
+
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
 - Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
@@ -973,6 +1038,36 @@
 - Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
 - Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
 - Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — A lamp below stays a lamp at night (#1741, D352)
+
+- Symptom: a settler on a fully lit lamp tile in a cavern saw 5 to 8 tiles at night, by moon phase, instead of the lamp's 12.
+- Cause: `perceive::sight_radius` took the moonlight branch whenever the light value was 1.0 at night; underground a fully lit lamp tile is also 1.0.
+- Fix: the moon replaces the sky only above ground (`!underground::below`); below ground the light is the lamp's.
+- Tests: `tests/senses.rs::a_lamp_below_beats_the_moon` (the lamp-tile assertion fails on the old code; a person four tiles off in the dark still sees the dark).
+- Not shown: the surface half of #1741 (fog, daylight, the 22:00 step) is separate and the issue stays open.
+
+## 2026-12-25 — A sealed breach bars people too, on every crossing (#1698, D353)
+
+- Symptom: a search party, a returning child, a grown seeker and a turned-back seeker all crossed a breach the community had walled up.
+- Cause: only the beast's rise (`underground::rise`) honoured the sealed record; the four human crossings in `taken.rs` and `society.rs` did not ask.
+- Fix: one `taken::breach_sealed` (the record is sealed, or the breach tile is solid), asked at departure, on return, by the grown seeker and by the turned-back seeker. They wait; nothing is recorded as crossed until the way is open. The seeker's wait is tagged as scaffold.
+- Tests (`tests/deep_gate.rs`): four guards, each sealing with a real stone tile, each with a reopened arm proving the crossing still works; they failed on the old code.
+- Not shown: how often it happens, and what a seeker does if the wall never opens.
+
+## 2026-12-25 — Rank taken-up gear by worth and condition (#1736, D354)
+
+- Symptom: automatic take-up chose by workmanship alone, so material and how worn a piece was did not count.
+- Fix: eligible pieces are ranked by combat worth multiplied by clamped remaining wear, then worth, wear, workmanship and the lowest item id.
+- Tests (`tests/arms.rs`): material and condition preference for weapons and armour, use of the better pick, a lone eligible piece, and reversed storage order.
+- Not shown: the effect on a colony.
+
+## 2026-12-25 — The return slot passes round the rivals of a place (#1713, D355)
+
+- Symptom: the first eligible rival in storage order took every return, so a later one starved.
+- Fix: `joins_band` takes whoever has waited longest (`Rival::return_turn`, ties by record id) and stamps it only when a band member is found; older saves start from record id.
+- Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
+- Not shown: how often a place has two eligible rivals.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
@@ -1137,6 +1232,22 @@
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-21 — The tile flight was offered on is not safety (#192)
+
+- Symptom: flight is offered four tiles from a fire, and a pending flight judged
+  from that same tile completed as Safety with its lesson, zero tiles moved.
+  Ordinary movement usually carries a person a tile the tick they choose, so the
+  free lesson was for whoever had not moved yet or could not: safety was checked
+  before a blocked path.
+- Cause: decide.rs offered Flee at distance 4 or less, while hazards.rs called
+  fleeing safe with no fire within 3. Two literals, one tile of overlap.
+- Fix: one `hazards::FIRE_WARY` constant for both. Flight is offered at 4 or less;
+  safety is farther than 4 from every fire. Destination, scoring and the
+  responding arm are unchanged.
+- Test (`tests/hazards.rs`): `standing_where_flight_was_offered_teaches_no_safety`
+  fails on the old code (Safety from the starting tile) and passes now; one tile
+  farther still teaches safety in the same fixture.
+
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

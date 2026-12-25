@@ -81,10 +81,10 @@ fn reminded_key(dead: AgentId) -> u32 {
 
 /// What brings someone back (OST-218): once an hour, for each awake person who holds a
 /// bereavement not reminded of that dead within a day, a hit on the dead's grave in sight within
-/// six tiles, an item they carry whose recorded story names the dead as its maker or a past
-/// owner, or the dead's child within four tiles. A hit sets a `Reminded` thought of
-/// `-0.2 * bond` (a faint `+0.05` once the loss is older than its span) and starts the day's
-/// cooldown.
+/// six tiles when they know whose it is (#1819), an item they carry whose recorded story names
+/// the dead as its maker or a past owner, or the dead's child within four tiles. A hit sets a
+/// `Reminded` thought of `-0.2 * bond` (a faint `+0.05` once the loss is older than its span) and
+/// starts the day's cooldown.
 pub fn reminders(w: &mut crate::World) {
     use crate::items::ItemPlace;
     let now = w.meta.tick;
@@ -104,6 +104,7 @@ pub fn reminders(w: &mut crate::World) {
                 g.dead == b.who
                     && g.pos.z == a.pos.z
                     && g.pos.dist(a.pos) <= 6
+                    && crate::accounts::knows_whose(a, b.who, g.pos).is_some()
                     && crate::mind::perception::can_see(&w.grid, a.pos, g.pos)
             });
             let keepsake = w.items.iter().any(|it| {

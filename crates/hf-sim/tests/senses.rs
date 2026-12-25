@@ -687,3 +687,29 @@ fn a_wall_costs_a_meals_smell_a_tile() {
         "not from the level above"
     );
 }
+
+#[test]
+fn a_lamp_below_beats_the_moon() {
+    // #1741: the night branch keyed on `lit >= 1.0`, so a settler underground on a lamp
+    // tile (full lamp light) was dimmed to moonlight. Below ground the light is the
+    // lamp's, however bright the moon; an unlit cavern stays dark.
+    let mut w = flat(7);
+    let lamp = TilePos::new(30, 30, 0);
+    let dark = TilePos::new(34, 30, 0);
+    w.lights.push((lamp, 4.0, true));
+    let on_lamp = person(&mut w, SpeciesId::HUMAN, lamp);
+    let in_dark = person(&mut w, SpeciesId::HUMAN, dark);
+    let night = 23 * TICKS_PER_HOUR;
+    let full = w.agents[on_lamp].species_def().sight_radius(1.0);
+    assert_eq!(
+        hf_sim::systems::perceive::sight_radius(&w, &w.agents[on_lamp], night),
+        full,
+        "a lamp tile underground is the lamp's light at night, not moonlight"
+    );
+    let unlit = w.agents[in_dark].species_def().sight_radius(0.0);
+    assert_eq!(
+        hf_sim::systems::perceive::sight_radius(&w, &w.agents[in_dark], night),
+        unlit,
+        "an unlit cavern stays dark at night"
+    );
+}
