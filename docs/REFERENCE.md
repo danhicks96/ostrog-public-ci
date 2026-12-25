@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4613 strings (click to open)</summary>
+<details><summary>4614 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1630,18 +1630,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:276 | under the weight of the snow |
 | building.rs:352 | when the roof came down |
 | building.rs:368 | roof fell |
-| building.rs:499 | when the upper room came down |
-| building.rs:511 | when its lower support gave way |
-| building.rs:588 | stone |
-| building.rs:588 | timber |
-| building.rs:590 | An |
-| building.rs:595 | {a} {built} house |
-| building.rs:596 | {a} {built} house with thatch |
-| building.rs:597 | {a} {built} house with shingles |
-| building.rs:600 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:604 | {kind}: walls up, roof {} of {}. |
-| building.rs:613 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:617 | {kind}, roofed. |
+| building.rs:522 | upper floor fell |
+| building.rs:548 | when the upper room came down |
+| building.rs:560 | when its lower support gave way |
+| building.rs:637 | stone |
+| building.rs:637 | timber |
+| building.rs:639 | An |
+| building.rs:644 | {a} {built} house |
+| building.rs:645 | {a} {built} house with thatch |
+| building.rs:646 | {a} {built} house with shingles |
+| building.rs:649 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:653 | {kind}: walls up, roof {} of {}. |
+| building.rs:662 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:666 | {kind}, roofed. |
 | cascade.rs:140 | {n} {} |
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |

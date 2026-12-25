@@ -1068,6 +1068,13 @@
 - Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
 - Not shown: how often a place has two eligible rivals.
 
+## 2026-12-25 — A fallen upper room hurts those under it and leaves what it was made of (#2008, D347)
+
+- Symptom (#2008): when an upper room lost its support and came down, the fall was accounted only on the tiles it left. People standing in the room under it were not hurt and not named in the event, and the material of its floor, walls and roof vanished, where a falling roof (`step_roofs`) and a cave-in (underground `collapse`) both account for where they land.
+- Cause: `building::upper_component_fell` gathered the living on the component's own tiles only, and removed the tiles, their `built_of` records and their roofs without leaving anything.
+- Fix: the people on the tile under each fallen tile join the same hurt handling as those on it; each built tile and each roof over it leaves a log (rough stone for a stone tile; thatch gives wood) on the open tile it fell to, the tile under its own when that is open ground, else the nearest open tile beside it.
+- Tests (`tests/a_fallen_upper_floor_hurts_those_below_and_leaves_its_material.rs`, 9; six fail on the old code, three are controls): the person under the floor is hurt, wounded and named in the event and not moved; the event names exactly those on the floor and under it; the floor, wall and roof leave oak, oak and wood where they fell; a thatch roof leaves wood; a stone wall leaves rough stone and no log; what falls on solid ground is set on open ground beside it. Controls: the person on the floor is hurt and moved as before; one beside the fall or far off is not hurt; while the support stands nobody is hurt and nothing is left.
+- Not shown: how often an upper room falls on an occupied one in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
