@@ -1068,6 +1068,14 @@
 - Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
 - Not shown: how often a place has two eligible rivals.
 
+## 2026-12-25 — A grazer takes the nearest forage it can walk to (#2021, D359)
+
+- Symptom (#2021): a deer in a walled pen, with a browsed shrub nearer on the other side of the wall and one farther off through a gap, never left its tile; its hunger fell to nothing, its belly clock was never refreshed and it starved on day 11 with the reachable shrub untouched. With only the reachable shrub it crossed the gap and fed.
+- Cause: the graze branch of `animals::step` chose the single nearest browsed plant within twelve tiles and offered only it to the walk; when no route led there the turn ended, and a hungry grazer chose the same plant at every turn (and the random walk further afield, which runs only when no plant is in range, never ran).
+- Fix: the candidates are also filtered by `Nav::reach` from the animal's tile, as `ecology::reachable_browse` judges browse for the incomers (#1712); the nearest one that can be walked to is taken, and a grazer with nothing reachable takes the walk further afield. The reach, the growth floor and the distance order are unchanged, and the filter serves every kind that grazes.
+- Tests (`tests/a_grazer_takes_the_nearest_forage_it_can_reach.rs`, 7; four fail on the old code, three are controls): the fixture is the issue's pen (reach checked); a hungry deer walks to and bites the reachable shrub rather than the nearer unreachable one and ends fed; with only unreachable forage it leaves where it stood and bites nothing across the wall; of two reachable shrubs the nearer is bitten first; a hare chooses likewise; and the controls: open ground, nearest first as before; the pen with only the reachable shrub.
+- Not shown: the wolf, fox and Hart choices have the same single-candidate shape and are unchanged.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
