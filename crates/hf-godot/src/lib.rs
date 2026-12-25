@@ -3853,8 +3853,7 @@ impl SimHost {
         let mut out = PackedInt32Array::new();
         let Some(w) = self.world() else { return out };
         for (p, k, v) in hf_sim::residue::visible(w) {
-            let left =
-                (v.until - w.tick()).saturating_mul(1000) / v.until.saturating_sub(v.since).max(1);
+            let left = v.left_thousandths(k, w.tick());
             for n in [
                 p.x,
                 p.y,
