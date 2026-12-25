@@ -665,10 +665,18 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
         .find(|a| a.alive && a.community.is_some())
         .map(|a| (a.id, a.pos))
         .unwrap();
-    // The raider is caught among the houses, already hurt.
+    // The raider is caught, already hurt, by a settler standing beside them. The settler comes
+    // to the raider where the band put them, not the raider to the settler: the band walks its
+    // members on before the settler's chase is read, and a settler left behind has no way to
+    // follow an unseen raider, so the confrontation depended on where the run's settlers
+    // stood (it failed on a run in which food rotted a little differently, #1954).
     let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
-    w.agents[ri].pos = settler.1;
-    w.agents[ri].from = settler.1;
+    let si = w.agents.iter().position(|a| a.id == settler.0).unwrap();
+    let at = w.agents[ri].pos;
+    w.agents[si].pos = at;
+    w.agents[si].from = at;
+    w.agents[si].path.clear();
+    w.agents[si].activity = hf_sim::mind::Activity::Idle;
     w.agents[ri].path.clear();
     w.agents[ri].activity = hf_sim::mind::Activity::Idle;
     // Fed, so hunger does not end them first: a band from a starving place can take long

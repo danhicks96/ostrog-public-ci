@@ -65,6 +65,13 @@ pub struct Accusation {
     /// (#1837): it waits for them (`judge_all`) and is on record as theirs when they are back.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub waiting: bool,
+    /// Evenings the accused kept away from the hearing (#204): the second is judged in absence.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub evenings: u8,
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
 }
 
 /// How long a case waits for the kin who is away before it is brought anyway: a journey is days,
@@ -559,6 +566,7 @@ pub fn struck_down(w: &mut World, striker: AgentId, victim: AgentId, lost: Optio
                     what: what.to_string(),
                     at: tick,
                     waiting: true,
+                    evenings: 0,
                 });
             }
         }
@@ -595,6 +603,7 @@ pub fn accuse(
             what: what.to_string(),
             at: tick,
             waiting: false,
+            evenings: 0,
         });
     }
     Some(w.events.push(
@@ -616,8 +625,22 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_DAY == 17 * TICKS_PER_HOUR + 300 {
         follow(w);
     }
-    if tick % TICKS_PER_DAY == 18 * TICKS_PER_HOUR + 300 {
-        judge_all(w);
+    // #204: a hearing is people being there. At six the judge, the accused and the accuser walk
+    // to the hearth; from half past six to nine, every quarter hour, a case is judged once the
+    // judge and the accused both stand there; the second evening the accused keeps away, it is
+    // judged without them.
+    let in_day = tick % TICKS_PER_DAY;
+    if in_day == 18 * TICKS_PER_HOUR {
+        hearing_gather(w);
+    }
+    let first = 18 * TICKS_PER_HOUR + HEARING_FIRST;
+    let last = 21 * TICKS_PER_HOUR;
+    if (first..=last).contains(&in_day) && (in_day - first).is_multiple_of(HEARING_EVERY) {
+        if in_day != last {
+            // Anyone who has since eaten, drunk or got up is called again.
+            hearing_gather(w);
+        }
+        judge_all(w, in_day == last);
     }
     if tick.is_multiple_of(TICKS_PER_DAY) {
         fade_repute(w);
@@ -713,7 +736,210 @@ fn judge_of(w: &World, cid: CommunityId, not: AgentId) -> Option<usize> {
         })
 }
 
-fn judge_all(w: &mut World) {
+/// Half past six: the first quarter hour a hearing may be given, once those it needs are there.
+const HEARING_FIRST: u64 = TICKS_PER_HOUR / 2;
+/// How often, to nine, a hearing is tried.
+const HEARING_EVERY: u64 = TICKS_PER_HOUR / 4;
+/// How near the hearth the judge and the accused must stand for a hearing (#204).
+const HEARING_NEAR: i32 = 4;
+/// How near the hearth those who stand by are counted as present.
+const HEARING_STANDING: i32 = 6;
+
+/// Where a community holds its hearing: its hearth, else its home.
+pub fn hearing_place(w: &World, cid: CommunityId) -> Option<TilePos> {
+    crate::systems::culture::hearth_of(w, cid).or_else(|| {
+        w.communities
+            .iter()
+            .find(|c| c.id == cid)
+            .map(|c| w.grid.surface(c.home.x, c.home.y))
+    })
+}
+
+/// A need so pressing that it outranks a summons: the same lines `decide` draws for breaking off
+/// what one is doing (starving, parched, out on their feet, freezing asleep).
+fn critical(a: &crate::agents::Agent) -> bool {
+    a.needs.hunger < 0.08
+        || a.needs.thirst < 0.15
+        || a.needs.rest < 0.05
+        || (a.needs.warmth < 0.25 && a.activity.is_asleep())
+}
+
+/// Whether `k` can be called to a hearing: of the community, not away on a band or a journey or
+/// leaving, not hurt, and no need so pressing that it must come first (a summons is answered
+/// until the case is judged, whatever the hour or the tiredness: #204). The accuser, who has a
+/// choice, must also have food and shelter in hand.
+fn can_attend(w: &World, k: usize, accuser: bool, days: f32) -> bool {
+    !at_a_meal(&w.agents[k]) && could_come(w, k, accuser, days)
+}
+
+/// Eating or drinking: a reason to come a little later, not to be passed over.
+fn at_a_meal(a: &crate::agents::Agent) -> bool {
+    matches!(
+        a.activity,
+        crate::mind::Activity::Eating { .. } | crate::mind::Activity::Drinking { .. }
+    )
+}
+
+/// Whether `a` is at something a summons does not outrank: sheltering from a fire or the
+/// flood, keeping watch, standing against someone, or tending a patient or dousing a fire.
+fn on_duty(w: &World, a: &crate::agents::Agent) -> bool {
+    use crate::mind::{Activity, Stay};
+    match &a.activity {
+        Activity::Staying { why, .. } => matches!(
+            why,
+            Stay::Sheltering
+                | Stay::HigherGround
+                | Stay::KeepingWatch
+                | Stay::TakingCover
+                | Stay::Confronting
+        ),
+        Activity::Working { plan } => w.designations.iter().any(|d| {
+            d.id == plan.designation
+                && matches!(
+                    d.kind,
+                    crate::work::DesignationKind::Tend(_)
+                        | crate::work::DesignationKind::Douse
+                        | crate::work::DesignationKind::BeatOut
+                        | crate::work::DesignationKind::TakeLimb(_)
+                )
+        }),
+        _ => false,
+    }
+}
+
+/// `can_attend` without the meal (true when nothing keeps them): the reasons that keep someone from the hearing for the
+/// evening (hurt, away, in critical need, or at their post). A child can be accused and
+/// called; only an adult can accuse.
+fn could_come(w: &World, k: usize, accuser: bool, days: f32) -> bool {
+    let a = &w.agents[k];
+    let tick = w.meta.tick;
+    a.alive
+        && a.band.is_none()
+        && a.caravan.is_none()
+        && !a.leaving
+        && !on_duty(w, a)
+        && !critical(a)
+        && if accuser {
+            !a.is_child(tick)
+                && !a.activity.is_asleep()
+                && crate::systems::decide::secured(w, a, Some(days)).all()
+        } else {
+            !a.body.needs_care()
+        }
+}
+
+/// Six in the evening: for each community with a case waiting, the judge, the accused and the
+/// accuser walk to the hearth and stand there (#204).
+fn hearing_gather(w: &mut World) {
+    use crate::mind::{Activity, Stay};
+    let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
+    for cid in cids {
+        let cases: Vec<(AgentId, AgentId)> = w
+            .communities
+            .iter()
+            .find(|c| c.id == cid)
+            .map(|c| {
+                c.accused
+                    .iter()
+                    .filter(|a| !a.waiting)
+                    .map(|a| (a.of, a.by))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if cases.is_empty() {
+            continue;
+        }
+        let Some(at) = hearing_place(w, cid) else {
+            continue;
+        };
+        let days = crate::systems::settlement::food_days(w, cid);
+        let mut called: Vec<(usize, bool)> = Vec::new();
+        for (of, by) in cases {
+            if let Some(j) = judge_of(w, cid, of) {
+                called.push((j, false));
+            }
+            if let Some(i) = idx(w, of) {
+                called.push((i, false));
+            }
+            if let Some(b) = idx(w, by) {
+                called.push((b, true));
+            }
+        }
+        called.sort();
+        called.dedup();
+        for (n, (k, accuser)) in called.into_iter().enumerate() {
+            // scaffold: the judge and the accused are woken and sent to the hearth whatever they
+            // are like or want (D140). It forces attendance, not a verdict; whether to come at all
+            // is a choice for a later decision row.
+            // A summons rouses a sleeper, as a cry does: it outranks the night's rest but not a
+            // body that cannot do without it (`critical`).
+            // Only one who can come is woken: a hurt sleeper is left to rest (checked first).
+            if !accuser && could_come(w, k, false, days) && !critical(&w.agents[k]) {
+                if let crate::mind::Activity::Sleeping { bed, until } = w.agents[k].activity {
+                    crate::intent::failed(w, k, crate::intent::Outcome::Interrupted);
+                    crate::systems::act::rise(w, k, until, bed);
+                }
+            }
+            // Already on the way, or there.
+            if matches!(
+                &w.agents[k].activity,
+                Activity::Going { then, .. } if matches!(**then, Activity::Staying { why: Stay::AtMeeting, .. })
+            ) || matches!(
+                w.agents[k].activity,
+                Activity::Staying {
+                    why: Stay::AtMeeting,
+                    ..
+                }
+            ) {
+                continue;
+            }
+            if w.agents[k].community != Some(cid)
+                || (w.agents[k].pos.z == at.z && w.agents[k].pos.dist(at) <= 2)
+                || !can_attend(w, k, accuser, days)
+            {
+                continue;
+            }
+            // Whatever they were at is put down properly: loose loads laid down, the job's
+            // reservation let go, so another can take it.
+            crate::systems::decide::leave_work(w, k);
+            let (dx, dy) = [
+                (0, 2),
+                (2, 0),
+                (0, -2),
+                (-2, 0),
+                (2, 2),
+                (-2, 2),
+                (2, -2),
+                (-2, -2),
+            ][n % 8];
+            let spot = w.grid.surface(at.x + dx, at.y + dy);
+            let spot = if w.grid.walkable(spot) { spot } else { at };
+            if w.path_agent_to(k, spot) {
+                w.agents[k].activity = Activity::Going {
+                    to: spot,
+                    then: Box::new(Activity::Staying {
+                        why: Stay::AtMeeting,
+                        ticks_left: 3 * TICKS_PER_HOUR as u32,
+                    }),
+                };
+                w.agents[k].activity_ticks = 0;
+            }
+        }
+    }
+}
+
+/// Whether `k` is awake and within `HEARING_NEAR` of `at` in the plane, no more than a step up
+/// or down from it (a ledge by the fire is still the hearth).
+fn standing_at(w: &World, k: usize, at: TilePos) -> bool {
+    let a = &w.agents[k];
+    let flat = (a.pos.x - at.x).abs().max((a.pos.y - at.y).abs());
+    a.alive && !a.activity.is_asleep() && (a.pos.z - at.z).abs() <= 1 && flat <= HEARING_NEAR
+}
+
+/// Judge what is waiting: a case whose judge and accused both stand at the hearth now. At the
+/// last call of an evening a case still short of them is kept to the next; the second time it is
+/// judged without the accused (#204). `last` is true at that last call.
+fn judge_all(w: &mut World, last: bool) {
     let tick = w.meta.tick;
     let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
     for cid in cids {
@@ -725,7 +951,7 @@ fn judge_all(w: &mut World) {
                 .unwrap()
                 .accused,
         );
-        for acc in pending {
+        for mut acc in pending {
             if acc.waiting {
                 let away = w.overworld.away.iter().any(|a| a.id == acc.by && a.alive);
                 if away && tick.saturating_sub(acc.at) < WAITS_FOR_KIN {
@@ -749,6 +975,7 @@ fn judge_all(w: &mut World) {
                         },
                     );
                 }
+                acc.waiting = false;
             }
             let Some(oi) = idx(w, acc.of) else { continue };
             if w.agents[oi].community != Some(cid) {
@@ -757,7 +984,93 @@ fn judge_all(w: &mut World) {
             let Some(ji) = judge_of(w, cid, acc.of) else {
                 continue;
             };
+            // #204: the verdict is given where they stand, with the judge and the accused there.
+            let hearth = hearing_place(w, cid).unwrap_or(w.agents[oi].pos);
+            let accused_there = standing_at(w, oi, hearth);
+            let mut ji = ji;
+            // A judge who is also the accuser, or at their supper, is not simply replaced: the
+            // first sits aside, the second is waited for (until the evening's end).
+            let judge_is_accuser = w.agents[ji].id == acc.by;
+            let judge_at_meal = at_a_meal(&w.agents[ji]) && !last;
+            if judge_is_accuser
+                || (accused_there
+                    && !standing_at(w, ji, hearth)
+                    && !judge_at_meal
+                    && (last || !could_come(w, ji, false, 0.0)))
+            {
+                // The judge cannot come (hurt, away, in need, at their post), is the one
+                // accusing, or has not by the evening's end: the eldest adult at the hearth who
+                // is neither the accused nor the accuser sits in their place, and the accused
+                // who came is not held to account for it.
+                let tick = w.meta.tick;
+                let stand_in = (0..w.agents.len())
+                    .filter(|&k| {
+                        let a = &w.agents[k];
+                        k != ji
+                            && a.id != acc.of
+                            && a.id != acc.by
+                            && a.community == Some(cid)
+                            && !a.is_child(tick)
+                            && standing_at(w, k, hearth)
+                    })
+                    .max_by_key(|&k| {
+                        (
+                            w.agents[k].age_years(tick),
+                            std::cmp::Reverse(w.agents[k].id),
+                        )
+                    });
+                if let Some(k) = stand_in {
+                    ji = k;
+                } else if judge_is_accuser {
+                    // Nobody else is there to sit: an accuser is never their own judge, so the
+                    // case waits for an evening when someone is; after a second such evening it
+                    // lapses, with a line in the record, and no one is held to account.
+                    if last {
+                        acc.evenings += 1;
+                    }
+                    if acc.evenings >= 2 {
+                        w.events.push(
+                            tick,
+                            Some(hearth),
+                            Severity::Notable,
+                            EventKind::HearingLapsed {
+                                by: acc.by,
+                                of: acc.of,
+                                what: acc.what.clone(),
+                            },
+                        );
+                    } else {
+                        keep_for_later(w, cid, acc);
+                    }
+                    continue;
+                }
+            }
             let judge = w.agents[ji].id;
+            let present = standing_at(w, ji, hearth) && accused_there;
+            let mut absent = false;
+            if !present {
+                if !last {
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
+                if accused_there {
+                    // It is the judge who is missing: the case is kept, not charged to them.
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
+                if !can_attend(w, oi, false, 0.0) {
+                    // The accused cannot come (hurt, in critical need, away, eating): the case
+                    // is kept, no evening is counted, and no absence is held against them.
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
+                acc.evenings += 1;
+                if acc.evenings < 2 {
+                    keep_for_later(w, cid, acc);
+                    continue;
+                }
+                absent = true;
+            }
             let prior = w
                 .communities
                 .iter()
@@ -769,6 +1082,8 @@ fn judge_all(w: &mut World) {
                         .count()
                 })
                 .unwrap_or(0);
+            // One who would not come counts as an offence on their record (#204).
+            let prior = prior + usize::from(absent);
             let liked = w.agents[ji].opinion_of(acc.of) >= 0.0;
             // Exile is for one who keeps starting fights and whom the judge does not like (C77
             // soaks: 17 to 28 exiles a run when any third offence was enough).
@@ -784,7 +1099,12 @@ fn judge_all(w: &mut World) {
                 "to make amends"
             };
             let wrongly = acc.of != acc.truly;
-            let at = w.agents[oi].pos;
+            let at = hearth;
+            let said = if absent {
+                format!("{verdict} (did not come)")
+            } else {
+                verdict.to_string()
+            };
             w.events.push(
                 tick,
                 Some(at),
@@ -793,8 +1113,30 @@ fn judge_all(w: &mut World) {
                     judge,
                     of: acc.of,
                     what: acc.what.clone(),
-                    verdict: verdict.to_string(),
+                    verdict: said,
                     wrongly,
+                },
+            );
+            // Who stood by (#204).
+            let by_ids: Vec<AgentId> = (0..w.agents.len())
+                .filter(|&k| {
+                    let a = &w.agents[k];
+                    a.alive
+                        && !a.activity.is_asleep()
+                        && a.pos.z == at.z
+                        && a.pos.dist(at) <= HEARING_STANDING
+                })
+                .map(|k| w.agents[k].id)
+                .collect();
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Trace,
+                EventKind::Hearing {
+                    judge,
+                    of: acc.of,
+                    by: acc.by,
+                    present: by_ids,
                 },
             );
             if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
@@ -853,6 +1195,49 @@ fn judge_all(w: &mut World) {
             }
         }
     }
+}
+
+/// For tests: who would judge a case against `of`.
+#[doc(hidden)]
+pub fn judge_for_test(w: &World, cid: CommunityId, of: AgentId) -> Option<usize> {
+    judge_of(w, cid, of)
+}
+
+/// A case not yet judged goes back to wait for the next try.
+fn keep_for_later(w: &mut World, cid: CommunityId, acc: Accusation) {
+    if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
+        c.accused.push(acc);
+    }
+}
+
+/// For tests: bring the judge and the accused of every waiting case to their hearth, awake, and
+/// give the hearing at half past six. What the evening does when everyone comes.
+#[doc(hidden)]
+pub fn convene_and_judge(w: &mut World) {
+    let day = w.meta.tick / TICKS_PER_DAY;
+    let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
+    for cid in cids {
+        let cases: Vec<AgentId> = w
+            .communities
+            .iter()
+            .find(|c| c.id == cid)
+            .map(|c| c.accused.iter().map(|a| a.of).collect())
+            .unwrap_or_default();
+        let Some(at) = hearing_place(w, cid) else {
+            continue;
+        };
+        for of in cases {
+            let mut who = vec![idx(w, of)];
+            who.push(judge_of(w, cid, of));
+            for k in who.into_iter().flatten() {
+                w.agents[k].pos = at;
+                w.agents[k].path.clear();
+                w.agents[k].activity = crate::mind::Activity::Idle;
+            }
+        }
+    }
+    w.meta.tick = day * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + HEARING_FIRST;
+    step(w);
 }
 
 /// Out of the community and the valley, to the nearest inhabited place beyond it, which holds

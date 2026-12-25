@@ -1,5 +1,38 @@
 # Fix log
 
+## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
+## 2026-12-24 — Rain does not rot food carried under a built roof faster (#1954)
+
+- Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,
+  asleep, across the valley or underground, and placed where the accused stood.
+- Fix: at 18:00 the judge, the accused and the accuser of each waiting case walk to the hearth
+  (home when there is none); the accuser only if food and shelter are in hand, the judge and
+  accused unless hungry, thirsty or hurt. From 18:30 to 21:00, every quarter hour, a case is
+  judged once the judge and the accused are both awake within four tiles of the hearth; the
+  `Judged` row is placed at the hearth, followed by a `Hearing` row (appended, Trace) listing
+  who stood within six tiles. An accused who keeps away two evenings is judged on the second
+  without them, the verdict reading "(did not come)" and the absence counting as a prior
+  offence. A case waiting for kin away is brought as before and then joins the evening hearing.
+- Tests (`tests/justice.rs`): `a_verdict_waits_for_the_accused_to_come_to_the_hearth` and
+  `one_who_never_comes_is_judged_in_their_absence`. The tests that staged a verdict at 18:05
+  (justice, deep_gate, feuds, feud_away_kin) now bring the judge and accused to the hearth with
+  `justice::convene_and_judge`.
+
+- A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
+- If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
+- An accused who cannot come (hurt, in critical need, away, a child) is never judged in absence: the case is kept, no evening is counted and no absence is held against them (`justice.rs::a_hurt_accused_is_not_judged_in_absence`).
+- Review follow-ups: a summons does not outrank a post (sheltering from fire, waiting on high ground, keeping watch, standing against someone, tending a patient, dousing a fire); one who is called puts down their work properly (`decide::leave_work`: loads laid down, the job's reservation released); a judge at their meal is waited for, not replaced; a stand-in is never the accuser, and an accuser is never their own judge; an accused child is called like anyone (only an adult can accuse). The wake-and-send is tagged `// scaffold:` at its site.
+The raider test: with this change `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer`
+failed ("out of the band") where it passed on main, as D307 recorded for the wider first attempt.
+Traced: on both builds the same band sets out at the same tick with the same members. The test then
+put the raider on the settler's tile; the band walks its members on before the settler's chase is
+read, so the settler must follow an unseen raider on what they last knew, and whether they did
+depended on where the run's settlers stood. On main they followed, fought and the hurt raider
+left; with food rotting a little differently they did not, and the raider stayed in its band, alive
+and hurt. That is a shift in the run, not a change in how a hurt raider is treated. The test now
+puts the settler beside the raider where the band left them, so the confrontation no longer
+depends on the run; it checks the same thing (a hurt raider leaves the valley and is never judged
+a newcomer) and passes on both main and this change.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions

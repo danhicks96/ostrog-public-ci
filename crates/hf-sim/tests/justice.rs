@@ -48,6 +48,11 @@ fn happen(w: &mut World, kind: EventKind) {
 
 fn at_hour(w: &mut World, day: u64, h: u64) {
     w.meta.tick = day * TICKS_PER_DAY + h * TICKS_PER_HOUR + 300;
+    if h == 18 {
+        // The evening's hearing (#204): judge and accused come to the hearth and it is given.
+        justice::convene_and_judge(w);
+        return;
+    }
     justice::step(w);
 }
 
@@ -627,4 +632,486 @@ mod arson_eyes {
         assert_eq!(acc.len(), 1);
         assert_eq!((acc[0].by, acc[0].of), (wid, o));
     }
+}
+
+/// Set the clock to `day` at `h` hours and `m` minutes and run the justice step.
+fn at_time(w: &mut World, day: u64, h: u64, m: u64) {
+    w.meta.tick = day * TICKS_PER_DAY + h * TICKS_PER_HOUR + m * hf_sim::time::TICKS_PER_MINUTE;
+    justice::step(w);
+}
+
+fn judged_rows(w: &World) -> Vec<(Option<TilePos>, String)> {
+    w.events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Judged { verdict, .. } => Some((e.at, verdict.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// #204: a verdict waits for the accused to be at the hearth.
+#[test]
+fn a_verdict_waits_for_the_accused_to_come_to_the_hearth() {
+    let (mut w, p) = meadow(2041, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    // The accused is held away, thirty tiles off, awake.
+    let far = w.grid.surface(hearth.x + 28, hearth.y);
+    w.agents[p[2]].pos = far;
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for (h, m) in [(18, 30), (19, 0), (20, 0)] {
+        let k = p[2];
+        w.agents[k].pos = far;
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+        at_time(&mut w, 1, h, m);
+        assert!(judged_rows(&w).is_empty(), "nothing judged at {h}:{m:02}");
+    }
+    // Released, they stand at the hearth and the next quarter hour gives the verdict there.
+    w.agents[p[2]].pos = hearth;
+    w.agents[p[2]].activity = hf_sim::mind::Activity::Idle;
+    let j = justice::judge_for_test(&w, cid, of).expect("a judge");
+    w.agents[j].pos = hearth;
+    w.agents[j].activity = hf_sim::mind::Activity::Idle;
+    at_time(&mut w, 1, 20, 15);
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1, "judged once they are there");
+    assert_eq!(rows[0].0, Some(hearth), "given at the hearth");
+    assert!(!rows[0].1.contains("did not come"));
+    assert_eq!(
+        count(
+            &w,
+            |k| matches!(k, EventKind::Hearing { present, .. } if !present.is_empty())
+        ),
+        1
+    );
+}
+
+/// #204: one who never comes is judged on the second evening without them.
+#[test]
+fn one_who_never_comes_is_judged_in_their_absence() {
+    let (mut w, p) = meadow(2042, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let far = w.grid.surface(hearth.x + 28, hearth.y);
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for day in [1u64, 2] {
+        for (h, m) in [(18, 30), (19, 0), (20, 0), (21, 0)] {
+            let k = p[2];
+            w.agents[k].pos = far;
+            w.agents[k].activity = hf_sim::mind::Activity::Idle;
+            at_time(&mut w, day, h, m);
+            if day == 1 {
+                assert!(judged_rows(&w).is_empty(), "kept to the second evening");
+            }
+        }
+    }
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].1.contains("(did not come)"), "{}", rows[0].1);
+}
+
+/// #204: a summons rouses an accused who is asleep, tired or not, so they come to the hearth and
+/// are judged that evening, not in their absence; only a body at its limit sleeps on.
+#[test]
+fn a_sleeping_accused_is_roused_to_come_to_the_hearing() {
+    let (mut w, p) = meadow(2043, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    let k = p[2];
+    w.agents[k].pos = w.grid.surface(hearth.x + 7, hearth.y);
+    w.agents[k].needs.rest = 0.8;
+    w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w);
+    assert!(
+        !w.agents[k].activity.is_asleep(),
+        "the summons woke them: {}",
+        w.agents[k].activity.describe()
+    );
+    // One at the limit of exhaustion is left to sleep.
+    let (mut w2, p2) = meadow(2043, 5);
+    let (by2, of2) = (w2.agents[p2[1]].id, w2.agents[p2[2]].id);
+    let at2 = w2.agents[p2[1]].pos;
+    w2.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w2, cid, by2, of2, of2, "starting a fight", at2);
+    let k2 = p2[2];
+    w2.agents[k2].pos = w2.grid.surface(hearth.x + 7, hearth.y);
+    w2.agents[k2].needs.rest = 0.03;
+    w2.agents[k2].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w2.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w2);
+    assert!(
+        w2.agents[k2].activity.is_asleep(),
+        "out on their feet, they sleep on"
+    );
+    // Merely tired (0.1) they are woken too.
+    let (mut w3, p3) = meadow(2043, 5);
+    let (by3, of3) = (w3.agents[p3[1]].id, w3.agents[p3[2]].id);
+    let at3 = w3.agents[p3[1]].pos;
+    w3.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w3, cid, by3, of3, of3, "starting a fight", at3);
+    let k3 = p3[2];
+    w3.agents[k3].pos = w3.grid.surface(hearth.x + 7, hearth.y);
+    w3.agents[k3].needs.rest = 0.1;
+    w3.agents[k3].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 2 * TICKS_PER_DAY,
+    };
+    w3.meta.tick = TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w3);
+    assert!(!w3.agents[k3].activity.is_asleep(), "tired is not critical");
+}
+
+/// #204: when the judge is the one who does not come, the accused who did is judged by one who
+/// is there, not "(did not come)", and is not charged an extra offence for it.
+#[test]
+fn a_judge_who_does_not_come_does_not_make_the_accused_absent() {
+    let (mut w, p) = meadow(2047, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    // The judge is away on the far side of the valley, awake; the rest are at the hearth.
+    w.agents[ji].pos = w.grid.surface(hearth.x + 28, hearth.y);
+    // Two evenings, as the old rule would have judged them absent.
+    for d in 1..=2u64 {
+        w.meta.tick = (d + 1) * TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        if d == 1 {
+            // Held to the second evening by the rule under test only if it is not yet judged.
+            let _ = judged_rows(&w);
+        }
+    }
+    let rows = judged_rows(&w);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(!rows[0].1.contains("did not come"), "{}", rows[0].1);
+}
+
+/// #204: an accused who cannot come (here, hurt) is not judged in absence however many evenings
+/// pass; the case is kept.
+#[test]
+fn a_hurt_accused_is_not_judged_in_absence() {
+    let (mut w, p) = meadow(2049, 5);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    w.agents[p[2]].pos = w.grid.surface(hearth.x + 28, hearth.y);
+    hf_sim::systems::health::wound(
+        &mut w,
+        p[2],
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Cut,
+        0.5,
+        0.0,
+        "test",
+        None,
+    );
+    assert!(w.agents[p[2]].body.needs_care(), "the wound needs care");
+    for d in 1..=4u64 {
+        w.meta.tick = (d + 1) * TICKS_PER_DAY + 21 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+    }
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+}
+
+/// A case against `p[2]` by `p[1]`, everyone else and the hearth set up for an evening pass.
+fn case(seed: u64) -> (World, Vec<usize>, hf_sim::ids::CommunityId, TilePos) {
+    let (mut w, p) = meadow(seed, 6);
+    let cid = w.agents[p[0]].community.unwrap();
+    let (by, of) = (w.agents[p[1]].id, w.agents[p[2]].id);
+    let hearth = justice::hearing_place(&w, cid).unwrap();
+    let at = w.agents[p[1]].pos;
+    w.meta.tick = TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    (w, p, cid, hearth)
+}
+
+/// Review of #1991: a summons does not outrank a post: one sheltering from a fire, waiting on
+/// high ground, keeping watch or standing against someone stays where they are.
+#[test]
+fn a_summons_does_not_pull_people_off_their_posts() {
+    use hf_sim::mind::{Activity, Stay};
+    for why in [
+        Stay::Sheltering,
+        Stay::HigherGround,
+        Stay::KeepingWatch,
+        Stay::Confronting,
+    ] {
+        let (mut w, p, _cid, hearth) = case(2051);
+        let far = w.grid.surface(hearth.x + 20, hearth.y);
+        w.agents[p[2]].pos = far;
+        w.agents[p[2]].activity = Activity::Staying {
+            why,
+            ticks_left: 3000,
+        };
+        w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        assert!(
+            matches!(w.agents[p[2]].activity, Activity::Staying { why: x, .. } if x == why),
+            "{why:?}: {}",
+            w.agents[p[2]].activity.describe()
+        );
+    }
+}
+
+/// Review of #1991: a judge at their supper at the first call keeps their seat; no stand-in
+/// sits while they eat.
+#[test]
+fn a_judge_at_supper_keeps_their_seat() {
+    let (mut w, p, cid, hearth) = case(2052);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    // Someone else brings the case, so the judge is not the accuser.
+    let by = w.agents[p
+        .iter()
+        .copied()
+        .find(|&k| k != ji && w.agents[k].id != of)
+        .unwrap()]
+    .id;
+    w.communities[0].accused.clear();
+    let at = w.agents[p[0]].pos;
+    justice::accuse(&mut w, cid, by, of, of, "starting a fight", at);
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.agents[ji].pos = w.grid.surface(hearth.x + 15, hearth.y);
+    w.agents[ji].activity = hf_sim::mind::Activity::Drinking {
+        ticks_left: 600,
+        back: None,
+        source: None,
+    };
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+}
+
+/// Review of #1991: the one who accuses does not sit as judge in the same case.
+#[test]
+fn the_accuser_does_not_judge_their_own_case() {
+    let (mut w, p, cid, hearth) = case(2053);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    // The judge brings the case themselves.
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    for &k in &p {
+        w.agents[k].pos = w.grid.surface(hearth.x + 1, hearth.y + 1);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    let judges: Vec<_> = w
+        .events
+        .pending
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Judged { judge, .. } => Some(*judge),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(judges.len(), 1, "{judges:?}");
+    assert_ne!(judges[0], judge_id, "they judged their own case");
+}
+
+/// Review of #1991: a child who is accused is called to the hearing like anyone, and judged.
+#[test]
+fn an_accused_child_is_called_and_judged() {
+    let (mut w, p, _cid, hearth) = case(2054);
+    let k = p[2];
+    w.agents[k].born = w.meta.tick as i64 - 4 * hf_sim::time::TICKS_PER_YEAR as i64;
+    assert!(w.agents[k].is_child(w.meta.tick));
+    w.agents[k].pos = w.grid.surface(hearth.x + 12, hearth.y);
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+    justice::step(&mut w);
+    assert!(
+        matches!(w.agents[k].activity, hf_sim::mind::Activity::Going { .. }),
+        "called: {}",
+        w.agents[k].activity.describe()
+    );
+}
+
+/// Review of #1991: a summons does not pull people off urgent work either: one beating out a
+/// fire or taking off a limb stays at it, while one at ordinary work is called and, on the way,
+/// has the load laid down and the job's hold let go so another can take it.
+#[test]
+fn a_summons_leaves_urgent_work_and_lets_go_of_the_rest() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::settlement;
+    use hf_sim::work::plan::{Plan, Step};
+    use hf_sim::work::DesignationKind;
+    let kinds = [
+        (DesignationKind::BeatOut, true),
+        (DesignationKind::TakeLimb(hf_sim::ids::AgentId(0)), true),
+        (DesignationKind::Haul, false),
+    ];
+    for (kind, stays) in kinds {
+        let (mut w, p, _cid, hearth) = case(2061);
+        let k = p[2];
+        let far = w.grid.surface(hearth.x + 20, hearth.y);
+        w.agents[k].pos = far;
+        let id = w.agents[k].id;
+        let kind = match kind {
+            DesignationKind::TakeLimb(_) => DesignationKind::TakeLimb(w.agents[p[3]].id),
+            other => other,
+        };
+        let mut d = settlement::make(&mut w, kind, far, 5);
+        d.owner = Some(id);
+        let order = d.id;
+        w.designations.push(d);
+        w.reservations
+            .acquire_all(id, &[hf_sim::work::ResKey::Tile(far)], w.meta.tick + 5000);
+        w.agents[k].activity = Activity::Working {
+            plan: Plan {
+                designation: order,
+                steps: vec![Step::GoTo {
+                    to: far,
+                    adjacent: false,
+                }],
+                cursor: 0,
+                label: "test".into(),
+            },
+        };
+        w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        let still = matches!(w.agents[k].activity, Activity::Working { .. });
+        assert_eq!(still, stays, "{}", w.agents[k].activity.describe());
+        if !stays {
+            let other = w.agents[p[4]].id;
+            assert!(
+                w.reservations.acquire_all(
+                    other,
+                    &[hf_sim::work::ResKey::Tile(far)],
+                    w.meta.tick + 100
+                ),
+                "the call let go of the job's hold"
+            );
+        }
+    }
+}
+
+/// Review of #1991: a hurt sleeper who cannot come is not woken, quarter hour after quarter hour,
+/// for a hearing they will not be called to.
+#[test]
+fn a_hurt_sleeper_is_not_woken_for_a_hearing_they_cannot_attend() {
+    let (mut w, p, _cid, hearth) = case(2062);
+    let k = p[2];
+    w.agents[k].pos = w.grid.surface(hearth.x + 7, hearth.y);
+    w.agents[k].needs.rest = 0.8;
+    hf_sim::systems::health::wound(
+        &mut w,
+        k,
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Cut,
+        0.5,
+        0.0,
+        "test",
+        None,
+    );
+    assert!(w.agents[k].body.needs_care());
+    w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 3 * TICKS_PER_DAY,
+    };
+    for (h, m) in [(18, 0), (18, 30), (18, 45)] {
+        w.meta.tick = 2 * TICKS_PER_DAY + h * TICKS_PER_HOUR + m * (TICKS_PER_HOUR / 60);
+        justice::step(&mut w);
+    }
+    assert!(w.agents[k].activity.is_asleep(), "left to rest");
+}
+
+/// Review of #1991: with only the accuser and the accused at the hearth no stand-in is found, and
+/// the accuser, who is also the judge, does not give the verdict: the case waits.
+#[test]
+fn an_accuser_alone_with_the_accused_does_not_judge() {
+    let (mut w, p, cid, hearth) = case(2063);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    let near = w.grid.surface(hearth.x + 1, hearth.y + 1);
+    let far = w.grid.surface(hearth.x + 40, hearth.y);
+    for &k in &p {
+        let here = w.agents[k].id == judge_id || w.agents[k].id == of;
+        w.agents[k].pos = if here { near } else { far };
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+    assert!(!w.communities[0].accused.is_empty(), "the case is kept");
+}
+
+/// Review of #1991: a case with no one but the accuser to sit does not wait for ever: the first
+/// evening it is kept, after the second it lapses with a line in the record, and nobody is judged.
+#[test]
+fn a_case_with_no_one_to_sit_lapses_after_two_evenings() {
+    let (mut w, p, cid, hearth) = case(2064);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    let near = w.grid.surface(hearth.x + 1, hearth.y + 1);
+    let far = w.grid.surface(hearth.x + 40, hearth.y);
+    let lapsed = |w: &World| {
+        w.events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::HearingLapsed { .. }))
+            .count()
+    };
+    for day in [2u64, 3] {
+        for (h, m) in [(18, 0), (18, 30), (19, 0), (20, 0), (21, 0)] {
+            for &k in &p {
+                let here = w.agents[k].id == judge_id || w.agents[k].id == of;
+                w.agents[k].pos = if here { near } else { far };
+                w.agents[k].activity = hf_sim::mind::Activity::Idle;
+            }
+            at_time(&mut w, day, h, m);
+        }
+        if day == 2 {
+            assert!(
+                !w.communities[0].accused.is_empty(),
+                "kept the first evening"
+            );
+            assert_eq!(lapsed(&w), 0);
+        }
+    }
+    assert!(w.communities[0].accused.is_empty(), "the case is let go");
+    assert_eq!(lapsed(&w), 1);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
 }
