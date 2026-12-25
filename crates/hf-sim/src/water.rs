@@ -373,14 +373,19 @@ pub(crate) fn drink_choices<'a>(
     let cooldowns = &w.agents[i].work_cooldowns;
     let tag = move |s: &Spot| believed_tag(w, knowledge, s);
     let salt = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_SALT);
+    // Water they believe salt, stands they lately found dry and barrels closed to them are
+    // left out before the nearest 48 are kept, not after, so a long shore known for what it is
+    // cannot fill the shortlist and leave the fresh water beyond it out of it (#1928).
+    let left_out = |s: &Spot| {
+        salt(s)
+            || cooldowns.get(&dry_key(s.stand)).is_some_and(|t| *t > now)
+            || match s.drink_from {
+                DrinkSource::Barrel { community, .. } => !barrel_open_to(w, i, community),
+                _ => false,
+            }
+    };
+    let spots: Vec<Spot> = candidates(w, from, radius, left_out);
     let foul = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_FOUL);
-    // Water they believe salt is never offered, so it is left out before the nearest 48 are
-    // kept, not after: a long salt shore known for what it is must not fill the shortlist
-    // and leave the fresh water beyond it out of it (#1928).
-    let spots: Vec<Spot> = candidates(w, from, radius, salt)
-        .into_iter()
-        .filter(|s| cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now))
-        .collect();
     // Nothing they could believe fresh in reach is its own desperation: foul water or none.
     let desperate = desperate || !spots.iter().any(|s| !foul(s));
     spots.into_iter().filter(move |s| desperate || !foul(s))
@@ -405,6 +410,26 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
     })
 }
 
+/// Whether agent `i` may drink from `community`'s store as an ordinary drink (#1603): not a
+/// member of an unwelcome band. A host's people taking the defenders' water is a taking, not
+/// hospitality; the open water, wells' and hearths' melt stay open to them.
+// scaffold: an unwelcome band is simply barred from the barrel. Who is let drink should follow
+// the keepers' own regard and the guest's standing, not a flag on the band (#1603).
+pub(crate) fn barrel_open_to(w: &World, i: usize, community: crate::ids::CommunityId) -> bool {
+    let a = &w.agents[i];
+    if a.community == Some(community) {
+        return true;
+    }
+    match a.band {
+        Some(id) => w
+            .bands
+            .iter()
+            .find(|b| b.id == id)
+            .is_none_or(|b| b.welcomed),
+        None => true,
+    }
+}
+
 /// The water kept for a community lasts as long as a sound barrel by home to keep it in (#1966).
 /// The count is one number for the household, not a tally per barrel, so it is read each hour
 /// against the barrel: with none left (burned, fallen, crushed, buried or ruined, or the camp
@@ -418,19 +443,36 @@ pub fn keep_store(w: &mut World) {
     let unkept: Vec<usize> = (0..w.communities.len())
         .filter(|&k| w.communities[k].water > 0 && barrel(w, w.communities[k].home).is_none())
         .collect();
+    let tick = w.meta.tick;
     for k in unkept {
-        w.communities[k].water = 0;
+        // Recorded once as spilled, so a store emptied by losing its barrel (or found with a
+        // count and no barrel in a save made before barrels held it) leaves a line behind.
+        let amount = std::mem::take(&mut w.communities[k].water);
+        let (id, at) = (w.communities[k].id, w.communities[k].home);
+        w.events.push(
+            tick,
+            Some(at),
+            crate::events::Severity::Minor,
+            crate::events::EventKind::WaterSpilled {
+                community: id,
+                at,
+                amount,
+            },
+        );
     }
 }
 
-fn barrel_store_at(w: &World, at: TilePos) -> Option<usize> {
+fn barrel_store_at(w: &World, i: usize, at: TilePos) -> Option<usize> {
     w.communities.iter().position(|c| {
-        !c.dissolved && c.water > 0 && barrel(w, c.home).is_some_and(|b| reaches(at, b))
+        !c.dissolved
+            && c.water > 0
+            && barrel(w, c.home).is_some_and(|b| reaches(at, b))
+            && barrel_open_to(w, i, c.id)
     })
 }
 
-pub(crate) fn has_drink_at(w: &World, at: TilePos) -> bool {
-    can_drink_at(w, at) || barrel_store_at(w, at).is_some()
+pub(crate) fn has_drink_at(w: &World, i: usize, at: TilePos) -> bool {
+    can_drink_at(w, at) || barrel_store_at(w, i, at).is_some()
 }
 
 /// Finish the chosen drink, with no substitution if its source changed while walking.
@@ -453,7 +495,11 @@ pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
         }
         DrinkSource::Barrel { community, .. } => {
             let Some(k) = w.communities.iter().position(|c| {
-                c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
+                c.id == community
+                    && !c.dissolved
+                    && c.water > 0
+                    && barrel(w, c.home) == Some(p)
+                    && barrel_open_to(w, i, c.id)
             }) else {
                 return false;
             };
@@ -471,7 +517,7 @@ pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
 pub fn drink(w: &mut World, i: usize) -> bool {
     let at = w.agents[i].pos;
     if !can_drink_at(w, at) {
-        let Some(k) = barrel_store_at(w, at) else {
+        let Some(k) = barrel_store_at(w, i, at) else {
             return false;
         };
         w.communities[k].water -= 1;
@@ -543,6 +589,8 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
 /// steps from home keeps a day's water in a barrel by home, filled a vessel at a time by
 /// whoever takes the order, while it has a bucket, a pot or a skin (a hide) to carry it in.
 pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
+    // A store with no barrel left holds nothing: the water went with it, and a barrel built
+    // later starts empty (#1966).
     let Some(far) = crate::wells::water_within(w, home, 40) else {
         return;
     };
@@ -606,4 +654,29 @@ pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         d.community = Some(cid);
         w.designations.push(d);
     }
+}
+
+/// Whether a vessel of water can still be poured into community `cid`'s store: a finished
+/// barrel by its home to pour into, water within reach of it, and a vessel to carry it in
+/// (#1937). Without these, finishing a fetch order makes no water.
+pub fn fetch_can_complete(w: &World, cid: crate::ids::CommunityId) -> bool {
+    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
+        return false;
+    };
+    let Some(b) = barrel(w, c.home) else {
+        return false;
+    };
+    if crate::wells::water_within(w, b, 40).is_none() {
+        return false;
+    }
+    let here = crate::systems::settlement::Here::of(w, cid, c.home);
+    w.items.iter().any(|it| {
+        matches!(
+            it.kind,
+            crate::items::ItemKind::Bucket
+                | crate::items::ItemKind::Vessel
+                | crate::items::ItemKind::Hide
+                | crate::items::ItemKind::Leather
+        ) && here.holds_item(it)
+    })
 }

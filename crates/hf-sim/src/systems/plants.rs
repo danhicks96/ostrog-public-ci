@@ -38,6 +38,27 @@ pub fn step(w: &mut World) {
         hollow: bool,
     }
 
+    // Light for crops (#1786): a crop under a roof or rock, or beside a mature green tree, grows
+    // at `CROP_SHADE` of its rate, as wild plants lose to shade. The trees are listed only when
+    // this stripe has a crop to ask about.
+    // scaffold: one flat 0.6 for every crop; what shade costs a crop is a design question on the
+    // board (#1786), not a tuning decision.
+    const CROP_SHADE: f32 = 0.6;
+    let canopy: Vec<crate::ids::TilePos> = if w
+        .plants
+        .iter()
+        .skip(stripe)
+        .step_by(stride)
+        .any(|p| p.alive && p.kind.is_crop())
+    {
+        w.plants
+            .iter()
+            .filter(|q| q.alive && q.kind.is_green_tree() && q.mature())
+            .map(|q| q.pos)
+            .collect()
+    } else {
+        Vec::new()
+    };
     let sites: Vec<Site> = w
         .plants
         .iter()
@@ -64,7 +85,14 @@ pub fn step(w: &mut World) {
                     1.0
                 };
                 let weed = if crowded { 0.5 } else { 1.0 };
-                crop_fit = ground
+                let shaded = crate::building::roofed(w, p.pos)
+                    || crate::building::walled_over(w, p.pos)
+                    || canopy.iter().any(|t| {
+                        t.z == p.pos.z && (t.x - p.pos.x).abs() <= 1 && (t.y - p.pos.y).abs() <= 1
+                    });
+                let light = if shaded { CROP_SHADE } else { 1.0 };
+                crop_fit = light
+                    * ground
                     * material_factor
                     * thirst
                     * weed
@@ -300,6 +328,28 @@ fn fresh_water_near(w: &World, p: crate::ids::TilePos, r: i32) -> bool {
     false
 }
 
+/// Whether the people who farm `pos` (the standing community whose home is nearest, within 45)
+/// have a loom that can still be used within 45 tiles of it (#1674): a finished one, not worn
+/// to nothing, that lies on their own ground and not nearer another community's home.
+fn own_loom_near(w: &World, pos: crate::ids::TilePos) -> bool {
+    let nearest = |p: crate::ids::TilePos| {
+        w.communities
+            .iter()
+            .filter(|c| !c.dissolved)
+            .min_by_key(|c| (c.home.dist(p), c.id))
+    };
+    let Some(owner) = nearest(pos).filter(|c| c.home.dist(pos) <= 45) else {
+        return false;
+    };
+    w.structures.iter().any(|s| {
+        s.kind == crate::structures::StructureKind::Loom
+            && s.progress >= 1.0
+            && s.condition > 0.0
+            && s.pos.dist(pos) <= 45
+            && nearest(s.pos).is_some_and(|c| c.id == owner.id)
+    })
+}
+
 /// What farmers sow at `pos` (#286): the food crop that does best on its ground (plants.rs
 /// `best_crop`), or flax on one tile in six of a field whose people have a loom and no reeds
 /// or nettles within reach to cut for it.
@@ -311,11 +361,10 @@ pub fn crop_for(w: &World, pos: crate::ids::TilePos) -> crate::plants::PlantKind
         .unwrap_or(crate::world::gen::biome::Biome::Grassland);
     let wet = watered(w, pos);
     if (pos.x * 7 + pos.y * 3).rem_euclid(6) == 0
-        && w.structures
-            .iter()
-            .any(|s| s.kind == crate::structures::StructureKind::Loom && s.pos.dist(pos) <= 45)
+        && own_loom_near(w, pos)
         && !w.plants.iter().any(|p| {
             p.alive
+                && p.mature()
                 && !p.kind.is_crop()
                 && matches!(p.kind.lore().gives, Gives::Fibre(_))
                 && p.pos.dist(pos) <= 50

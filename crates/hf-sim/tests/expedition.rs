@@ -225,6 +225,56 @@ fn a_party_eats_its_rations_on_the_road() {
 }
 
 #[test]
+fn return_hunger_follows_the_length_of_the_road_and_the_days_fed() {
+    // #1451: every traveller's hunger fell by a flat 0.25 on return, whatever the trip or the food.
+    // Hunger is 1 when fed and 0 when starving, so the hungrier party has the lower number.
+    let home_hunger = |road_days: u32, meals_a_head: u32| {
+        let (mut w, cid) = founded(1001);
+        let sid = w.overworld.sites[0].id;
+        {
+            let st = &mut w.overworld.sites[0];
+            st.danger = 0.0;
+            st.days = road_days;
+        }
+        let mut s = Session::new(w, Chronicle::in_memory().unwrap());
+        form_caravan(&mut s.world, cid, Purpose::Scout { site: sid }).expect("caravan forms");
+        let heads = s.world.overworld.caravans[0].members.len() as u32;
+        s.world.overworld.caravans[0].rations = heads * meals_a_head;
+        let members = s.world.overworld.caravans[0].members.clone();
+        for _ in 0..TICKS_PER_DAY * 14 {
+            s.step().unwrap();
+            if matches!(s.world.overworld.caravans[0].state, CaravanState::Done) {
+                break;
+            }
+        }
+        assert!(matches!(
+            s.world.overworld.caravans[0].state,
+            CaravanState::Done
+        ));
+        let total: f32 = s
+            .world
+            .agents
+            .iter()
+            .filter(|a| members.contains(&a.id))
+            .map(|a| a.needs.hunger)
+            .sum();
+        total / members.len() as f32
+    };
+    let (fed, unfed) = (home_hunger(3, 10), home_hunger(3, 0));
+    assert!(unfed < fed - 0.05, "fed {fed}, unfed {unfed}");
+    // Without food, the longer road leaves them hungrier than the shorter one.
+    let (short, long) = (home_hunger(1, 0), home_hunger(3, 0));
+    assert!(long < short - 0.02, "short {short}, long {long}");
+    // Their last ration eaten on the way home is not the same as never eating: three days out and
+    // back need six meals a head, so five leave exactly one hungry day.
+    let last_day = home_hunger(3, 5);
+    assert!(
+        unfed < last_day && last_day < fed,
+        "unfed {unfed} last {last_day} fed {fed}"
+    );
+}
+
+#[test]
 fn a_party_packs_for_the_whole_road_from_what_home_can_spare() {
     // #1451: two meals a head were packed however far the party was going, and none at all
     // when home could not spare that many.
@@ -481,4 +531,23 @@ fn a_summer_forest_road_feeds_the_party() {
         }
     }
     assert!(gathered, "no summer forest road gathered anything");
+}
+
+#[test]
+fn road_roughness_is_one_table() {
+    // #81: `Site::new` takes each kind's danger from the one table, so a tuned value is changed
+    // in one place and a kind missing from it gets the plain-road default.
+    use hf_sim::expedition::{road_roughness, Edge, Site, SiteKind, ROAD_ROUGHNESS};
+    for (kind, want) in [
+        (SiteKind::Ruin, 0.25),
+        (SiteKind::Mine, 0.12),
+        (SiteKind::Village, 0.06),
+        (SiteKind::Forest, 0.06),
+        (SiteKind::Lakeshore, 0.06),
+    ] {
+        let site = Site::new(1, "x".into(), kind, Edge::North, 3, 0);
+        assert_eq!(site.danger, want, "{kind:?}");
+        assert_eq!(road_roughness(kind), want, "{kind:?}");
+    }
+    assert!(ROAD_ROUGHNESS.iter().all(|(_, d)| *d > 0.06));
 }

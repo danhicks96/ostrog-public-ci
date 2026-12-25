@@ -840,7 +840,7 @@ fn home(w: &mut World, cid: CommunityId) {
             .filter(|d| {
                 !d.done
                     && matches!(d.kind, crate::work::DesignationKind::BuildStructure(k, _) if k.is_sleeping_place())
-                    && here.holds(d.pos)
+                    && here.holds_at_home(d.pos)
             })
             .count() as u32;
     if places >= everyone {

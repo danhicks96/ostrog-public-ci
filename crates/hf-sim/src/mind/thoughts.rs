@@ -137,6 +137,8 @@ pub enum ThoughtKind {
     /// Appended (OST-534): a person's reaction on entering a ford.
     WadedCold,
     SplashedThrough,
+    /// Appended (#200): a limb taken to save them, or a break that healed crooked.
+    Maimed,
 }
 
 impl ThoughtKind {
@@ -215,6 +217,7 @@ impl ThoughtKind {
             ThoughtKind::Stench => (-0.1, 0.25),
             ThoughtKind::WadedCold => (-0.1, 0.25),
             ThoughtKind::SplashedThrough => (0.1, 0.25),
+            ThoughtKind::Maimed => (-0.4, 10.0),
         }
     }
     /// The everyday good things, which count for less the longer they go on (OST-210).
@@ -319,6 +322,7 @@ impl ThoughtKind {
             ThoughtKind::Stench => "a stench",
             ThoughtKind::WadedCold => "waded through cold water",
             ThoughtKind::SplashedThrough => "splashed through the ford",
+            ThoughtKind::Maimed => "mourns what the wound took",
         }
     }
     /// The label with who the thought is about (OST-213): "quarrelled with Huflio", "grieving

@@ -526,3 +526,85 @@ fn the_mine_waits_while_food_is_short() {
         .iter()
         .any(|d| d.pos.x == site.x && d.pos.y == site.y));
 }
+
+/// #1943: stone lying nearer another standing community's home is that community's, and does
+/// not stop this one's gallery being cut.
+#[test]
+fn a_neighbours_stone_does_not_stop_the_gallery() {
+    use hf_sim::items::{ItemKind, ItemPlace};
+    let run = |stack: Option<(i32, bool)>| -> usize {
+        let mut w = World::generate(41, hf_sim::world::gen::GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(14, 14, 2);
+        w.meta.tick = hf_sim::time::TICKS_PER_HOUR * 7;
+        w.rebuild_caches();
+        let ids = w.found_party(10);
+        let cid = w
+            .agents
+            .iter()
+            .find(|a| a.id == ids[0])
+            .and_then(|a| a.community)
+            .unwrap();
+        w.meta.autoplan = true;
+        let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+        let site = w.grid.surface(home.x + 8, home.y);
+        let g = site.z - 1;
+        let foot = (0..6)
+            .map(|k| TilePos::new(site.x, site.y, g - k))
+            .find(|p| {
+                w.grid.materials.get(w.grid.get(*p).material).kind
+                    == hf_sim::world::material::MaterialKind::Stone
+            })
+            .expect("rock under the site");
+        for z in foot.z..=g {
+            let p = TilePos::new(site.x, site.y, z);
+            let t = w.grid.get(p);
+            w.grid.set(
+                p,
+                Tile {
+                    shape: Shape::StairsBoth,
+                    ..t
+                },
+            );
+        }
+        w.communities
+            .iter_mut()
+            .find(|c| c.id == cid)
+            .unwrap()
+            .quarry_site = Some(site);
+        if let Some((dx, neighbour)) = stack {
+            let at = w.grid.surface(home.x + dx, home.y);
+            if neighbour {
+                // A second standing community whose home is beside the stack.
+                let theirs = w.grid.surface(home.x + dx + 2, home.y);
+                w.found_community(theirs);
+            }
+            w.create_item(
+                ItemKind::RoughStone,
+                24,
+                ItemPlace::Ground(at),
+                0.5,
+                "stock",
+            );
+        }
+        w.rebuild_caches();
+        w.nav = None;
+        w.ensure_nav();
+        w.meta.tick =
+            (w.meta.tick / hf_sim::time::TICKS_PER_HOUR + 1) * hf_sim::time::TICKS_PER_HOUR;
+        hf_sim::systems::settlement::step(&mut w);
+        w.designations
+            .iter()
+            .filter(|d| {
+                d.kind == DesignationKind::Mine && d.pos.z == foot.z && d.community == Some(cid)
+            })
+            .count()
+    };
+    assert!(run(None) > 0, "control: no stock, the gallery is cut");
+    assert_eq!(run(Some((15, false))), 0, "its own stock suppresses");
+    assert!(
+        run(Some((15, true))) > 0,
+        "stone nearer a neighbour's home does not"
+    );
+}

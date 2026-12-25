@@ -313,3 +313,42 @@ fn a_burned_settlement_sends_away_no_more_than_were_there() {
         assert_eq!(arrived, arrive as f32, "peak {peak}, {there} there");
     }
 }
+
+/// #1610: an offer worth less than one unit buys nothing, whichever settlement is listed first.
+/// A four-person place sold a unit of leather worth 12 for sheaves worth a tenth each, only when
+/// it was listed before the large place that pays in grain.
+#[test]
+fn an_underpaid_barter_forces_no_unit_out_in_either_order() {
+    use hf_sim::items::ItemKind as K;
+    let base = World::opening_world(61219);
+    let template = base.overworld.sites[0].clone();
+    let make = |id: u32, people: u32, stores: &[(K, f32)]| {
+        let mut s = template.clone();
+        s.id = id;
+        s.people = people;
+        s.realm_site = None;
+        s.stores = stores.iter().copied().collect();
+        s.store_material.clear();
+        s.exchanges.clear();
+        s
+    };
+    for reversed in [false, true] {
+        let mut w = base.clone();
+        let small = make(9001, 4, &[(K::Leather, 3.0), (K::GrainSheaf, 4.0)]);
+        let large = make(9002, 40, &[(K::GrainSheaf, 500.0)]);
+        w.overworld.sites = if reversed {
+            vec![large.clone(), small.clone()]
+        } else {
+            vec![small.clone(), large.clone()]
+        };
+        hf_sim::trade::between_sites(&mut w);
+        for s in &w.overworld.sites {
+            let was = if s.id == small.id { &small } else { &large };
+            assert_eq!(s.stores, was.stores, "reversed={reversed}: stock changed");
+            assert!(
+                s.exchanges.is_empty(),
+                "reversed={reversed}: an exchange was recorded"
+            );
+        }
+    }
+}

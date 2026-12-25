@@ -86,7 +86,9 @@ fn tending(w: &World, a: &Agent) -> bool {
             d.id == plan.designation
                 && matches!(
                     d.kind,
-                    DesignationKind::Tend(_) | DesignationKind::TakeLimb(_)
+                    DesignationKind::Tend(_)
+                        | DesignationKind::TakeLimb(_)
+                        | DesignationKind::Unbind(_)
                 )
         }),
         _ => false,
@@ -161,7 +163,11 @@ pub fn look(w: &World, a: &Agent) -> Look {
                 Some(DesignationKind::Haul) => -1, // the carried stack is drawn instead
                 // Hands on the patient (#485): nothing is carried that the tending does not use;
                 // before this a healer was drawn with the builder's bundle of materials.
-                Some(DesignationKind::Tend(_) | DesignationKind::TakeLimb(_)) => -1,
+                Some(
+                    DesignationKind::Tend(_)
+                    | DesignationKind::TakeLimb(_)
+                    | DesignationKind::Unbind(_),
+                ) => -1,
                 Some(_) => 4, // building: a bundle of materials
                 None => -1,
             }

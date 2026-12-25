@@ -17,6 +17,10 @@ use serde::{Deserialize, Serialize};
 pub const MAX_SOURCES: usize = 6;
 /// The most a belief can move a choice: ×(1 ± CAP).
 pub const CAP: f32 = 0.4;
+/// #1941: how much of its pull a retelling by a teller already heard from keeps.
+pub const ECHO_PULL: f32 = 0.25;
+/// #1941: the least of a belief that stays open to being told otherwise, however sure.
+pub const MIN_OPEN: f32 = 0.1;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Source {
@@ -123,9 +127,15 @@ impl Beliefs {
         let trust = trust.clamp(0.0, 1.0);
         match self.list.iter_mut().find(|b| b.topic == t) {
             Some(b) => {
-                let pull = 0.25 * trust * (1.0 - b.confidence);
+                // #1941: a teller already among the sources is an echo, not new evidence. The
+                // retelling still leans the listener a little, but cannot make them surer, so
+                // one trusted voice cannot talk a belief up to certainty on its own.
+                let echo = b.sources.contains(&Source::Person(teller));
+                // Certainty never shuts out credible contrary testimony entirely.
+                let open = (1.0 - b.confidence).max(MIN_OPEN);
+                let pull = 0.25 * trust * open * if echo { ECHO_PULL } else { 1.0 };
                 b.stance = (b.stance + (teller_stance - b.stance) * pull).clamp(-1.0, 1.0);
-                if (b.stance >= 0.0) == (teller_stance >= 0.0) {
+                if !echo && (b.stance >= 0.0) == (teller_stance >= 0.0) {
                     b.confidence = (b.confidence + 0.03 * trust).min(1.0);
                 }
                 Self::add_source(b, Source::Person(teller));

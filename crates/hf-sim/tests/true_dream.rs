@@ -22,7 +22,8 @@ fn pending(w: &World, f: impl Fn(&EventKind) -> bool) -> usize {
 }
 
 /// Wake the thin place and put `who` to sleep within its reach, with two of their community
-/// sleeping near, so there is someone to hear the cry.
+/// near: the first awake, within earshot and in sight, so there is someone to hear the cry
+/// (#1952: a sleeper does not), the second asleep.
 fn hollow_sleeper(w: &mut World, who: AgentId) -> usize {
     let s = hf_sim::thin::stone(w).expect("the arrival places the stone");
     let tick = w.meta.tick;
@@ -39,9 +40,13 @@ fn hollow_sleeper(w: &mut World, who: AgentId) -> usize {
     for a in w.agents.iter_mut() {
         if a.id != who && a.community == cid && n < 2 {
             a.pos = s.offset(4 + n + 1, 0, 0);
-            a.activity = Activity::Sleeping {
-                bed: None,
-                until: tick + TICKS_PER_DAY,
+            a.activity = if n == 0 {
+                Activity::Idle
+            } else {
+                Activity::Sleeping {
+                    bed: None,
+                    until: tick + TICKS_PER_DAY,
+                }
             };
             n += 1;
         }
@@ -183,7 +188,7 @@ fn the_true_dream_is_suspected_and_the_suspicion_is_wrong() {
 }
 
 #[test]
-fn the_unbinding_lifts_the_true_dream_from_one_suspected() {
+fn the_unbinding_of_the_true_dream_is_posted_for_the_healer_not_done_at_a_distance() {
     let mut w = World::opening_world(61);
     let cid = w.communities[0].id;
     let who = w
@@ -229,19 +234,35 @@ fn the_unbinding_lifts_the_true_dream_from_one_suspected() {
         0.5,
         w.meta.tick,
     );
-    // The unbinding runs in the morning pass.
-    at(&mut w, 75, 6);
-    assert!(
-        !hf_sim::conditions::has(&w, i, C::TrueDream),
-        "the healer lifted the true-dream from the one they suspected"
+    w.ensure_nav();
+    // The unbinding is posted in the morning pass and done when the healer has walked to them
+    // (#413).
+    w.agents[h].activity = hf_sim::mind::Activity::Idle;
+    at(&mut w, 75, 10);
+    assert!(w.designations.iter().any(|d| !d.done
+        && d.owner == Some(healer)
+        && d.kind == hf_sim::work::DesignationKind::Unbind(who)));
+    // Nothing is lifted across the valley at the pass: the order stands for the healer to walk
+    // to them and is worked at their side (`conditions.rs::the_unbinding_lifts_a_curse_from_one_suspected`).
+    assert!(hf_sim::conditions::has(&w, i, C::TrueDream));
+    assert_eq!(
+        pending(&w, |k| matches!(k, EventKind::Unbound { .. })),
+        0,
+        "not lifted at a distance"
     );
+    // The healer lies down to sleep for hours: the order is theirs still, and is not dropped
+    // at the hour for want of anyone working on it (#413).
+    w.agents[h].activity = Activity::Sleeping {
+        bed: None,
+        until: w.meta.tick + 8 * TICKS_PER_HOUR,
+    };
+    w.meta.tick += 3 * TICKS_PER_HOUR;
+    w.clear_stale_undertakings();
     assert!(
-        pending(
-            &w,
-            |k| matches!(k, EventKind::Unbound { agent, condition, .. }
-            if *agent == who && condition == "the true-dream")
-        ) > 0,
-        "the lifting is recorded"
+        w.designations.iter().any(|d| !d.done
+            && d.owner == Some(healer)
+            && d.kind == hf_sim::work::DesignationKind::Unbind(who)),
+        "the order waits through the healer's sleep"
     );
 }
 
@@ -409,4 +430,92 @@ fn an_old_save_loads_without_the_suspicion_fields() {
     let a: hf_sim::agents::Agent = serde_json::from_value(v).expect("an old agent still loads");
     assert!(a.suspicions.is_empty());
     assert_eq!(a.whispered, None);
+}
+
+/// #1952: with every neighbour asleep, the cry is recorded but nobody forms a suspicion.
+#[test]
+fn a_cry_no_one_perceives_makes_no_suspicion() {
+    let mut w = World::opening_world(61);
+    let cid = w.communities[0].id;
+    let who = w
+        .agents
+        .iter()
+        .find(|a| a.community == Some(cid))
+        .unwrap()
+        .id;
+    let i = hollow_sleeper(&mut w, who);
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.id != who && a.community == Some(cid))
+    {
+        a.activity = Activity::Sleeping {
+            bed: None,
+            until: w.meta.tick + TICKS_PER_DAY * 400,
+        };
+    }
+    let mut cried = false;
+    for d in 1..120 {
+        at(&mut w, d, 1);
+        keep_sleeping(&mut w, i);
+        cried |= pending(
+            &w,
+            |k| matches!(k, EventKind::TrueDream { agent, .. } if *agent == who),
+        ) > 0;
+    }
+    assert!(cried, "the cry itself is still recorded");
+    assert_eq!(
+        pending(
+            &w,
+            |k| matches!(k, EventKind::Suspected { of, .. } if *of == who)
+        ),
+        0,
+        "sleepers heard nothing"
+    );
+}
+
+/// #1952: a wooden wall between a sleeper and the neighbour awake nearby stops the look, not the
+/// cry: the neighbour hears it and comes to suspect them.
+#[test]
+fn a_cry_is_heard_through_a_wooden_wall() {
+    let mut w = World::opening_world(61);
+    let cid = w.communities[0].id;
+    let who = w
+        .agents
+        .iter()
+        .find(|a| a.community == Some(cid))
+        .unwrap()
+        .id;
+    let i = hollow_sleeper(&mut w, who);
+    let s = hf_sim::thin::stone(&w).unwrap();
+    // The awake neighbour three steps off, with two wooden wall tiles on the line to them.
+    let awake = w
+        .agents
+        .iter()
+        .position(|a| a.id != who && a.community == Some(cid) && !a.activity.is_asleep())
+        .expect("one neighbour awake");
+    w.agents[awake].pos = s.offset(7, 0, 0);
+    for dx in [5, 6] {
+        for dy in -1..=1 {
+            w.grid.set(
+                s.offset(dx, dy, 0),
+                hf_sim::world::Tile::solid(hf_sim::world::Material::WOOD),
+            );
+        }
+    }
+    assert!(
+        !hf_sim::mind::perception::line_of_sight(&w.grid, w.agents[awake].pos, w.agents[i].pos),
+        "the wall blocks the look"
+    );
+    let mut suspected = false;
+    for d in 1..120 {
+        at(&mut w, d, 1);
+        keep_sleeping(&mut w, i);
+        w.agents[awake].activity = Activity::Idle;
+        suspected |= pending(
+            &w,
+            |k| matches!(k, EventKind::Suspected { of, .. } if *of == who),
+        ) > 0;
+    }
+    assert!(suspected, "the cry carried through the wall");
 }

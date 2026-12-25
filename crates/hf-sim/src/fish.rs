@@ -15,13 +15,23 @@ pub const FULL: f32 = 24.0;
 /// What comes back to it a day.
 pub const REGROW: f32 = 0.6;
 
-fn key(p: TilePos) -> (i32, i32) {
-    (p.x / 16, p.y / 16)
+/// Added to a stretch's row for water below ground, so a cave pool and a lake above it keep
+/// their own stock (#1616). Stock saved before this is read as the surface's.
+const UNDER_ROW: i32 = 1_000_000;
+
+/// The stock a tile of water draws on: its 16-tile square, at the surface or below ground.
+pub fn key(w: &World, p: TilePos) -> (i32, i32) {
+    let under = if crate::underground::below(w, p) {
+        UNDER_ROW
+    } else {
+        0
+    };
+    (p.x / 16, p.y / 16 + under)
 }
 
 /// The fish in the stretch of water at `p` now.
 pub fn stock(w: &World, p: TilePos) -> f32 {
-    match w.fish.get(&key(p)) {
+    match w.fish.get(&key(w, p)) {
         Some(&(s, since)) => {
             let days = w.meta.tick.saturating_sub(since) as f32 / TICKS_PER_DAY as f32;
             (s + days * REGROW).min(FULL)
@@ -33,7 +43,8 @@ pub fn stock(w: &World, p: TilePos) -> f32 {
 fn take(w: &mut World, p: TilePos, n: f32) {
     let now = (stock(w, p) - n).max(0.0);
     let t = w.meta.tick;
-    w.fish.insert(key(p), (now, t));
+    let k = key(w, p);
+    w.fish.insert(k, (now, t));
 }
 
 /// Where to fish: the nearest surface water worth the going (`surface_spot`), else the pool of
@@ -115,8 +126,12 @@ fn surface_spot_where(w: &World, home: TilePos, ok: impl Fn(TilePos) -> bool) ->
             if !g.get(p).is_water() || stock(w, p) < 3.0 || !ok(p) {
                 continue;
             }
+            // A bank the settlement can walk to (#1618), as at a cavern's pool.
             let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(a, b)| {
-                g.walkable(p.offset(*a, *b, 0)) && !g.get(p.offset(*a, *b, 0)).is_water()
+                let q = p.offset(*a, *b, 0);
+                g.walkable(q)
+                    && !g.get(q).is_water()
+                    && w.nav.as_ref().is_none_or(|nav| nav.reach(home, q))
             });
             if !bank {
                 continue;
@@ -137,6 +152,24 @@ pub fn is_ice(w: &World, p: TilePos) -> bool {
     w.temp_at(p) < -2.0
 }
 
+/// The chance a fisher goes through ice at `temp_c`, by a morning (#168): new or rotten ice, from
+/// the thaw's edge down to -5 C, gives way three times in a hundred; the hard cold of midwinter
+/// thickens it, the chance falling to nothing by -12 C. (Cold stands for thickness until the ice
+/// has one of its own.)
+// scaffold: the three-in-a-hundred chance and the two temperatures are fixed numbers standing for
+// ice thickness; the ice should have a thickness of its own that the odds read (#168).
+pub fn break_chance(temp_c: f32) -> f64 {
+    const THIN: f32 = -5.0;
+    const SOLID: f32 = -12.0;
+    if temp_c >= THIN {
+        0.03
+    } else if temp_c <= SOLID {
+        0.0
+    } else {
+        0.03 * ((temp_c - SOLID) / (THIN - SOLID)) as f64
+    }
+}
+
 /// A morning's fishing at `water` by `i` is done.
 pub fn caught(w: &mut World, i: usize, water: TilePos) {
     let tick = w.meta.tick;
@@ -147,7 +180,7 @@ pub fn caught(w: &mut World, i: usize, water: TilePos) {
         &[crate::rng::purpose::AGENT_WORK, who.0 as u64, tick, 0xF15A],
     );
     let ice = is_ice(w, water);
-    if ice && r.gen_bool(0.01) {
+    if ice && r.gen_bool(break_chance(w.temp_at(water))) {
         // OST-606: where the ice gave way, before the death, so the water can be pointed at.
         w.events.push(
             tick,

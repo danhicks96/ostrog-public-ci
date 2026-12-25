@@ -535,6 +535,7 @@ fn waiting_for_a_caravan_they_still_drink() {
         materials: Default::default(),
         qualities: Default::default(),
         rations: 0,
+        hungry_days: 0,
         lost: 0,
         state: hf_sim::expedition::CaravanState::Forming,
         formed: w.tick(),

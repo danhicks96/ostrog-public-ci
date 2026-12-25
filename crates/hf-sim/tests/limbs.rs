@@ -107,6 +107,68 @@ fn a_rotten_leg_is_taken_and_a_wooden_one_made() {
     let _ = before;
 }
 
+/// #200: a lost limb weighs on its owner for days, and a made one is welcomed.
+#[test]
+fn a_lost_limb_is_mourned_and_a_made_one_is_welcome() {
+    let mut w = World::generate(2841, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = TICKS_PER_HOUR * 10;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.meta.autoplan = false;
+    let idx: Vec<usize> = ids
+        .iter()
+        .map(|id| w.agents.iter().position(|a| a.id == *id).unwrap())
+        .collect();
+    let (p, healer, carpenter) = (idx[0], idx[1], idx[2]);
+    for &k in &idx {
+        w.agents[k].pos = w.grid.surface(30 + k as i32 % 3, 30);
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.agents[healer]
+        .techniques
+        .learn(Technique::HerbLore, Learned::Past, 0.6, 0);
+    w.agents[carpenter]
+        .techniques
+        .learn(Technique::Carpentry, Learned::Past, 0.6, 0);
+    rot_limb(&mut w, p, Part::LEG_L, None);
+    // #407: the morning pass posts the order; the cut comes at the patient's side two hours on.
+    w.agents[p].activity = asleep();
+    hf_sim::systems::health::limbs(&mut w);
+    assert_eq!(w.agents[p].body.parts.get(&Part::LEG_L), None);
+    assert_eq!(open_take_limb(&w, w.agents[p].id), 1);
+    run_until_taken(&mut w, healer, 4 * TICKS_PER_HOUR).expect("the leg is taken at the bedside");
+    assert_eq!(
+        w.agents[p].body.parts.get(&Part::LEG_L),
+        Some(&PartState::Lost)
+    );
+    assert!(w.agents[p].body.ill() < 0.4, "the rot eased");
+    use hf_sim::mind::ThoughtKind;
+    assert!(
+        w.agents[p].thoughts.has(ThoughtKind::Maimed),
+        "a taken leg is mourned (#200)"
+    );
+    assert!(!w.agents[p].thoughts.has(ThoughtKind::Tended));
+    assert!(w
+        .last_events
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::LimbTaken { .. })));
+    // Wood to hand: the carpenter makes a leg.
+    let at = w.agents[carpenter].pos;
+    w.drop_item(hf_sim::items::ItemKind::Plank, 1, at);
+    hf_sim::systems::health::limbs(&mut w);
+    assert!(matches!(
+        w.agents[p].body.parts.get(&Part::LEG_L),
+        Some(PartState::Replaced(_))
+    ));
+    assert!(w.agents[p].body.summary().contains("wooden leg"));
+    assert!(
+        w.agents[p].thoughts.has(ThoughtKind::Tended),
+        "a made leg is a gift felt"
+    );
+}
+
 /// #405, #407: the limb is taken in the morning, when the valley is up, by a healer of the
 /// community who walks from wherever they are working to the patient's side; not at half past
 /// five, when the healers slept, and not from across the valley in the same tick.

@@ -68,6 +68,7 @@ pub(super) fn can_locate_flame(w: &World, a: &crate::agents::Agent, at: TilePos)
     }
     let sight = a.body.sensory_share([Part::EYE_L, Part::EYE_R]);
     sight > 0.0
+        && crate::mind::perception::has_sight(a)
         && distance <= (18.0 * sight).round() as i32
         && crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
 }
@@ -317,6 +318,22 @@ impl World {
             if matches!(d.kind, crate::work::DesignationKind::TakeUp(_)) {
                 return crate::systems::life::take_up_still_valid(self, d);
             }
+            // An order to lift a curse (#413) waits through meals and sleep as the morning request
+            // does: it is the healer's own undertaking and the suspicion that posted it may have
+            // left their short memory by the time they wake. It ends when the curse is lifted or
+            // the healer is gone, leaving or changed settlement.
+            if let crate::work::DesignationKind::Unbind(target) = d.kind {
+                let cursed = agents
+                    .iter()
+                    .find(|p| p.id == target && p.alive)
+                    .is_some_and(crate::conditions::cursed);
+                return cursed
+                    && a.species == crate::agents::Species::Person
+                    && !a.leaving
+                    && a.caravan.is_none()
+                    && a.journey.is_none()
+                    && a.community == d.community;
+            }
             // A personal build often needs several separate delivery plans.
             // Retain progress through meals and sleep, but never after departure.
             if self.policy.projects && crate::initiative::is_project(d) {
@@ -411,6 +428,18 @@ fn burn_out(w: &mut World, p: TilePos) {
         .map(|s| s.id)
         .collect();
     w.structures.retain(|s| !gone.contains(&s.id));
+    // Flammable supplies already delivered to an unfinished site here burn with the tile (#1668):
+    // the order needs them again, and cancelling it refunds nothing for them.
+    for d in w.designations.iter_mut().filter(|d| d.pos == p && !d.done) {
+        for r in d.requirements.iter_mut() {
+            if flammable_item(r.kind) && r.delivered > 0 {
+                r.delivered = 0;
+                r.quality = 0.0;
+                r.material = Material::AIR;
+                r.lots.clear();
+            }
+        }
+    }
     let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
         .items
         .iter()
@@ -444,6 +473,46 @@ fn burn_out(w: &mut World, p: TilePos) {
             Severity::Notable,
             EventKind::Burned { at: p, what },
         );
+    }
+}
+
+/// Whether the rain falls on a fire at `p` (#1635): it is raining and nothing roofs the tile or
+/// stands over it in its column. A fire under rock or a roof is not put out, slowed or burnt down
+/// the faster by weather it is sealed from; a shaft open to the sky has nothing over it.
+fn rained_on(w: &World, p: TilePos) -> bool {
+    w.weather.sky.wet() && !crate::building::roofed(w, p) && !crate::building::walled_over(w, p)
+}
+
+/// What a person carries that burns goes up with them when they cannot leave a burning tile;
+/// whatever does not burn is kept. A named thing is recorded by name as it goes (#1672).
+fn burn_carried(w: &mut World, i: usize) {
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let at = w.agents[i].pos;
+    let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
+        .items
+        .iter()
+        .filter(|it| flammable_item(it.kind) && it.place == crate::items::ItemPlace::Carried(who))
+        .map(|it| {
+            let named = it.story.as_ref().map(|s| {
+                s.name
+                    .as_deref()
+                    .map(|n| n.trim_start_matches("the ").to_string())
+                    .unwrap_or_else(|| crate::legend::noun(it.kind, it.material))
+            });
+            (it.id, it.count, named)
+        })
+        .collect();
+    for (id, n, named) in ids {
+        w.consume_item(id, n, "burned");
+        if let Some(what) = named {
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Major,
+                EventKind::Burned { at, what },
+            );
+        }
     }
 }
 
@@ -513,7 +582,7 @@ fn fire_step(w: &mut World) {
             // stops a grass fire now that the day's curve is the right way up).
             0.08
         };
-        if raining {
+        if rained_on(w, f.pos) {
             chance = 0.0;
         } else if snowing || temp < 2.0 {
             chance *= 0.3;
@@ -533,10 +602,11 @@ fn fire_step(w: &mut World) {
     for q in spread {
         w.ignite(q, "spread");
     }
-    for f in w.fires.iter_mut() {
+    let wet: Vec<bool> = w.fires.iter().map(|f| rained_on(w, f.pos)).collect();
+    for (f, wet) in w.fires.iter_mut().zip(wet) {
         f.left = f
             .left
-            .saturating_sub(FIRE_STEP as u32 + if raining { 200 } else { 0 });
+            .saturating_sub(FIRE_STEP as u32 + if wet { 200 } else { 0 });
         if f.left == 0 {
             out.push(f.pos);
         }
@@ -588,6 +658,10 @@ fn fire_step(w: &mut World) {
             burn_harm(w, i);
             let p = w.agents[i].pos;
             crate::systems::work::step_off_fire(w, p);
+            // Someone who cannot get off the tile holds what they carry in the flames (#1672).
+            if w.agents[i].pos == p {
+                burn_carried(w, i);
+            }
         }
         // A burn, a warning and a direct sighting are separate evidence. Keep the
         // location of each visible flame even if the observer moves between looks.
@@ -980,7 +1054,9 @@ fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::min
     let started = to.is_some_and(|to| {
         matches!(&w.agents[i].activity, crate::mind::Activity::Going { to: t, .. } if *t == to)
     });
-    let event = if started {
+    // A beast gets out of the water without a record in the feed: it is not a choice anyone
+    // reads, and fourteen animals a day filled the feed (#1609).
+    let event = if started && w.agents[i].species == Species::Person {
         announcement(w, i, kind)
     } else {
         None
@@ -1105,7 +1181,7 @@ fn flee_step(w: &mut World) {
     }
     for i in 0..w.agents.len() {
         let a = &w.agents[i];
-        if !a.alive || a.species != Species::Person || w.drowning.contains_key(&a.id) {
+        if !a.alive || !flees_rising_flood(a) || w.drowning.contains_key(&a.id) {
             continue;
         }
         let r = if a.activity.is_asleep() {
@@ -1117,16 +1193,50 @@ fn flee_step(w: &mut World) {
             continue;
         }
         // Already on the way to ground clear of it.
-        if matches!(&a.activity, crate::mind::Activity::Going { to, .. }
-            if !flood_near(w, *to, FLOOD_CLEAR))
-        {
-            continue;
+        if let crate::mind::Activity::Going { to, .. } = &a.activity {
+            if on_flood_errand(a, !flood_near(w, *to, FLOOD_CLEAR)) {
+                continue;
+            }
         }
         // This remains the sole flood-escape movement owner; E16 records its actual attempt and
         // result rather than scoring a second escape for idle people (FIXLOG 2026-10-30, PR #476).
         let to = high_ground_near(w, a.pos);
         attempt_escape(w, i, to, crate::mind::ProblemKind::Flooding);
     }
+}
+
+/// Whether `a` gets out of a rising flood before it is under (#1609): people, and beasts that
+/// are not built to swim (the body plan's Swim role: they are at home in the water, as the
+/// submerged pass already treats them).
+pub fn flees_rising_flood(a: &crate::agents::Agent) -> bool {
+    a.species == Species::Person
+        || !a
+            .species_def()
+            .body_plan()
+            .parts
+            .iter()
+            .any(|d| d.roles.contains(&crate::plan::Role::Swim))
+}
+
+/// Whether `a`, walking to a place `clear` of the flood, is on its way out. A person walking
+/// anywhere clear is; a beast's wandering is a Going too, so for a beast only its own errand
+/// for higher ground counts (the Going `attempt_escape` sets, which ends in Stay::HigherGround).
+pub fn on_flood_errand(a: &crate::agents::Agent, clear: bool) -> bool {
+    use crate::mind::{Activity, Stay};
+    clear
+        && match &a.activity {
+            Activity::Going { then, .. } => {
+                a.species == Species::Person
+                    || matches!(
+                        **then,
+                        Activity::Staying {
+                            why: Stay::HigherGround,
+                            ..
+                        }
+                    )
+            }
+            _ => false,
+        }
 }
 
 /// The nearest dry tile someone at `p` can walk to that is `FLOOD_CLEAR` tiles from any flood

@@ -8,20 +8,15 @@
 use std::collections::BTreeMap;
 
 use crate::events::{EventKind, Severity};
+use crate::ids::TilePos;
 use crate::items::ItemPlace;
 use crate::structures::StructureKind;
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
-pub fn step(w: &mut World) {
-    let tick = w.meta.tick;
-    if tick % TICKS_PER_HOUR != 37 {
-        return;
-    }
-    // The valley reading: the datum the rot threshold compares against where the food has
-    // no ground position (carried), and the base for the lapse where it does (#268).
-    let valley = w.weather.temperature_c;
-    let raining = w.weather.sky.wet();
+/// The tiles where food is kept in a finished container: a barrel, crate or chest standing, or
+/// pots. Food there rots slowly, in ordinary spoilage and in the rain a lost roof lets in (#1630).
+pub fn kept_tiles(w: &World) -> std::collections::BTreeSet<TilePos> {
     let kept: std::collections::BTreeSet<_> = w
         .structures
         .iter()
@@ -43,6 +38,19 @@ pub fn step(w: &mut World) {
         ItemPlace::Ground(p) if it.kind == crate::items::ItemKind::Vessel => Some(p),
         _ => None,
     }));
+    kept
+}
+
+pub fn step(w: &mut World) {
+    let tick = w.meta.tick;
+    if tick % TICKS_PER_HOUR != 37 {
+        return;
+    }
+    // The valley reading: the datum the rot threshold compares against where the food has
+    // no ground position (carried), and the base for the lapse where it does (#268).
+    let valley = w.weather.temperature_c;
+    let raining = w.weather.sky.wet();
+    let kept = kept_tiles(w);
     let mut rotted: Vec<(usize, u32)> = Vec::new();
     for k in 0..w.items.len() {
         let it = &w.items[k];

@@ -385,6 +385,13 @@ fn pairing(w: &mut World) {
                 && !a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
                 // A widow keeps to their grief for weeks, not a week (OST-216).
                 && !crate::mind::bereavement::forbids_pairing(a, tick)
+                // scaffold: a fixed twenty days after the partner was sent away (OST-434). It stands
+                // for the partner's own feeling (their tie to the exile, whether they think the
+                // verdict was just, what others would think) until that is read instead.
+                && !a.former.iter().any(|(_, since, how)| {
+                    *how == crate::agents::Parted::Exiled
+                        && tick.saturating_sub(*since) < 20 * crate::time::TICKS_PER_DAY
+                })
         })
         .map(|a| a.id)
         .collect();

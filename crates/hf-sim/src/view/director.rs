@@ -116,6 +116,20 @@ pub fn watching(kind: &str) -> &'static str {
     }
 }
 
+/// Where word of a placeless Major event lands (#443): the home of the first participant's
+/// community (a dead person keeps the field), else the settlement's centre.
+pub fn home_of(w: &World, e: &Event) -> Option<TilePos> {
+    let community = e
+        .participants()
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id))
+        .find_map(|a| a.community);
+    community
+        .and_then(|c| w.communities.iter().find(|x| x.id == c))
+        .map(|c| c.home)
+        .or_else(|| Some(settlement_centre(w)))
+}
+
 /// (score, representative position, kind name, event count)
 type CellScore = (f32, TilePos, &'static str, u32);
 
@@ -139,16 +153,48 @@ pub struct Director {
     shown: BTreeMap<(i32, i32, i32), u64>,
     pub current: Option<Suggestion>,
     pub since: u64,
+    /// A Major event seen since the current shot began, in another cell than the shot's: it ends
+    /// the hold early once `MIN_HOLD` has passed (#163).
+    cut: bool,
 }
+
+/// The shortest a shot is held before a Major event elsewhere can cut it (ticks, 10 s at 1x).
+pub const MIN_HOLD: u64 = 20 * 10;
 
 const CELL: i32 = 12;
 const KEEP_TICKS: u64 = 20 * 60 * 5; // five game-minutes... no: 5 real minutes at 1x = 6000 ticks
 
 impl Director {
     pub fn observe(&mut self, tick: u64, events: &[Event]) {
+        self.observe_with_home(tick, events, |_| None);
+    }
+
+    /// Like `observe`, but a Major event with no place of its own (a death on the road has
+    /// `at: None` by design) is kept at the place `home_of` names for it, so the camera can
+    /// show the news arriving at home instead of dropping the loss altogether (#443).
+    pub fn observe_with_home(
+        &mut self,
+        tick: u64,
+        events: &[Event],
+        home_of: impl Fn(&Event) -> Option<TilePos>,
+    ) {
         for e in events {
             if e.severity >= Severity::Minor {
-                if let Some(p) = e.at {
+                let at = e.at.or_else(|| {
+                    if e.severity == Severity::Major {
+                        home_of(e)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(p) = at {
+                    if e.severity == Severity::Major && e.tick >= self.since {
+                        if let Some(cur) = &self.current {
+                            if Self::cell(cur.at) != Self::cell(p) {
+                                self.cut = true;
+                            }
+                        }
+                    }
                     self.recent.push((e.tick, p, e.severity, e.kind_name()));
                 }
             }
@@ -161,8 +207,8 @@ impl Director {
         (p.x.div_euclid(CELL), p.y.div_euclid(CELL), p.z)
     }
 
-    /// Pick the best place to look. `min_hold` keeps the current target until its dwell
-    /// is over unless something clearly bigger happens.
+    /// Pick the best place to look. The current target is kept until its dwell is over, unless
+    /// a Major event happened elsewhere after the shot began and `MIN_HOLD` has passed (#163).
     /// `people` = (position, busy) of inhabitants (see `people`); busy ones pull the camera
     /// harder than idle or sleeping ones. Where people are now outranks where events were.
     pub fn suggest(
@@ -172,10 +218,12 @@ impl Director {
         people: &[(TilePos, bool)],
     ) -> Suggestion {
         if let Some(cur) = &self.current {
-            if tick.saturating_sub(self.since) < cur.dwell as u64 {
+            let held = tick.saturating_sub(self.since);
+            if held < cur.dwell as u64 && !(self.cut && held >= MIN_HOLD) {
                 return cur.clone();
             }
         }
+        self.cut = false;
         let mut by_cell: BTreeMap<(i32, i32, i32), CellScore> = BTreeMap::new();
         // Who is awake where, now: an event cell with nobody in it is a place where
         // something happened, not where something is happening.

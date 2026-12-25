@@ -95,41 +95,15 @@ pub fn step(w: &mut World) {
         }
         if species == Species::Crawler {
             // Between hunts it keeps to the dark of its cavern, away from any light.
-            let home = own_cavern(w, me);
-            let to = match home {
-                Some(c) => TilePos::new(
-                    c.centre.x + r.gen_range(-c.rx..=c.rx),
-                    c.centre.y + r.gen_range(-c.ry..=c.ry),
-                    c.centre.z,
-                ),
-                None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
-            };
-            if w.grid.walkable(to)
-                && crate::underground::firelight_at(w, to) <= 0.1
-                && w.path_agent_to(i, to)
-            {
-                w.agents[i].set_activity(Activity::Wandering { to });
-            }
+            let home = own_cavern(w, me).map(|c| (c.centre, c.rx, c.ry));
+            rove_in_dark(w, i, home, &mut r);
             continue;
         }
         if species == Species::BlindCaveBear {
             // Between maulings it keeps to the dark of its cavern, away from any light, as
             // the crawler does (#336).
-            let home = own_cavern(w, me);
-            let to = match home {
-                Some(c) => TilePos::new(
-                    c.centre.x + r.gen_range(-c.rx..=c.rx),
-                    c.centre.y + r.gen_range(-c.ry..=c.ry),
-                    c.centre.z,
-                ),
-                None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
-            };
-            if w.grid.walkable(to)
-                && crate::underground::firelight_at(w, to) <= 0.1
-                && w.path_agent_to(i, to)
-            {
-                w.agents[i].set_activity(Activity::Wandering { to });
-            }
+            let home = own_cavern(w, me).map(|c| (c.centre, c.rx, c.ry));
+            rove_in_dark(w, i, home, &mut r);
             continue;
         }
         if species == Species::CaveCroc {
@@ -349,8 +323,16 @@ pub fn step(w: &mut World) {
                     .is_some_and(|t| *t > tick);
                 if pack && !fed && r.gen_bool(0.5) {
                     // The pack eats and rests two days before it hunts deer again.
+                    // Only the wolves at the kill feed and rest (#1692), the ones that count
+                    // toward bringing it down; a pack elsewhere ate nothing.
                     let wolves: Vec<usize> = (0..w.agents.len())
-                        .filter(|&k| w.agents[k].alive && w.agents[k].species == Species::Wolf)
+                        .filter(|&k| {
+                            k == i
+                                || (w.agents[k].alive
+                                    && w.agents[k].species == Species::Wolf
+                                    && w.agents[k].pos.z == dp.z
+                                    && w.agents[k].pos.dist(dp) <= 2)
+                        })
                         .collect();
                     for k in wolves {
                         w.agents[k]
@@ -1279,7 +1261,8 @@ fn breed_and_age(w: &mut World) {
         } else {
             chance
         };
-        let n = counts(w, species);
+        // Births queued in this pass fill the cap's slots as they are queued (#1696).
+        let mut n = counts(w, species);
         for a in w.agents.iter().filter(|a| a.alive && a.species == species) {
             let mut r = stream(
                 seed,
@@ -1299,6 +1282,7 @@ fn breed_and_age(w: &mut World) {
                 && crate::ecology::fit_to_bear(a, tick)
             {
                 births.push((species, a.pos));
+                n += 1;
             }
         }
     }
@@ -1306,9 +1290,13 @@ fn breed_and_age(w: &mut World) {
         if let Some(a) = w.agents.iter_mut().find(|a| a.id == id) {
             a.alive = false;
             a.death = Some(cause.into());
-            // A death of want is recorded, and leaves carrion (creatures.rs); old age was not
-            // recorded before and is not now.
-            if cause != "old age" {
+            // A death of want is recorded, and leaves carrion (creatures.rs). Old age is not
+            // recorded, to keep the feed quiet, but the body still lies there (#1694).
+            if cause == "old age" {
+                w.creatures
+                    .carrion
+                    .push((a.pos, tick + TICKS_PER_DAY, false));
+            } else {
                 let at = a.pos;
                 w.events.push(
                     tick,
@@ -1446,6 +1434,61 @@ fn go(w: &mut World, i: usize, to: TilePos) -> bool {
     get_past(w, i, to)
 }
 
+/// Whether the path the beast `i` has been given crosses firelight (#1670).
+fn path_lit(w: &World, i: usize) -> bool {
+    w.agents[i]
+        .path
+        .iter()
+        .any(|q| crate::underground::firelight_at(w, *q) > 0.1)
+}
+
+/// As `go`, but a beast that shuns light does not set out for lit ground or by a route across it
+/// (#1665, #1670): the walk is dropped and it stays where it is, to choose again.
+fn go_dark(w: &mut World, i: usize, to: TilePos) -> bool {
+    if crate::underground::firelight_at(w, to) > 0.1 || !go(w, i, to) {
+        return false;
+    }
+    if path_lit(w, i) {
+        w.agents[i].path.clear();
+        w.agents[i].set_activity(Activity::Idle);
+        return false;
+    }
+    true
+}
+
+/// A crawler or a blind cave bear between hunts: it keeps to the dark of its cavern, choosing a
+/// dark place and a route to it that crosses no firelight (#1670). Of up to six tries it takes
+/// the first that is dark all the way; with none, it stays where it is and tries again later,
+/// so light costs it only the places it cannot reach in the dark.
+fn rove_in_dark(
+    w: &mut World,
+    i: usize,
+    home: Option<(TilePos, i32, i32)>,
+    r: &mut rand_chacha::ChaCha8Rng,
+) {
+    let me = w.agents[i].pos;
+    for _ in 0..6 {
+        let to = match home {
+            Some((c, rx, ry)) => TilePos::new(
+                c.x + r.gen_range(-rx..=rx),
+                c.y + r.gen_range(-ry..=ry),
+                c.z,
+            ),
+            None => me.offset(r.gen_range(-5..=5), r.gen_range(-5..=5), 0),
+        };
+        if w.grid.walkable(to)
+            && crate::underground::firelight_at(w, to) <= 0.1
+            && w.path_agent_to(i, to)
+        {
+            if !path_lit(w, i) {
+                w.agents[i].set_activity(Activity::Wandering { to });
+                return;
+            }
+            w.agents[i].path.clear();
+        }
+    }
+}
+
 /// A beast goes off away from `from`, as far as `n` tiles and nearer if that is rock: straight
 /// away if it can, else aslant, else to the side, as long as it ends further off than it is
 /// (cornered against a cavern wall it slips along it). At its own level below ground, and over
@@ -1535,7 +1578,7 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
     }
     if w.agents[i].needs.hunger < HUNGRY {
         if let Some(to) = forage_near(w, i, 14) {
-            go(w, i, to);
+            go_dark(w, i, to);
         }
         return;
     }
@@ -1551,14 +1594,14 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
                 .map(|(dx, dy)| q.offset(*dx, *dy, 0))
                 .find(|p| w.grid.walkable(*p) && !w.grid.get(*p).is_water());
             if let Some(p) = by {
-                go(w, i, p);
+                go_dark(w, i, p);
             }
         }
         Some(_) => {}
         None => {
             let home = nest_of(w, i);
             if home.dist(me) > 3 {
-                go(w, i, home);
+                go_dark(w, i, home);
             }
         }
     }

@@ -327,6 +327,7 @@ fn the_unbinding_lifts_a_curse_from_one_suspected() {
     let (cursed, healer) = (ids[0], ids[1]);
     let ic = w.agents.iter().position(|a| a.id == cursed).unwrap();
     hf_sim::conditions::take(&mut w, ic, C::Thirst, "for a test", None);
+    w.ensure_nav();
     let t = w.meta.tick;
     for a in w.agents.iter_mut().filter(|a| a.id == healer) {
         a.techniques.learn(
@@ -352,13 +353,28 @@ fn the_unbinding_lifts_a_curse_from_one_suspected() {
         );
     }
     at(&mut w, day + 1, 6);
+    // The order is posted for the healer to walk to them: nothing is lifted across the valley
+    // (#413).
     assert_eq!(
-        pending(
-            &w,
-            |k| matches!(k, EventKind::Unbound { agent, by, .. } if *agent == cursed && *by == healer)
-        ),
-        1
+        pending(&w, |k| matches!(k, EventKind::Unbound { .. })),
+        0,
+        "not lifted at the morning pass"
     );
+    assert!(w.designations.iter().any(|d| !d.done
+        && d.owner == Some(healer)
+        && d.kind == hf_sim::work::DesignationKind::Unbind(cursed)));
+    let ih = w.agents.iter().position(|a| a.id == healer).unwrap();
+    let mut beside = false;
+    for _ in 0..(2 * TICKS_PER_DAY) {
+        w.step();
+        if w.last_events.iter().any(|e| {
+            matches!(&e.kind, EventKind::Unbound { agent, by, .. } if *agent == cursed && *by == healer)
+        }) {
+            beside = w.agents[ih].pos.dist(w.agents[ic].pos) <= 1;
+            break;
+        }
+    }
+    assert!(beside, "lifted only with the healer at their side");
     assert!(w.agents[ic].conditions.iter().all(|c| c.kind != C::Thirst));
 }
 
@@ -655,4 +671,49 @@ fn a_witness_shut_in_stone_is_not_troubled_by_the_meal() {
         let opinion = w.agents[k].opinion_of(eater);
         assert_eq!(opinion < 0.0, !shut, "opinion {opinion}, shut in: {shut}");
     }
+}
+
+/// #413: a healer asleep takes up no order to lift a curse, and none is posted for one who
+/// cannot reach the cursed.
+#[test]
+fn a_sleeping_healer_is_posted_no_unbinding() {
+    let mut w = World::opening_world(64);
+    let ids: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.community.is_some())
+        .map(|a| a.id)
+        .collect();
+    let (cursed, healer) = (ids[0], ids[1]);
+    let ic = w.agents.iter().position(|a| a.id == cursed).unwrap();
+    hf_sim::conditions::take(&mut w, ic, C::Thirst, "for a test", None);
+    w.ensure_nav();
+    let t = w.meta.tick;
+    let ih = w.agents.iter().position(|a| a.id == healer).unwrap();
+    w.agents[ih].techniques.learn(
+        hf_sim::mind::Technique::Unbinding,
+        hf_sim::mind::techniques::Learned::Past,
+        0.5,
+        t,
+    );
+    w.agents[ih].remember(
+        t,
+        hf_sim::mind::MemKind::Hardship,
+        hf_sim::mind::Subject::Person(cursed),
+        -0.4,
+        0.5,
+        Some(hf_sim::ids::EventId(7)),
+    );
+    w.agents[ih].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: t + TICKS_PER_DAY,
+    };
+    let day = w.meta.tick / TICKS_PER_DAY + 1;
+    at(&mut w, day, 10);
+    assert!(
+        !w.designations
+            .iter()
+            .any(|d| matches!(d.kind, hf_sim::work::DesignationKind::Unbind(_))),
+        "nothing posted for a sleeper"
+    );
 }
