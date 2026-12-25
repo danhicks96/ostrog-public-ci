@@ -9,6 +9,7 @@ use hf_sim::view::alive::{AliveReport, AliveTally};
 use hf_sim::work::designation::DesignationId;
 use hf_sim::work::Plan;
 use hf_sim::world::gen::GenParams;
+use hf_sim::world::Material;
 use hf_sim::World;
 
 #[path = "support/alive.rs"]
@@ -149,6 +150,19 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "mood_term_thoughts",
             "mood_term_temperament",
             "standing_share",
+            "pose_zero_share",
+            "idle_hours",
+            "idle_cause_rest_hours",
+            "idle_cause_bad_weather",
+            "idle_cause_tired",
+            "idle_cause_no_open_work",
+            "idle_cause_work_out_of_reach",
+            "idle_cause_work_waiting_on_materials",
+            "idle_cause_work_open_unchosen",
+            "idle_time_night",
+            "idle_time_morning",
+            "idle_time_afternoon",
+            "idle_time_evening",
             "unreadable_share",
             "work_share",
             "talk_share",
@@ -255,6 +269,13 @@ fn an_empty_tally_gives_every_key_as_zero() {
 /// How far a float key may be from its hand-computed value: the keys are f64 over f32 inputs,
 /// so a rounding step is allowed and a wrong rule (a different rank, mean or filter) is not.
 const TOL: f64 = 1e-4;
+
+/// One hour's idle looks: the three quarter-hour marks, all at the world's present tick.
+fn look_idle(t: &mut AliveTally, w: &World) {
+    for _ in 0..hf_sim::view::alive::IDLE_SAMPLES_PER_HOUR {
+        t.observe_idle(w);
+    }
+}
 
 fn working() -> Activity {
     // Any plan will do: the report reads only that the activity is `Working`.
@@ -2845,4 +2866,260 @@ fn glance_sees_a_fresh_event() {
         .get("glance_eventful")
         .unwrap_or_else(|| panic!("no key glance_eventful"));
     assert!((got - 1.0 / 3.0).abs() < 1e-9, "glance_eventful {got}");
+}
+
+#[test]
+fn pose_zero_share_counts_idle_hours() {
+    // Three people loitering and one talking, for a day: three in four hours are the plain idle
+    // pose. A fifth sleeps and a sixth sits at the hearth: neither is an idle hour, the sleeper
+    // is not awake and the sitter is drawn sitting.
+    let (mut w, p) = party(6);
+    for &i in &p[..3] {
+        w.agents[i].activity = loitering();
+    }
+    w.agents[p[3]].activity = Activity::Talking {
+        with: w.agents[p[0]].id,
+        ticks_left: 100,
+    };
+    w.agents[p[4]].activity = sleeping();
+    w.agents[p[5]].activity = Activity::Staying {
+        ticks_left: 600,
+        why: hf_sim::mind::Stay::AtHearth,
+    };
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..24 {
+        look_idle(&mut tally, &w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let share = tally.report().get("pose_zero_share").expect("key");
+    assert!((share - 0.6).abs() < TOL, "3 of 5 awake hours, got {share}");
+}
+
+#[test]
+fn idle_hours_are_split_by_cause_and_by_time_of_day() {
+    // Four people loitering at noon on a clear day, rested, with no open order anywhere: all idle
+    // hours are "no_open_work", and the 13:00 and 14:00 hours are "afternoon".
+    let (mut w, p) = party(4);
+    w.meta.tick = 20 * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.designations.clear();
+    for &i in &p {
+        w.agents[i].activity = loitering();
+        w.agents[i].needs.rest = 1.0;
+    }
+    let mut tally = AliveTally::with_min_hours(24);
+    for _ in 0..2 {
+        look_idle(&mut tally, &w);
+        w.meta.tick += TICKS_PER_HOUR;
+    }
+    let r = tally.report();
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_hours") - 8.0).abs() < TOL);
+    assert!((get("idle_cause_no_open_work") - 1.0).abs() < TOL, "causes");
+    assert!(
+        (get("idle_time_afternoon") - 1.0).abs() < TOL,
+        "13:00 and 14:00 are afternoon"
+    );
+}
+
+/// One rested, loitering person on a clear day at 13:00 with `setup` run on the world, sampled
+/// for one hour; the report.
+fn idle_with(setup: impl FnOnce(&mut World, usize)) -> hf_sim::view::alive::AliveReport {
+    let (mut w, p) = party(1);
+    w.meta.tick = 20 * TICKS_PER_DAY + 13 * TICKS_PER_HOUR;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    w.designations.clear();
+    w.agents[p[0]].activity = loitering();
+    w.agents[p[0]].needs.rest = 1.0;
+    setup(&mut w, p[0]);
+    w.rebuild_caches();
+    w.ensure_nav();
+    let mut tally = AliveTally::with_min_hours(24);
+    look_idle(&mut tally, &w);
+    tally.report()
+}
+
+fn order_at(
+    w: &mut World,
+    who: usize,
+    kind: hf_sim::work::DesignationKind,
+    pos: TilePos,
+    requirements: Vec<hf_sim::work::designation::Requirement>,
+) {
+    let community = w.agents[who].community;
+    w.designations.push(hf_sim::work::Designation {
+        id: DesignationId(900),
+        kind,
+        pos,
+        requirements,
+        work_left: 600,
+        work_total: 600,
+        max_workers: 1,
+        priority: 1,
+        created: w.meta.tick,
+        failures: 0,
+        done: false,
+        community,
+        owner: None,
+    });
+}
+
+/// OST-457: a job in rock that is worked from the tile beside it is in reach, and the planner
+/// has it for the person: the idle hour is "open, unchosen", not "out of reach".
+#[test]
+fn a_job_in_rock_beside_the_person_is_reachable_and_planned() {
+    let r = idle_with(|w, i| {
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        w.grid
+            .set(at, hf_sim::world::Tile::solid(Material::GRANITE));
+        order_at(w, i, hf_sim::work::DesignationKind::Mine, at, vec![]);
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_hours") - 1.0).abs() < TOL);
+    assert!((get("idle_cause_work_open_unchosen") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_out_of_reach").abs() < TOL);
+}
+
+/// OST-457: a job sealed inside a block of rock, with no tile beside it the person can reach, is
+/// out of reach.
+#[test]
+fn a_job_sealed_in_rock_is_out_of_reach() {
+    let r = idle_with(|w, i| {
+        let centre = TilePos::new(50, 50, 2);
+        for dx in -2..=2 {
+            for dy in -2..=2 {
+                w.grid.set(
+                    centre.offset(dx, dy, 0),
+                    hf_sim::world::Tile::solid(Material::GRANITE),
+                );
+            }
+        }
+        order_at(w, i, hf_sim::work::DesignationKind::Mine, centre, vec![]);
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_out_of_reach") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_open_unchosen").abs() < TOL);
+}
+
+/// OST-457: a job in reach that needs a log nobody has delivered, with none in store, is waiting
+/// on materials: the planner has nothing to give the person for it.
+#[test]
+fn a_job_with_no_material_to_hand_is_waiting_on_materials() {
+    let r = idle_with(|w, i| {
+        w.items.retain(|it| it.kind != hf_sim::items::ItemKind::Log);
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        order_at(
+            w,
+            i,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+            at,
+            vec![hf_sim::work::designation::Requirement {
+                kind: hf_sim::items::ItemKind::Log,
+                needed: 50,
+                delivered: 0,
+                material: Material::WOOD,
+                want: None,
+                quality: 0.0,
+                lots: vec![],
+            }],
+        );
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_waiting_on_materials") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_open_unchosen").abs() < TOL);
+}
+
+/// OST-457: a person between the steps of an order, standing with a load, is drawn carrying it
+/// (the bridge's pose), so the hour is not idle.
+#[test]
+fn a_person_standing_with_a_load_is_not_idle() {
+    let r = idle_with(|w, i| {
+        let id = w.agents[i].id;
+        w.agents[i].activity = working_on(
+            w,
+            901,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+        );
+        let it = w
+            .items
+            .iter_mut()
+            .find(|it| !it.kind.is_food())
+            .expect("a founder's kit holds a non-food item");
+        it.place = hf_sim::items::ItemPlace::Carried(id);
+    });
+    assert!(r.get("idle_hours").unwrap().abs() < TOL);
+}
+
+/// W557 and the review of #1983: the idle looks are never on the hour, when the settlement posts
+/// its work, and the hourly look does not count anyone idle.
+#[test]
+fn idle_is_looked_at_between_the_hours_and_never_on_the_hour() {
+    use hf_sim::time::TICKS_PER_MINUTE;
+    use hf_sim::view::alive::idle_sample_due;
+    let hour = 7 * TICKS_PER_HOUR;
+    assert!(!idle_sample_due(hour), "not on the hour");
+    for m in [15, 30, 45] {
+        assert!(
+            idle_sample_due(hour + m * TICKS_PER_MINUTE),
+            "{m} minutes past"
+        );
+    }
+    for m in [1, 14, 16, 29, 31, 44, 46, 59] {
+        assert!(
+            !idle_sample_due(hour + m * TICKS_PER_MINUTE),
+            "{m} minutes past"
+        );
+    }
+    let (mut w, p) = party(2);
+    w.agents[p[0]].activity = loitering();
+    w.agents[p[1]].activity = sleeping();
+    let mut tally = AliveTally::with_min_hours(24);
+    tally.observe_hour(&w);
+    assert!(tally.report().get("idle_hours").unwrap().abs() < TOL);
+    look_idle(&mut tally, &w);
+    assert!((tally.report().get("idle_hours").unwrap() - 1.0).abs() < TOL);
+}
+
+/// Review of #1983: the materials an order needs are in store, so the planner has it for the
+/// person. A rule that said "this order lists a material, so it is waiting on materials" would
+/// call this hour waiting; the planner's answer is open and unchosen.
+#[test]
+fn a_job_whose_materials_are_in_store_is_planned_not_waiting() {
+    let r = idle_with(|w, i| {
+        let at = w.agents[i].pos.offset(2, 0, 0);
+        let here = w.agents[i].pos.offset(1, 1, 0);
+        w.drop_item(hf_sim::items::ItemKind::Log, 60, here);
+        let log = w
+            .items
+            .iter()
+            .find(|it| {
+                it.kind == hf_sim::items::ItemKind::Log
+                    && it.place == hf_sim::items::ItemPlace::Ground(here)
+            })
+            .expect("the logs lie there")
+            .id;
+        // The person has to know of the stack for the planner to send them for it.
+        let tick = w.meta.tick;
+        w.agents[i]
+            .knowledge
+            .note(hf_sim::mind::Known::Item(log), here, tick, 0);
+        order_at(
+            w,
+            i,
+            hf_sim::work::DesignationKind::BuildWall(Material::WOOD),
+            at,
+            vec![hf_sim::work::designation::Requirement {
+                kind: hf_sim::items::ItemKind::Log,
+                needed: 2,
+                delivered: 0,
+                material: Material::WOOD,
+                want: None,
+                quality: 0.0,
+                lots: vec![],
+            }],
+        );
+    });
+    let get = |k: &str| r.get(k).unwrap_or_else(|| panic!("no key {k}"));
+    assert!((get("idle_cause_work_open_unchosen") - 1.0).abs() < TOL);
+    assert!(get("idle_cause_work_waiting_on_materials").abs() < TOL);
 }

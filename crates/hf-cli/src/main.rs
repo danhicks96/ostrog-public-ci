@@ -1833,6 +1833,9 @@ fn alive_observe(
     if tick.is_multiple_of(hf_sim::time::TICKS_PER_HOUR) {
         tally.observe_hour(w);
     }
+    if hf_sim::view::alive::idle_sample_due(tick) {
+        tally.observe_idle(w);
+    }
     sampled
 }
 

@@ -829,6 +829,7 @@ func animate() -> void:
 					10: frame = P_TALK + Rules.everyday_frame(pose, ph)
 					11: frame = P_EAT + Rules.everyday_frame(pose, ph)
 					12: frame = Rules.held_frame(Rules.P_DRINK, ph, Rules.DRINK_TIMES)
+					13, 14, 15, 16: frame = Rules.stay_frame(pose, t, A[i], P_IDLE, P_GLANCE, P_SIT)
 				var pc := _pcell(e[3])
 				var r := Rect2(frame * pc, A[i + 5] * pc, pc, pc)
 				for n in ["body", "cloth", "hair", "band", "equip"]:

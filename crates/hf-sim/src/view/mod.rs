@@ -24,6 +24,7 @@ pub mod legends;
 pub mod look;
 pub mod music;
 pub mod narrate;
+pub mod pose;
 pub mod senses;
 pub mod sleep_census;
 pub mod stories;

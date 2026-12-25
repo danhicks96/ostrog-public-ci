@@ -1,5 +1,42 @@
 # Fix log
 
+## 2026-12-24 — The alive report measures the idle pose from the one pose map (OST-457)
+
+- Symptom: `standing_share` counted a hearth sitter or a person at prayer as standing about, though
+  they are now drawn sitting, and nothing measured the share of awake hours drawn in the plain idle
+  pose that OST-811 exists to lower.
+- Fix: the pose for an activity is `view::pose::pose_of`, used by the bridge and by the report; the
+  new key `pose_zero_share` is the share of awake sampled hours drawn idle (a person walking
+  between steps is not idle), with `idle_hours`, `idle_cause_*` (rest hours, bad weather, tired, no
+  open work, work out of reach, work waiting on materials, work open but unchosen) and
+  `idle_time_*` (night, morning, afternoon, evening) as shares of them. No change to the game.
+  Guard test: `pose_zero_share_counts_idle_hours`.
+  Reading the causes: an order is in reach when its tile or one beside it, on its level, is in the
+  person's region (so rock and walls are worked from beside); an order in reach is "open but
+  unchosen" when `work::planner::plan_for` gives the person a plan for it, and "waiting on
+  materials" when it does not (it names the planner's refusal, not a guess from the requirement
+  list). A person between steps holding something other than food is drawn carrying it and is not
+  counted idle. Guard tests: `a_job_in_rock_beside_the_person_is_reachable_and_planned`,
+  `a_job_sealed_in_rock_is_out_of_reach`, `a_job_with_no_material_to_hand_is_waiting_on_materials`,
+  `a_person_standing_with_a_load_is_not_idle`.
+
+## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
+
+- Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.
+- Fix: the agents row gives poses 13 and 16 the facing toward the nearest finished hearth within
+  six tiles on their level, else the sim's facing. Presentation only. Guard test:
+  `hearth_sitters_face_the_hearth`.
+
+## 2026-12-24 — A person standing still for a reason is drawn as that reason (OST-811 slices OST-812, OST-813, OST-814)
+
+- Symptom: people at the hearth, warming, praying, searching or dazed all stood in the one idle loop.
+- Cause: `person_pose` (`crates/hf-godot/src/lib.rs`) sent every `Staying` reason to pose 0.
+- Fix: poses 13 sit, 14 look about, 15 dazed, 16 warm, from `Stay` (Parleying uses talking; the
+  rest stay 0; movement, fights and fresh wounds still win; rendered animals keep idle). The client
+  draws them from existing frames (`Rules.stay_frame`), and a seated or warming person counts as
+  together for the music. No new art; a hands-out frame and a hunched frame are still missing
+  (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
+  `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
