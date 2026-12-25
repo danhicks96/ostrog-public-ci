@@ -162,6 +162,7 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
         w.grid.set(t, Tile::solid(Material::GRAVEL));
         w.dug.remove(&t);
         w.structures.retain(|s| s.pos != t);
+        crate::accounts::graves_taken(w, t);
         w.plants.retain(|p| p.pos != t);
         for d in w.designations.iter_mut().filter(|d| d.pos == t) {
             d.done = true;
@@ -174,6 +175,7 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
             let on = top.offset(0, 0, 1);
             w.plants.retain(|p| p.pos != on);
             w.structures.retain(|s| s.pos != on);
+            crate::accounts::graves_taken(w, on);
             w.roofs.remove(&on);
             sank = true;
         }

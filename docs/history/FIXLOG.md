@@ -959,6 +959,13 @@
 - Fix: the home is the captive's own community's while it stands; the first standing community only when theirs has dissolved or they have none. The edge tile and its reach are taken from that home. A captive whose own way is shut stays on the roll and is tried again, as #2002 made it.
 - Tests (`tests/a_let_go_captive_goes_to_their_own_communitys_home.rs`, 7; three fail on the old choice, four are controls): a captive of the second community is sent to the second home; is not held back when the first home is sealed; is not brought home by the first home's open road when their own is sealed. Controls: a captive of the first community goes to the first home; one whose community has dissolved and one with none go to the first standing community; with both homes sealed the captive is kept on the roll.
 - Not shown: how often two standing communities and a release coincide in play; the edge tile a place offers is the same for both homes in the staged valley.
+## 2026-12-25 — A cave-in that takes a grave's structure takes its record (#2009, D345)
+
+- Symptom (#2009): a grave is two records, a structure on its tile and a row in `w.graves`. When a collapse took the structure (a gallery tile that fell, or the surface tile that sank over thin rock) the row stayed for good. A newcomer by the tile was still read an account of a grave that was not there; the burial code refused the tile and laid the next of the dead beside it; the grave visit, which reads the structure, no longer found it.
+- Cause: nothing removes a row from `w.graves`, and `underground::collapse` clears structures at two sites without asking whether one of them was a grave.
+- Fix: `accounts::graves_taken(w, at)` drops the rows on a tile; the collapse calls it where it clears structures on each fallen tile and on the sunken surface tile.
+- Tests (`tests/a_grave_record_goes_with_its_structure.rs`, 7; five fail on the old code, two are controls): the grave over a sinking room goes from the record, is not read to a newcomer, and leaves the tile free for the next burial; the grave in a gallery that falls (ground holding) goes from the record; with the other grave staged beside the room only the one over it goes. Controls: a grave away from the fall keeps both records (ground sinking or holding); a grave over rock that holds keeps both. Each site pinned alone: with only the sink call removed four tests fail, with only the fall call removed the gallery test fails.
+- Not shown: a save already holding a stale row is not healed; how often a cave-in lands on a grave in play.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
