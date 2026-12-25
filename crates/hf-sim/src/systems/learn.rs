@@ -29,6 +29,16 @@ pub fn observe(w: &mut World) {
         })
         .collect();
     for (t, doer, at, eid) in seen {
+        // #2022: a lesson from watching is learned by someone who can see the act, as the craft
+        // lesson (`witnessed`) and the ice-fall lesson already are, and it is credited: the
+        // learner is told from whom, and the chronicle holds who learned what from whom.
+        let dname = w
+            .agents
+            .iter()
+            .find(|a| a.id == doer)
+            .map(|a| a.name.clone())
+            .unwrap_or_default();
+        let mut learned: Vec<crate::ids::AgentId> = Vec::new();
         for a in w.agents.iter_mut() {
             if !a.alive
                 || a.id == doer
@@ -37,6 +47,7 @@ pub fn observe(w: &mut World) {
                 || a.pos.dist(at) > 8
                 || a.activity.is_asleep()
                 || a.techniques.knows(t)
+                || !crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
             {
                 continue;
             }
@@ -49,9 +60,29 @@ pub fn observe(w: &mut World) {
             } else {
                 0.45
             };
-            if r.gen::<f32>() < chance {
-                a.techniques.learn(t, Learned::Watched, 0.15, tick);
+            if r.gen::<f32>() < chance
+                && a.techniques.learn_from(
+                    t,
+                    Learned::Watched,
+                    0.15,
+                    tick,
+                    &format!("from watching {dname}"),
+                )
+            {
+                learned.push(a.id);
             }
+        }
+        for who in learned {
+            w.events.push(
+                tick,
+                Some(at),
+                crate::events::Severity::Notable,
+                EventKind::LearnedByWatching {
+                    agent: who,
+                    from: doer,
+                    technique: t.name().to_string(),
+                },
+            );
         }
     }
 

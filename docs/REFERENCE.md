@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4604 strings (click to open)</summary>
+<details><summary>4605 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -4086,7 +4086,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:875 | a made limb |
 | systems/health.rs:877 | a wooden leg |
 | systems/health.rs:879 | a wooden hand |
-| systems/learn.rs:407 | from watching {dname} |
+| systems/learn.rs:69 | from watching {dname} |
+| systems/learn.rs:438 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
 | systems/life.rs:312 | starvation |
