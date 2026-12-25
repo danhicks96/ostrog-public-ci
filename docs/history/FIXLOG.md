@@ -973,6 +973,13 @@
 - Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
 - Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
 - Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — Six people the chronicle index left out: the dead in a telling of their death, a custom's proposer, a burrower, a feud's target and its judge (#2016, D349)
+
+- Symptom (#2016): the chronicle's per-person index (`entity_ref`, written from `Event::participants()`) left out the dead in `AccountTold` and `BrokeTheNews`, the proposer in `CustomFormed`, and, on the issue's later audit of every kind, the person in `BurrowedIn`, the family in `FeudInherited` and the judge in `FeudEnded`. A page never showed the record, and the watcher offered no "See …" link to them from those lines.
+- Cause: the six `participants()` arms listed fewer people than the event names in its fields.
+- Fix: each arm lists them. The dead go after the teller, so the first participant, which the bridge reads, is still the teller; the heir is still first in `FeudInherited`; the proposer and the judge are listed when there is one. `feel::observe` reads participants only for a fixed list of kind names that none of the six is on, and engraving weighs all six at nothing, so no behaviour moves.
+- Tests (`tests/the_dead_and_a_proposer_are_in_the_chronicle_index.rs`, 17; ten fail on the old code, seven are controls): the six participant lists; the chronicle rows for each, and none for a custom without a proposer or a feud ended without a judge; someone in none of them is in no row; the dead's, the proposer's and the judge's pages show the record; the first participant is still the teller; the neighbouring kinds (`SignSettled`, `CustomAdopted`) index as before; and the six events put through `feel::observe` move no feeling in anyone.
+- Not shown: chronicles written before this keep their old rows.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
