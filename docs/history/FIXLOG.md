@@ -1089,6 +1089,14 @@
 - Fix: each arm lists them. The dead go after the teller, so the first participant, which the bridge reads, is still the teller; the heir is still first in `FeudInherited`; the proposer and the judge are listed when there is one. `feel::observe` reads participants only for a fixed list of kind names that none of the six is on, and engraving weighs all six at nothing, so no behaviour moves.
 - Tests (`tests/the_dead_and_a_proposer_are_in_the_chronicle_index.rs`, 17; ten fail on the old code, seven are controls): the six participant lists; the chronicle rows for each, and none for a custom without a proposer or a feud ended without a judge; someone in none of them is in no row; the dead's, the proposer's and the judge's pages show the record; the first participant is still the teller; the neighbouring kinds (`SignSettled`, `CustomAdopted`) index as before; and the six events put through `feel::observe` move no feeling in anyone.
 - Not shown: chronicles written before this keep their old rows.
+## 2026-12-25 — Crisis techniques are learned by watching only where the act can be seen, and the learning is credited (#2022, D350)
+
+- Symptom (#2022): someone sealed inside a ring of stone six tiles from a person beating out flames learned the technique as readily as someone standing in the open three tiles off, and in either case the learner's `from` stayed empty and no `LearnedByWatching` event was pushed, so nobody was credited with showing them and neither page held the lesson.
+- Cause: `learn::observe` chose its learners by level, wakefulness and an eight-tile radius alone, and called `techniques.learn` where `witnessed` calls the version that records where it came from and pushes the event.
+- Fix: `observe` also asks for `perception::line_of_sight` from the learner to the act's tile (the same ray `witnessed` uses), and each learning is recorded as `witnessed` records it: `from` reads "from watching {name}" and one Notable `LearnedByWatching` event names the learner and the doer at the act's tile. The reach, the chances and the starting skill are unchanged.
+- Tests (`tests/crisis_techniques_are_learned_only_by_those_who_can_see_them.rs`, 11; six fail on the old code, five are controls): all three techniques are learned by someone in the open and by none sealed in stone, beyond the reach, on another level or asleep; the doer and someone who already knows it get nothing recorded; the learner's `from` names the doer; one event names both and the technique and is indexed under both; it is set at the act and is Notable; two who see it each get their own; and of two nearby only the one who sees it learns and is recorded.
+- Not shown: nothing already learned is taken back, and learners credited to no one before this stay so.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
