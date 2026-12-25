@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-25 W578 review changes: strangers who have already taken weigh more on the watch
+
+`threat::watch_pull` fear gains what a person knows of strangers camped in range that have already taken from the stores (`WATCH_RAIDED` 0.6 at half-weight 3 portions, scaffold feel constants), so a tired person sits up for a thief who has been more than for one who has only arrived; nothing taken adds nothing. Without it the rotation test (`threats::the_watch_passes_round`) found only 8 of 47 nights with two or more fit to watch. Guard: `watch_weighed::strangers_who_have_already_taken_from_the_stores_weigh_more_than_ones_who_only_arrived` (fails without the term: equal pulls).
+
+## 2026-12-25 W578 review changes: the watch is weighed when naming too
+
+`threat::watch_candidates` now keeps only people whose `watch_pull` is above zero, the question `decide` asks of a named watcher, so nobody is named who would only leave (the reviewer found 70 per cent of namings were of someone already unwilling). Guard: `watch_weighed::someone_who_would_only_leave_the_post_is_not_named_to_it` (fails without the filter; rest 0.3, camp 39 tiles off at 22:00 is not named, the same tiredness with the camp 5 tiles off is) and a played case of a named watcher at rest 0.3 with a far camp leaving. A leftover comment line in `threat.rs` is removed; the decision row is D347.
+
 ## 2026-12-24 — The night watch is weighed, not forced by two bars (W578, S2-8)
 
 - Before: a named watcher who was rested above 0.15 and had water above 0.3 returned the watch

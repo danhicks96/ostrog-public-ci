@@ -414,6 +414,9 @@ pub fn watch_candidates(
                 && a.needs.thirst > 0.3
                 && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
                 && Some(a.id) != prev
+                // The same question `decide` asks of a named watcher: not named if they would
+                // only leave the post (W578).
+                && able_to_watch(w, a)
         })
         .map(|a| (last(a.id).unwrap_or(0), a.id.0, a.id))
         .collect();
@@ -421,7 +424,6 @@ pub fn watch_candidates(
     pool.into_iter().map(|x| x.2).collect()
 }
 
-/// The rest and thirst bars a named watcher needs to stand the post (`decide`).
 /// What taking the post is worth to this person, against what it costs them (W578, S2-8). The
 /// watch is a duty a person accepted, so it is weighed like any other choice rather than forced
 /// by two bars: for it, the duty itself, their fear for the settlement (nearer strangers weigh
@@ -431,6 +433,10 @@ pub fn watch_candidates(
 const WATCH_DUTY: f32 = 0.5;
 const WATCH_FEAR: f32 = 0.6;
 const WATCH_REGARD: f32 = 0.2;
+/// What strangers who have already taken from the stores add to fear, and the amount taken at
+/// which it is half of that. // scaffold: feel constants, for the maintainer.
+const WATCH_RAIDED: f32 = 0.6;
+const WATCH_RAIDED_HALF: f32 = 3.0;
 const WATCH_THIRST_WEIGHT: f32 = 0.7;
 const WATCH_HUNGER_WEIGHT: f32 = 0.4;
 const WATCH_COLD_WEIGHT: f32 = 0.4;
@@ -452,6 +458,26 @@ pub fn watch_pull(w: &World, a: &crate::agents::Agent) -> f32 {
         })
         .unwrap_or(f32::MAX);
     let fear = WATCH_FEAR * (1.0 - near / WATCH_FEAR_RANGE).clamp(0.0, 1.0);
+    // Strangers who have already taken from the stores are a danger people know of, not only a
+    // camp near home: a tired person sits up for a thief who has been, more than for one who
+    // has only arrived. The share rises with how much they have taken and nothing at none.
+    let taken = a
+        .community
+        .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+        .map(|c| {
+            w.bands
+                .iter()
+                .filter(|b| {
+                    matches!(b.state, BandState::Camped(_))
+                        && !b.welcomed
+                        && b.camp.dist(c.home) as f32 <= WATCH_FEAR_RANGE
+                })
+                .map(|b| b.taken)
+                .max()
+                .unwrap_or(0) as f32
+        })
+        .unwrap_or(0.0);
+    let fear = fear + WATCH_RAIDED * taken / (taken + WATCH_RAIDED_HALF);
     let held: Vec<f32> = w
         .agents
         .iter()

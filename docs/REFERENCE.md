@@ -3049,30 +3049,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:532 | a stranger |
-| threat.rs:772 | the last of them went to {} |
-| threat.rs:782 | their family's memory in {} |
-| threat.rs:982 | bled out |
-| threat.rs:988 | fever |
-| threat.rs:1181 | raided |
-| threat.rs:1181 | carried off |
-| threat.rs:1334 | raided |
-| threat.rs:1694 | in a fight with a stranger |
-| threat.rs:1714 | in a fight with a stranger |
-| threat.rs:1903 | here |
-| threat.rs:1907 | east |
-| threat.rs:1908 | north-east |
-| threat.rs:1909 | north |
-| threat.rs:1910 | north-west |
-| threat.rs:1911 | west |
-| threat.rs:1912 | south-west |
-| threat.rs:1913 | south |
-| threat.rs:1914 | south-east |
-| threat.rs:1925 | near |
-| threat.rs:1927 | The strangers from {} are leaving. |
-| threat.rs:1930 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1934 | , told they may eat |
-| threat.rs:1936 | , and have taken {} from the stores |
+| threat.rs:558 | a stranger |
+| threat.rs:798 | the last of them went to {} |
+| threat.rs:808 | their family's memory in {} |
+| threat.rs:1008 | bled out |
+| threat.rs:1014 | fever |
+| threat.rs:1207 | raided |
+| threat.rs:1207 | carried off |
+| threat.rs:1360 | raided |
+| threat.rs:1720 | in a fight with a stranger |
+| threat.rs:1740 | in a fight with a stranger |
+| threat.rs:1929 | here |
+| threat.rs:1933 | east |
+| threat.rs:1934 | north-east |
+| threat.rs:1935 | north |
+| threat.rs:1936 | north-west |
+| threat.rs:1937 | west |
+| threat.rs:1938 | south-west |
+| threat.rs:1939 | south |
+| threat.rs:1940 | south-east |
+| threat.rs:1951 | near |
+| threat.rs:1953 | The strangers from {} are leaving. |
+| threat.rs:1956 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1960 | , told they may eat |
+| threat.rs:1962 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |

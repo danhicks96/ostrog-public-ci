@@ -142,3 +142,93 @@ fn a_named_watcher_who_weighs_the_post_keeps_it_and_one_who_does_not_leaves() {
         assert_eq!(on, keeps, "rest {rest}: {act}");
     }
 }
+
+/// Where the two rules differ: rest 0.3 and otherwise well, strangers 39 tiles off. The old
+/// bars (rest at least 0.15, water above 0.3) kept such a watcher; weighed, there is little to
+/// fear and the night is hard, so they are not named and a named one leaves.
+#[test]
+fn someone_who_would_only_leave_the_post_is_not_named_to_it() {
+    let (mut w, ids) = night(39);
+    for id in &ids {
+        w.agents
+            .iter_mut()
+            .find(|a| a.id == *id)
+            .unwrap()
+            .needs
+            .rest = 0.3;
+    }
+    let cid = w.communities[0].id;
+    let named = hf_sim::threat::watch_candidates(&w, cid, 22, None);
+    assert!(
+        named.is_empty(),
+        "named though they would only leave: {named:?}"
+    );
+    // Strangers close: the same tiredness is worth bearing, and they are named.
+    let (mut near, ids) = night(5);
+    for id in &ids {
+        near.agents
+            .iter_mut()
+            .find(|a| a.id == *id)
+            .unwrap()
+            .needs
+            .rest = 0.4;
+    }
+    let cid = near.communities[0].id;
+    assert!(!hf_sim::threat::watch_candidates(&near, cid, 22, None).is_empty());
+}
+
+#[test]
+fn a_named_watcher_at_rest_point_three_with_a_far_camp_leaves_the_post() {
+    let (mut w, ids) = night(39);
+    let until = w.meta.tick + 2 * TICKS_PER_HOUR;
+    w.communities[0].watch = Some((ids[0], until));
+    w.agents
+        .iter_mut()
+        .find(|a| a.id == ids[0])
+        .unwrap()
+        .needs
+        .rest = 0.3;
+    let post = hf_sim::threat::watch_post(
+        &w,
+        w.agents.iter().find(|a| a.id == ids[0]).unwrap(),
+        w.meta.tick,
+    )
+    .unwrap();
+    w.agents.iter_mut().find(|a| a.id == ids[0]).unwrap().pos = post;
+    for _ in 0..400 {
+        w.meta.tick += 1;
+        hf_sim::systems::decide::step(&mut w);
+        hf_sim::systems::act::step(&mut w);
+        hf_sim::systems::movement::step(&mut w);
+    }
+    let a = w.agents.iter().find(|a| a.id == ids[0]).unwrap();
+    assert!(
+        !matches!(
+            a.activity,
+            Activity::Staying {
+                why: Stay::KeepingWatch,
+                ..
+            }
+        ),
+        "{:?}",
+        a.activity
+    );
+}
+
+#[test]
+fn strangers_who_have_already_taken_from_the_stores_weigh_more_than_ones_who_only_arrived() {
+    // The same far camp and the same tired person: the camp that has taken food is a danger they
+    // know of, so they weigh the post more heavily than for one that has only arrived.
+    let (mut arrived, ids) = night(35);
+    let (mut thieves, ids_t) = night(35);
+    for (w, id) in [(&mut arrived, ids[0]), (&mut thieves, ids_t[0])] {
+        w.agents.iter_mut().find(|a| a.id == id).unwrap().needs.rest = 0.5;
+    }
+    thieves.bands[0].taken = 6;
+    let a = pull(&arrived, ids[0]);
+    let t = pull(&thieves, ids_t[0]);
+    assert!(t > a, "taken {t} arrived {a}");
+    // And nothing taken adds nothing: the arrived camp is weighed as before.
+    thieves.bands[0].taken = 0;
+    assert_eq!(pull(&thieves, ids_t[0]), a);
+}
