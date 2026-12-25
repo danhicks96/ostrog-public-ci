@@ -80,3 +80,20 @@ fn the_words_of_the_cause_do_not_decide_it() {
     // No one struck this person: "fight" in the words alone is no killing.
     assert!(!noticed(&mut w, victim, None, "died in a fight"));
 }
+
+#[test]
+fn dying_with_an_old_wound_is_not_a_killing() {
+    for cause in [
+        "starvation",
+        "thirst",
+        "froze",
+        "old age",
+        "drowned through the ice",
+    ] {
+        let (mut w, killer, victim, _) = world();
+        assert!(
+            !noticed(&mut w, victim, Some(killer), cause),
+            "{cause}: the wound is not what they died of"
+        );
+    }
+}

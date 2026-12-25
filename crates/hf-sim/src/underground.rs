@@ -153,6 +153,12 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
     let by = w.agents[i].id;
     let rock = w.grid.materials.get(roof_rock(w, at)).name.clone();
     let fall: std::collections::BTreeSet<TilePos> = tiles.iter().copied().collect();
+    // Whoever could see it come down: awake, on its level, within ten tiles and in line of sight
+    // of the cut (#2006), judged now, before the rubble fills the room and hides it.
+    let saw: Vec<AgentId> = crate::mind::perception::witnesses(w, at, 10, false)
+        .into_iter()
+        .map(|k| w.agents[k].id)
+        .collect();
     // Whoever is under it, each once.
     let caught: Vec<usize> = (0..w.agents.len())
         .filter(|&k| w.agents[k].alive && fall.contains(&w.agents[k].pos))
@@ -162,6 +168,7 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
         w.grid.set(t, Tile::solid(Material::GRAVEL));
         w.dug.remove(&t);
         w.structures.retain(|s| s.pos != t);
+        crate::accounts::graves_taken(w, t);
         w.plants.retain(|p| p.pos != t);
         for d in w.designations.iter_mut().filter(|d| d.pos == t) {
             d.done = true;
@@ -174,6 +181,7 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
             let on = top.offset(0, 0, 1);
             w.plants.retain(|p| p.pos != on);
             w.structures.retain(|s| s.pos != on);
+            crate::accounts::graves_taken(w, on);
             w.roofs.remove(&on);
             sank = true;
         }
@@ -261,13 +269,7 @@ pub fn collapse(w: &mut World, i: usize, at: TilePos, tiles: &[TilePos]) {
     }
     // The hard way: everyone who saw it come down knows now what an unpropped roof does.
     let near: Vec<usize> = (0..w.agents.len())
-        .filter(|&k| {
-            let a = &w.agents[k];
-            a.alive
-                && a.species == crate::agents::Species::Person
-                && a.pos.z == at.z
-                && a.pos.dist(at) <= 10
-        })
+        .filter(|&k| w.agents[k].alive && saw.contains(&w.agents[k].id))
         .collect();
     for k in near {
         w.agents[k].remember(

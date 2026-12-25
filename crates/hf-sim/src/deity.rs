@@ -205,7 +205,7 @@ pub fn step(w: &mut World) {
         if e.severity >= Severity::Major {
             w.deity_watch.last_major = e.tick;
         }
-        if let EventKind::Died { agent, .. } = &e.kind {
+        if let EventKind::Died { agent, cause } = &e.kind {
             // A killing is a death with a killer (#1634): read from the wounds of the dead,
             // not from the words of the death's cause, so a person who bled out of another's
             // blow counts as a beast felled in a fight does (#405), and a death no one's blow
@@ -214,6 +214,17 @@ pub fn step(w: &mut World) {
                 .agents
                 .iter()
                 .find(|a| a.id == *agent)
+                .filter(|a| {
+                    // Dying with an old wound is not dying of it.
+                    match cause.as_str() {
+                        "old age" | "starvation" | "thirst" | "poisoning" | "froze" => false,
+                        "fever" => {
+                            a.body.illness.as_ref().map(|i| i.kind)
+                                == Some(crate::body::IllnessKind::WoundRot)
+                        }
+                        c => !c.starts_with("drowned"),
+                    }
+                })
                 .and_then(|a| a.body.wounds.iter().rev().find_map(|wd| wd.by));
             if let Some(by) = by {
                 w.deity_watch.last_killing = e.tick;
@@ -318,6 +329,16 @@ fn answer(
     scope: Scope,
     r: &mut rand_chacha::ChaCha8Rng,
 ) {
+    // Hask lets go of a broken settlement the morning it reads it so, even while an earlier hard
+    // stretch is still being answered: that wait is to keep it from piling on, not from easing.
+    if (d.motive, trigger) == (Motive::Test, Trigger::Hardship) {
+        let now = w.meta.tick;
+        for a in w.deity_answers.iter_mut() {
+            if a.trigger == Trigger::Plenty && a.until > now {
+                a.until = now;
+            }
+        }
+    }
     if answering(w, trigger, scope) {
         return;
     }
@@ -349,12 +370,6 @@ fn answer(
             }
         }
         (Motive::Test, Trigger::Hardship) => {
-            let now = w.meta.tick;
-            for a in w.deity_answers.iter_mut() {
-                if a.trigger == Trigger::Plenty && a.until > now {
-                    a.until = now;
-                }
-            }
             acts.push((Lever::Sickness, Scope::Valley, 0.7, 5));
         }
         (Motive::Test, Trigger::Killing) => {

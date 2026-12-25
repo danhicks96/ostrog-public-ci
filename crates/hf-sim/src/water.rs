@@ -270,21 +270,19 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
 
 /// The nearest place to drink within `radius` of `from` that can be walked to.
 pub fn nearest(w: &World, from: TilePos, radius: i32) -> Option<Spot> {
-    candidates(w, from, radius).into_iter().next()
+    candidates(w, from, radius, |_| false).into_iter().next()
 }
 
-/// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order.
-fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
-    candidates_where(w, from, radius, |_| true)
-}
-
-/// As `candidates`, but a spot `keep` refuses is dropped before the nearest 48 are counted,
-/// so a long shore of water someone already knows to be salt cannot fill the shortlist (#1928).
-fn candidates_where(
+/// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order,
+/// leaving out any spot `left_out` names. The leaving out is done before the 48 are kept, so a
+/// spot nobody would use (water already believed salt) does not use up a place that the water
+/// beyond it needed (#1928). It is asked only of a spot that would otherwise be kept, so only
+/// as far down the list as the 48 are filled.
+fn candidates(
     w: &World,
     from: TilePos,
     radius: i32,
-    keep: impl Fn(&Spot) -> bool,
+    left_out: impl Fn(&Spot) -> bool,
 ) -> Vec<Spot> {
     let Some(nav) = &w.nav else {
         return Vec::new();
@@ -298,7 +296,7 @@ fn candidates_where(
         // A component lookup, not a path search. A distant bank across a cliff must
         // not use up the shortlist before the first accessible well (#1201).
         .filter(|s| s.stand == from || nav.reach(from, s.stand))
-        .filter(|s| keep(s))
+        .filter(|s| !left_out(s))
         .take(48)
         .collect()
 }
@@ -375,22 +373,22 @@ pub(crate) fn drink_choices<'a>(
     let cooldowns = &w.agents[i].work_cooldowns;
     let tag = move |s: &Spot| believed_tag(w, knowledge, s);
     let salt = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_SALT);
-    // Water they believe salt, and stands they lately found dry, are left out before the
-    // nearest 48 are kept, not after (#1928).
-    let spots: Vec<Spot> = candidates_where(w, from, radius, |s| {
-        !salt(s)
-            && cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now)
-            && match s.drink_from {
-                DrinkSource::Barrel { community, .. } => barrel_open_to(w, i, community),
-                _ => true,
+    // Water they believe salt, stands they lately found dry and barrels closed to them are
+    // left out before the nearest 48 are kept, not after, so a long shore known for what it is
+    // cannot fill the shortlist and leave the fresh water beyond it out of it (#1928).
+    let left_out = |s: &Spot| {
+        salt(s)
+            || cooldowns.get(&dry_key(s.stand)).is_some_and(|t| *t > now)
+            || match s.drink_from {
+                DrinkSource::Barrel { community, .. } => !barrel_open_to(w, i, community),
+                _ => false,
             }
-    });
+    };
+    let spots: Vec<Spot> = candidates(w, from, radius, left_out);
     let foul = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_FOUL);
     // Nothing they could believe fresh in reach is its own desperation: foul water or none.
-    let desperate = desperate || !spots.iter().any(|s| !salt(s) && !foul(s));
-    spots
-        .into_iter()
-        .filter(move |s| !salt(s) && (desperate || !foul(s)))
+    let desperate = desperate || !spots.iter().any(|s| !foul(s));
+    spots.into_iter().filter(move |s| desperate || !foul(s))
 }
 
 /// Whether someone standing at `at` can drink there now: fresh water or a well beside them.

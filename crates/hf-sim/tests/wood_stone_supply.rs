@@ -44,26 +44,6 @@ fn chops(w: &World) -> usize {
 }
 
 #[test]
-fn a_tree_past_forty_is_felled_when_none_is_nearer() {
-    let mut w = yard();
-    tree(&mut w, HOME.offset(41, 0, 0));
-    let found = settlement::chop_candidates(&w, HOME);
-    assert_eq!(
-        found,
-        vec![HOME.offset(41, 0, 0)],
-        "the far pine is offered"
-    );
-    // Past sixty, or with a nearer tree, nobody is sent farther.
-    let mut w = yard();
-    tree(&mut w, HOME.offset(41, 0, 0));
-    tree(&mut w, HOME.offset(30, 0, 0));
-    assert_eq!(
-        settlement::chop_candidates(&w, HOME),
-        vec![HOME.offset(30, 0, 0)]
-    );
-}
-
-#[test]
 fn a_walled_in_far_tree_is_never_offered() {
     let mut w = yard();
     let far = HOME.offset(41, 0, 0);

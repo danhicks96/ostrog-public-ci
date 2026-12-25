@@ -627,6 +627,14 @@ pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: O
     });
 }
 
+/// A fall of rock has taken what stood on `at` (underground.rs `collapse`, #2009): a grave
+/// there goes from the record with its structure. A grave is the two together, and a row left
+/// behind is read to newcomers and keeps the tile from the next burial, for a grave that is no
+/// longer there.
+pub fn graves_taken(w: &mut World, at: TilePos) {
+    w.graves.retain(|g| g.pos != at);
+}
+
 /// Hourly: a grown person standing by a grave of someone they never knew, who came after the
 /// death and holds no account of it, reads it.
 pub fn step(w: &mut World) {
