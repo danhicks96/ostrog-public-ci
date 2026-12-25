@@ -526,10 +526,13 @@ pub fn daily(w: &mut World) {
         let Some(s) = w.overworld.sites.iter().find(|s| s.id == site).cloned() else {
             continue;
         };
-        let way = w
-            .communities
-            .iter()
-            .find(|c| !c.dissolved)
+        // The home they go to is their own community's while it stands (#2005); only when it has
+        // dissolved, or they have none, is it the first standing community's, as for any
+        // stranger. The edge tile is chosen, and its reach judged, from that home.
+        let own = w.overworld.away[ix].community;
+        let way = own
+            .and_then(|cid| w.communities.iter().find(|c| c.id == cid && !c.dissolved))
+            .or_else(|| w.communities.iter().find(|c| !c.dissolved))
             .map(|c| c.home)
             .and_then(|home| {
                 crate::systems::expedition::edge_tile(w, s.edge, home).map(|edge| (home, edge))
