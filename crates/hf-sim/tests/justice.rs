@@ -960,3 +960,116 @@ fn an_accused_child_is_called_and_judged() {
         w.agents[k].activity.describe()
     );
 }
+
+/// Review of #1991: a summons does not pull people off urgent work either: one beating out a
+/// fire or taking off a limb stays at it, while one at ordinary work is called and, on the way,
+/// has the load laid down and the job's hold let go so another can take it.
+#[test]
+fn a_summons_leaves_urgent_work_and_lets_go_of_the_rest() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::settlement;
+    use hf_sim::work::plan::{Plan, Step};
+    use hf_sim::work::DesignationKind;
+    let kinds = [
+        (DesignationKind::BeatOut, true),
+        (DesignationKind::TakeLimb(hf_sim::ids::AgentId(0)), true),
+        (DesignationKind::Haul, false),
+    ];
+    for (kind, stays) in kinds {
+        let (mut w, p, _cid, hearth) = case(2061);
+        let k = p[2];
+        let far = w.grid.surface(hearth.x + 20, hearth.y);
+        w.agents[k].pos = far;
+        let id = w.agents[k].id;
+        let kind = match kind {
+            DesignationKind::TakeLimb(_) => DesignationKind::TakeLimb(w.agents[p[3]].id),
+            other => other,
+        };
+        let mut d = settlement::make(&mut w, kind, far, 5);
+        d.owner = Some(id);
+        let order = d.id;
+        w.designations.push(d);
+        w.reservations
+            .acquire_all(id, &[hf_sim::work::ResKey::Tile(far)], w.meta.tick + 5000);
+        w.agents[k].activity = Activity::Working {
+            plan: Plan {
+                designation: order,
+                steps: vec![Step::GoTo {
+                    to: far,
+                    adjacent: false,
+                }],
+                cursor: 0,
+                label: "test".into(),
+            },
+        };
+        w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR;
+        justice::step(&mut w);
+        let still = matches!(w.agents[k].activity, Activity::Working { .. });
+        assert_eq!(still, stays, "{}", w.agents[k].activity.describe());
+        if !stays {
+            let other = w.agents[p[4]].id;
+            assert!(
+                w.reservations.acquire_all(
+                    other,
+                    &[hf_sim::work::ResKey::Tile(far)],
+                    w.meta.tick + 100
+                ),
+                "the call let go of the job's hold"
+            );
+        }
+    }
+}
+
+/// Review of #1991: a hurt sleeper who cannot come is not woken, quarter hour after quarter hour,
+/// for a hearing they will not be called to.
+#[test]
+fn a_hurt_sleeper_is_not_woken_for_a_hearing_they_cannot_attend() {
+    let (mut w, p, _cid, hearth) = case(2062);
+    let k = p[2];
+    w.agents[k].pos = w.grid.surface(hearth.x + 7, hearth.y);
+    w.agents[k].needs.rest = 0.8;
+    hf_sim::systems::health::wound(
+        &mut w,
+        k,
+        hf_sim::body::Part::TORSO,
+        hf_sim::body::WoundKind::Cut,
+        0.5,
+        0.0,
+        "test",
+        None,
+    );
+    assert!(w.agents[k].body.needs_care());
+    w.agents[k].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: 3 * TICKS_PER_DAY,
+    };
+    for (h, m) in [(18, 0), (18, 30), (18, 45)] {
+        w.meta.tick = 2 * TICKS_PER_DAY + h * TICKS_PER_HOUR + m * (TICKS_PER_HOUR / 60);
+        justice::step(&mut w);
+    }
+    assert!(w.agents[k].activity.is_asleep(), "left to rest");
+}
+
+/// Review of #1991: with only the accuser and the accused at the hearth no stand-in is found, and
+/// the accuser, who is also the judge, does not give the verdict: the case waits.
+#[test]
+fn an_accuser_alone_with_the_accused_does_not_judge() {
+    let (mut w, p, cid, hearth) = case(2063);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    let near = w.grid.surface(hearth.x + 1, hearth.y + 1);
+    let far = w.grid.surface(hearth.x + 40, hearth.y);
+    for &k in &p {
+        let here = w.agents[k].id == judge_id || w.agents[k].id == of;
+        w.agents[k].pos = if here { near } else { far };
+        w.agents[k].activity = hf_sim::mind::Activity::Idle;
+    }
+    w.meta.tick = 2 * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + TICKS_PER_HOUR / 2;
+    justice::step(&mut w);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+    assert!(!w.communities[0].accused.is_empty(), "the case is kept");
+}

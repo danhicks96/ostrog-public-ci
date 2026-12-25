@@ -797,7 +797,10 @@ fn on_duty(w: &World, a: &crate::agents::Agent) -> bool {
             d.id == plan.designation
                 && matches!(
                     d.kind,
-                    crate::work::DesignationKind::Tend(_) | crate::work::DesignationKind::Douse
+                    crate::work::DesignationKind::Tend(_)
+                        | crate::work::DesignationKind::Douse
+                        | crate::work::DesignationKind::BeatOut
+                        | crate::work::DesignationKind::TakeLimb(_)
                 )
         }),
         _ => false,
@@ -870,7 +873,8 @@ fn hearing_gather(w: &mut World) {
             // is a choice for a later decision row.
             // A summons rouses a sleeper, as a cry does: it outranks the night's rest but not a
             // body that cannot do without it (`critical`).
-            if !accuser && !critical(&w.agents[k]) {
+            // Only one who can come is woken: a hurt sleeper is left to rest (checked first).
+            if !accuser && could_come(w, k, false, days) && !critical(&w.agents[k]) {
                 if let crate::mind::Activity::Sleeping { bed, until } = w.agents[k].activity {
                     crate::intent::failed(w, k, crate::intent::Outcome::Interrupted);
                     crate::systems::act::rise(w, k, until, bed);
@@ -1017,6 +1021,11 @@ fn judge_all(w: &mut World, last: bool) {
                     });
                 if let Some(k) = stand_in {
                     ji = k;
+                } else if judge_is_accuser {
+                    // Nobody else is there to sit: an accuser is never their own judge, so the
+                    // case waits for an evening when someone is.
+                    keep_for_later(w, cid, acc);
+                    continue;
                 }
             }
             let judge = w.agents[ji].id;
