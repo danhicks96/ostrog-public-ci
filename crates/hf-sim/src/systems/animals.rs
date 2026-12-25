@@ -270,6 +270,13 @@ pub fn step(w: &mut World) {
             // any grazed kind, a berry bush or reeds it does not bite, it went hungry beside
             // them (#486, FIXLOG 2026-11-02).
             let grazer = crate::size::grazes(species);
+            // Only forage it can walk to (#2021, as `ecology::reachable_browse` judges it for the
+            // incomers, #1712): the nearest of all was offered to the walk and, when no route
+            // led to it (deep water, a wall ring, a sealed pocket), nothing else was tried, and
+            // a hungry grazer chose the same plant at every turn and starved beside browse it
+            // could have reached.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             w.plants
                 .iter()
                 .filter(|p| {
@@ -282,6 +289,7 @@ pub fn step(w: &mut World) {
                         && p.growth > GRAZED_DOWN + 0.1
                         && p.pos.z == me.z
                         && me.dist(p.pos) <= 12
+                        && nav.reach(me, p.pos)
                 })
                 .min_by_key(|p| me.dist(p.pos) + (p.variant % 3) as i32)
                 .map(|p| p.pos)
