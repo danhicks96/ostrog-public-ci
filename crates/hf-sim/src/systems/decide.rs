@@ -2000,13 +2000,17 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
                 }
             }
             // An undertaking of their own that they cannot reach is given up, not left; a work
-            // in a fey mood is the mood's to end (systems/moods.rs).
+            // in a fey mood is the mood's to end (systems/moods.rs). What had been delivered to
+            // it goes back first, as every other way an order leaves the list does, or the log
+            // or planks it had taken in were gone from the world (#2024).
             if !busy && !crate::systems::moods::is_fey_work(w, did) {
-                w.designations.retain(|d| {
+                let projects = w.policy.projects;
+                let gone = crate::work::split_off(&mut w.designations, |d| {
                     d.id != did
                         || d.owner != Some(a_id)
-                        || (w.policy.projects && crate::initiative::is_project(d))
+                        || (projects && crate::initiative::is_project(d))
                 });
+                w.give_back(gone);
             }
             Activity::Staying {
                 why: crate::mind::Stay::Waiting,
