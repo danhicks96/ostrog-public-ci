@@ -6431,11 +6431,13 @@ Tracking issue: [#1631](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1607 · A weathered ruin is recorded as burned and teaches nearby settlers a false fire lesson
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1995](https://github.com/danhicks96/ostrog-public-ci/pull/1995)
 
 Tracking issue: [#1632](https://github.com/danhicks96/ostrog-public-ci/issues/1632). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1632) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 43 (#1995, `e0ca0dfa`), which is the pull request named above. `weathering_is_not_fire.rs::a_wall_that_falls_with_the_weather_is_recorded_as_weathering_not_a_fire`, `weathering_is_not_fire.rs::watching_a_wall_weather_away_teaches_no_fear_of_fire`, `weathering_is_not_fire.rs::a_real_burning_is_still_told_as_one` passed on the train's four required checks and on those of every train since. The issue (#1632) is closed.
 
 ### OST-1608 · A defensive wolf kill draws divine punishment, but a person killed by a known attacker who bled out does not
 
@@ -6577,11 +6579,13 @@ Tracking issue: [#1653](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1624 · A lamp sealed behind solid granite lights the gallery on the other side
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1996](https://github.com/danhicks96/ostrog-public-ci/pull/1996)
 
 Tracking issue: [#1654](https://github.com/danhicks96/ostrog-public-ci/issues/1654). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A lamp fully sealed behind solid granite should not light the next gallery. Preserve open-gallery falloff and the existing level and fuel controls.
+
+**Verification:** No pull request of its own: merged from its own branch in train 44 (#1996, `8f92d691`), which is the pull request named above. `sealed_lamp.rs::the_same_lamp_sealed_behind_granite_lights_nothing`, `sealed_lamp.rs::light_still_falls_off_with_distance_in_the_open_gallery`, `sealed_lamp.rs::an_unlit_lamp_lights_nothing_open_or_sealed` passed on the train's four required checks and on those of every train since. The issue (#1654) is closed.
 
 ### OST-1625 · A beast eats food stored behind intact granite while an open store stands untouched
 
@@ -6639,11 +6643,13 @@ Tracking issue: [#1660](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1631 · A parent is relieved that their child recovered before anyone has told them
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1995](https://github.com/danhicks96/ostrog-public-ci/pull/1995)
 
 Tracking issue: [#1661](https://github.com/danhicks96/ostrog-public-ci/issues/1661). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A parent can be relieved by somebody else treating their child, but the aim should not record success before the parent has reasonably learned the outcome.
+
+**Verification:** No pull request of its own: merged from its own branch in train 43 (#1995, `e0ca0dfa`), which is the pull request named above. `care_needs_news.rs::a_child_who_is_well_where_nobody_has_looked_leaves_the_want_open`, `care_needs_news.rs::word_from_someone_who_saw_the_child_well_relieves_them_too`, `care_needs_news.rs::a_parent_who_has_seen_the_child_well_is_relieved` passed on the train's four required checks and on those of every train since. The issue (#1661) is closed.
 
 ### OST-1632 · A raider takes a figure from a keeper three tiles away on the far side of a wall
 
