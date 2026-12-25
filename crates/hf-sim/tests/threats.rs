@@ -658,6 +658,13 @@ fn a_hurt_raider_leaves_and_is_never_judged_a_newcomer() {
             break;
         }
     }
+    // Stage the scene on the tick before the band's own step, which is when a chase is read
+    // (threat.rs `bands_step`, every BAND_STEP ticks). Staged earlier, the raider had up to that
+    // long to walk out of the settler's sight and the chase was dropped, so whether they met
+    // depended on where the run's people stood (seen when food rotted differently, #1734).
+    while (w.meta.tick + 1) % hf_sim::threat::BAND_STEP != 13 {
+        w.step();
+    }
     let raider = *w.bands[0].members.first().expect("a band set out");
     let settler = w
         .agents
