@@ -145,7 +145,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `Fought` | `siege.rs`, `systems/strain.rs`, `threat.rs` | no | raised |
 | `FireStarted` | `systems/hazards.rs` | no | raised |
 | `FireOut` | `systems/hazards.rs` | no | raised |
-| `Burned` | `left_sites.rs`, `systems/hazards.rs` | no | raised |
+| `Burned` | `systems/hazards.rs` | no | raised |
 | `Doused` | `systems/work.rs` | no | raised |
 | `Flooded` | `floods.rs` | no | raised |
 | `Receded` | `floods.rs` | no | raised |
@@ -285,3 +285,4 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `BrokeTheNews` | `accounts.rs` | no | raised |
 | `GaveFood` | `systems/act.rs` | yes | raised |
 | `SurvivalOrder` | `systems/settlement.rs` | no | raised |
+| `FellToWeather` | `left_sites.rs` | no | raised |
