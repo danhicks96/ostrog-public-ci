@@ -1082,6 +1082,13 @@
 - Fix: the sweep takes only living ducks at least a day old; a younger one stays and leaves with the next autumn's flock. A flight with no one old enough is not recorded.
 - Tests (`tests/a_duck_born_on_the_departure_tick_stays_for_the_winter.rs`, 7; four fail on the old code, three are controls): a duck born that tick stays while the flock goes and the count is the flock's; a lone newborn leaves nobody and records no flight; one hatched six hours earlier stays; the duckling that stayed goes a year later; plus controls: the flock leaves as ever with nobody born that tick, a duck a day old goes, and in spring the ducks that went come back and the one that stayed is not doubled.
 - Not shown: how often it happens in ordinary play beyond the seeds on the issue.
+## 2026-12-25 — Six people the chronicle index left out: the dead in a telling of their death, a custom's proposer, a burrower, a feud's target and its judge (#2016, D349)
+
+- Symptom (#2016): the chronicle's per-person index (`entity_ref`, written from `Event::participants()`) left out the dead in `AccountTold` and `BrokeTheNews`, the proposer in `CustomFormed`, and, on the issue's later audit of every kind, the person in `BurrowedIn`, the family in `FeudInherited` and the judge in `FeudEnded`. A page never showed the record, and the watcher offered no "See …" link to them from those lines.
+- Cause: the six `participants()` arms listed fewer people than the event names in its fields.
+- Fix: each arm lists them. The dead go after the teller, so the first participant, which the bridge reads, is still the teller; the heir is still first in `FeudInherited`; the proposer and the judge are listed when there is one. `feel::observe` reads participants only for a fixed list of kind names that none of the six is on, and engraving weighs all six at nothing, so no behaviour moves.
+- Tests (`tests/the_dead_and_a_proposer_are_in_the_chronicle_index.rs`, 17; ten fail on the old code, seven are controls): the six participant lists; the chronicle rows for each, and none for a custom without a proposer or a feud ended without a judge; someone in none of them is in no row; the dead's, the proposer's and the judge's pages show the record; the first participant is still the teller; the neighbouring kinds (`SignSettled`, `CustomAdopted`) index as before; and the six events put through `feel::observe` move no feeling in anyone.
+- Not shown: chronicles written before this keep their old rows.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
