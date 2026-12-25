@@ -628,3 +628,33 @@ mod arson_eyes {
         assert_eq!((acc[0].by, acc[0].of), (wid, o));
     }
 }
+
+/// OST-434: the partner left behind by an exile takes nobody new for twenty days.
+#[test]
+fn no_new_partner_the_week_after_an_exile() {
+    use hf_sim::time::TICKS_PER_DAY;
+    let (mut w, idx) = meadow(434, 3);
+    let (left, other) = (idx[1], idx[2]);
+    let ids: Vec<_> = idx.iter().map(|&i| w.agents[i].id).collect();
+    w.meta.tick = 100 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
+    let now = w.meta.tick;
+    w.agents[left]
+        .former
+        .push((ids[0], now - TICKS_PER_DAY, hf_sim::agents::Parted::Exiled));
+    w.agents[idx[0]].alive = false;
+    let (lid, oid) = (w.agents[left].id, w.agents[other].id);
+    w.agents[left].relate(oid, 1.0, 1.0, 0);
+    w.agents[other].relate(lid, 1.0, 1.0, 0);
+    // The morning after: the pairing step runs at five o'clock.
+    w.meta.tick = 101 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::systems::life::step(&mut w);
+    assert!(w.agents[left].partner.is_none(), "paired the morning after");
+    // Past the twenty days the bar is gone.
+    w.meta.tick = 125 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::systems::life::step(&mut w);
+    assert_eq!(
+        w.agents[left].partner,
+        Some(oid),
+        "free to pair after twenty days"
+    );
+}

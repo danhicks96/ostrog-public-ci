@@ -303,6 +303,9 @@ pub fn keep_apart(w: &mut World, cid: CommunityId) {
             a.pos.z == at.z
                 && a.pos.dist(at) <= crate::observances::GATHERED_WITHIN
                 && !a.activity.is_asleep()
+                // Gathered means able to get there (#1648): a follower sealed away from the
+                // leader did not come.
+                && (a.pos == at || w.nav.as_ref().is_none_or(|nav| nav.reach(a.pos, at)))
         })
         .collect();
     if came.is_empty() {

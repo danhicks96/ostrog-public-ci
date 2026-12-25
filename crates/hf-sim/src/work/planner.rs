@@ -439,10 +439,12 @@ pub(crate) fn harvest_target(w: &World, pos: TilePos) -> Option<usize> {
             && if p.kind.is_crop() {
                 p.mature()
             } else {
-                matches!(
-                    p.kind.lore().gives,
-                    Gives::Fibre(_) | Gives::Dye(_) | Gives::Medicine
-                )
+                // A seedling is not cut for fibre, dye or medicine (#1923).
+                p.cuttable()
+                    && matches!(
+                        p.kind.lore().gives,
+                        Gives::Fibre(_) | Gives::Dye(_) | Gives::Medicine
+                    )
             }
     })
 }

@@ -68,6 +68,7 @@ pub(super) fn can_locate_flame(w: &World, a: &crate::agents::Agent, at: TilePos)
     }
     let sight = a.body.sensory_share([Part::EYE_L, Part::EYE_R]);
     sight > 0.0
+        && crate::mind::perception::has_sight(a)
         && distance <= (18.0 * sight).round() as i32
         && crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
 }
@@ -427,6 +428,18 @@ fn burn_out(w: &mut World, p: TilePos) {
         .map(|s| s.id)
         .collect();
     w.structures.retain(|s| !gone.contains(&s.id));
+    // Flammable supplies already delivered to an unfinished site here burn with the tile (#1668):
+    // the order needs them again, and cancelling it refunds nothing for them.
+    for d in w.designations.iter_mut().filter(|d| d.pos == p && !d.done) {
+        for r in d.requirements.iter_mut() {
+            if flammable_item(r.kind) && r.delivered > 0 {
+                r.delivered = 0;
+                r.quality = 0.0;
+                r.material = Material::AIR;
+                r.lots.clear();
+            }
+        }
+    }
     let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
         .items
         .iter()
@@ -460,6 +473,46 @@ fn burn_out(w: &mut World, p: TilePos) {
             Severity::Notable,
             EventKind::Burned { at: p, what },
         );
+    }
+}
+
+/// Whether the rain falls on a fire at `p` (#1635): it is raining and nothing roofs the tile or
+/// stands over it in its column. A fire under rock or a roof is not put out, slowed or burnt down
+/// the faster by weather it is sealed from; a shaft open to the sky has nothing over it.
+fn rained_on(w: &World, p: TilePos) -> bool {
+    w.weather.sky.wet() && !crate::building::roofed(w, p) && !crate::building::walled_over(w, p)
+}
+
+/// What a person carries that burns goes up with them when they cannot leave a burning tile;
+/// whatever does not burn is kept. A named thing is recorded by name as it goes (#1672).
+fn burn_carried(w: &mut World, i: usize) {
+    let tick = w.meta.tick;
+    let who = w.agents[i].id;
+    let at = w.agents[i].pos;
+    let ids: Vec<(crate::ids::ItemId, u32, Option<String>)> = w
+        .items
+        .iter()
+        .filter(|it| flammable_item(it.kind) && it.place == crate::items::ItemPlace::Carried(who))
+        .map(|it| {
+            let named = it.story.as_ref().map(|s| {
+                s.name
+                    .as_deref()
+                    .map(|n| n.trim_start_matches("the ").to_string())
+                    .unwrap_or_else(|| crate::legend::noun(it.kind, it.material))
+            });
+            (it.id, it.count, named)
+        })
+        .collect();
+    for (id, n, named) in ids {
+        w.consume_item(id, n, "burned");
+        if let Some(what) = named {
+            w.events.push(
+                tick,
+                Some(at),
+                Severity::Major,
+                EventKind::Burned { at, what },
+            );
+        }
     }
 }
 
@@ -529,7 +582,7 @@ fn fire_step(w: &mut World) {
             // stops a grass fire now that the day's curve is the right way up).
             0.08
         };
-        if raining {
+        if rained_on(w, f.pos) {
             chance = 0.0;
         } else if snowing || temp < 2.0 {
             chance *= 0.3;
@@ -549,10 +602,11 @@ fn fire_step(w: &mut World) {
     for q in spread {
         w.ignite(q, "spread");
     }
-    for f in w.fires.iter_mut() {
+    let wet: Vec<bool> = w.fires.iter().map(|f| rained_on(w, f.pos)).collect();
+    for (f, wet) in w.fires.iter_mut().zip(wet) {
         f.left = f
             .left
-            .saturating_sub(FIRE_STEP as u32 + if raining { 200 } else { 0 });
+            .saturating_sub(FIRE_STEP as u32 + if wet { 200 } else { 0 });
         if f.left == 0 {
             out.push(f.pos);
         }
@@ -604,6 +658,10 @@ fn fire_step(w: &mut World) {
             burn_harm(w, i);
             let p = w.agents[i].pos;
             crate::systems::work::step_off_fire(w, p);
+            // Someone who cannot get off the tile holds what they carry in the flames (#1672).
+            if w.agents[i].pos == p {
+                burn_carried(w, i);
+            }
         }
         // A burn, a warning and a direct sighting are separate evidence. Keep the
         // location of each visible flame even if the observer moves between looks.

@@ -153,6 +153,229 @@
 - Fix: the factor is floored at 0.1.
 - Tests (`an_order_with_ten_failures_is_still_weighed`; fails on the old code): a fresh order is taken (control) and so is one with ten failures.
 - Not shown: how many orders sit at ten failures in play.
+## 2026-12-24 — A lamp lit or put out mid-hour changes the light at once (#1666)
+
+- Symptom (#1666): a lamp lit or removed below ground changed nothing until the next hourly rebuild of the list of lights.
+- Fix: `underground::step` rebuilds the list as soon as a lamp, hearth, smelter or fire has changed (`lamps_changed`); fungus glow is left to the hourly rebuild. The stone-stops-light part is main's (Train 44). Guard: `tests/underground_light.rs`.
+
+## 2026-12-24 — Review changes to the bundle: rations, dry ponds, cries, animals and walls (#1599, #1949, #1952, #1946)
+
+- Symptom: a host set out with rations and the raid code counted those meals as stolen (238 of 412
+  portions in six seeds) and recorded raids for them; a thirsty band walked to remembered water it
+  could see was dry and stayed; a cry could not carry through a wooden wall, so a sleeper indoors
+  was rarely suspected; a goat in the yard held a wall off.
+- Fix: a band keeps the ids of the meals it set out with (`Band::rations`) and a raider carrying
+  only those has taken nothing; remembered water they lately found dry or can see is dry or frozen
+  is passed over; a cry is heard by the hearing pass's own rule (`perceive::hears_a_cry_at`, each
+  solid tile on the line costing `WALL_COST`) as well as seen; walls are held off for living people
+  only. The rations, the road's hunger cost, the ice odds, the barrel bar, the exile partner's
+  twenty days, the bare-site memory and the half-starving share are tagged `// scaffold:` with
+  decision rows.
+- Tests: `a_raider_carrying_only_rations_has_taken_nothing`, `a_raider_still_out_with_rations_when_the_band_leaves_has_taken_nothing`, the two dry-water tests in
+  `camped_band_seeks_water`, `a_cry_is_heard_through_a_wooden_wall`,
+  `a_wall_is_not_held_off_for_an_animal_whose_last_way_out_it_is`.
+
+## 2026-12-23 — A siege batters and strains the settlement it besieges, not another (#1933)
+
+- Symptom (#1933, staged at seed 3): with the target unwalled, an unrelated closed palisade near the
+  camp was battered and broken; the strain and relief of a siege fell on whichever settlement lay
+  nearest the camp, with no distance bound, while `lifts` read the target.
+- Cause: `siege::batter` chose the nearest wall of any settlement and `siege::besieged` the nearest
+  settlement, while `lifts` used `threat::target`.
+- Fix: both read `threat::target`, the settlement the host came for.
+- Tests (`tests/siege_own_target.rs`): both fail on the old code.
+## 2026-12-23 — An unwelcome host does not drink the defenders' barrel (#1603)
+
+- Symptom (#1603, seed 81001): a besieging host in frost drank 158 times from the defenders' barrel, with no
+  taking on record.
+- Cause: the barrel was offered, and debited at completion, with no regard to the drinker's relation to the
+  store's settlement.
+- Fix: `water::barrel_open_to`: a member of the settlement or of a welcomed band may drink from its barrel; a
+  member of an unwelcome band may not, at the choice (`drink_choices`), at the drink (`drink`, `drink_from`)
+  or in the dry-stand check. Open water, wells and hearth melt are unchanged.
+- Not settled: whether a host with no other water in a hard winter should have a taking route (the defenders'
+  hearth melt is still open to it); needs a soak.
+- Test (`tests/hostile_barrel.rs`) fails on the old code.
+
+## 2026-12-23 — The Chronicle names a cause only from the same settlement and the same event (#1934, #1931)
+
+- Symptom (#1934, staged): a raid on A was blamed for hunger in B; falls in B after a peaceful camp were
+  "fighting"; a stale hearth burn blamed for a new fire's hurt. (#1931): hunger still held in the eight-hour
+  stretch lost its settlement, so a later fever in that settlement got no cause.
+- Cause: `arcs::cause` read valley-global evidence (any band's `taken`, overlap of kinds, any burn), and
+  `together` read the earlier trouble from the present instead of where it was last felt.
+- Fix: the stores need the besieged settlement hungry; fighting needs a wound a person struck; fire needs a
+  burn got since the fire began, in a hurt settlement; `ArcState.places` (serde default, old saves fall back to
+  the present) keeps where each held trouble was last felt.
+- Tests (`tests/arc_cause_places.rs`): four new ones fail on the old code; all D305 tests still pass.
+## 2026-12-23 — The partner of an exile waits twenty days; a death told as drowned warns of the place (#103, #171)
+
+- Symptom (#103, OST-434, seed 5): a partner paired again the morning after theirs was exiled.
+  Cause: the pairing gate held back only the bereaved (OST-216); an exile leaves no bereavement.
+  Fix: `life::pairing` skips anyone whose `former` has an `Exiled` entry under twenty days old.
+  Test (`tests/justice.rs`): `no_new_partner_the_week_after_an_exile` fails on the old gate.
+- Symptom (#171, OST-455): only a "cursed" or "taken" account made the place feared; the true
+  "drowned" account changed nothing. Fix: `accounts::keep` writes the same Hardship memory for a
+  `Said::Drowned` account. Test (`tests/accounts.rs`):
+  `a_drowning_seen_makes_the_place_feared_as_well_as_the_rumour_does` fails on the old code.
+## 2026-12-23 — Rain changes only the fires it can fall on (#1635)
+
+- Symptom (#1635, seed 7): a wooden wall burning six levels underground lasted 1,000 ticks and
+  spread to its neighbour in the dry, but 200 ticks and never spread under surface rain.
+- Cause: spread and fuel accounting read the global rain flag for every fire.
+- Fix: `hazards::rained_on` — rain counts for a fire only when no roof or wall stands over its
+  tile. Guards: `tests/fire_sealed_from_rain.rs` (a covered fire is the same in rain and dry; an
+  open one is still hastened).
+## 2026-12-23 — Midwinter ice holds; new ice gives way (#168, OST-606)
+
+- Symptom (#168): a fisher went through the ice at one in a hundred on any ice, so midwinter ice
+  killed as readily as new ice (27 deaths over seeds 5-8).
+- Fix: `fish::break_chance` gives three in a hundred from the thaw's edge to -5 C, falling to
+  nothing at -12 C. Cold stands for thickness, since ice has none of its own yet.
+- Test (`tests/fishing.rs`): `thin_ice_gives_way_thick_ice_holds`, 1000 mornings at -4 C and at -25 C.
+## 2026-12-23 — A host out of food and starving withdraws instead of camping on (#1599)
+
+- Symptom (#1599, OST-1579, seed 81001): a winter siege host ran out of food on the first day and
+  stayed ten days while its members starved; hunger could not end a siege.
+- Cause: a host's camp ended only on sated, broken, tired or "the wall held".
+- Fix: `threat.rs` ends a host's camp when no ration is left to share and half or more of its living
+  members are starving; the record reads "out of food" (`Ending::Starved`). Rations and thresholds
+  are unchanged; fed hosts and summer bands are unaffected.
+- Test (`tests/siege_starved_host.rs`): `a_host_with_no_food_and_starving_members_withdraws_before_anyone_starves`
+  fails on the old code; `a_fed_host_does_not_withdraw_for_hunger` is the control.
+## 2026-12-23 — Cave water follows its tunnel, a pool keeps its own fish, rooms need cover (#1614, #1615, #1616, #1618, #1630, #1649)
+
+- #1615: a strike into wet rock filled a 7x7x2 box around the cut, so a chamber shut off by
+  solid rock filled too. It now fills the open space joined to the cut within that box, and the
+  event counts only what filled. #1614: the seep head sat at the cut while the water had gone on,
+  and was dropped when it could not step; it now moves on from the edge of its water, and a seep
+  with nowhere to go stands and runs down its hours. Guards: `tests/cave_water_and_rooms.rs`.
+- #1616: fish stock was kept per 16-tile square only, so a cave pool and a lake above it shared
+  it. Water below ground now has its own row (old saved stock is read as the surface's).
+- #1618: the surface fishing spot needs a bank the settlement can walk to, as a cave pool's does,
+  so a walled-in or cliff pond no longer holds the one Fish order.
+- #1630: the rain after a roof loss spoiled food in a barrel, chest, crate or pots as fast as
+  food in the open; it now wets that food at the container rate (0.15).
+- #1649: `houses::room_at` and bed ranking now see an upper bedroom, and a floor with no roof,
+  wall or laid floor over at least half of it is no room (`houses::room_in_plan`). Two old
+  `tests/rooms.rs` houses were given roofs.
+## 2026-12-23 — A settlement no longer stops gathering wood, stone or food it can still reach (#1922, #1943, #1944, #1950, #1951)
+
+- #1951: ground logs counted as wood stock even where nobody of the settlement could walk to
+  them, which met the felling quota and left a dark hearth with reachable trees untouched. Only
+  logs a member can reach (home or any living member's position) now count.
+  `logs_nobody_can_walk_to_do_not_hold_back_felling` (`tests/wood_stone_supply.rs`) fails on the
+  old count; `logs_in_reach_still_hold_back_felling` keeps stock in reach as stock.
+- #1922: no felling order was ever posted for a tree past 40 tiles, however short of wood.
+  With no reachable tree within 40, the planner now offers those within 60; nearer trees always
+  come first and a walled-in tree is never offered. `a_tree_past_forty_is_felled_when_none_is_nearer`,
+  `a_walled_in_far_tree_is_never_offered`.
+- #1943: the quarry gallery's stone count included stone lying nearer another standing
+  community's home, so it stopped cutting. It now applies the same nearest-community rule as the
+  ordinary store count, keeping its 30-tile radius. `a_neighbours_stone_does_not_stop_the_gallery`
+  (`tests/delving.rs`) has no-stock, own-stock and neighbour-stock arms.
+- #1944: a belief that living trees must not be cut (lean at or below -0.4) vetoed felling
+  outright, even for someone freezing or parched. It is now weighed against that person's own
+  cold and thirst: a comfortable person still refuses, a desperate one takes the axe.
+  `a_firm_scruple_gives_way_to_need_but_not_to_comfort`. The waiting-list reason uses the same rule.
+- #1950, first half: under the baseline policy a remembered food plant behind rock counted as
+  food known, so a hungry person rested instead of searching. Known food now counts only when it
+  can be walked to. `a_bush_behind_rock_does_not_stop_the_search`
+  (`tests/food_search_reach.rs`). The second half (two empty remembered meal sites drawing
+  repeated walks) is left open: the baseline policy records no visits to judge freshness by.
+## 2026-12-23 — A bare remembered meal site is remembered bare (#1950, second half)
+
+A hungry person under the baseline policy who remembered eating at two places walked between
+them for ever, each arrival leaving the other as the nearest remembered meal. Now, hungry and
+within three tiles of a remembered meal place with no food or ripe fruit in sight, they note it
+bare in their own record (`Agent::empty_meal_sites`, never shared) and the search skips it for
+three days, long enough for fruit to return. Eating there, or finding food there when next they
+come, leaves nothing to skip. Baseline policy only: the enhanced policies already judge places
+by recorded experience. `two_bare_remembered_sites_do_not_draw_them_back_and_forth`
+(`tests/empty_meal_sites.rs`) counts 94 set-outs for a bare site in 6000 ticks on the old code
+and one or none now. News of food at the place that is newer than the note clears it
+(`news_newer_than_the_note_clears_it_and_older_news_does_not`, in `experience.rs`).
+## 2026-12-23 — A fire burns the supplies delivered to an unfinished site on its tile (#1668)
+
+- Symptom (#1668, seed 2851): two planks delivered to an unfinished timber wall, the tile ignited:
+  the tile scorched but the order kept both planks, and cancelling it refunded them pristine.
+- Cause: delivery consumes the item lot into the order's requirement, outside what burnout
+  destroys.
+- Fix: `burn_out` zeroes delivered flammable requirements of unfinished orders on the tile, so
+  they must be brought again and nothing is refunded for them. Guard:
+  `tests/fire_site_supplies.rs`. The flood side of this (#1658) is still open.
+## 2026-12-24 — A refused order is retired or counted, not left live (#1935, #1936, #1937, #1946)
+
+- Symptom: the new refusals at completion (a wall over a ramp or as someone's last way out, a flooded or built-over site, a carving or snare on a bad tile, an unsupported roof, a fetch with no barrel or vessel) returned false and left the order live with no work left. The next worker walked to it, was refused again, and nothing counted or retired it.
+- Cause: the refusals did not set the order done or put its work back.
+- Fix: `work::refuse`. A refusal that cannot come right (ramp or stair under a wall, site gone, bad tile, no supporting wall, no barrel, stairs that cannot be built) retires the order; one that may (a neighbour's last way out, a pocket, a missing vessel or dry source) puts the work back and adds three failures, so the order is retried and abandoned past twelve. Guards: the ramp and last-way-out unit tests in `work.rs` now check the order is retired or counted.
+
+## 2026-12-24 — Only one who saw a funeral rite takes offence at it (#1667, OST-1637)
+
+- Symptom (#1667): a member asleep, out of sight, who had heard nothing, got the broken-rite
+  thought on the tick of another community member's rite.
+- Cause: `rites::hold_rite` gave it to every living member of the community who kept another rite
+  and held a burial belief, whatever they had learned.
+- Fix: only the one who laid the dead to rest and the awake within sight of the rite get it.
+  A later credible report is not yet a route to the thought (left for a follow-up).
+- Test (`tests/cultures.rs`): `a_sleeper_takes_no_offence_at_a_rite_they_did_not_see` fails on
+  the old code; `two_rites_two_thoughts` now stands the other-rite keeper at the body.
+## 2026-12-24 — Cave beasts that shun light do not cross it (#1665, #1670, D349)
+
+- Symptom: a cave slime that fled a light came back into it 1,076 to 1,697 times in seven days (#1665); 70 to 100% of a crawler's roving paths crossed lit tiles although every destination was dark (#1670). Staged with a central hearth; not an ordinary-play rate.
+- Cause: only the endpoint was checked for light. The slime's nest, food and shore destinations were not checked at all, and routes came from ordinary navigation.
+- Fix:  drops a walk to lit ground or across light; crawler and blind cave bear roving () take the first of up to six tries dark all the way, else stay put.
+- Tests (, 2; both fail on the old code): a crawler's and a slime's routes from the dark side of a lamp-lit hall cross no light.
+- Not shown: a true dark detour (the route is not planned around light; a destination is tried again instead); behaviour when hunger or a hunter drives a beast.
+## 2026-12-23 — Supply, crafting and aims judged by what people can reach, see and own (#1646, #1656, #1673, #1674)
+
+- #1646: a fey mood took the first finished bench listed within 45 tiles, even one sealed in rock,
+  and the work planner then refused it until the mood ran out unused. It now takes the nearest
+  finished bench its maker can walk up to. `a_fey_mood_takes_the_bench_it_can_reach_whatever_the_listing_order`.
+- #1656: a settler formed an aim to finish a half-worked order they could not see, behind rock or
+  a level away. Only an order in their line of sight on their level counts. Designations have no
+  knowledge record, so being told of an order cannot yet make one eligible.
+  `nobody_takes_up_work_behind_rock_they_have_never_seen`.
+- #1674: flax was sown when any loom lay within 45 tiles, even another settlement's or a
+  wrecked one, and one seedling reed anywhere within 50 stopped it. Now the loom must be finished,
+  worn above nothing, and on the farming settlement's own ground; only a grown wild fibre plant
+  counts as a substitute. `flax_wants_their_own_working_loom_and_no_grown_wild_fibre`,
+  `another_settlements_loom_does_not_make_flax`.
+- #1673: cave mushrooms counted patches across solid rock toward the crowding limit of eight,
+  so a lone patch beside a crowded chamber never spread. Only patches the same open ground reaches
+  count. `mushrooms_across_solid_rock_do_not_crowd_a_chamber`; `mushrooms_in_one_open_chamber_still_crowd_each_other`
+  keeps the cap. All in `tests/supply_reach_checks.rs`.
+## 2026-12-23 — Animals and wild plants: births, fruit, cutting and the deity's notice of a killing (#1696, #1624, #1923, #1634)
+
+- #1696 (OST-1664): `animals::breed_and_age` took the species count once, so every eligible
+  parent compared against it and one pass could queue births past the cap. Each queued birth now
+  fills a slot. Test: `one_pass_cannot_birth_past_the_cap` (`tests/wild_birth_cap.rs`, 29 hares
+  against a cap of 24 on the old code).
+- #1624 (OST-1601): fruit only fell out of season once growth reached 0.6, yet a plant is made
+  with fruit equal to its growth, so a young hazel kept harvestable nuts all winter. Out-of-season
+  fruit now falls at any growth, at the same rate (a day to shed a full crop, so never instant);
+  in-season bearing still waits for 0.6. Tests: `young_hazel_sheds_fruit_out_of_season`,
+  `a_grown_hazel_in_season_still_bears` (`tests/young_fruit_falls.rs`).
+- #1923: wild fibre, dye and medicine plants (and thatch reed) were posted and cut at any
+  growth, paying the full yield from a seedling. They are posted and cut only from growth 0.6
+  (`Plant::cuttable`); the harvest work refuses a seedling that was posted anyway, leaving it to
+  grow. Crops are unchanged. Test: `a_seedling_nettle_is_not_cut_for_fibre` (`tests/work.rs`, two
+  cuts on the old code, one now).
+- #1634 (OST-1608): `deity::step` decided a death was a killing from the words "fight", "killed"
+  or "stranger" in its cause, so a person who bled out of another's blow was missed. It now reads
+  the dead's wounds: a death with a killer's blow behind it is a killing, whatever the words say,
+  and the words alone with no blow are not. A beast felled in a fight still counts, as #405
+  intends; which creature deaths should is left as a design question. Tests:
+  `tests/deity_killing.rs`; `tests/combat.rs` still passes.
+## 2026-12-23 — A settlement with food to spare sends its band out with rations (#1599)
+
+- Symptom (#1599, OST-1579): a well-fed town sent a winter host with nothing in hand; it ate the
+  forage in reach in a day and camped on while starving.
+- Fix: `threat::provision` gives each member of a band three person-days (twelve meals) of the
+  origin's stock as real carried meals, less when the stock cannot spare it, never below nothing;
+  the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
+- Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
+  fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
@@ -815,6 +1038,35 @@
 - Fix: `workshop_fault` reads a workbench for a splitting order with a `splitting_fault` that asks what `splitting_bench` asks (finished, in condition, dry) and says it in the words a crafting order at another station uses ("it is unfinished", "it is ruined", "it is under water"), and "it stands in water" for water short of a flood. A sound bench, a second sound bench on the same tile and a bench that is gone give the line they gave. Nothing that plans, delivers or splits changes.
 - Tests (`tests/split_bench_fault.rs`, 8; five fail on the old code): a ruined, an unfinished, a wet and a flooded (one level and two) bench each name the fault on the panel, the panel and the waiting reason agree word for word, and none of them plans; three controls pass either way (a sound bench, a second sound bench beside a ruined one, no bench).
 - Not shown: a bench that is held by another worker, or a splitting job with no log to carry, is not told here.
+## 2026-12-23 — A thirsty camped band looks for water beyond its 60-tile search (#1949, D347)
+
+- Symptom (#1949, seed 27): a band camped on reachable ground used up its drinking options inside 60 tiles and stayed there; three members died of thirst while water lay 69 to 85 tiles away.
+- Cause: `choose_band` searched for water within 60 tiles only; if none, food search, camp return, sleep or wander remained, with no water fallback.
+- Fix: when thirsty and nothing is in the 60-tile search, the member walks to the nearest reachable water they remember that is not believed salt; failing that, below 0.3 thirst, they walk to a random reachable tile up to 40 tiles away to look. No unseen water is revealed.
+- Tests (`tests/camped_band_seeks_water.rs`, 2; one fails on the old code): a camped band in a valley with no water, remembering a far well, heads for it (old code slept); control: remembered salt is not walked to.
+- Not shown: how often bands do this in play, or that the search finds water.
+## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D339)
+
+- Symptom (#1928, seed 16): founders landed on a long salt shore were offered no water and died of thirst on day 2, though fresh water was in reach; the first place not salt was number 60 to 62.
+- Cause: `water::candidates` kept the nearest 48 places before anyone checked what they believed of the water; `drink_choices` then removed the ones believed salt, so 48 salt places left nothing.
+- Fix: `drink_choices` drops places believed salt, and stands lately found dry, before the nearest 48 are kept (`candidates_where`). Foul water is still kept for the desperate.
+- Tests (`tests/salt_shore_shortlist.rs`, 2; one fails on the old code): fifty wells known salt do not hide a fresh well beyond them; control: a near fresh place is still chosen first.
+- Not shown: how often this happens in play.
+## 2026-12-23 — A wall does not close a pocket with people inside (#1946, D348)
+
+- Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
+- Cause: wall completion looked only at the target tile (and, since D330, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Fix:  walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
+- Tests (, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
+- Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
+
+## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D330)
+
+- Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
+- Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
+- Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
+- Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
+- Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
 ## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937, D331)
 
 - Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
@@ -18771,3 +19023,125 @@ comparison and any tuning that follows it are not part of this change.
 read a failed threshold verdict as a pass. The verdict text and thresholds are unchanged; after the
 diagnostic is printed a failing verdict now returns an error, so the exit status is non-zero. run4.sh
 already finishes every seed and reports a non-zero child. A unit test checks the exit for both verdicts.
+## 2026-12-23 — Make the local verification script build the art assets first (#1947)
+
+`tools/ci.sh` ran the test suite on a clean checkout without generating the ephemeral art PNGs, so
+seven art-asset tests failed there; the workflows already generated them first. The script now runs
+`python3 tools/ci_source_assets.py` after clippy and before the tests, source-only as in the
+workflows. A guard test fails if the generator line is missing or comes after the first test command.
+## 2026-12-23 — Say which birth model a soak ran under (#1697)
+
+The default `soak --opening` builds its world with lifepaths off, so births take the immediate
+path, while the client plays with lifepaths on and births go through gestation. Nothing in the
+SOAK line said which a run had measured, so the two could be compared by mistake.
+The SOAK line now carries `births lifepaths` (the client's model, as `--wizard-opening` builds
+it) or `births immediate` (the headless baselines, kept as they were). Worlds, digests and
+thresholds are unchanged. A test builds both worlds and checks the label for each.
+## 2026-12-23 — a job finished on a tile gone invalid does nothing (#1935, #1936, #1938, #1939, #1940)
+
+Orders were checked when posted but not when finished, so a tile that changed in between still
+took the work. A roof was laid with its supporting wall gone. A wall, door or bed went up in
+flooding or over a hearth. Engraving, a snare and a channel were cut on open air, a wall or a
+second trap. Sowing used up seed in water, in a wall or on a hearth. Harvest, Mend and DigEarth
+reported success on an empty target, and a seedling gave a full harvest. A goat another
+settlement had begun keeping was taken from it.
+
+Each effect now re-reads the tile at completion. When it is spoiled, nothing is built or
+spent, no work is credited, and the attempt counts as a failure. Valid sites, and a wall
+turned into a door, work as before. Guard tests stage each case in the work module.
+## 2026-12-24 — what a trapped person carries burns with the fire (#1672)
+
+A person who could not step off a burning tile was burned again and again while their carried
+logs, hides and cloth stayed whole, though the same goods on the ground burned. After the fire's
+step aside, a person still on the burning tile now loses the flammable goods they carry, by
+name when the thing has a story. Stone and other goods that do not burn are kept, and a person
+who steps out keeps all. Injury tuning is unchanged.
+## 2026-12-24 — a haunting keeps its death in the culture log (#1664)
+
+The culture log keeps the newest 200 Major events. Once 200 later ones were recorded, the death
+behind a restless dead's haunting fell out of it, so the engraving chooser could no longer find
+it and the haunting was never laid by a carving. The log now keeps the death behind any
+unrested condition until that condition ends, and ages out everything else as before.
+## 2026-12-23 — Off-map barter forces no unit out for an offer worth less than one (#1610)
+
+Between settlements beyond the valley, the seller's units were rounded and then forced up to at least
+one, so an offer worth a fraction of a unit still took a unit of leather worth 12 for sheaves worth a
+tenth each. It happened only when the poor, small place was listed first, so reversing the pair
+changed the result. An offer that pays for less than one unit now makes no exchange, in either
+order. Payment otherwise rounds as before, and player-region caravans are untouched. A test stages
+the pair in both orders and checks both stores and both exchange records stay as they were.
+## 2026-12-24 — Legends names the people who live nearby, not a ruin's (#1669)
+
+The present-tense Legends line "The region lies among the …" picked the people of the nearest
+site, living or ruined, so a burned-out ruin of a vanished people could stand for the valley's
+neighbours. It now uses the nearest settlement still lived in, and says nothing when none is
+near. The ruin stays listed as a ruin, and the valley's own history still uses the nearest site.
+## 2026-12-23 — The hunger a party comes home with follows its road and its food (#1451)
+
+The rations are eaten on the road since 2026-12-16, but every traveller still came home with hunger
+lowered by a flat 0.25, whether the trip was one day or thirty and whether they had eaten or not.
+A caravan now counts the road days it could not give every head a meal. On return each traveller
+pays 0.05 for each such day and 0.01 for each other day away, so a long hungry road costs more than
+a short one and a party that ate its last ration on the way home pays only for the days it went
+without. The new field is not saved while zero. A test compares fed and unfed parties, a short road
+and a long one, and a party that ran out one day before home.
+## 2026-12-23 — A person walled in behind stone is not present, does not see, and is not reached (#1644 #1647 #1648 #1652 #1663)
+
+Five checks counted a settler by distance and wakefulness alone, so one sealed in granite got the
+same result as one in the open.
+
+- The White Hart is sighted only by a settler with sight and a clear line to it (#1644); a walled-in
+  settler no longer records a sighting or spends its ten-day cooldown.
+- A faction's observance counts a follower only if they can get to the leader (#1648).
+- A vermin outbreak considers only sleepers it can reach, so a sealed sleeper is neither bitten nor
+  takes the bite an open one would (#1652).
+- A band's one return to its ancestral graves needs an awake member with a way to the site, and
+  graves there to stop at (#1647); a false encounter no longer spends the one-shot.
+- An envoy's welcome needs the envoy awake at the camp and a band member within twelve tiles of it;
+  only those present gain the opinion and familiarity (#1663).
+
+Where no pathing map is built yet, a person counts as reachable, as before. `tests/walled_in.rs`
+stages each case open, sealed in granite, and opened again.
+## 2026-12-23 — Repeated hearsay from one teller is not new evidence (#1941, #1953)
+
+One trusted teller repeating a belief raised the listener's confidence to
+certainty, after which contrary speech had no effect. The same repeated talk
+also moved a listener's opinion of someone, and their suspicion of someone,
+again every time, as if each telling were a fresh witness.
+
+A teller already among a belief's sources now leans the listener only a
+quarter as far and adds no confidence. A belief stays open to contrary
+testimony at the least a tenth of the way, however sure. Gossip and suspicion
+are counted again only when the teller's account has moved by a quarter or
+more since it was last told; each listener keeps a short record of what each
+teller last said (`Agent::heard_said`, absent in old saves). Independent
+tellers still count in full. Guards: `an_echo_from_one_teller_does_not_make_a_belief_certain`,
+`a_repeated_opinion_from_one_teller_is_not_new_evidence`,
+`a_repeated_suspicion_from_one_teller_is_not_new_evidence`. Existing tests
+that leaned on one teller repeating now use independent tellers.
+
+## 2026-12-23 — A cry is suspected only by someone who perceived it (#1952)
+
+The true-dream cry gave its suspicion to the nearest community member within
+twenty tiles, even a sleeper or someone behind solid stone, and after the
+twenty-day freshness window the same ongoing cause cooled the same neighbour's
+opinion by the full amount again.
+
+Only a neighbour who is awake, not just roused by the cry, and in line of sight
+now forms the suspicion; the cry itself is still recorded. A suspicion held
+before for the same cause, at any age, still records its new event but cools
+opinion by a tenth as much. The window and the first debit are unchanged.
+Guard: `a_cry_no_one_perceives_makes_no_suspicion`; the true-dream tests now
+keep one neighbour awake in earshot.
+
+## 2026-12-23 — Only someone with sight is an eyewitness (#1970)
+
+`perception::witnesses` and several sight checks tested distance and walls
+only, so a person with both eyes lost, or one of the Murrow, was counted as
+having seen a rising beast, a death, a theft, a flame, a camp's food, and
+more, and was named first as the witness when listed before a sighted person.
+`perception::has_sight` (a people that sees, with an eye left) now gates
+witnesses, omen witnesses, flame location, fear and feeling by sight,
+resonance witnesses, justice witnesses and a band's food lookout. What a
+person remembers or is told is unaffected. Guard:
+`a_sightless_person_is_not_named_as_the_witness`.

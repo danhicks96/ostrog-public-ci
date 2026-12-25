@@ -173,6 +173,11 @@ pub struct Agent {
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
+    /// Remembered meal sites this person walked to and found bare (#1950): place and the tick
+    /// they found it so. Their own experience, not shared; a site is tried again once the food
+    /// has had time to grow back. Newest last, a few kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub empty_meal_sites: Vec<(TilePos, u64)>,
     #[serde(default)]
     pub memories: Memories,
     #[serde(default)]
@@ -419,6 +424,10 @@ pub struct Agent {
     /// on by talk (social.rs `tell_suspicion`).
     #[serde(default)]
     pub suspects: Vec<(AgentId, f32)>,
+    /// #1953: what each teller last said to this person about someone (teller, subject, kind,
+    /// level x100), so an unchanged retelling is not counted as new evidence. Newest last.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard_said: Vec<(AgentId, AgentId, u8, i16)>,
     /// A rival of the valley (nemesis.rs), by their id in `World::rivals`.
     #[serde(default)]
     pub rival: Option<u32>,

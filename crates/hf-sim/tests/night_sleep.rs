@@ -636,6 +636,7 @@ fn an_early_riser_watch_has_no_gap_before_six() {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: (w.meta.tick + 2 * TICKS_PER_HOUR) / TICKS_PER_DAY,

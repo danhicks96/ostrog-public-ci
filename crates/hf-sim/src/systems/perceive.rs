@@ -1181,6 +1181,22 @@ thread_local! {
     static HEAR_TRACES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
+/// Whether `a` would hear a cry made at `at`, by the rule the hearing pass uses (reach from the
+/// cry's loudness and the listener's ears, each solid tile on the line costing `WALL_COST`). A
+/// wooden wall dulls a cry; it does not stop it as it stops a look (#1952).
+pub fn hears_a_cry_at(w: &World, a: &crate::agents::Agent, at: TilePos) -> bool {
+    let share = hearing(a);
+    if share == 0.0 || a.pos.z != at.z {
+        return false;
+    }
+    let keen = a.species_def().hearing_radius();
+    let loud = crate::mind::SoundKind::Scream.loudness();
+    let reach = ((loud + keen) as f32 * share).round() as i32;
+    let d = (at.x - a.pos.x).abs().max((at.y - a.pos.y).abs());
+    d <= reach
+        && d + WALL_COST * walls_between(&w.grid, at, a.pos, (reach - d) / WALL_COST) <= reach
+}
+
 /// Sound-to-listener distance checks the hearing pass has made on this thread (cost tests).
 pub fn hear_checks() -> u64 {
     HEAR_CHECKS.with(|c| c.get())

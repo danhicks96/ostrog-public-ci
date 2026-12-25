@@ -276,6 +276,12 @@ pub(crate) fn tell(w: &mut World, teller: usize, listener: usize, key: Known, b:
         }
         weight = (weight + a.experience.trust(via, key, now)).min(b.confidence);
     }
+    // News of food at a place, newer than their own note that they found it bare, clears the
+    // note (#1950): the food has come back, or was never gone from where the teller stood.
+    if matches!(key, Known::FoodPlant(_)) {
+        a.empty_meal_sites
+            .retain(|(p, found)| *p != b.pos || *found >= b.seen_tick);
+    }
     if a.knowledge
         .note_heard(key, b.pos, b.seen_tick, b.tag, weight)
         && w.policy.learning
@@ -787,5 +793,35 @@ pub(crate) fn checked(a: &mut Agent, at: TilePos, tick: u64, current: bool) {
     {
         a.experience.checked.retain(|&(p, _)| p != at);
         push(&mut a.experience.checked, (at, tick), 12);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{agents::Species, ids::TilePos, world::gen::GenParams};
+
+    #[test]
+    fn news_newer_than_the_note_clears_it_and_older_news_does_not() {
+        let mut w = World::generate(7, GenParams::small());
+        let site = TilePos::new(30, 30, 2);
+        let teller = w.spawn_agent(Species::Person, site);
+        let _ = teller;
+        w.spawn_agent(Species::Person, site);
+        w.agents[1].empty_meal_sites.push((site, 1000));
+        let belief = |seen| Belief {
+            pos: site,
+            seen_tick: seen,
+            tag: 0,
+            confidence: 1.0,
+        };
+        let key = Known::FoodPlant(site);
+        tell(&mut w, 0, 1, key, belief(900));
+        assert_eq!(w.agents[1].empty_meal_sites.len(), 1, "older news: kept");
+        tell(&mut w, 0, 1, key, belief(2000));
+        assert!(
+            w.agents[1].empty_meal_sites.is_empty(),
+            "newer news: cleared"
+        );
     }
 }

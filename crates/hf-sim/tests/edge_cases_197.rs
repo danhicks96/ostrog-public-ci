@@ -704,6 +704,7 @@ fn a_night_raid_eventually_wakes_someone() {
         welcomed: false,
         pursuits: vec![],
         raiders: vec![(r, hf_sim::ids::ItemId(0))],
+        rations: Vec::new(),
         envoys: vec![],
         eaten: 0,
         night: 0,

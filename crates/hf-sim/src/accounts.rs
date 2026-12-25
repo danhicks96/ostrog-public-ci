@@ -224,7 +224,8 @@ fn name(w: &World, id: AgentId) -> String {
 fn keep(w: &mut World, i: usize, acc: Account) {
     let tick = w.meta.tick;
     let a = &mut w.agents[i];
-    if acc.said.dark() {
+    // A death told truly as a drowning warns as well as the rumour does (OST-455).
+    if acc.said.dark() || acc.said == Said::Drowned {
         a.remember(
             tick,
             MemKind::Hardship,

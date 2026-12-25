@@ -1510,6 +1510,115 @@ fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
     })
 }
 
+/// How many tiles are walked from each side of a new wall before that side counts as open
+/// country. A pocket smaller than this, shut in by one wall with a living person inside, holds
+/// the wall off. The cost is this many steps once per wall, whatever the colony's size (#1946).
+const POCKET_BUDGET: usize = 600;
+
+/// Whether the wall at `pos` would close off a small region with a living person inside from
+/// the rest of the valley (#1946): the pocket a house's walls can make of a plateau whose only
+/// way down they cover, and the cell a single wall can make of a cave mouth. A side that
+/// reaches a door still to be built is not closed.
+fn wall_closes_pocket(w: &World, pos: crate::ids::TilePos) -> bool {
+    use std::collections::{BTreeSet, VecDeque};
+    let seeds: Vec<crate::ids::TilePos> = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+        .iter()
+        .map(|(dx, dy)| pos.offset(*dx, *dy, 0))
+        .filter(|q| w.grid.walkable(*q))
+        .collect();
+    if seeds.len() < 2 {
+        return false;
+    }
+    let doors: BTreeSet<crate::ids::TilePos> = w
+        .designations
+        .iter()
+        .filter(|d| !d.done && d.kind == DesignationKind::BuildDoor)
+        .map(|d| d.pos)
+        .collect();
+    let people: BTreeSet<crate::ids::TilePos> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.species == crate::agents::Species::Person)
+        .map(|a| a.pos)
+        .collect();
+    let mut steps = Vec::new();
+    let mut claimed: BTreeSet<crate::ids::TilePos> = BTreeSet::new();
+    for &seed in &seeds {
+        if claimed.contains(&seed) {
+            continue;
+        }
+        let mut seen: BTreeSet<crate::ids::TilePos> = BTreeSet::from([seed]);
+        let mut queue = VecDeque::from([seed]);
+        let mut open = false;
+        while let Some(p) = queue.pop_front() {
+            if doors.contains(&p) {
+                open = true;
+                break;
+            }
+            if seen.len() > POCKET_BUDGET {
+                open = true;
+                break;
+            }
+            crate::nav::step::neighbours(&w.grid, p, &mut steps);
+            for st in steps.iter() {
+                if st.to != pos && seen.insert(st.to) {
+                    queue.push_back(st.to);
+                }
+            }
+        }
+        // Reaching another side of the wall from here means this side is not shut off.
+        if !open && seeds.iter().any(|s| *s != seed && seen.contains(s)) {
+            open = true;
+        }
+        if !open && seen.iter().any(|t| people.contains(t)) {
+            return true;
+        }
+        claimed.extend(seen);
+    }
+    false
+}
+
+/// Whether `pos` is a ramp, stair or ladder, which a wall is never raised over (#1946).
+fn wall_over_a_way(w: &World, pos: crate::ids::TilePos) -> bool {
+    use crate::world::Shape;
+    !matches!(
+        w.grid.get(pos).shape,
+        Shape::Open | Shape::Floor | Shape::Wall
+    )
+}
+
+/// Whether a wall at `pos` would overwrite a ramp, stair or ladder, or would be the only way
+/// out of its tile for a living person standing beside it (#1946, #1929).
+fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
+    use crate::world::Shape;
+    let vertical = |p: crate::ids::TilePos| {
+        !matches!(
+            w.grid.get(p).shape,
+            Shape::Open | Shape::Floor | Shape::Wall
+        )
+    };
+    if vertical(pos) {
+        return true;
+    }
+    // A living person only: a goat in the yard is no reason to hold a wall off (#1946).
+    w.agents
+        .iter()
+        .filter(|a| a.alive && a.species == crate::agents::Species::Person)
+        .any(|a| {
+            let at = a.pos;
+            let beside = at.z == pos.z
+                && at.dist(pos) == 1
+                && at.x.abs_diff(pos.x) + at.y.abs_diff(pos.y) == 1;
+            beside
+                && w.grid.walkable(at)
+                && !vertical(at)
+                && ![(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                    let q = at.offset(*dx, *dy, 0);
+                    q != pos && w.grid.walkable(q)
+                })
+        })
+}
+
 /// An order whose effect is refused at completion (#1935, #1936, #1937, #1946): a refusal that
 /// cannot come right (`permanent`: the site is gone, flooded or built over) retires the order; a
 /// refusal that may (a neighbour's last way out, a missing vessel) puts the work back and counts
@@ -1540,6 +1649,17 @@ fn apply_effect(
     };
     let d = w.designations[dix].clone();
     let pos = d.pos;
+    // A wall is not raised over a way up or down, nor while it is the last way out for someone
+    // beside it (#1946, #1929): the order is dropped here and the house is re-posted later,
+    // when they have moved.
+    if matches!(d.kind, DesignationKind::BuildWall(_)) {
+        if wall_over_a_way(w, pos) {
+            return refuse(w, dix, true);
+        }
+        if wall_would_trap(w, pos) || wall_closes_pocket(w, pos) {
+            return refuse(w, dix, false);
+        }
+    }
     // The site is asked again as the build completes, before anyone is moved off it or the
     // plants on it are cleared (#1935): the work rejects what the site no longer takes, with no
     // building made and nobody credited. A structure order is spent and its delivered materials
@@ -1614,7 +1734,8 @@ fn apply_effect(
             let above = pos.offset(0, 0, 1);
             let Some((lower_shape, upper_shape)) = crate::building::built_stair_shapes(w, pos)
             else {
-                return false;
+                // Stairs that cannot be built here will not be built later: retire the order.
+                return refuse(w, dix, true);
             };
             let material = built_of(&d, m);
             w.grid.set(
@@ -3333,6 +3454,355 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+
+    /// Guard tests for jobs finished on a tile gone invalid since planning (#1935-#1940).
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> bool {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        apply_effect(w, w.agents.len() - 1, id, None)
+    }
+
+    fn put(w: &mut World, kind: StructureKind, pos: TilePos) {
+        let id = w.alloc_structure_id();
+        w.structures.push(Structure {
+            id,
+            kind,
+            pos,
+            material: Material::WOOD,
+            progress: 1.0,
+            active: false,
+            condition: 1.0,
+            owner: None,
+            quality: 0.5,
+        });
+    }
+
+    #[test]
+    fn an_unsupported_roof_is_not_laid() {
+        let mut s = world();
+        let at = TilePos::new(45, 45, 3);
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildRoof(Material::THATCH),
+            at
+        ));
+        assert!(!s.world.roofs.contains_key(&at));
+    }
+
+    #[test]
+    fn a_wall_or_bed_is_not_built_on_a_flooded_or_taken_tile() {
+        let mut s = world();
+        let wet = TilePos::new(40, 40, 2);
+        let mut t = s.world.grid.get(wet);
+        t.flags = TileFlags(t.flags.0 | TileFlags::WATER);
+        s.world.grid.set(wet, t);
+        if s.world.grid.get(wet).is_water() {
+            assert!(!order(
+                &mut s.world,
+                DesignationKind::BuildWall(Material::WOOD),
+                wet
+            ));
+            assert!(!order(
+                &mut s.world,
+                DesignationKind::BuildStructure(StructureKind::Bed, Material::WOOD),
+                wet
+            ));
+        }
+        let hearth = TilePos::new(42, 42, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildWall(Material::WOOD),
+            hearth
+        ));
+        assert!(!s.world.grid.get(hearth).is_solid());
+        let wall = TilePos::new(43, 43, 2);
+        s.world.grid.set(wall, Tile::solid(Material::WOOD));
+        assert!(!order(
+            &mut s.world,
+            DesignationKind::BuildStructure(StructureKind::Table, Material::WOOD),
+            wall
+        ));
+        let open = TilePos::new(44, 44, 2);
+        assert!(order(
+            &mut s.world,
+            DesignationKind::BuildStructure(StructureKind::Table, Material::WOOD),
+            open
+        ));
+    }
+
+    #[test]
+    fn engraving_needs_a_standing_wall() {
+        let mut s = world();
+        let open = TilePos::new(46, 46, 2);
+        assert!(!order(&mut s.world, DesignationKind::Engrave, open));
+        assert!(s.world.engravings.is_empty());
+    }
+
+    #[test]
+    fn a_snare_is_not_set_in_a_wall_or_twice() {
+        let mut s = world();
+        let wall = TilePos::new(47, 47, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::Snare, wall));
+        assert!(s.world.traps.is_empty());
+        let open = TilePos::new(48, 48, 2);
+        assert!(order(&mut s.world, DesignationKind::Snare, open));
+        assert!(!order(&mut s.world, DesignationKind::Snare, open));
+        assert_eq!(s.world.traps.len(), 1);
+    }
+
+    #[test]
+    fn a_channel_is_not_cut_through_a_wall_or_a_hearth() {
+        let mut s = world();
+        let wall = TilePos::new(49, 49, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::DigChannel, wall));
+        let hearth = TilePos::new(50, 50, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(&mut s.world, DesignationKind::DigChannel, hearth));
+    }
+
+    #[test]
+    fn sowing_is_refused_in_a_wall_or_on_a_hearth() {
+        let mut s = world();
+        let wall = TilePos::new(51, 51, 2);
+        s.world.grid.set(wall, Tile::solid(Material::LIMESTONE));
+        assert!(!order(&mut s.world, DesignationKind::Sow, wall));
+        let hearth = TilePos::new(52, 52, 2);
+        put(&mut s.world, StructureKind::Hearth, hearth);
+        assert!(!order(&mut s.world, DesignationKind::Sow, hearth));
+        assert!(!s
+            .world
+            .plants
+            .iter()
+            .any(|p| p.pos == wall || p.pos == hearth));
+    }
+
+    #[test]
+    fn harvest_mend_and_dig_earth_need_something_to_act_on() {
+        let mut s = world();
+        let at = TilePos::new(53, 53, 2);
+        assert!(!order(&mut s.world, DesignationKind::Harvest, at));
+        let gone = s.world.alloc_structure_id();
+        assert!(!order(&mut s.world, DesignationKind::Mend(gone), at));
+        s.world
+            .grid
+            .set(at.offset(0, 0, -1), Tile::solid(Material::WOOD));
+        assert!(!order(&mut s.world, DesignationKind::DigEarth, at));
+        // A seedling is not a harvest.
+        let mut p = Plant::new(at, crate::plants::PlantKind::Grain, 0.02, 0);
+        p.alive = true;
+        s.world.plants.push(p);
+        assert!(!order(&mut s.world, DesignationKind::Harvest, at));
+        assert!(s.world.plants.iter().any(|p| p.pos == at && p.alive));
+    }
+}
+
+#[cfg(test)]
+mod wall_keeps_the_way_out_tests {
+    use super::*;
+    use crate::agents::Species;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> DesignationId {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        id
+    }
+
+    /// Two people: a builder, and a neighbour standing at (31,30) with granite on their other
+    /// three sides, so the wall going up at (30,30) is their last way out.
+    fn pocket(neighbour_exit: bool) -> (World, TilePos) {
+        let mut w = World::generate(1929, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.spawn_agent(Species::Person, TilePos::new(28, 30, 2));
+        let n = w.spawn_agent(Species::Person, TilePos::new(31, 30, 2));
+        let _ = n;
+        for (x, y) in [(32, 30), (31, 29), (31, 31)] {
+            if !(neighbour_exit && (x, y) == (32, 30)) {
+                w.grid
+                    .set(TilePos::new(x, y, 2), Tile::solid(Material::GRANITE));
+            }
+        }
+        w.rebuild_caches();
+        (w, TilePos::new(30, 30, 2))
+    }
+
+    #[test]
+    fn a_wall_is_held_off_while_it_is_a_neighbours_last_way_out() {
+        let (mut w, at) = pocket(false);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        let dix = w.designations.iter().position(|d| d.id == id).unwrap();
+        w.designations[dix].work_left = 0;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert!(!w.grid.get(at).is_solid());
+        // The refusal may come right when the neighbour moves: the work is put back and
+        // counted, and the order is not retired (it is not left live with nothing to do).
+        let d = &w.designations[dix];
+        assert_eq!(d.work_left, d.work_total);
+        assert!(d.work_total > 0 && d.failures >= 3 && !d.done);
+    }
+
+    #[test]
+    fn control_a_wall_goes_up_when_the_neighbour_has_another_way_out() {
+        let (mut w, at) = pocket(true);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(apply_effect(&mut w, builder, id, None));
+        assert!(w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn a_wall_is_not_held_off_for_an_animal_whose_last_way_out_it_is() {
+        let (mut w, at) = pocket(false);
+        let n = w.agents.len() - 1;
+        w.agents[n].species = Species::Deer;
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(apply_effect(&mut w, builder, id, None));
+        assert!(w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn a_wall_is_not_raised_over_a_ramp() {
+        let (mut w, _) = pocket(true);
+        let ramp = TilePos::new(40, 40, 2);
+        let mut t = Tile::solid(Material::GRANITE);
+        t.shape = crate::world::Shape::RampUp;
+        w.grid.set(ramp, t);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), ramp);
+        let builder = w.agents.len() - 2;
+        let dix = w.designations.iter().position(|d| d.id == id).unwrap();
+        w.designations[dix].work_left = 0;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert_eq!(w.grid.get(ramp).shape, crate::world::Shape::RampUp);
+        // A wall will never be raised over a ramp: the order is retired, not left to pull
+        // workers back.
+        assert!(w.designations[dix].done);
+    }
+}
+
+#[cfg(test)]
+mod wall_closes_pocket_tests {
+    use super::*;
+    use crate::agents::Species;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    const GAP: TilePos = TilePos::new(30, 30, 2);
+
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> DesignationId {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        id
+    }
+
+    /// A 3x3 yard west of `GAP` shut by granite on all sides except the gap tile, which also
+    /// opens east to open ground. A builder stands east; `inside` puts a person in the yard.
+    fn yard(inside: bool, second_exit: bool) -> (World, usize) {
+        let mut w = World::generate(1946, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        let builder = w.spawn_agent(Species::Person, GAP.offset(3, 0, 0));
+        if inside {
+            w.spawn_agent(Species::Person, GAP.offset(-3, 0, 0));
+        }
+        for x in 25..=29 {
+            for y in 27..=33 {
+                let edge = x == 25 || x == 29 || y == 27 || y == 33;
+                if edge && (x, y) != (29, 30) && !(second_exit && (x, y) == (25, 30)) {
+                    w.grid
+                        .set(TilePos::new(x, y, 2), Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+        w.grid
+            .set(GAP.offset(0, -1, 0), Tile::solid(Material::GRANITE));
+        w.grid
+            .set(GAP.offset(0, 1, 0), Tile::solid(Material::GRANITE));
+        w.rebuild_caches();
+        let i = w.agents.iter().position(|a| a.id == builder).unwrap();
+        (w, i)
+    }
+
+    fn wall(w: &mut World, i: usize) -> bool {
+        let id = order(w, DesignationKind::BuildWall(Material::WOOD), GAP);
+        apply_effect(w, i, id, None)
+    }
+
+    #[test]
+    fn a_wall_that_would_shut_a_person_into_a_pocket_is_held_off() {
+        let (mut w, i) = yard(true, false);
+        assert!(!wall(&mut w, i));
+        assert!(!w.grid.get(GAP).is_solid());
+    }
+
+    #[test]
+    fn control_an_empty_pocket_is_closed() {
+        let (mut w, i) = yard(false, false);
+        assert!(wall(&mut w, i));
+    }
+
+    #[test]
+    fn control_a_pocket_with_another_way_out_is_closed() {
+        let (mut w, i) = yard(true, true);
+        assert!(wall(&mut w, i));
+    }
+
+    #[test]
+    fn control_a_door_still_to_be_built_leaves_the_pocket_open() {
+        let (mut w, i) = yard(true, false);
+        order(&mut w, DesignationKind::BuildDoor, TilePos::new(27, 28, 2));
+        assert!(wall(&mut w, i));
     }
 }
 
