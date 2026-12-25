@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4613 strings (click to open)</summary>
+<details><summary>4615 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1630,18 +1630,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | building.rs:276 | under the weight of the snow |
 | building.rs:352 | when the roof came down |
 | building.rs:368 | roof fell |
-| building.rs:499 | when the upper room came down |
-| building.rs:511 | when its lower support gave way |
-| building.rs:588 | stone |
-| building.rs:588 | timber |
-| building.rs:590 | An |
-| building.rs:595 | {a} {built} house |
-| building.rs:596 | {a} {built} house with thatch |
-| building.rs:597 | {a} {built} house with shingles |
-| building.rs:600 | {kind} going up: walls {walls} of {edges}. |
-| building.rs:604 | {kind}: walls up, roof {} of {}. |
-| building.rs:613 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
-| building.rs:617 | {kind}, roofed. |
+| building.rs:522 | upper floor fell |
+| building.rs:548 | when the upper room came down |
+| building.rs:560 | when its lower support gave way |
+| building.rs:637 | stone |
+| building.rs:637 | timber |
+| building.rs:639 | An |
+| building.rs:644 | {a} {built} house |
+| building.rs:645 | {a} {built} house with thatch |
+| building.rs:646 | {a} {built} house with shingles |
+| building.rs:649 | {kind} going up: walls {walls} of {edges}. |
+| building.rs:653 | {kind}: walls up, roof {} of {}. |
+| building.rs:662 | {kind}, roofed. Snow on it {:.0} hours; its weakest part bears about {:.0}. |
+| building.rs:666 | {kind}, roofed. |
 | cascade.rs:140 | {n} {} |
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |
@@ -1725,16 +1726,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1351 | Shared food with {other} |
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
-| creatures.rs:347 | the White Hart |
-| creatures.rs:375 | trophy |
-| creatures.rs:381 | the White Hart's hide |
-| creatures.rs:383 | {name}'s pelt |
-| creatures.rs:386 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:389 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:390 | person |
-| creatures.rs:390 | people |
-| creatures.rs:393 | taken from {name} by {hname} |
-| creatures.rs:524 | eaten by a beast in the stores |
+| creatures.rs:354 | the White Hart |
+| creatures.rs:382 | trophy |
+| creatures.rs:388 | the White Hart's hide |
+| creatures.rs:390 | {name}'s pelt |
+| creatures.rs:393 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:396 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:397 | person |
+| creatures.rs:397 | people |
+| creatures.rs:400 | taken from {name} by {hname} |
+| creatures.rs:531 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -4093,7 +4094,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:875 | a made limb |
 | systems/health.rs:877 | a wooden leg |
 | systems/health.rs:879 | a wooden hand |
-| systems/learn.rs:407 | from watching {dname} |
+| systems/learn.rs:69 | from watching {dname} |
+| systems/learn.rs:438 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
 | systems/life.rs:312 | starvation |

@@ -1068,6 +1068,35 @@
 - Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
 - Not shown: how often a place has two eligible rivals.
 
+## 2026-12-25 — A fallen upper room hurts those under it and leaves what it was made of (#2008, D347)
+
+- Symptom (#2008): when an upper room lost its support and came down, the fall was accounted only on the tiles it left. People standing in the room under it were not hurt and not named in the event, and the material of its floor, walls and roof vanished, where a falling roof (`step_roofs`) and a cave-in (underground `collapse`) both account for where they land.
+- Cause: `building::upper_component_fell` gathered the living on the component's own tiles only, and removed the tiles, their `built_of` records and their roofs without leaving anything.
+- Fix: the people on the tile under each fallen tile join the same hurt handling as those on it; each built tile and each roof over it leaves a log (rough stone for a stone tile; thatch gives wood) on the open tile it fell to, the tile under its own when that is open ground, else the nearest open tile beside it.
+- Tests (`tests/a_fallen_upper_floor_hurts_those_below_and_leaves_its_material.rs`, 9; six fail on the old code, three are controls): the person under the floor is hurt, wounded and named in the event and not moved; the event names exactly those on the floor and under it; the floor, wall and roof leave oak, oak and wood where they fell; a thatch roof leaves wood; a stone wall leaves rough stone and no log; what falls on solid ground is set on open ground beside it. Controls: the person on the floor is hurt and moved as before; one beside the fall or far off is not hurt; while the support stands nobody is hurt and nothing is left.
+- Not shown: how often an upper room falls on an occupied one in play.
+## 2026-12-25 — A duckling bred on the departure tick does not fly with the flock (#2017, D348)
+
+- Symptom (#2017): a duck born at the 04:00 breeding tick on autumn day 3 was swept into the winter migration in the same tick, having spent no time in the valley, and came back with the flock in spring (two of six departures on one seed over 120 days, three on another).
+- Cause: `creatures::seasons` takes every living duck at 04:00 on that day with no age or time-in-valley condition, and the breeding pass (`animals::breed_and_age`) runs earlier at the same 04:00, so its newborn was already in the roll.
+- Fix: the sweep takes only living ducks at least a day old; a younger one stays and leaves with the next autumn's flock. A flight with no one old enough is not recorded.
+- Tests (`tests/a_duck_born_on_the_departure_tick_stays_for_the_winter.rs`, 7; four fail on the old code, three are controls): a duck born that tick stays while the flock goes and the count is the flock's; a lone newborn leaves nobody and records no flight; one hatched six hours earlier stays; the duckling that stayed goes a year later; plus controls: the flock leaves as ever with nobody born that tick, a duck a day old goes, and in spring the ducks that went come back and the one that stayed is not doubled.
+- Not shown: how often it happens in ordinary play beyond the seeds on the issue.
+## 2026-12-25 — Six people the chronicle index left out: the dead in a telling of their death, a custom's proposer, a burrower, a feud's target and its judge (#2016, D349)
+
+- Symptom (#2016): the chronicle's per-person index (`entity_ref`, written from `Event::participants()`) left out the dead in `AccountTold` and `BrokeTheNews`, the proposer in `CustomFormed`, and, on the issue's later audit of every kind, the person in `BurrowedIn`, the family in `FeudInherited` and the judge in `FeudEnded`. A page never showed the record, and the watcher offered no "See …" link to them from those lines.
+- Cause: the six `participants()` arms listed fewer people than the event names in its fields.
+- Fix: each arm lists them. The dead go after the teller, so the first participant, which the bridge reads, is still the teller; the heir is still first in `FeudInherited`; the proposer and the judge are listed when there is one. `feel::observe` reads participants only for a fixed list of kind names that none of the six is on, and engraving weighs all six at nothing, so no behaviour moves.
+- Tests (`tests/the_dead_and_a_proposer_are_in_the_chronicle_index.rs`, 17; ten fail on the old code, seven are controls): the six participant lists; the chronicle rows for each, and none for a custom without a proposer or a feud ended without a judge; someone in none of them is in no row; the dead's, the proposer's and the judge's pages show the record; the first participant is still the teller; the neighbouring kinds (`SignSettled`, `CustomAdopted`) index as before; and the six events put through `feel::observe` move no feeling in anyone.
+- Not shown: chronicles written before this keep their old rows.
+## 2026-12-25 — Crisis techniques are learned by watching only where the act can be seen, and the learning is credited (#2022, D350)
+
+- Symptom (#2022): someone sealed inside a ring of stone six tiles from a person beating out flames learned the technique as readily as someone standing in the open three tiles off, and in either case the learner's `from` stayed empty and no `LearnedByWatching` event was pushed, so nobody was credited with showing them and neither page held the lesson.
+- Cause: `learn::observe` chose its learners by level, wakefulness and an eight-tile radius alone, and called `techniques.learn` where `witnessed` calls the version that records where it came from and pushes the event.
+- Fix: `observe` also asks for `perception::line_of_sight` from the learner to the act's tile (the same ray `witnessed` uses), and each learning is recorded as `witnessed` records it: `from` reads "from watching {name}" and one Notable `LearnedByWatching` event names the learner and the doer at the act's tile. The reach, the chances and the starting skill are unchanged.
+- Tests (`tests/crisis_techniques_are_learned_only_by_those_who_can_see_them.rs`, 11; six fail on the old code, five are controls): all three techniques are learned by someone in the open and by none sealed in stone, beyond the reach, on another level or asleep; the doer and someone who already knows it get nothing recorded; the learner's `from` names the doer; one event names both and the technique and is indexed under both; it is set at the act and is Notable; two who see it each get their own; and of two nearby only the one who sees it learns and is recorded.
+- Not shown: nothing already learned is taken back, and learners credited to no one before this stay so.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
