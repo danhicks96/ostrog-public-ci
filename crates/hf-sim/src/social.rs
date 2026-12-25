@@ -131,7 +131,8 @@ pub fn observe(w: &mut World) {
 /// #1806: a brother who watches his sister quarrel thinks no worse of her. When `a` and `b`
 /// quarrel or fight and are not already each other's kin (feuds.rs `kin`: a family's own
 /// quarrel takes no side), each living kin of either one, other than the two themselves, who
-/// is awake within ten tiles on the same level (the same reach as justice.rs's `witnessed`)
+/// is awake within ten tiles on the same level with a clear line of sight to them (the same
+/// reach as justice.rs's `witnessed`, #2006: a kin walled off from the quarrel takes no side)
 /// takes a little against the other side: this shows before the feud machinery does
 /// (feuds.rs, justice.rs `grievance`). At most once per (kin, other side) per day, as
 /// `tell`'s cooldown above keys its line.
@@ -148,7 +149,11 @@ fn kin_take_sides(w: &mut World, a: AgentId, b: AgentId, tick: u64) {
             }
             let Some(ki) = idx(w, k) else { continue };
             let ka = &w.agents[ki];
-            if ka.pos.z != z || ka.pos.dist(at) > 10 || ka.activity.is_asleep() {
+            if ka.pos.z != z
+                || ka.pos.dist(at) > 10
+                || ka.activity.is_asleep()
+                || !crate::mind::perception::can_see(&w.grid, ka.pos, at)
+            {
                 continue;
             }
             // Keyed by the other side's id (#1806), as `tell`'s 0x4870_0000 key above is kept

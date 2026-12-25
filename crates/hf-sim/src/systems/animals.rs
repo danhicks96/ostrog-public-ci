@@ -448,9 +448,11 @@ fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
 
 /// Whether an animal heads for forage this turn: half the time, and always when a grazer is
 /// hungry (#422).
-fn graze_now(w: &World, r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
-    let coin =
-        crate::check::check(w, "animals.graze", None, r, crate::check::Mode::Bool(0.5)).passed;
+fn graze_now(_w: &World, r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
+    // Left bare on purpose: this coin is thrown for every animal every turn, and recorded it
+    // was 88% of the recorder's check rows and crowded the decisions out (PR #2019 review).
+    // The same single draw as `Mode::Bool(0.5)`, so worlds are unchanged.
+    let coin = r.gen_bool(0.5);
     coin || (crate::size::grazes(species) && hunger < HUNGRY)
 }
 

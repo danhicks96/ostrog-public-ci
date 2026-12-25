@@ -1449,17 +1449,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:521 | accounts.on_talk |
 | accounts.rs:537 | accounts.on_talk.2 |
 | accounts.rs:597 | {}, {phrase} |
-| accounts.rs:687 | someone |
-| accounts.rs:726 | someone |
-| accounts.rs:728 | saw it |
-| accounts.rs:729 | told by {} |
-| accounts.rs:730 | told |
-| accounts.rs:731 | read from a grave |
-| accounts.rs:733 | {} ({how}) |
-| accounts.rs:750 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:758 | someone |
-| accounts.rs:768 | {} and {} more |
-| accounts.rs:772 |  Said: {words} ({by}). |
+| accounts.rs:695 | someone |
+| accounts.rs:734 | someone |
+| accounts.rs:736 | saw it |
+| accounts.rs:737 | told by {} |
+| accounts.rs:738 | told |
+| accounts.rs:739 | read from a grave |
+| accounts.rs:741 | {} ({how}) |
+| accounts.rs:758 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:766 | someone |
+| accounts.rs:776 | {} and {} more |
+| accounts.rs:780 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -2237,20 +2237,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:285 | fight |
 | justice.rs:289 | justice.offence |
 | justice.rs:323 | justice.offence.2 |
-| justice.rs:456 | missing food |
-| justice.rs:469 | let the deep's people up |
-| justice.rs:471 | setting a fire |
-| justice.rs:475 | a killing |
-| justice.rs:477 | maiming |
-| justice.rs:784 | fight |
-| justice.rs:789 | exiled |
-| justice.rs:791 | pardoned |
-| justice.rs:793 | to make amends |
-| justice.rs:813 | to make amends |
-| justice.rs:820 | exiled |
-| justice.rs:849 | pardoned |
-| justice.rs:861 | exiled |
-| justice.rs:887 | the wilds |
+| justice.rs:464 | missing food |
+| justice.rs:477 | let the deep's people up |
+| justice.rs:479 | setting a fire |
+| justice.rs:483 | a killing |
+| justice.rs:485 | maiming |
+| justice.rs:792 | fight |
+| justice.rs:797 | exiled |
+| justice.rs:799 | pardoned |
+| justice.rs:801 | to make amends |
+| justice.rs:821 | to make amends |
+| justice.rs:828 | exiled |
+| justice.rs:857 | pardoned |
+| justice.rs:869 | exiled |
+| justice.rs:895 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | wall of the old camp |
 | left_sites.rs:268 | their own fear |
@@ -2785,14 +2785,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:421 | tired of waiting |
 | siege.rs:496 | a ransom |
 | siege.rs:536 | siege.captive_comes_home |
-| social.rs:298 | social.tell_how |
-| social.rs:327 | {name}'s family is at feud with theirs |
-| social.rs:329 | they think ill of {name} |
-| social.rs:337 | kept {} to themselves |
-| social.rs:354 | social.tell |
-| social.rs:417 | social.make_up |
+| social.rs:303 | social.tell_how |
+| social.rs:332 | {name}'s family is at feud with theirs |
+| social.rs:334 | they think ill of {name} |
+| social.rs:342 | kept {} to themselves |
+| social.rs:359 | social.tell |
+| social.rs:422 | social.make_up |
 | societies.rs:226 | societies.step |
-| societies.rs:383 | societies.bargain |
+| societies.rs:385 | societies.bargain |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3148,10 +3148,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:135 | caught in a snare |
 | traps.rs:171 | snared |
 | traps.rs:172 | snare |
-| underground.rs:237 | under the fallen rock |
-| underground.rs:260 | buried under the fallen rock |
-| underground.rs:629 | since they touched the underworld's rock in {} |
-| underground.rs:678 | deep_caverns |
+| underground.rs:245 | under the fallen rock |
+| underground.rs:268 | buried under the fallen rock |
+| underground.rs:631 | since they touched the underworld's rock in {} |
+| underground.rs:680 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |
