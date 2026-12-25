@@ -439,7 +439,7 @@ pub fn step(w: &mut World) {
                         "forage",
                     );
                     let a = &mut w.agents[i];
-                    a.skills.practise(Skill::Foraging, 8.0 / 60.0);
+                    a.practise(Skill::Foraging, 8.0 / 60.0, &mut w.skill_gains);
                     a.knowledge.forget(Known::FoodPlant(plant));
                     let here = a.pos;
                     w.events.push(
@@ -680,7 +680,7 @@ pub fn step(w: &mut World) {
                     for k in [i, j] {
                         let a = &mut w.agents[k];
                         a.needs.social = (a.needs.social + 0.35).min(1.0);
-                        a.skills.practise(Skill::Social, 0.1);
+                        a.practise(Skill::Social, 0.1, &mut w.skill_gains);
                         crate::vocation::credit(w, k, crate::vocation::Trade::Speaker);
                     }
                     let (ai, aj) = (w.agents[i].id, w.agents[j].id);

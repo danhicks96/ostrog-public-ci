@@ -889,7 +889,7 @@ fn trade(w: &mut World) {
                 // The carrier walks there and back (visible), then resumes life.
                 w.agents[i].activity = Activity::Wandering { to: b_home };
                 let _ = w.path_agent_to(i, b_home);
-                w.agents[i].skills.practise(Skill::Hauling, 1.0);
+                w.agents[i].practise(Skill::Hauling, 1.0, &mut w.skill_gains);
                 w.agents[i].remember(
                     tick,
                     crate::mind::MemKind::Discovery,

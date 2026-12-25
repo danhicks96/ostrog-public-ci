@@ -3093,9 +3093,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:33 | took from the store |
 | traps.rs:36 | strangers from  |
 | traps.rs:37 |  took from the store |
-| traps.rs:135 | caught in a snare |
-| traps.rs:171 | snared |
-| traps.rs:172 | snare |
+| traps.rs:133 | caught in a snare |
+| traps.rs:169 | snared |
+| traps.rs:170 | snare |
 | underground.rs:245 | under the fallen rock |
 | underground.rs:268 | buried under the fallen rock |
 | underground.rs:631 | since they touched the underworld's rock in {} |
@@ -3230,7 +3230,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:730 | returned |
+| world_state.rs:734 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |

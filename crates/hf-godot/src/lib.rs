@@ -450,6 +450,7 @@ pub struct SimHost {
     feed: sim_thread::Feed,
     /// Events the client plays a sound for, since it last pulled them: (sound name, where).
     sounds: Vec<(&'static str, TilePos)>,
+    gains: sim_thread::Gains,
     /// The dead still lying where they fell (#185), from the deaths the viewer was told.
     bodies: hf_sim::view::bodies::Bodies,
     /// The newest event id already passed to the feed and director (the arrival's are passed
@@ -496,6 +497,7 @@ impl INode for SimHost {
             director: Director::default(),
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: Default::default(),
             published: None,
             last_step_ms: 0.0,
@@ -727,6 +729,7 @@ impl SimHost {
             self.feed.drain(..cut);
         }
         self.sounds.extend(c.sounds);
+        sim_thread::append_gains(&mut self.gains, c.gains);
         self.bodies = c.bodies;
         self.director = c.director;
         self.published = c.published;
@@ -785,6 +788,7 @@ impl SimHost {
             // from `drain_feed` and `drain_sounds` in a running game (FIXLOG 2026-11-14).
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -817,6 +821,7 @@ impl SimHost {
         });
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1247,6 +1252,7 @@ impl SimHost {
             session: s,
             feed: std::mem::take(&mut self.feed),
             sounds: std::mem::take(&mut self.sounds),
+            gains: std::mem::take(&mut self.gains),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -1259,6 +1265,7 @@ impl SimHost {
         self.session = Some(core.session);
         self.feed = core.feed;
         self.sounds = core.sounds;
+        self.gains = core.gains;
         self.bodies = core.bodies;
         self.director = core.director;
         self.published = core.published;
@@ -1452,6 +1459,7 @@ impl SimHost {
         self.forget_steps();
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1639,6 +1647,27 @@ impl SimHost {
             row.push(&fav.to_variant());
             row.push(&GString::from(because.as_str()).to_variant());
             row.push(&GString::from(key.as_str()).to_variant());
+            out.push(&row.to_variant());
+        }
+        out
+    }
+
+    /// Newest 4096 undrained practice credits in action order. Each row gives
+    /// tick, agent ID, skill index (mind::skills::ALL), actual XP gained,
+    /// effective level before and after. Unfound people are excluded.
+    #[func]
+    fn drain_skill_gains(&mut self) -> VarArray {
+        self.poll();
+        let mut out = VarArray::new();
+        for (tick, g) in self.gains.drain(..) {
+            let row = varray![
+                tick as i64,
+                g.agent.0 as i32,
+                g.skill as i32,
+                g.xp_gained,
+                g.level_before,
+                g.level_after
+            ];
             out.push(&row.to_variant());
         }
         out
