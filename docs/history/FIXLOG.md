@@ -14,8 +14,11 @@
   loses them when they are far; a worn-out thirsty watcher leaves with strangers close; a named
   watcher who weighs it keeps the post, one who does not goes). The existing watch tests in
   `first_watch`, `night_sleep`, `normal_person`, `threats`, `defence` and eleven neighbours pass.
-- Not done here: others noticing that a watcher left (needs an event kind and a thought); the
-  full suite and matched seeds 1 to 8 with deaths by cause.
+- Checked: the full workspace suite passes on the commit this sits on (2,930 passed, 0 failed).
+  Soak, seeds 1 to 8, 300 days: 287 alive against 294 on main; mixed by seed, and seed 6 is at 0
+  on both.
+- Not done here: others noticing that a watcher left (needs an event kind and a thought); deaths
+  by cause on matched seeds.
 
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
