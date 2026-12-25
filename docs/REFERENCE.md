@@ -4249,8 +4249,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:172 | there was no other way home |
 | systems/rescue.rs:217 | lifted {name} down |
 | systems/rescue.rs:218 | {name} could not climb down alone |
-| systems/rites.rs:77 | nobody of their people was left |
-| systems/rites.rs:81 | nobody came to them in a day |
+| systems/rites.rs:80 | nobody of their people was left |
+| systems/rites.rs:84 | nobody came to them in a day |
 | systems/rites.rs:349 | the rain put out the fire |
 | systems/rites.rs:351 | nobody came to stand with them |
 | systems/rites.rs:353 | a word was said wrong |
