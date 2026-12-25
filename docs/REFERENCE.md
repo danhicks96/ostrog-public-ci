@@ -2387,13 +2387,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | lore.rs:500 | the scorched ground there |
 | lore.rs:502 | their own guess |
 | lore.rs:539 | the last of them went to {from} |
-| nemesis.rs:51 | Bane of {} |
-| nemesis.rs:53 | the Twice-Scarred |
-| nemesis.rs:55 | the Scarred |
-| nemesis.rs:57 | who keeps coming back |
-| nemesis.rs:59 | who came back |
-| nemesis.rs:217 | by an old enemy |
-| nemesis.rs:218 | fighting an old enemy |
+| nemesis.rs:56 | Bane of {} |
+| nemesis.rs:58 | the Twice-Scarred |
+| nemesis.rs:60 | the Scarred |
+| nemesis.rs:62 | who keeps coming back |
+| nemesis.rs:64 | who came back |
+| nemesis.rs:236 | by an old enemy |
+| nemesis.rs:237 | fighting an old enemy |
 | observances.rs:29 | spring |
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
