@@ -1447,17 +1447,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:210 | who minded the animals |
 | accounts.rs:219 | someone |
 | accounts.rs:582 | {}, {phrase} |
-| accounts.rs:672 | someone |
-| accounts.rs:711 | someone |
-| accounts.rs:713 | saw it |
-| accounts.rs:714 | told by {} |
-| accounts.rs:715 | told |
-| accounts.rs:716 | read from a grave |
-| accounts.rs:718 | {} ({how}) |
-| accounts.rs:735 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:743 | someone |
-| accounts.rs:753 | {} and {} more |
-| accounts.rs:757 |  Said: {words} ({by}). |
+| accounts.rs:680 | someone |
+| accounts.rs:719 | someone |
+| accounts.rs:721 | saw it |
+| accounts.rs:722 | told by {} |
+| accounts.rs:723 | told |
+| accounts.rs:724 | read from a grave |
+| accounts.rs:726 | {} ({how}) |
+| accounts.rs:743 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:751 | someone |
+| accounts.rs:761 | {} and {} more |
+| accounts.rs:765 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -2742,9 +2742,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:325 | {name}'s family is at feud with theirs |
+| social.rs:327 | they think ill of {name} |
+| social.rs:335 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3091,10 +3091,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:135 | caught in a snare |
 | traps.rs:171 | snared |
 | traps.rs:172 | snare |
-| underground.rs:237 | under the fallen rock |
-| underground.rs:260 | buried under the fallen rock |
-| underground.rs:629 | since they touched the underworld's rock in {} |
-| underground.rs:678 | deep_caverns |
+| underground.rs:245 | under the fallen rock |
+| underground.rs:268 | buried under the fallen rock |
+| underground.rs:631 | since they touched the underworld's rock in {} |
+| underground.rs:680 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |
