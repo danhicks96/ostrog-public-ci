@@ -156,7 +156,7 @@ pub fn step(w: &mut World) {
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
         !d.done
-            && (d.failures <= 12 || fey_works.contains(&d.id))
+            && (d.failures <= crate::work::SET_ASIDE_AFTER || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
@@ -519,7 +519,17 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .count() as u32;
     if logs + chops_open * 3 < logs_wanted {
         let needed = ((logs_wanted - logs) / 3 + 1).min(4);
-        let trees = chop_candidates(w, home);
+        let mut trees = chop_candidates(w, home);
+        // No tree within reach and not a log or a billet of firewood in the stores, nor a felling
+        // under way: look past forty tiles for one (#1922). With wood in hand, or a nearer tree,
+        // nobody is sent so far.
+        if trees.is_empty()
+            && logs == 0
+            && chops_open == 0
+            && count_kind(w, &here, ItemKind::Firewood) == 0
+        {
+            trees = far_chop_candidates(w, home);
+        }
         for p in trees.into_iter().take(needed as usize) {
             post(w, DesignationKind::Chop, p, 6);
         }
@@ -533,7 +543,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         + if w
             .structures
             .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+            .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
         {
             0
         } else {
@@ -571,7 +581,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     if !w
         .structures
         .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
         && !has_designation(w, |k| {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
@@ -592,7 +602,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let beds = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_at_home(s.pos))
         .count() as u32;
     // A home someone has proposed and nobody has yet found a place for (systems/projects.rs).
     let wanted = crate::project::open_of(w, cid, |k| {
@@ -3656,12 +3666,15 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
     // Gallery: mine stone neighbours of any open tile at the foot level, nearest first, as far
     // as the stone goes (C71: no set radius), while the stores want stone.
+    // Stone nearer another standing community's home is theirs, not this quarry's (#1943), as
+    // in every other count of what a community holds; the reach is the quarry's own thirty.
+    let here = Here::of(w, cid, home);
     let stone_stock: u32 = w
         .items
         .iter()
         .filter(|it| {
             matches!(it.kind, ItemKind::RoughStone | ItemKind::StoneBlock)
-                && here_holds(w, home, it)
+                && matches!(it.place, ItemPlace::Ground(p) if here.holds_within(p, 30))
         })
         .map(|it| it.count)
         .sum();
@@ -3698,11 +3711,6 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
 }
 
-/// Whether an item lies within reach of `home` (the quarry's stone count, C71).
-fn here_holds(_w: &World, home: TilePos, it: &crate::items::Item) -> bool {
-    matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 30)
-}
-
 fn has_designation(w: &World, f: impl Fn(&DesignationKind) -> bool) -> bool {
     w.designations
         .iter()
@@ -3720,6 +3728,8 @@ fn site_tile(w: &World, p: TilePos) -> bool {
                     | DesignationKind::Chop
                     | DesignationKind::Mine
                     | DesignationKind::Sow
+                    // Nor an Uproot: it clears a plot, as a Sow plants one (#1921).
+                    | DesignationKind::Uproot
                     | DesignationKind::Harvest
                     | DesignationKind::DigEarth
                     | DesignationKind::DigChannel
@@ -3747,6 +3757,9 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 pub struct Here {
     pub(super) home: TilePos,
     others: Vec<TilePos>,
+    /// The camps the community left in the last hundred days (#1927): `holds_at_home` leaves
+    /// out what stands nearer one of them than the camp it lives in now.
+    left: Vec<TilePos>,
 }
 
 impl Here {
@@ -3759,12 +3772,34 @@ impl Here {
                 .filter(|c| c.id != cid && !c.dissolved)
                 .map(|c| c.home)
                 .collect(),
+            left: w
+                .communities
+                .iter()
+                .find(|c| c.id == cid)
+                .map(|c| c.camps_left(w.meta.tick))
+                .unwrap_or_default(),
         }
     }
 
     pub fn holds(&self, p: TilePos) -> bool {
+        self.holds_within(p, 45)
+    }
+
+    /// `holds` for a hearth or a bed, which a camp is counted to have where its people warm
+    /// themselves and sleep: not one that stands nearer a camp the community has left than the
+    /// camp it lives in now. A move goes twenty-five to forty-five tiles, so the old hearth and
+    /// beds still lay within the forty-five `holds` reaches and were counted at the new home,
+    /// which then ordered no hearth and fewer beds (#1927).
+    pub fn holds_at_home(&self, p: TilePos) -> bool {
         let d = p.dist(self.home);
-        d <= 45 && self.others.iter().all(|o| p.dist(*o) >= d)
+        self.holds(p) && self.left.iter().all(|o| p.dist(*o) >= d)
+    }
+
+    /// `holds` over a shorter reach than the usual forty-five (the quarry's stone count keeps
+    /// its thirty, C71, #1943).
+    pub fn holds_within(&self, p: TilePos, reach: i32) -> bool {
+        let d = p.dist(self.home);
+        d <= reach && self.others.iter().all(|o| p.dist(*o) >= d)
     }
 
     pub fn holds_item(&self, it: &crate::items::Item) -> bool {
@@ -4296,6 +4331,42 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .collect();
     }
+    trees.sort_by_key(|p| home.dist(*p));
+    trees
+}
+
+/// How far a settlement with no wood at all will send for a tree (#1922): the sixty tiles the
+/// caverns' fungus trees are sought at (C58), past the forty the planner usually keeps to.
+pub const FAR_FELLING: i32 = 60;
+
+/// The trees a settlement with no wood would fell when none stands within forty tiles (#1922):
+/// mature, with a reachable side and no order on them, past forty and within sixty. Nearest
+/// first. Empty when anything nearer could be felled, so the farther ones are only ever asked
+/// for when `chop_candidates` has nothing; whether anyone goes is theirs to weigh.
+pub fn far_chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
+    if !chop_candidates(w, home).is_empty() {
+        return Vec::new();
+    }
+    let nav = w.nav.as_ref();
+    let mut trees: Vec<TilePos> = w
+        .plants
+        .iter()
+        .filter(|p| {
+            p.alive
+                && p.kind.is_tree()
+                && p.mature()
+                && home.dist(p.pos) > 40
+                && home.dist(p.pos) <= FAR_FELLING
+        })
+        .map(|p| p.pos)
+        .filter(|p| {
+            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                let q = p.offset(*dx, *dy, 0);
+                w.grid.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
+            })
+        })
+        .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
+        .collect();
     trees.sort_by_key(|p| home.dist(*p));
     trees
 }

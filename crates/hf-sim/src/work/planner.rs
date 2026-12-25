@@ -109,20 +109,15 @@ pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
 /// Whether an order other than the free kinds stands on `p`. With `as_input` (the goods are
 /// wanted as the input of another order) a `TakeUp` order is one of the free kinds too
 /// (OST-525): what lies where someone is going to pick up a set of clothes is not material
-/// locked to that order. So are a `Sow` and an `Uproot` order (#1907): the field job needs the
-/// plot, not the planks, cloth or fibre that lie on it, and it takes its seed from a stack it
-/// finds itself.
+/// locked to that order. So are a `Sow` and an `Uproot` order, whoever asks (#1907, #1921): the
+/// field job needs the plot, not the planks, cloth, fibre or surplus crop that lie on it, and
+/// it takes its seed from a stack it finds itself.
 fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
     w.designations.iter().any(|d| {
         if d.pos != p || d.done {
             return false;
         }
-        if as_input
-            && matches!(
-                d.kind,
-                DesignationKind::TakeUp(_) | DesignationKind::Sow | DesignationKind::Uproot
-            )
-        {
+        if as_input && matches!(d.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
         !matches!(
@@ -136,6 +131,9 @@ fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
                 | DesignationKind::Mend(_)
                 // Nor is anything lying on a floor being swept (OST-820).
                 | DesignationKind::Sweep(_)
+                // Nor on a plot to be sown or uprooted (#1907, #1921).
+                | DesignationKind::Sow
+                | DesignationKind::Uproot
         )
     })
 }

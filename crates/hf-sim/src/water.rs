@@ -26,11 +26,18 @@ pub const STORE_BEYOND: i32 = 6;
 /// drinking.
 const FLUX_CHANCE: f32 = 0.2;
 
-/// A community's water barrel: a finished barrel within four tiles of home.
+/// A community's water barrel: a finished, sound barrel within four tiles of home. A ruined one
+/// (no condition left, as everywhere else a structure is usable) serves nothing and keeps
+/// nothing (#1966).
 pub fn barrel(w: &World, home: TilePos) -> Option<TilePos> {
     w.structures
         .iter()
-        .filter(|s| s.kind == StructureKind::Barrel && s.progress >= 1.0 && s.pos.dist(home) <= 4)
+        .filter(|s| {
+            s.kind == StructureKind::Barrel
+                && s.progress >= 1.0
+                && s.condition > 0.0
+                && s.pos.dist(home) <= 4
+        })
         .min_by_key(|s| (s.pos.dist(home), s.pos))
         .map(|s| s.pos)
 }
@@ -263,11 +270,20 @@ pub fn spots(w: &World, near: TilePos, radius: i32) -> Vec<Spot> {
 
 /// The nearest place to drink within `radius` of `from` that can be walked to.
 pub fn nearest(w: &World, from: TilePos, radius: i32) -> Option<Spot> {
-    candidates(w, from, radius).into_iter().next()
+    candidates(w, from, radius, |_| false).into_iter().next()
 }
 
-/// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order.
-fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
+/// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order,
+/// leaving out any spot `left_out` names. The leaving out is done before the 48 are kept, so a
+/// spot nobody would use (water already believed salt) does not use up a place that the water
+/// beyond it needed (#1928). It is asked only of a spot that would otherwise be kept, so only
+/// as far down the list as the 48 are filled.
+fn candidates(
+    w: &World,
+    from: TilePos,
+    radius: i32,
+    left_out: impl Fn(&Spot) -> bool,
+) -> Vec<Spot> {
     let Some(nav) = &w.nav else {
         return Vec::new();
     };
@@ -280,6 +296,7 @@ fn candidates(w: &World, from: TilePos, radius: i32) -> Vec<Spot> {
         // A component lookup, not a path search. A distant bank across a cliff must
         // not use up the shortlist before the first accessible well (#1201).
         .filter(|s| s.stand == from || nav.reach(from, s.stand))
+        .filter(|s| !left_out(s))
         .take(48)
         .collect()
 }
@@ -354,18 +371,19 @@ pub(crate) fn drink_choices<'a>(
 ) -> impl Iterator<Item = Spot> + 'a {
     let now = w.meta.tick;
     let cooldowns = &w.agents[i].work_cooldowns;
-    let spots: Vec<Spot> = candidates(w, from, radius)
-        .into_iter()
-        .filter(|s| cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now))
-        .collect();
     let tag = move |s: &Spot| believed_tag(w, knowledge, s);
     let salt = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_SALT);
     let foul = move |s: &Spot| tag(s) == Some(crate::floods::TAG_WATER_FOUL);
-    // Nothing they could believe fresh in reach is its own desperation: foul water or none.
-    let desperate = desperate || !spots.iter().any(|s| !salt(s) && !foul(s));
-    spots
+    // Water they believe salt is never offered, so it is left out before the nearest 48 are
+    // kept, not after: a long salt shore known for what it is must not fill the shortlist
+    // and leave the fresh water beyond it out of it (#1928).
+    let spots: Vec<Spot> = candidates(w, from, radius, salt)
         .into_iter()
-        .filter(move |s| !salt(s) && (desperate || !foul(s)))
+        .filter(|s| cooldowns.get(&dry_key(s.stand)).is_none_or(|t| *t <= now))
+        .collect();
+    // Nothing they could believe fresh in reach is its own desperation: foul water or none.
+    let desperate = desperate || !spots.iter().any(|s| !foul(s));
+    spots.into_iter().filter(move |s| desperate || !foul(s))
 }
 
 /// Whether someone standing at `at` can drink there now: fresh water or a well beside them.
@@ -385,6 +403,24 @@ pub fn can_drink_at(w: &World, at: TilePos) -> bool {
         ((s.kind == StructureKind::Well && s.progress >= 1.0) || melts_snow(w, s))
             && reaches(at, s.pos)
     })
+}
+
+/// The water kept for a community lasts as long as a sound barrel by home to keep it in (#1966).
+/// The count is one number for the household, not a tally per barrel, so it is read each hour
+/// against the barrel: with none left (burned, fallen, crushed, buried or ruined, or the camp
+/// moved off from it) the water went with it and the count goes to nothing. It is not left to
+/// be drunk at the next barrel, which would serve water nobody had carried to it. With a sound
+/// barrel left, whatever else was lost, the count is kept as it was.
+pub fn keep_store(w: &mut World) {
+    if w.meta.tick % crate::time::TICKS_PER_HOUR != 41 {
+        return;
+    }
+    let unkept: Vec<usize> = (0..w.communities.len())
+        .filter(|&k| w.communities[k].water > 0 && barrel(w, w.communities[k].home).is_none())
+        .collect();
+    for k in unkept {
+        w.communities[k].water = 0;
+    }
 }
 
 fn barrel_store_at(w: &World, at: TilePos) -> Option<usize> {

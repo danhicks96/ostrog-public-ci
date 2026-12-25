@@ -334,11 +334,12 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
 }
 
 /// D48: with no witness, the one who finds a wrong (`finder`, standing at `at`) lays it on
-/// whoever of their community within 14 tiles they like least — not necessarily `truly`, who
-/// really did it. Used by `offence`'s nobody-saw branch and by a household keeper who finds
-/// food short in the chest (#1796). Does not re-check `truly`'s whereabouts: call this only
-/// where the caller has already ruled out a witness, since it never counts the finder as one
-/// (that is `offence`'s `seen` test, which this intentionally skips).
+/// whoever of their community on the offence's own level and within 14 tiles they like least
+/// (#2011) — not necessarily `truly`, who really did it. Used by `offence`'s nobody-saw branch
+/// and by a household keeper who finds food short in the chest (#1796). Does not re-check
+/// `truly`'s whereabouts: call this only where the caller has already ruled out a witness, since
+/// it never counts the finder as one (that is `offence`'s `seen` test, which this intentionally
+/// skips).
 ///
 /// The one blamed is accused as usual (`accuse`), and the finder's opinion of them alone
 /// sours: `relate(blamed, -0.3)` and a `Hardship` memory of them. The finder's opinion of
@@ -352,10 +353,17 @@ pub fn lay_blame(
 ) -> Option<AgentId> {
     let fi = idx(w, finder)?;
     let cid = w.agents[fi].community?;
+    // Only someone on the offence's own level can be blamed (#2011): `dist` charges four a level,
+    // so a member three levels down is inside the reach, and the witness, finder and
+    // missing-food searches all stay on the level.
     let suspects: Vec<usize> = (0..w.agents.len())
         .filter(|&k| {
             let a = &w.agents[k];
-            a.alive && a.community == Some(cid) && a.id != finder && a.pos.dist(at) <= 14
+            a.alive
+                && a.community == Some(cid)
+                && a.id != finder
+                && a.pos.z == at.z
+                && a.pos.dist(at) <= 14
         })
         .collect();
     let &s = suspects.iter().min_by(|&&x, &&y| {
