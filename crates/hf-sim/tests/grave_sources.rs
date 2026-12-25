@@ -616,6 +616,45 @@ fn a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them() {
 }
 
 #[test]
+fn a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now() {
+    // A cave-in takes a grave and its record (#2009), and someone else is buried on the tile.
+    let (mut w, _, dead) = meadow();
+    let target = at(37);
+    w.agents[1].pos = target;
+    let saw = talker(&mut w, 40);
+    let read = talker(&mut w, 38);
+    hf_sim::accounts::buried(&mut w, dead, EventId(1), EventId(2), None);
+    let place = w.graves[0].pos;
+    for i in [saw, read] {
+        assert!(knows_grave_of(&w, &w.agents[i], dead).is_some());
+    }
+    w.structures.retain(|s| s.pos != place);
+    hf_sim::accounts::graves_taken(&mut w, place);
+    let next = w.spawn_agent(Species::Person, place);
+    let n = w.agents.iter().position(|a| a.id == next).unwrap();
+    w.agents[n].alive = false;
+
+    // One is there to see it; the other is asleep, and reads the new marker later.
+    w.agents[read].activity = Activity::Sleeping {
+        bed: None,
+        until: u64::MAX,
+    };
+    let by = w.agents[saw].id;
+    hf_sim::accounts::buried(&mut w, next, EventId(3), EventId(4), Some(by));
+    assert_eq!(w.graves.last().unwrap().pos, place, "the same tile is dug");
+    assert!(knows_grave_of(&w, &w.agents[saw], next).is_some());
+    assert!(knows_grave_of(&w, &w.agents[read], next).is_none());
+    w.agents[read].activity = Activity::Idle;
+    an_hour_passes(&mut w);
+    assert!(knows_grave_of(&w, &w.agents[read], next).is_some());
+    // Each knows one grave there, not two.
+    for i in [saw, read] {
+        let known = &w.agents[i].graves_known;
+        assert_eq!(known.iter().filter(|g| g.at == place).count(), 1);
+    }
+}
+
+#[test]
 fn the_words_of_a_marker_retold_name_the_grave() {
     // Told the marked grave's epitaph (How::Told + Said::Marked) naming the grave's tile.
     let (mut w, _, dead) = meadow();

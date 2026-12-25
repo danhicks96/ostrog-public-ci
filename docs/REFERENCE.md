@@ -1447,22 +1447,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:231 | who minded the animals |
 | accounts.rs:240 | someone |
 | accounts.rs:603 | {}, {phrase} |
-| accounts.rs:895 | someone |
-| accounts.rs:934 | someone |
-| accounts.rs:936 | saw it |
-| accounts.rs:937 | told by {} |
-| accounts.rs:938 | told |
-| accounts.rs:939 | read from a grave |
-| accounts.rs:941 | {} ({how}) |
-| accounts.rs:945 | dug the grave |
-| accounts.rs:946 | saw the burial |
-| accounts.rs:947 | read the marker |
-| accounts.rs:950 | told by {}; first known by one who {first} |
-| accounts.rs:953 | {} lies at {} ({how}) |
-| accounts.rs:970 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:978 | someone |
-| accounts.rs:988 | {} and {} more |
-| accounts.rs:992 |  Said: {words} ({by}). |
+| accounts.rs:906 | someone |
+| accounts.rs:945 | someone |
+| accounts.rs:947 | saw it |
+| accounts.rs:948 | told by {} |
+| accounts.rs:949 | told |
+| accounts.rs:950 | read from a grave |
+| accounts.rs:952 | {} ({how}) |
+| accounts.rs:956 | dug the grave |
+| accounts.rs:957 | saw the burial |
+| accounts.rs:958 | read the marker |
+| accounts.rs:961 | told by {}; first known by one who {first} |
+| accounts.rs:964 | {} lies at {} ({how}) |
+| accounts.rs:981 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:989 | someone |
+| accounts.rs:999 | {} and {} more |
+| accounts.rs:1003 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |

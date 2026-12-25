@@ -696,13 +696,15 @@ fn sees(w: &World, a: &crate::agents::Agent, at: TilePos) -> bool {
 }
 
 /// Keep what someone came to know of a grave (#1819). What they already know of whose it is
-/// stands; a name fills in a marker that told them nothing. Past `GRAVES_KEPT` they forget a
-/// marker with no words first, then a grave of someone they do not mourn, the oldest of each
-/// first. One just learned goes only before the graves of those they mourn: forgetting a marker
-/// the moment they had looked at it would send them straight back.
+/// stands, unless someone else lies there now: a tile whose grave a cave-in took
+/// (`graves_taken`) can be dug again. A name fills in a marker that told them nothing. Past
+/// `GRAVES_KEPT` they forget a marker with no words first, then a grave of someone they do not
+/// mourn, the oldest of each first. One just learned goes only before the graves of those they
+/// mourn: forgetting a marker the moment they had looked at it would send them straight back.
 fn learn(a: &mut crate::agents::Agent, g: KnownGrave) {
     if let Some(k) = a.graves_known.iter().position(|x| x.at == g.at) {
-        if a.graves_known[k].of.is_some() || g.of.is_none() {
+        let had = a.graves_known[k].of;
+        if g.of.is_none() || had == g.of {
             return;
         }
         a.graves_known.remove(k);
@@ -782,9 +784,18 @@ pub fn markers(w: &World) -> Vec<TilePos> {
         .collect()
 }
 
+/// Who the marker at `at` says lies there; `None` if it has no words or no one marked it.
+fn named(w: &World, at: TilePos) -> Option<AgentId> {
+    w.graves
+        .iter()
+        .find(|g| g.pos == at && g.words.is_some())
+        .map(|g| g.dead)
+}
+
 /// Person `i` reads what those of `markers` within `READ_WITHIN` of them say of whose graves they
-/// are (#1819), those they have not looked into yet. A marker with no words tells them nothing,
-/// and they know that much; so does a grave dug before anyone here came.
+/// are (#1819), those they have not looked into yet and those that name someone other than whom
+/// they knew to lie there. A marker with no words tells them nothing, and they know that much; so
+/// does a grave dug before anyone here came.
 pub fn read_markers(w: &mut World, i: usize, markers: &[TilePos]) {
     let a = &w.agents[i];
     if !a.alive || a.species != crate::agents::Species::Person || a.activity.is_asleep() {
@@ -793,7 +804,11 @@ pub fn read_markers(w: &mut World, i: usize, markers: &[TilePos]) {
     let near: Vec<TilePos> = markers
         .iter()
         .copied()
-        .filter(|at| at.z == a.pos.z && a.pos.dist(*at) <= READ_WITHIN && !looked_into(a, *at))
+        .filter(|at| at.z == a.pos.z && a.pos.dist(*at) <= READ_WITHIN)
+        .filter(|at| match named(w, *at) {
+            Some(dead) => knows_whose(a, dead, *at).is_none(),
+            None => !looked_into(a, *at),
+        })
         .collect();
     if near.is_empty() || !can_read(w, a) {
         return;
@@ -802,11 +817,7 @@ pub fn read_markers(w: &mut World, i: usize, markers: &[TilePos]) {
         if !sees(w, &w.agents[i], at) {
             continue;
         }
-        let of = w
-            .graves
-            .iter()
-            .find(|g| g.pos == at && g.words.is_some())
-            .map(|g| g.dead);
+        let of = named(w, at);
         learn(
             &mut w.agents[i],
             KnownGrave {

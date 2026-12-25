@@ -726,6 +726,11 @@
   `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
   `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
   these.
+- Since a cave-in takes a grave's record with it (#2009), its tile can be dug again for someone
+  else. Whoever knew the first grave kept its name for the tile, so even the one who dug the second
+  did not know whose it was. Seeing a burial, or reading a marker that names someone else, now
+  replaces what they knew
+  (`a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now`).
 
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
