@@ -1095,7 +1095,12 @@ fn daily(w: &mut World) {
         let caught = if let Some(k) = near {
             let c = if in_bed(a) { 0.35 } else { 0.2 };
             (roll < c * sickness).then_some(k)
-        } else if lying.iter().any(|p| p.dist(a.pos) <= 6) {
+        } else if lying.iter().any(|p| {
+            // Like the cough, from a body on the same level with no wall between (#2001): the
+            // flux read distance alone, so a body in a cellar or behind stone sickened people
+            // who could neither see it nor reach it.
+            p.dist(a.pos) <= 6 && crate::mind::perception::line_of_sight(&w.grid, a.pos, *p)
+        }) {
             (roll < 0.05 * sickness).then_some(K::Flux)
         } else if weak && cold && season == Season::Winter {
             (roll < 0.015 * sickness).then_some(K::WinterCough)

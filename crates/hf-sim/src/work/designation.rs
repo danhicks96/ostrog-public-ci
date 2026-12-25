@@ -199,6 +199,20 @@ pub struct Designation {
     pub owner: Option<crate::ids::AgentId>,
 }
 
+/// Failed tries after which an order is set aside: `decide` no longer considers it, the hourly
+/// cleanup lets it go (unless a fey is working it), and the block panel says so (#1920).
+pub const SET_ASIDE_AFTER: u32 = 12;
+
+/// How much an order's failed tries weigh on a person's wish to take it up: a tenth less for
+/// each, until the ninth, where it stops. The weight used to keep falling by a tenth, so an
+/// order with ten failed tries was weighed at nothing and eleven and twelve below nothing, and
+/// was passed over as "weighs nothing now" for as long as it took the failures to wear off by
+/// the hour, though the cleanup kept it and the block panel called it takeable (#1920). Up to
+/// the ninth it is exactly what it was.
+pub fn failure_weight(failures: u32) -> f32 {
+    1.0 - failures.min(9) as f32 * 0.1
+}
+
 /// Take out of `ds` the orders `keep` says no to, and hand them back (for `World::give_back`).
 pub fn split_off(
     ds: &mut Vec<Designation>,

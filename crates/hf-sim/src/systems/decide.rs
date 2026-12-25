@@ -4351,7 +4351,7 @@ fn choose(
                 continue;
             }
             if d.done
-                || d.failures > 12
+                || d.failures > crate::work::SET_ASIDE_AFTER
                 || !w
                     .reservations
                     .is_free_for(crate::work::ResKey::Designation(d.id), a.id)
@@ -4513,7 +4513,7 @@ fn choose(
                 * dist_discount(d.pos)
                 * a.place_multiplier(d.pos, now)
                 * belief
-                * (1.0 - d.failures as f32 * 0.1).max(0.1)
+                * crate::work::failure_weight(d.failures)
                 * schedule
                 * travel;
             job.set(Some(d));

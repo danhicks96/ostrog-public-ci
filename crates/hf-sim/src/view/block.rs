@@ -410,9 +410,8 @@ fn describe_water(w: &World, p: TilePos, biome: Option<Biome>) -> (String, Strin
         format!("shallow ({depth} level, fordable)")
     };
 
-    // The stock now, regrowth and all (#1925): water nobody has fished holds a full stock, and
-    // a stretch fished down comes back a day at a time. The raw map holds only the last
-    // snapshot, and misses both.
+    // The fish in this stretch of water now: what the fishing record holds plus what has come
+    // back since, and the full stock for water nobody has fished (#1925).
     let fish_stock = crate::fish::stock(w, wp);
     let fish_note = if fish_stock >= 3.0 {
         "; holds fish"

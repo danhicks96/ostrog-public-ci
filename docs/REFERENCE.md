@@ -1451,17 +1451,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:210 | who minded the animals |
 | accounts.rs:219 | someone |
 | accounts.rs:582 | {}, {phrase} |
-| accounts.rs:672 | someone |
-| accounts.rs:711 | someone |
-| accounts.rs:713 | saw it |
-| accounts.rs:714 | told by {} |
-| accounts.rs:715 | told |
-| accounts.rs:716 | read from a grave |
-| accounts.rs:718 | {} ({how}) |
-| accounts.rs:735 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:743 | someone |
-| accounts.rs:753 | {} and {} more |
-| accounts.rs:757 |  Said: {words} ({by}). |
+| accounts.rs:680 | someone |
+| accounts.rs:719 | someone |
+| accounts.rs:721 | saw it |
+| accounts.rs:722 | told by {} |
+| accounts.rs:723 | told |
+| accounts.rs:724 | read from a grave |
+| accounts.rs:726 | {} ({how}) |
+| accounts.rs:743 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:751 | someone |
+| accounts.rs:761 | {} and {} more |
+| accounts.rs:765 |  Said: {words} ({by}). |
 | agents.rs:125 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:165 | crate::experience::Experience::is_empty |
 | agents.rs:170 | crate::cooperation::Cooperation::is_empty |
@@ -2207,20 +2207,20 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
 | justice.rs:286 | fight |
-| justice.rs:439 | missing food |
-| justice.rs:452 | let the deep's people up |
-| justice.rs:454 | setting a fire |
-| justice.rs:458 | a killing |
-| justice.rs:460 | maiming |
-| justice.rs:767 | fight |
-| justice.rs:772 | exiled |
-| justice.rs:774 | pardoned |
-| justice.rs:776 | to make amends |
-| justice.rs:796 | to make amends |
-| justice.rs:803 | exiled |
-| justice.rs:832 | pardoned |
-| justice.rs:844 | exiled |
-| justice.rs:870 | the wilds |
+| justice.rs:447 | missing food |
+| justice.rs:460 | let the deep's people up |
+| justice.rs:462 | setting a fire |
+| justice.rs:466 | a killing |
+| justice.rs:468 | maiming |
+| justice.rs:775 | fight |
+| justice.rs:780 | exiled |
+| justice.rs:782 | pardoned |
+| justice.rs:784 | to make amends |
+| justice.rs:804 | to make amends |
+| justice.rs:811 | exiled |
+| justice.rs:840 | pardoned |
+| justice.rs:852 | exiled |
+| justice.rs:878 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | wall of the old camp |
 | left_sites.rs:268 | their own fear |
@@ -2746,9 +2746,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | siege.rs:396 | lost half its number |
 | siege.rs:397 | tired of waiting |
 | siege.rs:472 | a ransom |
-| social.rs:320 | {name}'s family is at feud with theirs |
-| social.rs:322 | they think ill of {name} |
-| social.rs:330 | kept {} to themselves |
+| social.rs:325 | {name}'s family is at feud with theirs |
+| social.rs:327 | they think ill of {name} |
+| social.rs:335 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3095,10 +3095,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:135 | caught in a snare |
 | traps.rs:171 | snared |
 | traps.rs:172 | snare |
-| underground.rs:237 | under the fallen rock |
-| underground.rs:260 | buried under the fallen rock |
-| underground.rs:629 | since they touched the underworld's rock in {} |
-| underground.rs:678 | deep_caverns |
+| underground.rs:245 | under the fallen rock |
+| underground.rs:268 | buried under the fallen rock |
+| underground.rs:631 | since they touched the underworld's rock in {} |
+| underground.rs:680 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |
@@ -3196,7 +3196,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:103 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:538 | the flux from foul water |
+| water.rs:549 | the flux from foul water |
 | wells.rs:137 | found no place by home to dig it |
 | wells.rs:175 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:191 | dug {depth} levels down to the hard rock and found it dry |
@@ -4124,29 +4124,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:183 |  was  |
 | systems/moving.rs:223 | no water within a long walk of home, and the well they dug found none |
 | systems/moving.rs:226 | {}: {} hard things in two seasons |
-| systems/moving.rs:316 | to move camp to a better place in the region |
-| systems/moving.rs:318 | to leave the region |
-| systems/moving.rs:361 | went with {leader_name} |
-| systems/moving.rs:363 | thinks well of {leader_name} |
-| systems/moving.rs:365 | has had enough of this place |
-| systems/moving.rs:370 | stayed |
-| systems/moving.rs:372 | will not leave the graves of their own |
-| systems/moving.rs:374 | does not trust {leader_name} |
-| systems/moving.rs:376 | this is home |
-| systems/moving.rs:378 | saw no reason to go |
-| systems/moving.rs:580 | four |
-| systems/moving.rs:581 | five |
-| systems/moving.rs:582 | six |
-| systems/moving.rs:583 | seven |
-| systems/moving.rs:584 | eight |
-| systems/moving.rs:585 | nine |
-| systems/moving.rs:586 | ten |
-| systems/moving.rs:616 | left the region for {to} |
-| systems/moving.rs:627 | #last |
-| systems/moving.rs:634 | died out |
-| systems/moving.rs:636 | died out ({d}) |
-| systems/moving.rs:668 | {}: they {how}. |
-| systems/moving.rs:671 |  /  |
+| systems/moving.rs:311 | to move camp to a better place in the region |
+| systems/moving.rs:313 | to leave the region |
+| systems/moving.rs:356 | went with {leader_name} |
+| systems/moving.rs:358 | thinks well of {leader_name} |
+| systems/moving.rs:360 | has had enough of this place |
+| systems/moving.rs:365 | stayed |
+| systems/moving.rs:367 | will not leave the graves of their own |
+| systems/moving.rs:369 | does not trust {leader_name} |
+| systems/moving.rs:371 | this is home |
+| systems/moving.rs:373 | saw no reason to go |
+| systems/moving.rs:575 | four |
+| systems/moving.rs:576 | five |
+| systems/moving.rs:577 | six |
+| systems/moving.rs:578 | seven |
+| systems/moving.rs:579 | eight |
+| systems/moving.rs:580 | nine |
+| systems/moving.rs:581 | ten |
+| systems/moving.rs:611 | left the region for {to} |
+| systems/moving.rs:622 | #last |
+| systems/moving.rs:629 | died out |
+| systems/moving.rs:631 | died out ({d}) |
+| systems/moving.rs:663 | {}: they {how}. |
+| systems/moving.rs:666 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
@@ -4256,25 +4256,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rites.rs:376 | {} stood with them |
 | systems/rites.rs:378 | plain |
 | systems/rites.rs:380 | plain |
-| systems/settlement.rs:658 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:681 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:803 | added to |
-| systems/settlement.rs:815 | marked out |
-| systems/settlement.rs:1875 | gave up on the {} |
-| systems/settlement.rs:1878 | found no place for it on their own ground |
-| systems/settlement.rs:2546 | upper room for {} |
-| systems/settlement.rs:2932 | walls up |
-| systems/settlement.rs:2933 | mended |
-| systems/settlement.rs:2934 | roofed |
-| systems/settlement.rs:2949 | roofed |
-| systems/settlement.rs:2972 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3286 | east |
-| systems/settlement.rs:3287 | west |
-| systems/settlement.rs:3288 | south |
-| systems/settlement.rs:3289 | north |
-| systems/settlement.rs:4759 | a need for another room |
-| systems/settlement.rs:4761 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4828 | We {label}, as our first house was built. |
+| systems/settlement.rs:668 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:691 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:813 | added to |
+| systems/settlement.rs:825 | marked out |
+| systems/settlement.rs:1885 | gave up on the {} |
+| systems/settlement.rs:1888 | found no place for it on their own ground |
+| systems/settlement.rs:2556 | upper room for {} |
+| systems/settlement.rs:2942 | walls up |
+| systems/settlement.rs:2943 | mended |
+| systems/settlement.rs:2944 | roofed |
+| systems/settlement.rs:2959 | roofed |
+| systems/settlement.rs:2982 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3296 | east |
+| systems/settlement.rs:3297 | west |
+| systems/settlement.rs:3298 | south |
+| systems/settlement.rs:3299 | north |
+| systems/settlement.rs:4807 | a need for another room |
+| systems/settlement.rs:4809 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4876 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4776,56 +4776,56 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/block.rs:406 | chilled in frost, {depth} level(s) deep |
 | view/block.rs:408 | deep ({depth} level(s), unfordable) |
 | view/block.rs:410 | shallow ({depth} level, fordable) |
-| view/block.rs:418 | ; holds fish |
-| view/block.rs:420 | ; a few fish |
-| view/block.rs:426 | {}{body_note} — {depth_words}{fish_note} |
-| view/block.rs:432 | fresh |
-| view/block.rs:450 | In this block |
-| view/block.rs:452 | Underfoot |
-| view/block.rs:459 | {where_tag}: gem-bearing rock (holds rough {gem_name}s) |
-| view/block.rs:464 | {where_tag}: {} (smelts to {metal_name}) |
-| view/block.rs:469 | {where_tag}: coal seam (fuel for smelter and forge) |
-| view/block.rs:472 | {where_tag}: {} |
-| view/block.rs:490 | rough {}s |
-| view/block.rs:507 | In column at z{z_lo}: {ore_label} |
-| view/block.rs:509 | In column z{z_lo}..z{z_hi}: {ore_label} |
-| view/block.rs:525 | {upper_name} above z{split_z} |
-| view/block.rs:531 | {lower_name} above z{shallow_top} |
-| view/block.rs:535 | {name} down to z{deep_z} |
-| view/block.rs:537 | {name} above z{} |
-| view/block.rs:541 | {lower_name} down to z{deep_z} |
-| view/block.rs:543 | {deep_name} in the deep |
-| view/block.rs:544 | Strata here: {} |
-| view/block.rs:546 | Bedrock here: {upper_name} |
-| view/block.rs:588 | lit |
-| view/block.rs:590 | dimly lit |
-| view/block.rs:592 | dark |
-| view/block.rs:594 | underground ({light_str}) |
-| view/block.rs:597 | roofed indoors (snow {:.0}h) |
-| view/block.rs:599 | roofed indoors |
-| view/block.rs:602 | open to the sky |
-| view/block.rs:606 | , warmed by a fire |
-| view/block.rs:610 | {temp_c:.0} °C — {shelter}{warmth} |
-| view/block.rs:620 | {} tree |
-| view/block.rs:624 | {} stump |
-| view/block.rs:628 | fallen {} log |
-| view/block.rs:634 | deadwood |
-| view/block.rs:636 | {pct}% grown, ready to harvest |
-| view/block.rs:638 | {pct}% grown |
-| view/block.rs:640 | {} ({status}) |
-| view/block.rs:664 | , going bad |
-| view/block.rs:666 | , ageing |
-| view/block.rs:670 | {} {name}{qual}{spoil} |
-| view/block.rs:682 | building ({:.0}%) |
-| view/block.rs:684 | under water |
-| view/block.rs:686 | unlit |
-| view/block.rs:688 | active |
-| view/block.rs:690 | complete |
-| view/block.rs:695 |  · belongs to {name} |
-| view/block.rs:698 | {} of {mat} ({state}){owner} |
-| view/block.rs:703 | Snare set here |
-| view/block.rs:737 | died here |
-| view/block.rs:738 | Body of {} ({how}) |
+| view/block.rs:417 | ; holds fish |
+| view/block.rs:419 | ; a few fish |
+| view/block.rs:425 | {}{body_note} — {depth_words}{fish_note} |
+| view/block.rs:431 | fresh |
+| view/block.rs:449 | In this block |
+| view/block.rs:451 | Underfoot |
+| view/block.rs:458 | {where_tag}: gem-bearing rock (holds rough {gem_name}s) |
+| view/block.rs:463 | {where_tag}: {} (smelts to {metal_name}) |
+| view/block.rs:468 | {where_tag}: coal seam (fuel for smelter and forge) |
+| view/block.rs:471 | {where_tag}: {} |
+| view/block.rs:489 | rough {}s |
+| view/block.rs:506 | In column at z{z_lo}: {ore_label} |
+| view/block.rs:508 | In column z{z_lo}..z{z_hi}: {ore_label} |
+| view/block.rs:524 | {upper_name} above z{split_z} |
+| view/block.rs:530 | {lower_name} above z{shallow_top} |
+| view/block.rs:534 | {name} down to z{deep_z} |
+| view/block.rs:536 | {name} above z{} |
+| view/block.rs:540 | {lower_name} down to z{deep_z} |
+| view/block.rs:542 | {deep_name} in the deep |
+| view/block.rs:543 | Strata here: {} |
+| view/block.rs:545 | Bedrock here: {upper_name} |
+| view/block.rs:587 | lit |
+| view/block.rs:589 | dimly lit |
+| view/block.rs:591 | dark |
+| view/block.rs:593 | underground ({light_str}) |
+| view/block.rs:596 | roofed indoors (snow {:.0}h) |
+| view/block.rs:598 | roofed indoors |
+| view/block.rs:601 | open to the sky |
+| view/block.rs:605 | , warmed by a fire |
+| view/block.rs:609 | {temp_c:.0} °C — {shelter}{warmth} |
+| view/block.rs:619 | {} tree |
+| view/block.rs:623 | {} stump |
+| view/block.rs:627 | fallen {} log |
+| view/block.rs:633 | deadwood |
+| view/block.rs:635 | {pct}% grown, ready to harvest |
+| view/block.rs:637 | {pct}% grown |
+| view/block.rs:639 | {} ({status}) |
+| view/block.rs:663 | , going bad |
+| view/block.rs:665 | , ageing |
+| view/block.rs:669 | {} {name}{qual}{spoil} |
+| view/block.rs:681 | building ({:.0}%) |
+| view/block.rs:683 | under water |
+| view/block.rs:685 | unlit |
+| view/block.rs:687 | active |
+| view/block.rs:689 | complete |
+| view/block.rs:694 |  · belongs to {name} |
+| view/block.rs:697 | {} of {mat} ({state}){owner} |
+| view/block.rs:702 | Snare set here |
+| view/block.rs:736 | died here |
+| view/block.rs:737 | Body of {} ({how}) |
 | view/built.rs:17 | Built |
 | view/built.rs:30 | Floor laid |
 | view/built.rs:37 | Roof built |
@@ -5820,28 +5820,28 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/summary.rs:716 | current_day |
 | view/summary.rs:717 | previous_season |
 | view/summary.rs:718 | current_season |
-| view/waiting.rs:20 | Planned: {} ({}) |
-| view/waiting.rs:38 | {n} has taken it |
-| view/waiting.rs:41 | set aside after {} failed tries |
-| view/waiting.rs:48 | {n}'s own undertaking, not yet begun |
-| view/waiting.rs:49 | the one who took it on is gone |
-| view/waiting.rs:64 | nobody of {} is left to do it |
-| view/waiting.rs:65 | nobody is left to do it |
-| view/waiting.rs:70 | are children |
-| view/waiting.rs:71 | will not dig into the deep |
-| view/waiting.rs:72 | will not fell a living tree |
-| view/waiting.rs:73 | do not know the craft |
-| view/waiting.rs:74 | gave up on it lately |
-| view/waiting.rs:96 | {n} {what} |
-| view/waiting.rs:100 | nobody can: {} |
-| view/waiting.rs:103 | it waits for morning |
-| view/waiting.rs:106 | 1 could take it; other work weighs more for now |
-| view/waiting.rs:108 | {able} could take it; other work weighs more for now |
-| view/waiting.rs:163 | waiting for {need} {what}; none lies anywhere in the region |
-| view/waiting.rs:177 | are children |
-| view/waiting.rs:177 | is a child |
-| view/waiting.rs:178 | do not know the craft |
-| view/waiting.rs:178 | does not know the craft |
+| view/waiting.rs:17 | Planned: {} ({}) |
+| view/waiting.rs:35 | {n} has taken it |
+| view/waiting.rs:38 | set aside after {} failed tries |
+| view/waiting.rs:45 | {n}'s own undertaking, not yet begun |
+| view/waiting.rs:46 | the one who took it on is gone |
+| view/waiting.rs:61 | nobody of {} is left to do it |
+| view/waiting.rs:62 | nobody is left to do it |
+| view/waiting.rs:67 | are children |
+| view/waiting.rs:68 | will not dig into the deep |
+| view/waiting.rs:69 | will not fell a living tree |
+| view/waiting.rs:70 | do not know the craft |
+| view/waiting.rs:71 | gave up on it lately |
+| view/waiting.rs:93 | {n} {what} |
+| view/waiting.rs:97 | nobody can: {} |
+| view/waiting.rs:100 | it waits for morning |
+| view/waiting.rs:103 | 1 could take it; other work weighs more for now |
+| view/waiting.rs:105 | {able} could take it; other work weighs more for now |
+| view/waiting.rs:160 | waiting for {need} {what}; none lies anywhere in the region |
+| view/waiting.rs:174 | are children |
+| view/waiting.rs:174 | is a child |
+| view/waiting.rs:175 | do not know the craft |
+| view/waiting.rs:175 | does not know the craft |
 | view/watcher.rs:25 | someone |
 | view/watcher.rs:32 | Sleep near family at {at} |
 | view/watcher.rs:33 | Have a sheltered place of their own |
