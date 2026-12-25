@@ -2712,7 +2712,7 @@ fn choose(
     let night = a.rest_time_at(now);
     // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
     if let Some(at) = crate::threat::watch_post(w, a, now) {
-        if crate::threat::able_to_watch(a) && nav.reach(me, at) {
+        if crate::threat::able_to_watch(w, a) && nav.reach(me, at) {
             return Some(Goal::Watch(at));
         }
     }

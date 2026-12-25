@@ -354,7 +354,7 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
                             && a.alive
                             && a.community == Some(cid)
                             && !a.activity.is_asleep()
-                            && able_to_watch(a)
+                            && able_to_watch(w, a)
                     })
             })
         {
@@ -422,11 +422,57 @@ pub fn watch_candidates(
 }
 
 /// The rest and thirst bars a named watcher needs to stand the post (`decide`).
-const WATCH_REST_BAR: f32 = 0.15;
-const WATCH_THIRST_BAR: f32 = 0.3;
+/// What taking the post is worth to this person, against what it costs them (W578, S2-8). The
+/// watch is a duty a person accepted, so it is weighed like any other choice rather than forced
+/// by two bars: for it, the duty itself, their fear for the settlement (nearer strangers weigh
+/// more) and the regard others hold them in; against it, how tired, thirsty, hungry and cold
+/// they are. Someone who is worn down leaves the post, and so does someone for whom the danger
+/// is small and the night hard. The weights are feel constants, to be set by the maintainer.
+const WATCH_DUTY: f32 = 0.5;
+const WATCH_FEAR: f32 = 0.6;
+const WATCH_REGARD: f32 = 0.2;
+const WATCH_THIRST_WEIGHT: f32 = 0.7;
+const WATCH_HUNGER_WEIGHT: f32 = 0.4;
+const WATCH_COLD_WEIGHT: f32 = 0.4;
+/// Strangers further than this weigh nothing as a fear (the same reach as naming a watch).
+const WATCH_FEAR_RANGE: f32 = 40.0;
 
-pub(crate) fn able_to_watch(a: &crate::agents::Agent) -> bool {
-    a.needs.rest >= WATCH_REST_BAR && a.needs.thirst > WATCH_THIRST_BAR
+/// Positive when the person weighs the post worth keeping, negative when they would rather
+/// leave it. Reads only; no rolls.
+pub fn watch_pull(w: &World, a: &crate::agents::Agent) -> f32 {
+    let near = a
+        .community
+        .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+        .map(|c| {
+            w.bands
+                .iter()
+                .filter(|b| matches!(b.state, BandState::Camped(_)) && !b.welcomed)
+                .map(|b| b.camp.dist(c.home) as f32)
+                .fold(f32::MAX, f32::min)
+        })
+        .unwrap_or(f32::MAX);
+    let fear = WATCH_FEAR * (1.0 - near / WATCH_FEAR_RANGE).clamp(0.0, 1.0);
+    let held: Vec<f32> = w
+        .agents
+        .iter()
+        .filter(|o| o.alive && o.id != a.id && o.community == a.community)
+        .map(|o| o.opinion_of(a.id))
+        .collect();
+    let regard = if held.is_empty() {
+        0.0
+    } else {
+        WATCH_REGARD * (held.iter().sum::<f32>() / held.len() as f32).clamp(-1.0, 1.0)
+    };
+    let n = &a.needs;
+    let cost = (1.0 - n.rest)
+        + WATCH_THIRST_WEIGHT * (1.0 - n.thirst)
+        + WATCH_HUNGER_WEIGHT * (1.0 - n.hunger)
+        + WATCH_COLD_WEIGHT * (1.0 - n.warmth);
+    WATCH_DUTY + fear + regard - cost
+}
+
+pub(crate) fn able_to_watch(w: &World, a: &crate::agents::Agent) -> bool {
+    watch_pull(w, a) > 0.0
 }
 
 /// A fit sleeper has a reason to wake when they are named, before choosing the watch post.

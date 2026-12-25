@@ -1,5 +1,25 @@
 # Fix log
 
+## 2026-12-24 — The night watch is weighed, not forced by two bars (W578, S2-8)
+
+- Before: a named watcher who was rested above 0.15 and had water above 0.3 returned the watch
+  before anything was scored; below either bar they were released. Two cliffs, and the post was
+  kept or dropped with nothing weighed.
+- Change: `threat::watch_pull` weighs the post. For it: the duty (0.5), fear for the settlement
+  (0.6 at the camp's doorstep, falling to nothing at 40 tiles), and the regard others hold them in
+  (up to 0.2). Against it: how tired, thirsty (0.7), hungry (0.4) and cold (0.4) they are. The
+  watch is kept while the pull is above zero. No rolls. The weights are feel constants for the
+  maintainer to set; none was fitted to a result.
+- Guards: `tests/watch_weighed.rs` (the same tiredness holds a watcher when strangers are near and
+  loses them when they are far; a worn-out thirsty watcher leaves with strangers close; a named
+  watcher who weighs it keeps the post, one who does not goes). The existing watch tests in
+  `first_watch`, `night_sleep`, `normal_person`, `threats`, `defence` and eleven neighbours pass.
+- Checked: the full workspace suite passes on the commit this sits on (2,930 passed, 0 failed).
+  Soak, seeds 1 to 8, 300 days: 287 alive against 294 on main; mixed by seed, and seed 6 is at 0
+  on both.
+- Not done here: others noticing that a watcher left (needs an event kind and a thought); deaths
+  by cause on matched seeds.
+
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
