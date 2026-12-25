@@ -394,14 +394,10 @@ fn expert_look(
     (noticed, percepts)
 }
 
-/// This person's current sight radius under the same daylight, moonlight and lamp rules as a
-/// striped perception pass.
+/// This person's current sight radius, by the same light rules as a striped perception pass: day
+/// or moonlight above ground, and below it only their own tile's light, not the moon (#1741).
 pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
     let lit = crate::underground::light_at(w, a.pos);
-    // The moon branch is for the open sky. Keying it on `lit >= 1.0` also caught an
-    // underground settler on a lamp tile (full lamp light), dimming them to moonlight
-    // in a lit cavern (#1741); below ground the light is the lamp's, however bright the
-    // moon. An unlit cavern is unchanged: `lit` is 0 there and never took this branch.
     let light = if !crate::underground::below(w, a.pos) && crate::time::Calendar::is_night(tick) {
         0.4 + 0.3 * crate::time::Calendar::moon(tick)
     } else {

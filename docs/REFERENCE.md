@@ -4143,33 +4143,33 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:631 | died out ({d}) |
 | systems/moving.rs:663 | {}: they {how}. |
 | systems/moving.rs:666 |  /  |
-| systems/perceive.rs:649 | item |
-| systems/perceive.rs:652 | food |
-| systems/perceive.rs:657 | meal |
-| systems/perceive.rs:661 | stench |
-| systems/perceive.rs:737 | fruit |
-| systems/perceive.rs:737 | structure |
-| systems/perceive.rs:742 | fruit |
-| systems/perceive.rs:747 | creature |
-| systems/perceive.rs:750 | creature |
-| systems/perceive.rs:759 | activity |
-| systems/perceive.rs:936 | water |
-| systems/perceive.rs:938 | water |
-| systems/perceive.rs:1232 | old age |
-| systems/perceive.rs:1232 | starvation |
-| systems/perceive.rs:1232 | thirst |
-| systems/perceive.rs:1232 | fever |
-| systems/perceive.rs:1232 | poisoning |
-| systems/perceive.rs:1232 | bled out |
-| systems/perceive.rs:1232 | froze |
-| systems/perceive.rs:1233 | turned to stone |
-| systems/perceive.rs:1417 | cry · low interest |
-| systems/perceive.rs:1418 | cry · curiosity |
-| systems/perceive.rs:1419 | cry · concern |
-| systems/perceive.rs:1420 | cry |
-| systems/perceive.rs:1423 | cry |
-| systems/perceive.rs:1429 | singing |
-| systems/perceive.rs:1431 | workshop |
+| systems/perceive.rs:645 | item |
+| systems/perceive.rs:648 | food |
+| systems/perceive.rs:653 | meal |
+| systems/perceive.rs:657 | stench |
+| systems/perceive.rs:733 | fruit |
+| systems/perceive.rs:733 | structure |
+| systems/perceive.rs:738 | fruit |
+| systems/perceive.rs:743 | creature |
+| systems/perceive.rs:746 | creature |
+| systems/perceive.rs:755 | activity |
+| systems/perceive.rs:932 | water |
+| systems/perceive.rs:934 | water |
+| systems/perceive.rs:1228 | old age |
+| systems/perceive.rs:1228 | starvation |
+| systems/perceive.rs:1228 | thirst |
+| systems/perceive.rs:1228 | fever |
+| systems/perceive.rs:1228 | poisoning |
+| systems/perceive.rs:1228 | bled out |
+| systems/perceive.rs:1228 | froze |
+| systems/perceive.rs:1229 | turned to stone |
+| systems/perceive.rs:1413 | cry · low interest |
+| systems/perceive.rs:1414 | cry · curiosity |
+| systems/perceive.rs:1415 | cry · concern |
+| systems/perceive.rs:1416 | cry |
+| systems/perceive.rs:1419 | cry |
+| systems/perceive.rs:1425 | singing |
+| systems/perceive.rs:1427 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
