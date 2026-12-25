@@ -832,7 +832,7 @@ fn home(w: &mut World, cid: CommunityId) {
     let places = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_at_home(s.pos))
         .count() as u32
         + w
             .designations
@@ -1288,7 +1288,7 @@ fn lacking(
     let hearth = w
         .structures
         .iter()
-        .any(|s| s.kind == crate::structures::StructureKind::Hearth && here.holds(s.pos));
+        .any(|s| s.kind == crate::structures::StructureKind::Hearth && here.holds_at_home(s.pos));
     let wanted =
         crate::systems::settlement::wanted_blocks_for_sites(w, cid) + if hearth { 0 } else { 4 };
     // Reach is the paths' to judge: without them, nothing is known to be out of reach.
