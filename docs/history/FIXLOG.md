@@ -973,6 +973,13 @@
 - Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
 - Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
 - Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — A duckling bred on the departure tick does not fly with the flock (#2017, D348)
+
+- Symptom (#2017): a duck born at the 04:00 breeding tick on autumn day 3 was swept into the winter migration in the same tick, having spent no time in the valley, and came back with the flock in spring (two of six departures on one seed over 120 days, three on another).
+- Cause: `creatures::seasons` takes every living duck at 04:00 on that day with no age or time-in-valley condition, and the breeding pass (`animals::breed_and_age`) runs earlier at the same 04:00, so its newborn was already in the roll.
+- Fix: the sweep takes only living ducks at least a day old; a younger one stays and leaves with the next autumn's flock. A flight with no one old enough is not recorded.
+- Tests (`tests/a_duck_born_on_the_departure_tick_stays_for_the_winter.rs`, 7; four fail on the old code, three are controls): a duck born that tick stays while the flock goes and the count is the flock's; a lone newborn leaves nobody and records no flight; one hatched six hours earlier stays; the duckling that stayed goes a year later; plus controls: the flock leaves as ever with nobody born that tick, a duck a day old goes, and in spring the ducks that went come back and the one that stayed is not doubled.
+- Not shown: how often it happens in ordinary play beyond the seeds on the issue.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
