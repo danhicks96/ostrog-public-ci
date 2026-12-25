@@ -190,3 +190,157 @@ fn survivors_bring_what_their_pasts_taught() {
         "everyone who fought a fire at home knows how"
     );
 }
+
+/// #440 (OST-272 slice 3), review of #1987: someone who has just set off to fight a fire can see it
+/// too, but the alarm must not drop that job and give them a second order for the same fire. Three
+/// people who know how to beat flames, near one, each own at most one order to fight it throughout.
+#[test]
+fn someone_on_the_way_to_a_fire_keeps_their_one_order() {
+    let mut w = grass_meadow(2102);
+    let ids = w.found_party(3);
+    w.meta.autoplan = true;
+    w.ensure_nav();
+    for (k, x) in [28, 29, 30].into_iter().enumerate() {
+        let at = TilePos::new(x, 30, 2);
+        let ag = &mut w.agents[k];
+        ag.pos = at;
+        ag.from = at;
+        ag.path.clear();
+        ag.techniques
+            .learn(Technique::BeatFlames, Learned::Past, 0.9, 0);
+        ag.needs.hunger = 1.0;
+        ag.needs.thirst = 1.0;
+        ag.needs.rest = 1.0;
+    }
+    assert!(w.ignite(TilePos::new(36, 30, 2), "in a test"));
+    let mut most = 0;
+    for _ in 0..400 {
+        w.step();
+        for id in &ids {
+            let owned = w
+                .designations
+                .iter()
+                .filter(|d| {
+                    !d.done
+                        && d.owner == Some(*id)
+                        && matches!(d.kind, DesignationKind::Douse | DesignationKind::BeatOut)
+                })
+                .count();
+            most = most.max(owned);
+        }
+    }
+    assert!(
+        most <= 1,
+        "one person owned {most} orders for the same fire"
+    );
+}
+
+/// A healer in the middle of tending a patient is not pulled off by a fire in sight: the alarm
+/// leaves urgent work alone, as a cry for help does, so the patient is not left bleeding.
+#[test]
+fn a_healer_stays_with_their_patient_when_a_fire_is_in_sight() {
+    use hf_sim::mind::Activity;
+    use hf_sim::systems::settlement;
+    use hf_sim::work::{Plan, Step};
+    let mut w = grass_meadow(2103);
+    w.agents.clear();
+    w.meta.autoplan = true;
+    let at = TilePos::new(30, 30, 2);
+    let healer = w.spawn_agent(hf_sim::agents::Species::Person, at);
+    let patient = w.spawn_agent(hf_sim::agents::Species::Person, at.offset(1, 0, 0));
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.agents[0]
+        .techniques
+        .learn(Technique::BeatFlames, Learned::Past, 0.9, 0);
+    for ag in w.agents.iter_mut() {
+        ag.needs.hunger = 1.0;
+        ag.needs.thirst = 1.0;
+        ag.needs.rest = 1.0;
+    }
+    let mut d = settlement::make(&mut w, DesignationKind::Tend(patient), at, 8);
+    d.owner = Some(healer);
+    d.work_left = 100_000;
+    let designation = d.id;
+    w.designations.push(d);
+    w.agents[0].activity = Activity::Working {
+        plan: Plan {
+            designation,
+            steps: vec![
+                Step::GoTo {
+                    to: at,
+                    adjacent: false,
+                },
+                Step::Work {
+                    designation,
+                    station: None,
+                },
+            ],
+            cursor: 1,
+            label: "tending".into(),
+        },
+    };
+    assert!(w.ignite(TilePos::new(34, 30, 2), "in a test"));
+    for _ in 0..200 {
+        w.step();
+        let fighting = w.designations.iter().any(|d| {
+            !d.done
+                && d.owner == Some(healer)
+                && matches!(d.kind, DesignationKind::Douse | DesignationKind::BeatOut)
+        });
+        assert!(!fighting, "the healer left their patient for the fire");
+    }
+}
+
+/// #440 (OST-272 slice 3): a fire in sight stops someone in the middle of a long talk, who goes
+/// to fight it, where before they kept talking to the end; the alarm is spaced to once an hour.
+#[test]
+fn a_fire_in_sight_stops_a_long_talk() {
+    use hf_sim::mind::Activity;
+    let mut w = grass_meadow(2101);
+    let ids = w.found_party(2);
+    w.meta.autoplan = true;
+    w.ensure_nav();
+    let (a, b) = (0usize, 1usize);
+    let (ida, idb) = (w.agents[a].id, w.agents[b].id);
+    assert_eq!((ida, idb), (ids[0], ids[1]));
+    for (k, at) in [(a, TilePos::new(28, 30, 2)), (b, TilePos::new(29, 30, 2))] {
+        let ag = &mut w.agents[k];
+        ag.pos = at;
+        ag.from = at;
+        ag.path.clear();
+        ag.techniques
+            .learn(Technique::BeatFlames, Learned::Past, 0.9, 0);
+        ag.needs.hunger = 1.0;
+        ag.needs.thirst = 1.0;
+        ag.needs.rest = 1.0;
+    }
+    w.agents[a].activity = Activity::Talking {
+        with: idb,
+        ticks_left: 600,
+    };
+    w.agents[b].activity = Activity::Talking {
+        with: ida,
+        ticks_left: 600,
+    };
+    assert!(w.ignite(TilePos::new(36, 30, 2), "in a test"));
+    let start = w.meta.tick;
+    let mut stopped = None;
+    for _ in 0..200 {
+        w.step();
+        if !matches!(w.agents[a].activity, Activity::Talking { .. }) {
+            stopped = Some(w.meta.tick - start);
+            break;
+        }
+    }
+    let t = stopped.expect("they kept talking through the fire");
+    assert!(t <= 100, "stopped {t} ticks after the fire began");
+    // Once an hour at most: the alarm is spent for the next hour.
+    assert!(
+        w.agents[a]
+            .work_cooldowns
+            .values()
+            .any(|until| *until >= w.meta.tick + TICKS_PER_HOUR - 200),
+        "the alarm is spaced"
+    );
+}

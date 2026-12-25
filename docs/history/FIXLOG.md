@@ -1,5 +1,28 @@
 # Fix log
 
+## 2026-12-24 — A fire in sight stops someone at a task (#440 slice 3)
+
+- Symptom: only an idle person re-decided, so someone talking, hauling or sitting at the hearth
+  did not look up for a fire in plain sight; and a task they owned shut them out of answering it.
+- Fix: `Interrupt::Fire`. A person who is awake, not at a meal or a drink, and has a live fire in
+  sight within 18 tiles (`hazards::can_locate_flame`) re-decides, at most once an hour (their own
+  `work_cooldowns` slot, no new saved state). A task they own no longer blocks answering the fire
+  for that rethink; unless they flee it or go to it, they carry on with what they were doing
+  (a stand-in for the 1.5x hysteresis until scores are comparable; scaffold). Sleepers are not changed.
+- Review changes: the alarm leaves out people at fire-fighting, tending, taking a limb or a hunt (as
+  `answerable` does for a cry), and an open order to fight a fire still counts as owned, so someone on
+  the way to a fire keeps that order and takes no second one (`someone_on_the_way_to_a_fire_keeps_their_one_order`);
+  the debug log records an abandoned task only when they really leave it.
+- Test: `a_fire_in_sight_stops_a_long_talk` (`tests/techniques.rs`) fails without the change.
+
+## 2026-12-24 — Plumbing for opportunity interrupts (#440, OST-272 slice 2)
+
+- No behaviour change. `decide::Interrupt` (Fire, Fight, Threat, Arrival, Better) gives a rethink
+  caused by something in sight a name and Why? words; `opportunity` returns only `Arrival` (the
+  OST-275 greeting, same words as before) and `keeps_goal` is the 1.5x hysteresis a later trigger
+  uses so nobody thrashes. The triggers (fire, fight, raider, long leisure) and the once-an-hour
+  spacing are later slices.
+- Test: `interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie` (`tests/autonomy_intent.rs`).
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
