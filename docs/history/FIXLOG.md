@@ -1111,6 +1111,14 @@
 - Tests (`tests/a_grazer_takes_the_nearest_forage_it_can_reach.rs`, 7; four fail on the old code, three are controls): the fixture is the issue's pen (reach checked); a hungry deer walks to and bites the reachable shrub rather than the nearer unreachable one and ends fed; with only unreachable forage it leaves where it stood and bites nothing across the wall; of two reachable shrubs the nearer is bitten first; a hare chooses likewise; and the controls: open ground, nearest first as before; the pen with only the reachable shrub.
 - Not shown: the wolf, fox and Hart choices have the same single-candidate shape and are unchanged.
 
+## 2026-12-25 — A band's leaving names those of it who walked off (#2023, D360)
+
+- Symptom (#2023, shipped config, seed 11, 130 days): of 66 departures, 26 were the valley's own people, each with a `Left` naming them, and 40 were band members with no event naming any of them; a staged `BandLeft` put nobody in the chronicle's per-person index.
+- Cause: `BandLeft` carried the band, its site and its counts but no member ids, and `Event::participants()` returned nobody for it; the band's members walk off through `society::leave_valley`, which records nothing.
+- Fix: `BandLeft` now carries `members`, those of the band whose record has left the valley with no death on it (a death has its own `Died`), and returns them from `participants()`, so each stranger's page holds the leaving. One event still stands for the band, not one `Left` each. The field is `#[serde(default)]`, so a saved record reads as none. The counts, the line, when the event fires and who counts as lost are unchanged.
+- Tests (`tests/a_band_member_who_leaves_is_named_by_a_record.rs`, 9; each changed site is reverted alone: with the field left empty six fail, with `participants()` left empty two fail, with the dead let in four fail; the rest are controls): a band that walks home names each of its members; those who died are not named; one who left on an earlier step is named with the rest; a band that was all lost names nobody; the record lists them as its participants; the chronicle holds the leaving under each of them and nobody else; the counts and the line are as they were; no `Left` is made for a stranger; a record saved without the field loads with none.
+- Not shown: the deep's takers go back down through the same `leave_valley` with no event naming them (source-only in the issue); two tests and an example that build a `BandLeft` by hand were given `members: Vec::new()` so they compile, and no assertion in them changed.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

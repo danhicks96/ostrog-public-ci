@@ -71,6 +71,11 @@ pub enum EventKind {
         took: u32,
         lost: u32,
         peaceful: bool,
+        /// Those of the band who walked off the map, so the record names them as it names the
+        /// valley's own people who leave (`Left`), and a stranger's page holds it (#2023). Those
+        /// who died in the valley are not here: each has a `Died`. A save from before has none.
+        #[serde(default)]
+        members: Vec<AgentId>,
     },
     /// An animal went for a person.
     Attacked {
@@ -1862,7 +1867,8 @@ impl Event {
                 vec![*agent]
             }
             Attacked { animal, agent, .. } => vec![*agent, *animal],
-            SiteHungry { .. } | BandSetOut { .. } | Raided { .. } | BandLeft { .. } => vec![],
+            SiteHungry { .. } | BandSetOut { .. } | Raided { .. } => vec![],
+            BandLeft { members, .. } => members.clone(),
             DeityAnswered { .. } | ArcTurn { .. } | ArcEased { .. } => vec![],
             RoofFell { hurt, .. } | UpperFloorFell { hurt, .. } => hurt.clone(),
             SaplingTrampled { .. } => vec![],

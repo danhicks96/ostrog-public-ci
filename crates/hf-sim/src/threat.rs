@@ -1182,6 +1182,18 @@ fn bands_step(w: &mut World) {
                     if let Some(s) = w.overworld.sites.iter_mut().find(|s| s.id == b.site) {
                         s.food += b.taken.saturating_sub(b.eaten) as f32;
                     }
+                    // Who walked off the map: a stranger's record flips to not-alive with no
+                    // death on it (`leave_valley`); a death has its own `Died` (#2023).
+                    let members: Vec<AgentId> = b
+                        .members
+                        .iter()
+                        .copied()
+                        .filter(|m| {
+                            w.agents
+                                .iter()
+                                .any(|a| a.id == *m && !a.alive && a.death.is_none())
+                        })
+                        .collect();
                     w.events.push(
                         tick,
                         Some(b.camp),
@@ -1195,6 +1207,7 @@ fn bands_step(w: &mut World) {
                             // than a fight: those who died of a fever did not make the stay a
                             // harm (#1613).
                             peaceful: b.welcomed && unexplained == 0,
+                            members,
                         },
                     );
                     continue;
