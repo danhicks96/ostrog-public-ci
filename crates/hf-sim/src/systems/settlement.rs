@@ -533,7 +533,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         + if w
             .structures
             .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+            .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
         {
             0
         } else {
@@ -571,7 +571,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     if !w
         .structures
         .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
         && !has_designation(w, |k| {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
@@ -592,7 +592,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let beds = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_at_home(s.pos))
         .count() as u32;
     // A home someone has proposed and nobody has yet found a place for (systems/projects.rs).
     let wanted = crate::project::open_of(w, cid, |k| {
@@ -3747,6 +3747,9 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 pub struct Here {
     pub(super) home: TilePos,
     others: Vec<TilePos>,
+    /// The camps the community left in the last hundred days (#1927): `holds_at_home` leaves
+    /// out what stands nearer one of them than the camp it lives in now.
+    left: Vec<TilePos>,
 }
 
 impl Here {
@@ -3759,11 +3762,27 @@ impl Here {
                 .filter(|c| c.id != cid && !c.dissolved)
                 .map(|c| c.home)
                 .collect(),
+            left: w
+                .communities
+                .iter()
+                .find(|c| c.id == cid)
+                .map(|c| c.camps_left(w.meta.tick))
+                .unwrap_or_default(),
         }
     }
 
     pub fn holds(&self, p: TilePos) -> bool {
         self.holds_within(p, 45)
+    }
+
+    /// `holds` for a hearth or a bed, which a camp is counted to have where its people warm
+    /// themselves and sleep: not one that stands nearer a camp the community has left than the
+    /// camp it lives in now. A move goes twenty-five to forty-five tiles, so the old hearth and
+    /// beds still lay within the forty-five `holds` reaches and were counted at the new home,
+    /// which then ordered no hearth and fewer beds (#1927).
+    pub fn holds_at_home(&self, p: TilePos) -> bool {
+        let d = p.dist(self.home);
+        self.holds(p) && self.left.iter().all(|o| p.dist(*o) >= d)
     }
 
     /// `holds` over a shorter reach than the usual forty-five (the quarry's stone count keeps

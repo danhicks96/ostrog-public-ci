@@ -4120,29 +4120,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moving.rs:183 |  was  |
 | systems/moving.rs:223 | no water within a long walk of home, and the well they dug found none |
 | systems/moving.rs:226 | {}: {} hard things in two seasons |
-| systems/moving.rs:316 | to move camp to a better place in the region |
-| systems/moving.rs:318 | to leave the region |
-| systems/moving.rs:361 | went with {leader_name} |
-| systems/moving.rs:363 | thinks well of {leader_name} |
-| systems/moving.rs:365 | has had enough of this place |
-| systems/moving.rs:370 | stayed |
-| systems/moving.rs:372 | will not leave the graves of their own |
-| systems/moving.rs:374 | does not trust {leader_name} |
-| systems/moving.rs:376 | this is home |
-| systems/moving.rs:378 | saw no reason to go |
-| systems/moving.rs:580 | four |
-| systems/moving.rs:581 | five |
-| systems/moving.rs:582 | six |
-| systems/moving.rs:583 | seven |
-| systems/moving.rs:584 | eight |
-| systems/moving.rs:585 | nine |
-| systems/moving.rs:586 | ten |
-| systems/moving.rs:616 | left the region for {to} |
-| systems/moving.rs:627 | #last |
-| systems/moving.rs:634 | died out |
-| systems/moving.rs:636 | died out ({d}) |
-| systems/moving.rs:668 | {}: they {how}. |
-| systems/moving.rs:671 |  /  |
+| systems/moving.rs:311 | to move camp to a better place in the region |
+| systems/moving.rs:313 | to leave the region |
+| systems/moving.rs:356 | went with {leader_name} |
+| systems/moving.rs:358 | thinks well of {leader_name} |
+| systems/moving.rs:360 | has had enough of this place |
+| systems/moving.rs:365 | stayed |
+| systems/moving.rs:367 | will not leave the graves of their own |
+| systems/moving.rs:369 | does not trust {leader_name} |
+| systems/moving.rs:371 | this is home |
+| systems/moving.rs:373 | saw no reason to go |
+| systems/moving.rs:575 | four |
+| systems/moving.rs:576 | five |
+| systems/moving.rs:577 | six |
+| systems/moving.rs:578 | seven |
+| systems/moving.rs:579 | eight |
+| systems/moving.rs:580 | nine |
+| systems/moving.rs:581 | ten |
+| systems/moving.rs:611 | left the region for {to} |
+| systems/moving.rs:622 | #last |
+| systems/moving.rs:629 | died out |
+| systems/moving.rs:631 | died out ({d}) |
+| systems/moving.rs:663 | {}: they {how}. |
+| systems/moving.rs:666 |  /  |
 | systems/perceive.rs:645 | item |
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
@@ -4268,9 +4268,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3255 | west |
 | systems/settlement.rs:3256 | south |
 | systems/settlement.rs:3257 | north |
-| systems/settlement.rs:4704 | a need for another room |
-| systems/settlement.rs:4706 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4773 | We {label}, as our first house was built. |
+| systems/settlement.rs:4723 | a need for another room |
+| systems/settlement.rs:4725 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4792 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
