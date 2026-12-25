@@ -1677,6 +1677,12 @@ pub enum EventKind {
         by: AgentId,
         present: Vec<AgentId>,
     },
+    /// Appended (#204): a case let go after two evenings with no one but the accuser to sit.
+    HearingLapsed {
+        by: AgentId,
+        of: AgentId,
+        what: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1782,6 +1788,7 @@ impl Event {
             Accused { by, of, .. } => vec![*of, *by],
             Judged { judge, of, .. } => vec![*of, *judge],
             Hearing { judge, of, by, .. } => vec![*of, *judge, *by],
+            HearingLapsed { by, of, .. } => vec![*of, *by],
             Feud { a, b } => vec![*a, *b],
             CavernFound { .. } | Sealed { .. } | Barred { .. } => vec![],
             GateOpened { agent, .. } => vec![*agent],
@@ -2158,6 +2165,7 @@ impl Event {
             Accused { .. } => "accused",
             Judged { .. } => "judged",
             Hearing { .. } => "hearing",
+            HearingLapsed { .. } => "hearing_lapsed",
             Exiled { .. } => "exiled",
             Feud { .. } => "feud",
             CavernFound { .. } => "cavern_found",

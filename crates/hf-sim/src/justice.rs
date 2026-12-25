@@ -1023,8 +1023,25 @@ fn judge_all(w: &mut World, last: bool) {
                     ji = k;
                 } else if judge_is_accuser {
                     // Nobody else is there to sit: an accuser is never their own judge, so the
-                    // case waits for an evening when someone is.
-                    keep_for_later(w, cid, acc);
+                    // case waits for an evening when someone is; after a second such evening it
+                    // lapses, with a line in the record, and no one is held to account.
+                    if last {
+                        acc.evenings += 1;
+                    }
+                    if acc.evenings >= 2 {
+                        w.events.push(
+                            tick,
+                            Some(hearth),
+                            Severity::Notable,
+                            EventKind::HearingLapsed {
+                                by: acc.by,
+                                of: acc.of,
+                                what: acc.what.clone(),
+                            },
+                        );
+                    } else {
+                        keep_for_later(w, cid, acc);
+                    }
                     continue;
                 }
             }

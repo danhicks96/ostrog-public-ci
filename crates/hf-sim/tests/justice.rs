@@ -1073,3 +1073,45 @@ fn an_accuser_alone_with_the_accused_does_not_judge() {
     assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
     assert!(!w.communities[0].accused.is_empty(), "the case is kept");
 }
+
+/// Review of #1991: a case with no one but the accuser to sit does not wait for ever: the first
+/// evening it is kept, after the second it lapses with a line in the record, and nobody is judged.
+#[test]
+fn a_case_with_no_one_to_sit_lapses_after_two_evenings() {
+    let (mut w, p, cid, hearth) = case(2064);
+    let of = w.agents[p[2]].id;
+    let ji = justice::judge_for_test(&w, cid, of).unwrap();
+    let judge_id = w.agents[ji].id;
+    w.communities[0].accused.clear();
+    let at = w.agents[ji].pos;
+    justice::accuse(&mut w, cid, judge_id, of, of, "starting a fight", at);
+    let near = w.grid.surface(hearth.x + 1, hearth.y + 1);
+    let far = w.grid.surface(hearth.x + 40, hearth.y);
+    let lapsed = |w: &World| {
+        w.events
+            .pending
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::HearingLapsed { .. }))
+            .count()
+    };
+    for day in [2u64, 3] {
+        for (h, m) in [(18, 0), (18, 30), (19, 0), (20, 0), (21, 0)] {
+            for &k in &p {
+                let here = w.agents[k].id == judge_id || w.agents[k].id == of;
+                w.agents[k].pos = if here { near } else { far };
+                w.agents[k].activity = hf_sim::mind::Activity::Idle;
+            }
+            at_time(&mut w, day, h, m);
+        }
+        if day == 2 {
+            assert!(
+                !w.communities[0].accused.is_empty(),
+                "kept the first evening"
+            );
+            assert_eq!(lapsed(&w), 0);
+        }
+    }
+    assert!(w.communities[0].accused.is_empty(), "the case is let go");
+    assert_eq!(lapsed(&w), 1);
+    assert!(judged_rows(&w).is_empty(), "{:?}", judged_rows(&w));
+}

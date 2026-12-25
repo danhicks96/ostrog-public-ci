@@ -1729,6 +1729,11 @@ pub fn line(w: &World, e: &Event) -> String {
         Accused { by, of, what } => {
             format!("{} accused {} of {what}.", named_as(w, e.tick, *by), named_as(w, e.tick, *of))
         }
+        HearingLapsed { by, of, what } => format!(
+            "No one but {} could sit over the case of {what} against {}, and it was let go.",
+            named_as(w, e.tick, *by),
+            named_as(w, e.tick, *of)
+        ),
         Judged {
             judge,
             of,
