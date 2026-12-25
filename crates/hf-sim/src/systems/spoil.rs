@@ -101,7 +101,7 @@ pub fn step(w: &mut World) {
             rate *= 1.5;
         }
         // The cold that preserves and the heat that spoils are measured where the food lies
-        // (#268, #1734): carried food uses the valley reading, ground food its own height's.
+        // (#268, #1734): carried food uses the territory reading, ground food its own height's.
         let temp = p.map(|p| w.temp_at(p)).unwrap_or(valley);
         rate *= temp_factor(temp);
         let it = &mut w.items[k];
