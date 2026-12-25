@@ -449,6 +449,35 @@ fn upper_component_fell(w: &mut World, component: &std::collections::BTreeSet<Ti
     let caught: Vec<usize> = (0..w.agents.len())
         .filter(|&i| w.agents[i].alive && component.contains(&w.agents[i].pos))
         .collect();
+    // And whoever stands under it, in the room it lands in (#2008): the same hurt as those on it.
+    let below: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| {
+            let a = &w.agents[i];
+            a.alive && !component.contains(&a.pos) && component.contains(&a.pos.offset(0, 0, 1))
+        })
+        .collect();
+    // What it was made of comes down with it and lies where it lands, as a fallen roof's wood does
+    // (#177, #2008): a log of what each built tile was made of (rough stone for a stone one), and
+    // one of the roof's wood (thatch gives wood), a log or a stone a tile.
+    let mut fallen: Vec<(TilePos, crate::items::ItemKind, Material)> = Vec::new();
+    for p in component {
+        if let Some(m) = w.built_of.get(p).copied() {
+            let kind = if w.grid.get(*p).material == Material::STONE_BLOCK {
+                crate::items::ItemKind::RoughStone
+            } else {
+                crate::items::ItemKind::Log
+            };
+            fallen.push((*p, kind, m));
+        }
+        if let Some(r) = w.roofs.get(p) {
+            let m = if r.material == Material::THATCH {
+                Material::WOOD
+            } else {
+                r.material
+            };
+            fallen.push((*p, crate::items::ItemKind::Log, m));
+        }
+    }
     for p in component {
         w.grid.set(*p, crate::world::Tile::AIR);
         w.built_of.remove(p);
@@ -474,8 +503,28 @@ fn upper_component_fell(w: &mut World, component: &std::collections::BTreeSet<Ti
         })
         .filter(|p| !component.contains(p) && w.grid.walkable(*p))
         .collect();
+    // The material lies on the open tile it fell to: the one under its own tile when there is
+    // ground to stand on there, else the nearest open tile beside it.
+    for (p, kind, m) in fallen {
+        let under = p.offset(0, 0, -1);
+        let land = if w.grid.walkable(under) {
+            Some(under)
+        } else {
+            clear.iter().copied().min_by_key(|q| (q.dist(p), *q))
+        };
+        if let Some(q) = land {
+            w.create_item_of(
+                kind,
+                m,
+                1,
+                crate::items::ItemPlace::Ground(q),
+                0.4,
+                "upper floor fell",
+            );
+        }
+    }
     let mut hurt = Vec::new();
-    for i in caught {
+    for i in caught.into_iter().chain(below) {
         if !w.grid.walkable(w.agents[i].pos) {
             if let Some(q) = clear
                 .iter()
