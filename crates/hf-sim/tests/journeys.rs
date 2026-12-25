@@ -89,6 +89,16 @@ fn partner_home_from_the_road_is_greeted() {
         let z = 2;
         // Mid-morning, in daylight, clear of the dusk gate (#415).
         w.meta.tick = 3 * TICKS_PER_DAY + 9 * TICKS_PER_HOUR;
+        // A clear day, on purpose: this test is about the homecoming greeting, not
+        // the weather (#1741 made the sky part of the sight range, and the unforced
+        // seed sky leaves the ten-tile greeting short).
+        let clear_day = hf_sim::systems::weather::Weather {
+            sky: hf_sim::systems::weather::Sky::Clear,
+            daylight: 1.0,
+            ..Default::default()
+        };
+        w.force_weather = Some(clear_day);
+        w.weather = clear_day;
         let sitter = w.spawn_agent(Species::Person, TilePos::new(30, 30, z));
         let partner = w.spawn_agent(Species::Person, TilePos::new(30, 40, z));
         let other = w.spawn_agent(Species::Person, TilePos::new(32, 30, z));

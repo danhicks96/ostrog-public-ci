@@ -449,13 +449,8 @@ fn reference_water_look(w: &mut World, li: usize) {
     let tick = w.meta.tick;
     let me = w.agents[li].pos;
     let sp = w.agents[li].species_def();
-    let lit = hf_sim::underground::light_at(w, me);
-    let light = if lit >= 1.0 && hf_sim::time::Calendar::is_night(tick) {
-        0.4 + 0.3 * hf_sim::time::Calendar::moon(tick)
-    } else {
-        lit
-    };
-    let sight = sp.sight_radius(light);
+    // The real helper, not a copy of its formula: the two drifted once already (#1741).
+    let sight = hf_sim::systems::perceive::sight_radius(w, &w.agents[li], tick);
     let smell = sp.smell_radius();
     let d = |p: TilePos| (p.x - me.x).abs().max((p.y - me.y).abs());
     let sees = |p: TilePos| p.z == me.z && d(p) <= sight && line_of_sight(&w.grid, me, p);

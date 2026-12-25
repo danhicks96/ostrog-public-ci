@@ -30,6 +30,21 @@ fn reach(w: &World, i: usize) -> i32 {
     hf_sim::systems::perceive::sight_radius(w, &w.agents[i], w.meta.tick)
 }
 
+/// A clear sky for the staged hour, on purpose: these tests are about the eyes and the hour, not
+/// the weather. Since #1741 the sky shortens sight above ground, and the seed's own can be
+/// overcast at noon.
+fn clear_sky(w: &mut World) {
+    w.force_weather = Some(hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: if hf_sim::time::Calendar::is_night(w.meta.tick) {
+            0.0
+        } else {
+            1.0
+        },
+        ..Default::default()
+    });
+}
+
 // ---- the grave ----
 
 /// A flat valley with a widow, fed and rested, at (24, 30) and a grave for her partner `dx`
@@ -47,6 +62,7 @@ fn staged_grave(seed: u64, dx: i32, hour: u64, eyes: u8) -> (World, AgentId, Til
     let home = w.communities[0].home;
     w.drop_item(ItemKind::Meal, 120, home.offset(3, 3, 0));
     w.meta.tick = w.meta.epoch + 5 * TICKS_PER_DAY + hour * TICKS_PER_HOUR;
+    clear_sky(&mut w);
     let tick = w.meta.tick;
     let me = w.grid.surface(at.x, at.y);
     let wi = w.agents.iter().position(|a| a.id == wid).unwrap();
@@ -206,6 +222,7 @@ fn staged_dirt(seed: u64, dx: i32, hour: u64, eyes: u8) -> (World, usize) {
     w.items.clear();
     w.meta.founding_site = TilePos::new(20, 20, 2);
     w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * hour;
+    clear_sky(&mut w);
     w.rebuild_caches();
     let ids = w.found_party(1);
     w.meta.autoplan = false;

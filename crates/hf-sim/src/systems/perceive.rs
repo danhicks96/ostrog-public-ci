@@ -397,11 +397,93 @@ fn expert_look(
 /// This person's current sight radius under the same daylight, moonlight and lamp rules as a
 /// striped perception pass.
 pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
-    let lit = crate::underground::light_at(w, a.pos);
-    let light = if lit >= 1.0 && crate::time::Calendar::is_night(tick) {
-        0.4 + 0.3 * crate::time::Calendar::moon(tick)
+    // Below ground the lamps and the dark are the whole story, at any hour: a lit tile at
+    // night is lit (#1824). Above ground the sky is: fog, storm and a darkened sky
+    // shorten sight (#1741), and dusk fades to moonlight across twilight instead of
+    // falling off the night clock cliff at 22:00. What the sky does NOT do is follow
+    // the weather daylight number through the day: that number is the growth curve
+    // (a parabola peaking at 13:00, 0.56 at 08:00 and 18:00, nothing at 20:30) with
+    // the sky dimming already multiplied in, and read as the light eyes see by it
+    // halved sight through the whole working day, though the clock day runs 06:00
+    // to 22:00. Food is learned and forgotten inside this radius, so a settler whose
+    // nearby bushes were picked bare lost their whole food map by evening and
+    // starved among fruiting bushes at dusk (seed 11, #1852). So the daylight number
+    // is split back into its shares: the sky share, lean included, is the day light
+    // for as long as the sun is up, and the curve share only marks twilight, the
+    // stretch after the curve reaches nothing (20:30) and before the night clock
+    // flips (22:00), across which sight fades from the day light to the moonlight
+    // floor. A forced weather is a staged sky whose daylight already IS the light
+    // meant, so it is taken at face value. The moonlight floor is scaled by the same
+    // sky and lean, or a full moon would clamp a foggy or darkened noon UP to
+    // clear-night light.
+    let light = if crate::underground::below(w, a.pos) {
+        crate::underground::light_at(w, a.pos)
     } else {
-        lit
+        // The weather at `tick` itself, worked out the way weather::current works it out
+        // for the world's own tick: the cached weather is only as fresh as the last weather
+        // step, and a caller who jumps the clock (a test, a striped look) would otherwise
+        // read whatever sky the world was generated with. The raw sky and daylight are
+        // kept from before the lean, so the curve can be recovered from the leaned
+        // weather below (the lean rewrites the sky and halves daylight under a dark sky).
+        let mut raw_daylight = 0.0;
+        let mut raw_factor = 0.0;
+        let wx = if let Some(f) = w.force_weather {
+            f
+        } else {
+            let mut wx = crate::systems::weather::Weather::at(w.meta.seed, tick);
+            raw_daylight = wx.daylight;
+            raw_factor = match wx.sky {
+                crate::systems::weather::Sky::Clear => 1.0,
+                crate::systems::weather::Sky::Fog | crate::systems::weather::Sky::Storm => 0.45,
+                _ => 0.7,
+            };
+            wx.temperature_c += w.lean(crate::deity::Lever::Cold, crate::deity::Scope::Valley);
+            crate::spells::lean(w, &mut wx);
+            if wx.sky.wet() && wx.temperature_c < 0.0 {
+                wx.sky = crate::systems::weather::Sky::Snow;
+            }
+            wx
+        };
+        let sky_vis = match wx.sky {
+            crate::systems::weather::Sky::Clear => 1.0,
+            crate::systems::weather::Sky::Fog | crate::systems::weather::Sky::Storm => 0.45,
+            _ => 0.7,
+        };
+        let dim = if matches!(
+            crate::spells::now(w),
+            Some(crate::spells::SpellKind::DarkSky)
+        ) {
+            0.5
+        } else {
+            1.0
+        };
+        let night_floor = (0.4 + 0.3 * crate::time::Calendar::moon(tick)) * sky_vis * dim;
+        if w.force_weather.is_some() {
+            wx.daylight.max(night_floor)
+        } else if crate::time::Calendar::is_night(tick) {
+            night_floor
+        } else {
+            // The curve share of the raw daylight (0 at 20:30, 1 at 13:00), and the
+            // sky share: the raw sky factor with the dark-sky lean halving, which is
+            // what is left of the leaned daylight once the hour is divided back out
+            // (a dark sky at noon leaves 0.5, as staged).
+            let curve = if raw_factor > 0.0 {
+                raw_daylight / raw_factor
+            } else {
+                0.0
+            };
+            let day_dim = raw_factor * dim;
+            if curve > 0.0 {
+                day_dim.max(night_floor)
+            } else {
+                // Twilight: the sun is down but the night clock has not flipped.
+                // Fade across the hour and a half that is left of the day.
+                let into = (tick % crate::time::TICKS_PER_DAY) as f32
+                    - 20.5 * crate::time::TICKS_PER_HOUR as f32;
+                let fade = (into / (1.5 * crate::time::TICKS_PER_HOUR as f32)).clamp(0.0, 1.0);
+                (day_dim * (1.0 - fade)).max(night_floor)
+            }
+        }
     };
     use crate::body::Part;
     (a.species_def().sight_radius(light) as f32 * a.body.sensory_share([Part::EYE_L, Part::EYE_R]))
