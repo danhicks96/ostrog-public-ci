@@ -512,7 +512,15 @@ fn seek(w: &mut World) {
             w.meta.seed,
             &[purpose::AGENT_SOCIAL, 0x3224, rec.child.0 as u64, day],
         );
-        if r.gen_bool(SEEKS_A_DAY) {
+        if crate::check::check(
+            w,
+            "taken.seek",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(SEEKS_A_DAY),
+        )
+        .passed
+        {
             come_up(w, k);
         }
     }
@@ -693,11 +701,27 @@ pub fn meeting(w: &World, k: usize, met: Option<(AgentId, bool)>) -> Meeting {
     } else {
         0.4
     };
-    if !r.gen_bool(known) {
+    if !crate::check::check(
+        w,
+        "taken.meeting",
+        None,
+        &mut r,
+        crate::check::Mode::Bool(known),
+    )
+    .passed
+    {
         return Meeting::NotKnown;
     }
     let stays = if parent { 0.7 } else { 0.5 };
-    if r.gen_bool(stays) {
+    if crate::check::check(
+        w,
+        "taken.meeting.2",
+        None,
+        &mut r,
+        crate::check::Mode::Bool(stays),
+    )
+    .passed
+    {
         Meeting::TakenBack
     } else {
         Meeting::KnownTurnedBack

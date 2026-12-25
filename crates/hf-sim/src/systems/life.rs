@@ -642,7 +642,15 @@ fn births(w: &mut World) {
             .filter(|x| x.alive && x.species == Species::Person && x.community == community)
             .count();
         let crowd = if community_people >= 40 { 0.5 } else { 1.0 };
-        if r.gen::<f32>() < per_day * crowd * desire {
+        if crate::check::check(
+            w,
+            "life.births",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(per_day * crowd * desire),
+        )
+        .passed
+        {
             if w.meta.lives.is_some() {
                 crate::families::conceive(w, a, b);
             } else {
@@ -677,7 +685,15 @@ fn aging(w: &mut World) {
                 tick / TICKS_PER_DAY,
             ],
         );
-        if r.gen::<f32>() < per_day {
+        if crate::check::check(
+            w,
+            "life.aging",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(per_day),
+        )
+        .passed
+        {
             dead.push((a.id, "old age".to_string()));
         }
     }

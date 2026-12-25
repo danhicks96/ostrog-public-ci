@@ -11,7 +11,6 @@ use crate::ids::AgentId;
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::World;
-use rand::Rng;
 
 fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
@@ -299,7 +298,15 @@ fn tell_how(w: &mut World, a: AgentId, b: AgentId) {
         w.meta.seed,
         &[purpose::AGENT_SOCIAL, 0x487A, a.0 as u64, b.0 as u64, now],
     );
-    if !r.gen_bool(0.25) {
+    if !crate::check::check(
+        w,
+        "social.tell_how",
+        None,
+        &mut r,
+        crate::check::Mode::Bool(0.25),
+    )
+    .passed
+    {
         return;
     }
     tell(w, ai, bi, What::Technique(t));
@@ -347,7 +354,14 @@ fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
             w.meta.seed,
             &[purpose::AGENT_SOCIAL, 0x487B, a.0 as u64, b.0 as u64, now],
         );
-        r.gen::<f32>() < crate::mind::telling::MISHEAR
+        crate::check::check(
+            w,
+            "social.tell",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(crate::mind::telling::MISHEAR),
+        )
+        .passed
     } {
         Took::Misheard
     } else {
@@ -403,7 +417,15 @@ fn make_up(w: &mut World, a: AgentId, b: AgentId, warmth: f32) {
         w.meta.seed,
         &[purpose::AGENT_SOCIAL, 0x295A, a.0 as u64, b.0 as u64, tick],
     );
-    if !r.gen_bool(0.2) {
+    if !crate::check::check(
+        w,
+        "social.make_up",
+        None,
+        &mut r,
+        crate::check::Mode::Bool(0.2),
+    )
+    .passed
+    {
         return;
     }
     w.agents[ai].relate(b, 0.45, 0.1, tick);

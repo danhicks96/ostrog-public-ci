@@ -751,7 +751,16 @@ fn journey(w: &mut World, cid: CommunityId) {
                 .filter(|s| !s.known_by.contains(&cid))
                 .map(|s| (s.id, s.name.clone()))
                 .collect();
-            if unknown.is_empty() || r.gen::<f32>() >= 0.5 {
+            if unknown.is_empty()
+                || !crate::check::check(
+                    w,
+                    "projects.journey",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Float32(0.5),
+                )
+                .passed
+            {
                 return;
             }
             let (site, name) = unknown[r.gen_range(0..unknown.len())].clone();

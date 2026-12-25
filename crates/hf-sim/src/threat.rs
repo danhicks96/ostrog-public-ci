@@ -186,7 +186,18 @@ pub fn word_of(
     // to how much there is to tell of, up to four things.
     let few = known.len().min(4) as f32 / 4.0;
     match known.first() {
-        Some(&(f, id, p)) if r.gen_bool((f * few) as f64) => vec![(id, p)],
+        Some(&(f, id, p))
+            if crate::check::check(
+                w,
+                "threat.word_of_renowned",
+                None,
+                &mut r,
+                crate::check::Mode::Bool((f * few) as f64),
+            )
+            .passed =>
+        {
+            vec![(id, p)]
+        }
         _ => Vec::new(),
     }
 }
@@ -552,7 +563,10 @@ fn sites_daily(w: &mut World) {
             )
         })
         .collect();
-    for (k, s) in w.overworld.sites.iter_mut().enumerate() {
+    // The places are taken out while the daily rolls are made, so that each roll can be a
+    // shared check that reads the world.
+    let mut sites = std::mem::take(&mut w.overworld.sites);
+    for (k, s) in sites.iter_mut().enumerate() {
         if s.people == 0 {
             continue;
         }
@@ -617,13 +631,39 @@ fn sites_daily(w: &mut World) {
         let busy = w.bands.iter().any(|b| b.site == s.id);
         let rested = tick.saturating_sub(s.last_band) > 8 * TICKS_PER_DAY || s.last_band == 0;
         // (Not in the first days after the portal: nobody out there knows of the valley yet.)
-        if s.grudge >= GRUDGE_HOST && !set_aside && !busy && rested && settled && r.gen_bool(0.25) {
+        if s.grudge >= GRUDGE_HOST
+            && !set_aside
+            && !busy
+            && rested
+            && settled
+            && crate::check::check(
+                w,
+                "threat.grudge_sends_host",
+                None,
+                &mut r,
+                crate::check::Mode::Bool(0.25),
+            )
+            .passed
+        {
             // C76: a grudge sends a host, fed or hungry.
             set_out.push((s.id, true));
-        } else if s.hungry_days >= 2 && !busy && rested && settled && r.gen_bool(0.35) {
+        } else if s.hungry_days >= 2
+            && !busy
+            && rested
+            && settled
+            && crate::check::check(
+                w,
+                "threat.hunger_sends_band",
+                None,
+                &mut r,
+                crate::check::Mode::Bool(0.35),
+            )
+            .passed
+        {
             set_out.push((s.id, false));
         }
     }
+    w.overworld.sites = sites;
     // #1282: Hask ("the strong are tested; the broken are let be") does not press a valley
     // that is already failing or collapsed (fate.rs stage >= 2) with more bands. A hungry or
     // aggrieved site still keeps its hunger or grudge and tries again once the valley recovers.
@@ -1463,7 +1503,15 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                 && o.pos.dist(p) <= 4
         });
         if let Some(j) = woken {
-            if rw.gen_bool(0.25) {
+            if crate::check::check(
+                w,
+                "threat.raider_wakes_sleeper",
+                Some(w.agents[j].id),
+                &mut rw,
+                crate::check::Mode::Bool(0.25),
+            )
+            .passed
+            {
                 w.agents[j].activity = Activity::Idle;
                 w.agents[j].activity_ticks = 0;
                 w.agents[j].idle_ticks = 0;
@@ -1626,7 +1674,15 @@ fn resolve_pursuits(w: &mut World, k: usize) {
             w.meta.seed,
             &[purpose::THREATS, 0xF167, s.0 as u64, r.0 as u64, tick],
         );
-        let raider_fights = w.agents[ri].beliefs.lean(Topic::Violence) > -0.2 && rng.gen_bool(0.7);
+        let raider_fights = w.agents[ri].beliefs.lean(Topic::Violence) > -0.2
+            && crate::check::check(
+                w,
+                "threat.caught_raider_fights",
+                Some(r),
+                &mut rng,
+                crate::check::Mode::Bool(0.7),
+            )
+            .passed;
         // Food in a raider's hands is dropped where they stand.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {

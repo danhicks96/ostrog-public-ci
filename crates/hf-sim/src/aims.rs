@@ -458,7 +458,16 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
         }
     }
     if let Some((x, _)) = grudge {
-        if d.warmth < 0.5 && r.gen::<f32>() < 0.1 * (1.5 - d.warmth) {
+        if d.warmth < 0.5
+            && crate::check::check(
+                w,
+                "aims.form",
+                None,
+                &mut *r,
+                crate::check::Mode::Float32(0.1 * (1.5 - d.warmth)),
+            )
+            .passed
+        {
             return Some((
                 AimKind::GetEven(x),
                 30,
@@ -487,7 +496,15 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
         if let Some(o) = pick {
-            if r.gen::<f32>() < 0.1 * (0.5 + d.sociability) {
+            if crate::check::check(
+                w,
+                "aims.form.2",
+                None,
+                &mut *r,
+                crate::check::Mode::Float32(0.1 * (0.5 + d.sociability)),
+            )
+            .passed
+            {
                 return Some((
                     AimKind::Win(o.id),
                     20,
@@ -501,7 +518,14 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
         if a.skills.level(s) >= 8.0
             && d.industry >= 0.6
             && !a.aims.holds(AimKind::MakeFine(s))
-            && r.gen::<f32>() < 0.1
+            && crate::check::check(
+                w,
+                "aims.form.3",
+                None,
+                &mut *r,
+                crate::check::Mode::Float32(0.1),
+            )
+            .passed
         {
             return Some((AimKind::MakeFine(s), 30, "they are good at it".into()));
         }

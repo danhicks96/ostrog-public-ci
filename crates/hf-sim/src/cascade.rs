@@ -26,7 +26,6 @@
 
 use std::collections::BTreeMap;
 
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 use crate::body::WoundKind;
@@ -469,7 +468,15 @@ fn bite(w: &mut World) {
                 day,
             ],
         );
-        if !r.gen_bool(BITE_CHANCE) {
+        if !crate::check::check(
+            w,
+            "cascade.bite",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(BITE_CHANCE),
+        )
+        .passed
+        {
             continue;
         }
         let (who, at) = (w.agents[j].id, w.agents[j].pos);

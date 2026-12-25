@@ -157,7 +157,15 @@ pub fn step(w: &mut World) {
                 tick / TICKS_PER_DAY,
             ],
         );
-        if !r.gen_bool(0.05) {
+        if !crate::check::check(
+            w,
+            "livestock.kid_born",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.05),
+        )
+        .passed
+        {
             continue;
         }
         // A kid needs a pair that can meet, and is born where they are (#1604): not on whichever

@@ -16,7 +16,6 @@ use crate::mind::feelings::FeelingKind;
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::World;
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -221,7 +220,15 @@ pub fn step(w: &mut World) {
                 w.meta.seed,
                 &[purpose::AGENT_SOCIAL, 0x3220, m.0 as u64, day],
             );
-            a.opinion_of(s.against) > LIKES && r.gen_bool(0.3)
+            a.opinion_of(s.against) > LIKES
+                && crate::check::check(
+                    w,
+                    "societies.step",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Bool(0.3),
+                )
+                .passed
         });
         if let Some(b) = traitor {
             let rest: Vec<AgentId> = s.members.iter().copied().filter(|m| *m != b).collect();
@@ -373,7 +380,15 @@ fn bargain(w: &mut World, day: u64) {
             w.meta.seed,
             &[purpose::AGENT_SOCIAL, 0x3221, s.against.0 as u64, day],
         );
-        if !r.gen_bool(0.125) {
+        if !crate::check::check(
+            w,
+            "societies.bargain",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.125),
+        )
+        .passed
+        {
             continue;
         }
         let (against, members) = (s.against, s.members.len() as u32);

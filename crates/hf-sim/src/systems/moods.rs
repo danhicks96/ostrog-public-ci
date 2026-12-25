@@ -294,7 +294,15 @@ pub fn step(w: &mut World) {
         let craft = w.agents[i]
             .beliefs
             .lean(crate::mind::beliefs::Topic::Craftsmanship);
-        if !r.gen_bool((CHANCE * (1.0 + craft as f64)).clamp(0.0, 1.0)) {
+        if !crate::check::check(
+            w,
+            "moods.step",
+            None,
+            &mut r,
+            crate::check::Mode::Bool((CHANCE * (1.0 + craft as f64)).clamp(0.0, 1.0)),
+        )
+        .passed
+        {
             continue;
         }
         let pick = r.gen::<u32>() as usize;

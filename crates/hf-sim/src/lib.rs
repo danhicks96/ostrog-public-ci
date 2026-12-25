@@ -12,6 +12,7 @@ pub mod cascade;
 pub mod cave_ecology;
 pub mod cave_life;
 pub mod channels;
+pub mod check;
 pub mod chronicle;
 pub mod conditions;
 pub mod cooperation;

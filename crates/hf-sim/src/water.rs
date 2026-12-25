@@ -9,7 +9,6 @@
 use crate::ids::TilePos;
 use crate::structures::{Structure, StructureKind};
 use crate::World;
-use rand::Rng;
 
 /// Below this the open water is ice (fish.rs reads the same).
 pub const ICE_C: f32 = -2.0;
@@ -526,7 +525,15 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
                     tick / crate::time::TICKS_PER_DAY,
                 ],
             );
-            if r.gen::<f32>() < FLUX_CHANCE * sickness {
+            if crate::check::check(
+                w,
+                "water.receive_drink",
+                None,
+                &mut r,
+                crate::check::Mode::Float32(FLUX_CHANCE * sickness),
+            )
+            .passed
+            {
                 crate::systems::health::catch_at(
                     w,
                     i,

@@ -1753,7 +1753,15 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
     if a.rest_time_at(w.meta.tick) || needs_rest {
         return Some(Goal::SleepHere);
     }
-    if r.gen_bool(0.4) {
+    if crate::check::check(
+        w,
+        "decide.choose_band",
+        None,
+        &mut *r,
+        crate::check::Mode::Bool(0.4),
+    )
+    .passed
+    {
         let to = w.grid.surface(
             (camp.x + r.gen_range(-4..=4)).clamp(1, w.grid.width - 2),
             (camp.y + r.gen_range(-4..=4)).clamp(1, w.grid.height - 2),

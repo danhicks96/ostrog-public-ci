@@ -123,7 +123,19 @@ fn newcomers(w: &mut World) {
         .map(|c| c.home)
         .min_by_key(|h| h.dist(p))
         .unwrap_or(nearest_home);
-    let n = if r.gen::<f32>() < 0.25 { 2 } else { 1 };
+    let n = if crate::check::check(
+        w,
+        "society.newcomers",
+        None,
+        &mut r,
+        crate::check::Mode::Float32(0.25),
+    )
+    .passed
+    {
+        2
+    } else {
+        1
+    };
     let Some(ids) = w.arrive_party_from_edge(n, p, home) else {
         return;
     };
@@ -145,7 +157,14 @@ fn newcomers(w: &mut World) {
     if !from.is_empty() {
         let site = from[r.gen_range(0..from.len())];
         // A rare people's households (P5) send their own now and then.
-        let minor = r.gen::<f32>() < 0.25;
+        let minor = crate::check::check(
+            w,
+            "society.newcomers.2",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(0.25),
+        )
+        .passed;
         let pick = if minor {
             crate::species::minority_of_site(w, site).or_else(|| crate::species::of_site(w, site))
         } else {
@@ -714,7 +733,20 @@ pub(crate) fn split_off(
     let mut r = stream(w.meta.seed, &[purpose::AGENT_SOCIAL, cid.0 as u64, tick]);
     let mut new_home = None;
     for _ in 0..12 {
-        let dx = r.gen_range(18..30) * if r.gen_bool(0.5) { 1 } else { -1 };
+        let dx = r.gen_range(18..30)
+            * if crate::check::check(
+                w,
+                "society.split_off",
+                None,
+                &mut r,
+                crate::check::Mode::Bool(0.5),
+            )
+            .passed
+            {
+                1
+            } else {
+                -1
+            };
         let dy = r.gen_range(-12..12);
         let near = TilePos::new(
             (home.x + dx).clamp(6, w.grid.width - 7),
