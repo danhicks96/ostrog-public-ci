@@ -1038,6 +1038,36 @@
 - Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
 - Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
 - Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — A lamp below stays a lamp at night (#1741, D352)
+
+- Symptom: a settler on a fully lit lamp tile in a cavern saw 5 to 8 tiles at night, by moon phase, instead of the lamp's 12.
+- Cause: `perceive::sight_radius` took the moonlight branch whenever the light value was 1.0 at night; underground a fully lit lamp tile is also 1.0.
+- Fix: the moon replaces the sky only above ground (`!underground::below`); below ground the light is the lamp's.
+- Tests: `tests/senses.rs::a_lamp_below_beats_the_moon` (the lamp-tile assertion fails on the old code; a person four tiles off in the dark still sees the dark).
+- Not shown: the surface half of #1741 (fog, daylight, the 22:00 step) is separate and the issue stays open.
+
+## 2026-12-25 — A sealed breach bars people too, on every crossing (#1698, D353)
+
+- Symptom: a search party, a returning child, a grown seeker and a turned-back seeker all crossed a breach the community had walled up.
+- Cause: only the beast's rise (`underground::rise`) honoured the sealed record; the four human crossings in `taken.rs` and `society.rs` did not ask.
+- Fix: one `taken::breach_sealed` (the record is sealed, or the breach tile is solid), asked at departure, on return, by the grown seeker and by the turned-back seeker. They wait; nothing is recorded as crossed until the way is open. The seeker's wait is tagged as scaffold.
+- Tests (`tests/deep_gate.rs`): four guards, each sealing with a real stone tile, each with a reopened arm proving the crossing still works; they failed on the old code.
+- Not shown: how often it happens, and what a seeker does if the wall never opens.
+
+## 2026-12-25 — Rank taken-up gear by worth and condition (#1736, D354)
+
+- Symptom: automatic take-up chose by workmanship alone, so material and how worn a piece was did not count.
+- Fix: eligible pieces are ranked by combat worth multiplied by clamped remaining wear, then worth, wear, workmanship and the lowest item id.
+- Tests (`tests/arms.rs`): material and condition preference for weapons and armour, use of the better pick, a lone eligible piece, and reversed storage order.
+- Not shown: the effect on a colony.
+
+## 2026-12-25 — The return slot passes round the rivals of a place (#1713, D355)
+
+- Symptom: the first eligible rival in storage order took every return, so a later one starved.
+- Fix: `joins_band` takes whoever has waited longest (`Rival::return_turn`, ties by record id) and stamps it only when a band member is found; older saves start from record id.
+- Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
+- Not shown: how often a place has two eligible rivals.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
