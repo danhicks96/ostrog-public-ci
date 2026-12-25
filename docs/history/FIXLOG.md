@@ -46,6 +46,22 @@
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+
+## 2026-12-21 — Wait for someone able to give a funeral rite (#1725 follow-up)
+
+- A small child is not sent to give the rite when capable people are unavailable:
+  `a_small_child_waits_for_an_able_doer_or_the_dead_are_left_unrested`.
+- Keep the existing deadline and prefer eligible kin, including the widowed partner.
+- Preserve mourning and the in-absence rite with an eligible officiant:
+  `the_mourning_in_absence_route_still_needs_someone_able`.
+- A small child who is the only one able to reach the body does not hold up the mourning at home:
+  `a_small_child_shut_in_with_the_dead_does_not_hold_up_the_mourning_at_home`, where two adults
+  are walled out; without the check the body lay unrested. Someone old enough who is asleep beside
+  it is still waited for: `one_old_enough_asleep_beside_the_dead_is_waited_for`. All four are in
+  `tests/rite_outcomes.rs`.
+- Scaffold: the age for giving the rite is a fixed cutoff, and so are the day the dead wait and
+  the six hours before they are mourned at home. The mourners should weigh how long to wait.
+
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
@@ -703,6 +719,55 @@
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+
+## 2026-12-23 — A marker says a grave is there; reading it, or being told, says whose (#1819)
+
+- Symptom (staged at seed 7): a mourner who saw or had once noticed any marker was offered a visit
+  to it by name when it happened to be the grave of their own dead, though they had never read it,
+  been at the burial or been told; and someone who had only seen a marker passed it on in talk to
+  exactly the person whose dead lay there.
+- Cause: a grave was known only as a structure at a place. Whose it was came from the world's own
+  list of graves, joined to the mourner's loss in `systems::decide` and in `act::tell_places`.
+- Fix: each person keeps what they know of a grave beyond that it stands there (`graves_known`):
+  whose it is, how that was first known (dug it, saw the burial, read the marker) and who told
+  them. A visit is offered only to a grave known that way. A mourner who knows of a grave but not
+  whose it is may go and look; standing by the marker they read it, and one with no words tells
+  them nothing and is not gone back to. A teller who knows whose it is says so and how it is
+  known; one who only saw the marker says that a grave is there; one who knows it for somebody
+  else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- The same rule now holds where a grave in sight brings the dead to mind
+  (`mind::bereavement::reminders`), where standing by one counts as mourning (`mind::acts`, which
+  nothing reads yet) and where a daze of grief is spent at the grave (`systems::strain`): each took
+  the grave of the dead from the world's list. Someone who does not know where they lie is dazed
+  where they are.
+- Tests (`tests/grave_sources.rs`): the bystander is
+  `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
+  `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
+  `reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is`,
+  `a_mourner_sent_to_look_walks_there_and_reads_it`,
+  `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
+  `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
+  code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
+  remembers whose grave it is, not only that a marker stands there. For the three places above:
+  `a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is` (`tests/mourning.rs`),
+  `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
+  `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
+  old code.
+- Two faults in the first cut of this, found in review. The look was offered only at the nearest
+  unread marker, so one with no way to it (walled in, say) hid others they could walk to: one open
+  to them now comes first. And past the 64 graves a person remembers the oldest went, whoever lay
+  there, so strangers' markers could push out their own dead: markers with no words now go first,
+  then graves of people they do not mourn, and the one just learned goes only before the graves of
+  those they mourn. `a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to`,
+  `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
+  `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
+  these.
+- Since a cave-in takes a grave's record with it (#2009), its tile can be dug again for someone
+  else. Whoever knew the first grave kept its name for the tile, so even the one who dug the second
+  did not know whose it was. Seeing a burial, or reading a marker that names someone else, now
+  replaces what they knew
+  (`a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now`).
+
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
 - Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
@@ -944,6 +1009,85 @@
 - Fix: `candidates` takes a predicate and leaves a spot out after the reach and flood checks and before the 48 are kept; `drink_choices` passes the believed-salt test. The belief is read only for a spot that would otherwise be kept, so the cost is only as far down the list as the 48 are filled. Water never perceived is still taken as fresh, a nearer fresh water is still first, and `water::nearest`, which has no beliefs, is unchanged.
 - Tests (`tests/a_known_salt_shore_does_not_fill_the_drinking_shortlist.rs`, 9; three fail on the old cut, six are controls): a pond beyond a 59-stand shore tasted at one tile is offered; the same shore remembered tile by tile; 48 salt stands, where the old list was exactly full; 47 salt stands, which left the pond the 48th place before too; salt they know nothing of is still the nearest water; `water::nearest` still takes the nearest by line; a nearer pond is chosen over known salt; with every water known salt nothing is offered; a short foul shore is still passed over for the fresh pond.
 - Not shown: how often founders landed on such a shore; known-foul water and stands lately failed at are still cut after the 48 are kept.
+## 2026-12-25 — A body left lying gives the flux only to those who can see it (#2001, D340)
+
+- Symptom (#2001, staged at seed 3281): a body whose rite was overdue sickened a person sealed in a stone box five tiles away within 150 days of daily rolls, and a person one level above it two tiles over, through the floor. A body forty tiles off sickened nobody.
+- Cause: in the daily sicknesses-caught pass (`health::daily`) the cough and the fever are caught only from someone on the same level with no wall between (#1454), but the flux branch read distance alone (`dist <= 6`, four charged a level).
+- Fix: the flux branch also asks `perception::line_of_sight` of the body's tile, as the cough does; a sight line is false across levels and across a solid wall. The reach, the 5 per cent chance, the Sickness lever and the guard of one who has had it are as they were. Someone with a body in reach but out of sight is no longer stopped at the flux branch, so the later rolls of the chain (winter cough, wasting, ill-wind fever) reach them as they reach anyone else.
+- Tests (`tests/a_body_left_lying_gives_the_flux_only_to_those_who_can_see_it.rs`, 10; four fail on the old pass, six controls pass): a body in plain sight three tiles off gives the flux; a body on the same tile gives it; a wall beside the line but not on it still gives it; six tiles in the open gives it; seven tiles in the open and twenty-eight tiles off give it to nobody; and the four faults: sealed in a stone box five tiles off, one wall across the line, a body on the floor below, a body on the floor above.
+- Not shown: how often the old reading sickened anyone in play; the flux caught from foul water is unchanged.
+## 2026-12-25 — A siege captive stays on the place's roll until they are home (#2002, D341)
+
+- Symptom (#2002, staged at seed 7): a captive of nine days let go on a day the way home was shut (every surface tile near home made solid, no edge tile reachable) vanished from the place's captive roll the first day and stayed in the away list for ever, with no return, no retry after the way opened, and no roll to age or end them. With the way open they came home on day 1.
+- Cause: in `siege::daily` the entry was taken off the roll when the day's release roll fired, before the away entry, the place, a home and a reachable edge tile were looked for; any of those failing skipped the return with the record already gone.
+- Fix: the roll marks who is to go; if there is no home or no reachable edge tile the entry goes back on the place's roll with its original day and is tried again on a later day. The grudge is eased only on a return that happens. A record for someone not away, or for a place that is gone, has nothing to keep and still ends. The chance, the eight days, the arrival and the Returned event are as they were.
+- Tests (`tests/a_captive_stays_on_the_roll_until_the_return_happens.rs`, 7; four fail on the old code, three controls pass; reverting only the grudge move fails two): the way open lets a captive home and eases the grudge; the way shut keeps the captive on the roll with their day, still away, no return row; a shut road eases no grudge; a captive kept sixty days comes home once the way opens; two captives both stay; under eight days is untouched; a record for someone not away still ends.
+- Not shown: how often a sealed home meets a release day in play. Nothing else about captivity (the carrying off, the eight days, the chance) is changed.
+## 2026-12-25 — A residue patch keeps the time of its first deposit (#2007, D342)
+
+- Symptom (#2007): a residue patch that was still alive forgot when it was first laid. Every spill on the same tile and substance set its `since` to the latest deposit, so the block view read a patch topped up for hours as "deposited 0 min ago".
+- Cause: `residue::spill` reset `amount` only when the patch had expired (`tick >= until`) but set `since = tick` every time.
+- Fix: `since` is set only in that same branch, so a new patch or one that had expired is dated from the new deposit and a live one keeps its first. The client's ground marks also read `since` (the issue named only the block view): their share of life left was counted over `until - since`, which for a patch laid again and again would fade a patch still being laid, so `Patch::left_thousandths` now counts it over the substance's own life (`Kind::lifetime`, now public) and the bridge calls it. Stored fields and the save are unchanged.
+- Tests (`tests/a_residue_patch_keeps_the_time_of_its_first_deposit.rs`, 13; seven fail when only the dating is put back, two fail when only the share is put back to `until - since`, the rest are controls): topping up once, five times, one tick before the end and on different substances keeps the first deposit; the block view reads 390 minutes for a patch laid six and a half hours ago and topped up half an hour before; a patch laid once fades 1000, 500, 0 over its life; one topped up just now reads a full life left; mud laid every hour for four days is never read below 990 just after a spill; rain bringing the end forward fades it sooner. Controls: a first deposit, a deposit after the end and on the very tick of it, and a new patch in the block view are dated from the new deposit.
+- Not shown: how the marks look in the running game (no client capture); rain now fades a mark sooner than it did.
+## 2026-12-25 — An offence nobody saw is blamed only on someone on its level (#2011, D343)
+
+- Symptom (#2011): when nobody saw an offence, `lay_blame` could lay it on a member of the community who was levels away from it. Someone three levels below the place, made the finder's least liked, was named in the accusation ahead of everyone on the level; for arson the verdict is judged that evening and a conviction is exile.
+- Cause: the suspect filter kept community members that were alive, not the finder and within 14 by `TilePos::dist`, which counts four a level, so three levels down is 12 and one level up is 4. `offence`'s own witness and finder search, `witnessed` and the missing-food finder all require the same level; the filter in `lay_blame` was the one reach that did not.
+- Fix: the suspect filter also requires `pos.z == at.z`. Who is picked on the level is unchanged (the finder's least liked); with nobody else on the level nobody is blamed and nothing is recorded. Both callers, `offence`'s nobody-saw branch and `find_missing_food`, share the filter.
+- Tests (`tests/a_blame_for_an_unwitnessed_offence_reaches_only_those_on_its_level.rs`, 10; five fail on the old filter, five are controls): the least liked three levels below is not blamed, nor one a level above; with everyone else below nobody is blamed and no accusation is made; an arson-style offence no one saw is never laid on the one below, through `offence`; missing food is not laid on the one below the chest. Controls: the least liked on the level is blamed, a liked member below changes nothing, a member 15 tiles off on the level is out of reach and one 14 off is in, missing food still goes to the least liked on the chest's level.
+- Not shown: how often a member is below an offence in a real run; the least-liked rule itself (#1960 lists it apart).
+## 2026-12-25 — A let-go captive goes to their own community's home (#2005, D344)
+
+- Symptom (#2005): in a valley of two standing communities, a siege captive of the second who was let go was set down at the edge and walked to the first community's home, among strangers, while their own community stood.
+- Cause: the carried-off half of `siege::daily` took the home as `communities.iter().find(|c| !c.dissolved)`, the first standing community in the list, and never read the captive's own community. The kept-and-ransomed half of the same pass and `taken::settle` home by the community on the record. The edge tile was chosen and its reach judged against that wrong home too, so (with #2002) a captive's return depended on a stranger's home being open.
+- Fix: the home is the captive's own community's while it stands; the first standing community only when theirs has dissolved or they have none. The edge tile and its reach are taken from that home. A captive whose own way is shut stays on the roll and is tried again, as #2002 made it.
+- Tests (`tests/a_let_go_captive_goes_to_their_own_communitys_home.rs`, 7; three fail on the old choice, four are controls): a captive of the second community is sent to the second home; is not held back when the first home is sealed; is not brought home by the first home's open road when their own is sealed. Controls: a captive of the first community goes to the first home; one whose community has dissolved and one with none go to the first standing community; with both homes sealed the captive is kept on the roll.
+- Not shown: how often two standing communities and a release coincide in play; the edge tile a place offers is the same for both homes in the staged valley.
+## 2026-12-25 — A cave-in that takes a grave's structure takes its record (#2009, D345)
+
+- Symptom (#2009): a grave is two records, a structure on its tile and a row in `w.graves`. When a collapse took the structure (a gallery tile that fell, or the surface tile that sank over thin rock) the row stayed for good. A newcomer by the tile was still read an account of a grave that was not there; the burial code refused the tile and laid the next of the dead beside it; the grave visit, which reads the structure, no longer found it.
+- Cause: nothing removes a row from `w.graves`, and `underground::collapse` clears structures at two sites without asking whether one of them was a grave.
+- Fix: `accounts::graves_taken(w, at)` drops the rows on a tile; the collapse calls it where it clears structures on each fallen tile and on the sunken surface tile.
+- Tests (`tests/a_grave_record_goes_with_its_structure.rs`, 7; five fail on the old code, two are controls): the grave over a sinking room goes from the record, is not read to a newcomer, and leaves the tile free for the next burial; the grave in a gallery that falls (ground holding) goes from the record; with the other grave staged beside the room only the one over it goes. Controls: a grave away from the fall keeps both records (ground sinking or holding); a grave over rock that holds keeps both. Each site pinned alone: with only the sink call removed four tests fail, with only the fall call removed the gallery test fails.
+- Not shown: a save already holding a stale row is not healed; how often a cave-in lands on a grave in play.
+## 2026-12-25 — A quarrel, a secret meeting and a cave-in move only those who can see them (#2006, D346)
+
+- Symptom (#2006): three effects that make sense only for someone who saw the thing chose their people by radius and level and never asked for a sight line. Kin took a little against the other side of a quarrel (`social::kin_take_sides`), a community member came to suspect the members at a secret society's meeting (`societies::seen_meeting`), and a cave-in gave everyone within ten tiles a hardship memory and the Shoring lesson (`underground::collapse`), the last not even asking who was awake. A person sealed in stone with no sight of any of it was moved exactly as one standing in the open.
+- Cause: each site hand-rolled its witness filter (radius, level, sometimes awake) and none called `perception::can_see` or `perception::witnesses`, which the neighbouring sites (`justice::witnessed`, `omens::witnesses`, `accounts::witnessed`) do.
+- Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
+- Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
+- Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — A lamp below stays a lamp at night (#1741, D352)
+
+- Symptom: a settler on a fully lit lamp tile in a cavern saw 5 to 8 tiles at night, by moon phase, instead of the lamp's 12.
+- Cause: `perceive::sight_radius` took the moonlight branch whenever the light value was 1.0 at night; underground a fully lit lamp tile is also 1.0.
+- Fix: the moon replaces the sky only above ground (`!underground::below`); below ground the light is the lamp's.
+- Tests: `tests/senses.rs::a_lamp_below_beats_the_moon` (the lamp-tile assertion fails on the old code; a person four tiles off in the dark still sees the dark).
+- Not shown: the surface half of #1741 (fog, daylight, the 22:00 step) is separate and the issue stays open.
+
+## 2026-12-25 — A sealed breach bars people too, on every crossing (#1698, D353)
+
+- Symptom: a search party, a returning child, a grown seeker and a turned-back seeker all crossed a breach the community had walled up.
+- Cause: only the beast's rise (`underground::rise`) honoured the sealed record; the four human crossings in `taken.rs` and `society.rs` did not ask.
+- Fix: one `taken::breach_sealed` (the record is sealed, or the breach tile is solid), asked at departure, on return, by the grown seeker and by the turned-back seeker. They wait; nothing is recorded as crossed until the way is open. The seeker's wait is tagged as scaffold.
+- Tests (`tests/deep_gate.rs`): four guards, each sealing with a real stone tile, each with a reopened arm proving the crossing still works; they failed on the old code.
+- Not shown: how often it happens, and what a seeker does if the wall never opens.
+
+## 2026-12-25 — Rank taken-up gear by worth and condition (#1736, D354)
+
+- Symptom: automatic take-up chose by workmanship alone, so material and how worn a piece was did not count.
+- Fix: eligible pieces are ranked by combat worth multiplied by clamped remaining wear, then worth, wear, workmanship and the lowest item id.
+- Tests (`tests/arms.rs`): material and condition preference for weapons and armour, use of the better pick, a lone eligible piece, and reversed storage order.
+- Not shown: the effect on a colony.
+
+## 2026-12-25 — The return slot passes round the rivals of a place (#1713, D355)
+
+- Symptom: the first eligible rival in storage order took every return, so a later one starved.
+- Fix: `joins_band` takes whoever has waited longest (`Rival::return_turn`, ties by record id) and stamps it only when a band member is found; older saves start from record id.
+- Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
+- Not shown: how often a place has two eligible rivals.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
@@ -1108,6 +1252,22 @@
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-21 — The tile flight was offered on is not safety (#192)
+
+- Symptom: flight is offered four tiles from a fire, and a pending flight judged
+  from that same tile completed as Safety with its lesson, zero tiles moved.
+  Ordinary movement usually carries a person a tile the tick they choose, so the
+  free lesson was for whoever had not moved yet or could not: safety was checked
+  before a blocked path.
+- Cause: decide.rs offered Flee at distance 4 or less, while hazards.rs called
+  fleeing safe with no fire within 3. Two literals, one tile of overlap.
+- Fix: one `hazards::FIRE_WARY` constant for both. Flight is offered at 4 or less;
+  safety is farther than 4 from every fire. Destination, scoring and the
+  responding arm are unchanged.
+- Test (`tests/hazards.rs`): `standing_where_flight_was_offered_teaches_no_safety`
+  fails on the old code (Safety from the starting tile) and passes now; one tile
+  farther still teaches safety in the same fixture.
+
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

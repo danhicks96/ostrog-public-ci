@@ -94,9 +94,7 @@ pub fn set(w: &mut World, i: usize, at: TilePos) {
         by,
         set: tick,
     });
-    w.agents[i]
-        .skills
-        .practise(crate::mind::Skill::Animals, 0.3);
+    w.agents[i].practise(crate::mind::Skill::Animals, 0.3, &mut w.skill_gains);
     w.events.push(
         tick,
         Some(at),

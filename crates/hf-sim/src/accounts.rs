@@ -23,7 +23,8 @@ pub const WITNESS_WITHIN: i32 = 8;
 pub const READ_WITHIN: i32 = 3;
 /// The most accounts a person keeps; the oldest told ones go first.
 pub const KEPT: usize = 24;
-/// Graves a person remembers having read (OST-165): oldest out.
+/// Graves a person remembers: those they have read (OST-165), oldest out, and those they know
+/// something of (#1819), where the ones of people they mourn go last (`learn`).
 pub const GRAVES_KEPT: usize = 64;
 /// How long after a death one who saw it still goes to find its kin and tell them (OST-228):
 /// half a year. By then the news has reached them in talk, or it is no longer news.
@@ -181,6 +182,26 @@ pub struct Grave {
     /// today — see `systems/rites.rs::lay_to_rest`).
     #[serde(default)]
     pub words: Option<String>,
+}
+
+/// How it first came to be known whose grave it is (#1819).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KnewBy {
+    Dug,
+    SawBurial,
+    Read,
+}
+
+/// What someone knows of a grave beyond that one stands there (#1819).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnownGrave {
+    pub at: TilePos,
+    /// Who lies there; `None` for a marker they stood by that has no words they could use.
+    pub of: Option<AgentId>,
+    /// How it was first known, by them or, when they were told, by whoever knew it first hand.
+    pub how: KnewBy,
+    /// Who told them; `None` when they know it first hand.
+    pub teller: Option<AgentId>,
 }
 
 /// The burier's words for a short "known for" phrase, from the dead's own strongest skill
@@ -624,14 +645,227 @@ pub fn buried(w: &mut World, dead: AgentId, death: EventId, rite: EventId, by: O
         laid: tick,
         words,
     });
+    // Whoever dug the grave or could see it dug knows where it lies, and whose it is (#1819).
+    let saw: Vec<(usize, KnewBy)> = w
+        .agents
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| {
+            a.alive && a.species == crate::agents::Species::Person && !a.activity.is_asleep()
+        })
+        .filter_map(|(i, a)| {
+            if Some(a.id) == by {
+                return Some((i, KnewBy::Dug));
+            }
+            sees(w, a, at).then_some((i, KnewBy::SawBurial))
+        })
+        .collect();
+    for (i, how) in saw {
+        w.agents[i].knowledge.note(
+            crate::mind::knowledge::Known::Structure(sid),
+            at,
+            tick,
+            crate::structures::StructureKind::Grave as u16,
+        );
+        learn(
+            &mut w.agents[i],
+            KnownGrave {
+                at,
+                of: Some(dead),
+                how,
+                teller: None,
+            },
+        );
+    }
+}
+
+/// A fall of rock has taken what stood on `at` (underground.rs `collapse`, #2009): a grave
+/// there goes from the record with its structure. A grave is the two together, and a row left
+/// behind is read to newcomers and keeps the tile from the next burial, for a grave that is no
+/// longer there.
+pub fn graves_taken(w: &mut World, at: TilePos) {
+    w.graves.retain(|g| g.pos != at);
+}
+
+/// Whether `a` sees the tile `at` with their own eyes as they are just now.
+fn sees(w: &World, a: &crate::agents::Agent, at: TilePos) -> bool {
+    let sight = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    sight > 0
+        && (a.pos.x - at.x).abs().max((a.pos.y - at.y).abs()) <= sight
+        && crate::mind::perception::can_see(&w.grid, a.pos, at)
+}
+
+/// Keep what someone came to know of a grave (#1819). What they already know of whose it is
+/// stands, unless someone else lies there now: a tile whose grave a cave-in took
+/// (`graves_taken`) can be dug again. A name fills in a marker that told them nothing. Past
+/// `GRAVES_KEPT` they forget a marker with no words first, then a grave of someone they do not
+/// mourn, the oldest of each first. One just learned goes only before the graves of those they
+/// mourn: forgetting a marker the moment they had looked at it would send them straight back.
+fn learn(a: &mut crate::agents::Agent, g: KnownGrave) {
+    if let Some(k) = a.graves_known.iter().position(|x| x.at == g.at) {
+        let had = a.graves_known[k].of;
+        if g.of.is_none() || had == g.of {
+            return;
+        }
+        a.graves_known.remove(k);
+    }
+    a.graves_known.push(g);
+    if a.graves_known.len() > GRAVES_KEPT {
+        let last = a.graves_known.len() - 1;
+        let out = (0..=last).min_by_key(|&k| {
+            let of = a.graves_known[k].of;
+            let mourned = of.is_some_and(|d| a.bereaved.iter().any(|b| b.who == d));
+            (mourned, k == last, of.is_some(), k)
+        });
+        if let Some(k) = out {
+            a.graves_known.remove(k);
+        }
+    }
+}
+
+/// How `a` knows that `dead` lies in the grave at `at`, if they do (#1819): they dug it, saw it
+/// dug, read its marker or were told. The words of a marker held as an account name the place
+/// too; an account of the death alone does not.
+pub fn knows_whose(a: &crate::agents::Agent, dead: AgentId, at: TilePos) -> Option<KnownGrave> {
+    a.graves_known
+        .iter()
+        .find(|g| g.at == at && g.of == Some(dead))
+        .copied()
+        .or_else(|| {
+            a.accounts
+                .iter()
+                .find(|x| {
+                    x.of == Some(dead) && x.at == at && (x.how == How::Grave || x.said.is_marked())
+                })
+                .map(|x| KnownGrave {
+                    at,
+                    of: Some(dead),
+                    how: KnewBy::Read,
+                    teller: x.teller,
+                })
+        })
+}
+
+/// The grave `a` knows `dead` to lie in, and how they know (#1819).
+pub fn knows_grave_of(w: &World, a: &crate::agents::Agent, dead: AgentId) -> Option<KnownGrave> {
+    w.graves
+        .iter()
+        .filter(|g| g.dead == dead)
+        .find_map(|g| knows_whose(a, dead, g.pos))
+}
+
+/// Whether `a` knows whose grave the one at `at` is.
+pub fn knows_occupant(a: &crate::agents::Agent, at: TilePos) -> bool {
+    a.graves_known.iter().any(|g| g.at == at && g.of.is_some())
+        || a.accounts
+            .iter()
+            .any(|x| x.at == at && x.of.is_some() && (x.how == How::Grave || x.said.is_marked()))
+}
+
+/// Whether the grave at `at` holds nothing more for `a` to find out by looking (#1819): they
+/// know whose it is, or have stood by it and found no words.
+pub fn looked_into(a: &crate::agents::Agent, at: TilePos) -> bool {
+    a.graves_known.iter().any(|g| g.at == at) || knows_occupant(a, at)
+}
+
+/// Whether `a` can read a marker they stand by: grown, and with eyes that see just now.
+pub fn can_read(w: &World, a: &crate::agents::Agent) -> bool {
+    // scaffold: a fixed age stands in for being able to read, until reading is something a
+    // person has or learns.
+    !a.is_child(w.meta.tick) && crate::systems::perceive::sight_radius(w, a, w.meta.tick) > 0
+}
+
+/// Where every grave marker stands.
+pub fn markers(w: &World) -> Vec<TilePos> {
+    w.structures
+        .iter()
+        .filter(|s| s.kind == crate::structures::StructureKind::Grave)
+        .map(|s| s.pos)
+        .collect()
+}
+
+/// Who the marker at `at` says lies there; `None` if it has no words or no one marked it.
+fn named(w: &World, at: TilePos) -> Option<AgentId> {
+    w.graves
+        .iter()
+        .find(|g| g.pos == at && g.words.is_some())
+        .map(|g| g.dead)
+}
+
+/// Person `i` reads what those of `markers` within `READ_WITHIN` of them say of whose graves they
+/// are (#1819), those they have not looked into yet and those that name someone other than whom
+/// they knew to lie there. A marker with no words tells them nothing, and they know that much; so
+/// does a grave dug before anyone here came.
+pub fn read_markers(w: &mut World, i: usize, markers: &[TilePos]) {
+    let a = &w.agents[i];
+    if !a.alive || a.species != crate::agents::Species::Person || a.activity.is_asleep() {
+        return;
+    }
+    let near: Vec<TilePos> = markers
+        .iter()
+        .copied()
+        .filter(|at| at.z == a.pos.z && a.pos.dist(*at) <= READ_WITHIN)
+        .filter(|at| match named(w, *at) {
+            Some(dead) => knows_whose(a, dead, *at).is_none(),
+            None => !looked_into(a, *at),
+        })
+        .collect();
+    if near.is_empty() || !can_read(w, a) {
+        return;
+    }
+    for at in near {
+        if !sees(w, &w.agents[i], at) {
+            continue;
+        }
+        let of = named(w, at);
+        learn(
+            &mut w.agents[i],
+            KnownGrave {
+                at,
+                of,
+                how: KnewBy::Read,
+                teller: None,
+            },
+        );
+    }
+}
+
+/// `t` tells `l`, who mourns someone, whose grave it is that `t` knows them to lie in, if `l`
+/// does not know (#1819): with who told them and how that was first known. Whether it was told.
+pub fn tell_whose(w: &mut World, t: usize, l: usize, within: i32) -> bool {
+    let (teller, listener) = (&w.agents[t], &w.agents[l]);
+    let told = listener
+        .bereaved
+        .iter()
+        .filter(|b| knows_grave_of(w, listener, b.who).is_none())
+        .find_map(|b| {
+            knows_grave_of(w, teller, b.who).filter(|g| g.at.dist(listener.pos) <= within)
+        });
+    let Some(g) = told else {
+        return false;
+    };
+    let teller = teller.id;
+    learn(
+        &mut w.agents[l],
+        KnownGrave {
+            teller: Some(teller),
+            ..g
+        },
+    );
+    true
 }
 
 /// Hourly: a grown person standing by a grave of someone they never knew, who came after the
-/// death and holds no account of it, reads it.
+/// death and holds no account of it, reads it. Anyone grown standing by a marker takes in whose
+/// it is (`read_markers`).
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     if !tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.graves.is_empty() {
         return;
+    }
+    let marked = markers(w);
+    for i in 0..w.agents.len() {
+        read_markers(w, i, &marked);
     }
     let mut news = Vec::new();
     for i in 0..w.agents.len() {
@@ -703,7 +937,7 @@ pub fn step(w: &mut World) {
 }
 
 /// What someone holds of the colony's own dead, for inspect: "Halgar was cursed (told by
-/// Kella)".
+/// Kella)", and where they know one of them to lie.
 pub fn heard(w: &World, a: &crate::agents::Agent) -> Vec<String> {
     a.accounts
         .iter()
@@ -717,6 +951,18 @@ pub fn heard(w: &World, a: &crate::agents::Agent) -> Vec<String> {
             };
             format!("{} ({how})", x.said.telling(&who))
         })
+        .chain(a.graves_known.iter().filter_map(|g| {
+            let first = match g.how {
+                KnewBy::Dug => "dug the grave",
+                KnewBy::SawBurial => "saw the burial",
+                KnewBy::Read => "read the marker",
+            };
+            let how = match g.teller {
+                Some(t) => format!("told by {}; first known by one who {first}", name(w, t)),
+                None => first.to_string(),
+            };
+            Some(format!("{} lies at {} ({how})", name(w, g.of?), g.at))
+        }))
         .collect()
 }
 

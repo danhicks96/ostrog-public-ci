@@ -82,6 +82,7 @@ fn story_data(story: &stories::Story) -> VarDictionary {
     data
 }
 
+mod bench;
 mod character;
 mod colonies;
 mod packed_map;
@@ -449,6 +450,7 @@ pub struct SimHost {
     feed: sim_thread::Feed,
     /// Events the client plays a sound for, since it last pulled them: (sound name, where).
     sounds: Vec<(&'static str, TilePos)>,
+    gains: sim_thread::Gains,
     /// The dead still lying where they fell (#185), from the deaths the viewer was told.
     bodies: hf_sim::view::bodies::Bodies,
     /// The newest event id already passed to the feed and director (the arrival's are passed
@@ -495,6 +497,7 @@ impl INode for SimHost {
             director: Director::default(),
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: Default::default(),
             published: None,
             last_step_ms: 0.0,
@@ -726,6 +729,7 @@ impl SimHost {
             self.feed.drain(..cut);
         }
         self.sounds.extend(c.sounds);
+        sim_thread::append_gains(&mut self.gains, c.gains);
         self.bodies = c.bodies;
         self.director = c.director;
         self.published = c.published;
@@ -784,6 +788,7 @@ impl SimHost {
             // from `drain_feed` and `drain_sounds` in a running game (FIXLOG 2026-11-14).
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -816,6 +821,7 @@ impl SimHost {
         });
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1036,6 +1042,49 @@ fn publish(
     }
 }
 
+/// Job meter rows for the client, 3 ints per visible in-flight dig or build designation:
+/// id, work_total, work_left — the designation's own counters (work::Designation), not a
+/// derived figure. A job is visible under the discovery overlay's rule, the same cells as
+/// `explored(-1, z)`: its 8-tile cell has been explored by the first living community.
+/// Done and unseen jobs are omitted, not reported as zero; a job with work_total 0 keeps its
+/// raw counters rather than wearing an invented percentage. Structure build progress for
+/// these jobs already rides on `structures()` (progress*100). Read-only. Rows are i64: ids
+/// and counters are u32 and must not silently wrap at i32::MAX; a u32 fits an i64 exactly,
+/// so the widening is lossless (DesignationId is a u32 newtype — verified at the type).
+fn job_meter_rows(w: &World) -> Vec<i64> {
+    use hf_sim::work::DesignationKind as K;
+    let visible = |p: hf_sim::ids::TilePos| {
+        w.grid.in_bounds(p)
+            && w.communities
+                .iter()
+                .find(|c| !c.dissolved)
+                .is_some_and(|c| c.explored.contains(&(p.x >> 3, p.y >> 3, p.z)))
+    };
+    let mut out = Vec::new();
+    for d in &w.designations {
+        if d.done
+            || !visible(d.pos)
+            || !matches!(
+                d.kind,
+                K::Mine
+                    | K::DigStairs
+                    | K::DigEarth
+                    | K::DigChannel
+                    | K::BuildWall(_)
+                    | K::BuildDoor
+                    | K::BuildFloor(_)
+                    | K::BuildRoof(_)
+                    | K::BuildStairs(_)
+                    | K::BuildStructure(..)
+            )
+        {
+            continue;
+        }
+        out.extend([d.id.0 as i64, d.work_total as i64, d.work_left as i64]);
+    }
+    out
+}
+
 #[godot_api]
 impl SimHost {
     #[func]
@@ -1203,6 +1252,7 @@ impl SimHost {
             session: s,
             feed: std::mem::take(&mut self.feed),
             sounds: std::mem::take(&mut self.sounds),
+            gains: std::mem::take(&mut self.gains),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -1215,6 +1265,7 @@ impl SimHost {
         self.session = Some(core.session);
         self.feed = core.feed;
         self.sounds = core.sounds;
+        self.gains = core.gains;
         self.bodies = core.bodies;
         self.director = core.director;
         self.published = core.published;
@@ -1408,6 +1459,7 @@ impl SimHost {
         self.forget_steps();
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1595,6 +1647,27 @@ impl SimHost {
             row.push(&fav.to_variant());
             row.push(&GString::from(because.as_str()).to_variant());
             row.push(&GString::from(key.as_str()).to_variant());
+            out.push(&row.to_variant());
+        }
+        out
+    }
+
+    /// Newest 4096 undrained practice credits in action order. Each row gives
+    /// tick, agent ID, skill index (mind::skills::ALL), actual XP gained,
+    /// effective level before and after. Unfound people are excluded.
+    #[func]
+    fn drain_skill_gains(&mut self) -> VarArray {
+        self.poll();
+        let mut out = VarArray::new();
+        for (tick, g) in self.gains.drain(..) {
+            let row = varray![
+                tick as i64,
+                g.agent.0 as i32,
+                g.skill as i32,
+                g.xp_gained,
+                g.level_before,
+                g.level_after
+            ];
             out.push(&row.to_variant());
         }
         out
@@ -3853,8 +3926,7 @@ impl SimHost {
         let mut out = PackedInt32Array::new();
         let Some(w) = self.world() else { return out };
         for (p, k, v) in hf_sim::residue::visible(w) {
-            let left =
-                (v.until - w.tick()).saturating_mul(1000) / v.until.saturating_sub(v.since).max(1);
+            let left = v.left_thousandths(k, w.tick());
             for n in [
                 p.x,
                 p.y,
@@ -4186,6 +4258,23 @@ impl SimHost {
         out
     }
 
+    /// Job meters for visible dig and build jobs, 3 i64 values each: id, work_total,
+    /// work_left (the designation's own counters; nothing derived). Only in-flight jobs
+    /// whose 8-tile cell the first living community has explored (the discovery overlay's
+    /// rule, as `explored(-1, z)`); done and unseen jobs are omitted, not zeroed. The build
+    /// progress of the structure a build job produces already rides on `structures()`
+    /// (progress*100).
+    #[func]
+    fn job_meters(&self) -> PackedInt64Array {
+        let mut out = PackedInt64Array::new();
+        if let Some(w) = self.world() {
+            for v in job_meter_rows(w) {
+                out.push(v);
+            }
+        }
+        out
+    }
+
     /// What each agent carries, as [id, kind, material] triples: the material (an id into
     /// `material_slugs`) picks the same icon in hand as on the ground (#186).
     #[func]
@@ -4198,6 +4287,20 @@ impl SimHost {
                     out.push(it.kind as i32);
                     out.push(it.material.0 as i32);
                 }
+            }
+        }
+        out
+    }
+
+    /// Open workshop orders, five integers each: designation id, recipe id,
+    /// work_left, work_total (raw work ticks), visible worker id or -1.
+    /// Join to designations() by id for position and material readiness.
+    #[func]
+    fn bench_meters(&self) -> PackedInt64Array {
+        let mut out = PackedInt64Array::new();
+        if let Some(w) = self.world() {
+            for value in bench::rows(w).flatten() {
+                out.push(value);
             }
         }
         out
@@ -4951,6 +5054,138 @@ mod tests {
         assert_eq!(
             row[19], -1,
             "a healer's hands hold neither bundle nor spear"
+        );
+    }
+
+    /// W172 F1: job meters list only visible, in-flight dig and build jobs, carrying the
+    /// designation's own counters; done, unseen and out-of-scope orders are omitted, never
+    /// zeroed, and the export adds no math of its own.
+    #[test]
+    fn job_meters_list_only_visible_in_flight_dig_and_build_jobs() {
+        use hf_sim::work::DesignationKind as K;
+        let mut w = World::opening_world(7);
+        w.designations.clear();
+        let cid = w.communities[0].id;
+        let anchor = w.agents[0].pos;
+        let at = hf_sim::ids::TilePos::new;
+        let seen = at(anchor.x + 16, anchor.y + 16, anchor.z);
+        let seen2 = at(anchor.x + 24, anchor.y + 16, anchor.z);
+        let cell = |p: hf_sim::ids::TilePos| (p.x >> 3, p.y >> 3, p.z);
+        // Deterministic unseen fixture: the first in-bounds tile whose 8-tile cell is neither
+        // explored already nor one of the two cells about to be exposed.
+        let taken = [cell(seen), cell(seen2)];
+        let mut unseen = None;
+        for dx in (8..w.grid.width).step_by(8) {
+            let p = at(anchor.x + dx, anchor.y, anchor.z);
+            let c = cell(p);
+            if w.grid.in_bounds(p) && !w.communities[0].explored.contains(&c) && !taken.contains(&c)
+            {
+                unseen = Some(p);
+                break;
+            }
+        }
+        let unseen = unseen.expect("fixture: an in-bounds cell is neither explored nor taken");
+        w.communities[0].explored.insert(cell(seen));
+        w.communities[0].explored.insert(cell(seen2));
+        let push = |w: &mut World,
+                    kind: K,
+                    pos: hf_sim::ids::TilePos,
+                    left: u32,
+                    total: u32,
+                    done: bool| {
+            let id = w.alloc_designation_id();
+            w.designations.push(hf_sim::work::Designation {
+                id,
+                kind,
+                pos,
+                requirements: Vec::new(),
+                work_left: left,
+                work_total: total,
+                max_workers: 1,
+                priority: 5,
+                created: 0,
+                failures: 0,
+                done,
+                community: Some(cid),
+                owner: None,
+            });
+            id
+        };
+        let mine = push(&mut w, K::Mine, seen, 150, 200, false);
+        let wall = push(
+            &mut w,
+            K::BuildWall(hf_sim::world::Material::WOOD),
+            seen2,
+            40,
+            40,
+            false,
+        );
+        let channel = push(&mut w, K::DigChannel, unseen, 10, 10, false);
+        let floor_done = push(
+            &mut w,
+            K::BuildFloor(hf_sim::world::Material::WOOD),
+            seen,
+            0,
+            10,
+            true,
+        );
+        let haul = push(&mut w, K::Haul, seen, 5, 5, false);
+        let clay = push(&mut w, K::DigEarth, seen, 0, 0, false);
+        let big = push(&mut w, K::Mine, seen2, u32::MAX - 7, u32::MAX, false);
+
+        let rows = job_meter_rows(&w);
+        assert_eq!(
+            rows,
+            vec![
+                mine.0 as i64,
+                200,
+                150,
+                wall.0 as i64,
+                40,
+                40,
+                clay.0 as i64,
+                0,
+                0,
+                big.0 as i64,
+                u32::MAX as i64,
+                u32::MAX as i64 - 7,
+            ],
+            "exactly the visible in-flight dig/build jobs, own counters, designation order"
+        );
+        // Ids are compared in the id column only: a count can legitimately equal an id.
+        let ids: Vec<i64> = rows.chunks(3).map(|c| c[0]).collect();
+        assert!(
+            !ids.contains(&(channel.0 as i64)),
+            "unseen job omitted, not zeroed"
+        );
+        assert!(!ids.contains(&(floor_done.0 as i64)), "done job omitted");
+        assert!(
+            !ids.contains(&(haul.0 as i64)),
+            "a haul order is not a dig or build job"
+        );
+        assert_eq!(job_meter_rows(&w), rows, "pure read: two calls, one answer");
+        w.designations
+            .iter_mut()
+            .find(|d| d.id == mine)
+            .unwrap()
+            .work_left -= 50;
+        assert_eq!(
+            job_meter_rows(&w),
+            vec![
+                mine.0 as i64,
+                200,
+                100,
+                wall.0 as i64,
+                40,
+                40,
+                clay.0 as i64,
+                0,
+                0,
+                big.0 as i64,
+                u32::MAX as i64,
+                u32::MAX as i64 - 7,
+            ],
+            "a counter change moves the meter (here staged by hand); the export adds no math"
         );
     }
 

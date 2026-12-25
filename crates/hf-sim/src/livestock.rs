@@ -113,9 +113,7 @@ pub fn tamed(w: &mut World, i: usize, beast: AgentId) -> bool {
         return false;
     }
     w.agents[b].kept = Some(cid);
-    w.agents[i]
-        .skills
-        .practise(crate::mind::Skill::Animals, 1.0);
+    w.agents[i].practise(crate::mind::Skill::Animals, 1.0, &mut w.skill_gains);
     let who = w.agents[i].id;
     let at = w.agents[b].pos;
     w.events.push(
