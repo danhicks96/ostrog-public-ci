@@ -910,6 +910,13 @@
 - Fix: the note asks `fish::stock` for the water tile's stretch. The thresholds are as they were (three or more "holds fish", over half a fish "a few fish"). Looking records nothing and changes nothing; nothing is stored and nothing is tuned.
 - Tests (`tests/block_panel_fish_stock.rs`, 8; five fail on the stored reading, three controls pass): water never fished holds fish; a fresh record reads as it did; a stock fished to nothing reads as it regrows (a day, six days, half a day); the note follows `fish::stock` across six staged records; looking makes no record and leaves the digest as it was; the tile above the water reads as the water does; dry ground names no fish; a saved and loaded world reads the same.
 - Not shown: how often the old reading misled anyone in play; the fishing planner's use of `fish::stock` is unchanged.
+## 2026-12-25 — A body left lying gives the flux only to those who can see it (#2001, D340)
+
+- Symptom (#2001, staged at seed 3281): a body whose rite was overdue sickened a person sealed in a stone box five tiles away within 150 days of daily rolls, and a person one level above it two tiles over, through the floor. A body forty tiles off sickened nobody.
+- Cause: in the daily sicknesses-caught pass (`health::daily`) the cough and the fever are caught only from someone on the same level with no wall between (#1454), but the flux branch read distance alone (`dist <= 6`, four charged a level).
+- Fix: the flux branch also asks `perception::line_of_sight` of the body's tile, as the cough does; a sight line is false across levels and across a solid wall. The reach, the 5 per cent chance, the Sickness lever and the guard of one who has had it are as they were. Someone with a body in reach but out of sight is no longer stopped at the flux branch, so the later rolls of the chain (winter cough, wasting, ill-wind fever) reach them as they reach anyone else.
+- Tests (`tests/a_body_left_lying_gives_the_flux_only_to_those_who_can_see_it.rs`, 10; four fail on the old pass, six controls pass): a body in plain sight three tiles off gives the flux; a body on the same tile gives it; a wall beside the line but not on it still gives it; six tiles in the open gives it; seven tiles in the open and twenty-eight tiles off give it to nobody; and the four faults: sealed in a stone box five tiles off, one wall across the line, a body on the floor below, a body on the floor above.
+- Not shown: how often the old reading sickened anyone in play; the flux caught from foul water is unchanged.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
