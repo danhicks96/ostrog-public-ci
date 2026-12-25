@@ -896,6 +896,20 @@
 - Fix: `work::failure_weight` stops falling at the ninth try (the same value as before up to nine, never nothing), and `work::SET_ASIDE_AFTER` is the one limit read by `decide`, the settlement's hourly cleanup and the block panel.
 - Tests (`tests/failed_orders_keep_a_weight.rs`, 6; three fail on the old weight, three controls pass): an order with ten to twelve failed tries is takeable and taken, the panel and the work loop agree at every count from none to thirteen, and the weight is never nothing before the order is set aside and is what it was up to nine. Controls: up to nine failed tries taken, thirteen set aside, the cleanup keeps twelve and lets thirteen go.
 - Not shown: how often orders reach ten failed tries in play; the reciprocal weight the issue names as an example was left alone (it would move every weight from one to eight).
+## 2026-12-24 — A settlement with no wood looks as far as sixty tiles for a tree (#1922, D336)
+
+- Symptom (#1922): `chop_candidates` offered a surface tree only within forty tiles of home. With the nearest mature tree at forty-one, no felling order was ever posted however badly the wood was needed; in a 300-day soak the hearth stayed unlit and people died of thirst and cold with one fuel order open, and from a saved day orders hand-posted out to sixty tiles saw no thirst deaths.
+- Cause: the planner's felling radius of forty was a fixed rule whatever the circumstances, while the caverns' fungus trees were already sought at sixty.
+- Fix: `far_chop_candidates` (`FAR_FELLING` = 60) offers the mature surface trees past forty and within sixty that have a reachable side and no order on them, nearest first. Step 3 of the settlement planner asks for them only when nothing nearer could be felled, the stores hold no log and no firewood, and no felling is open.
+- Tests (`tests/far_trees_are_felled_when_there_is_no_wood.rs`, 10; five fail with the far look switched off, one more fails with its reach test removed; the rest are controls): trees at forty-one, fifty-five and sixty are ordered, one at sixty-one is not, the nearest far tree comes first; a log or firewood in the stores, a tree at twenty, or a felling already ordered nearer keeps the far trees unordered; a tree walled into a pocket nobody can reach is never ordered.
+- Not shown: whether the far orders are taken, or how often settlements run out of wood with the nearest tree past forty; the trade-fetch planner's own reach check (`want_wood`) is unchanged.
+## 2026-12-24 — The block panel names the fish that are in the water now (#1925, D337)
+
+- Symptom (#1925): the block panel's fish note read the stored fishing record as it was last written, so water nobody had fished (no record) showed no fish, and a stretch fished down and left alone for days still showed none however much had come back.
+- Cause: `view::block::describe_water` read `w.fish` straight, while the stock is only brought up to date by `fish::stock` (the stored stock plus 0.6 a day, capped at 24, full where nothing was ever taken) when someone next fishes it.
+- Fix: the note asks `fish::stock` for the water tile's stretch. The thresholds are as they were (three or more "holds fish", over half a fish "a few fish"). Looking records nothing and changes nothing; nothing is stored and nothing is tuned.
+- Tests (`tests/block_panel_fish_stock.rs`, 8; five fail on the stored reading, three controls pass): water never fished holds fish; a fresh record reads as it did; a stock fished to nothing reads as it regrows (a day, six days, half a day); the note follows `fish::stock` across six staged records; looking makes no record and leaves the digest as it was; the tile above the water reads as the water does; dry ground names no fish; a saved and loaded world reads the same.
+- Not shown: how often the old reading misled anyone in play; the fishing planner's use of `fish::stock` is unchanged.
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
