@@ -230,6 +230,17 @@ pub fn step(w: &mut World) {
                     }
                 ) && w.temp_at(a.pos) < a.species_def().climate.comfort_c[1];
                 if ticks_left <= 1 || cooled || (watching && !still_watching(w, i)) {
+                    // Whoever stopped to look about has read the markers beside them (#1819).
+                    if matches!(
+                        w.agents[i].activity,
+                        Activity::Staying {
+                            why: crate::mind::Stay::LookingAbout,
+                            ..
+                        }
+                    ) {
+                        let marked = crate::accounts::markers(w);
+                        crate::accounts::read_markers(w, i, &marked);
+                    }
                     finish(w, i, 0);
                 } else if let Activity::Loitering { ticks_left }
                 | Activity::Staying { ticks_left, .. } = &mut w.agents[i].activity
@@ -751,10 +762,12 @@ const TELL_PLACE_WITHIN: u64 = 2 * TICKS_PER_HOUR;
 /// eyes; their own later sighting replaces it at full confidence.
 pub const HEARD_PLACE_CONFIDENCE: f32 = 0.6;
 
-/// At the end of a warm talk the teller says where they saw a fruiting food plant in the last
-/// two hours and where they found good water (OST-547): of what they know within 40 tiles of
-/// the listener that the listener has no word of, knows less freshly, or (for a plant) has not
-/// gathered from since, the freshest of each kind. The listener holds it as seen when the
+/// At the end of a talk that was warm, or in which the listener had a practical question, the
+/// teller says where they saw a fruiting food plant in the last two hours and where they found
+/// good water (OST-547), and tells someone in mourning what they know of where the dead lie
+/// (#1819). Of what they know within 40 tiles of the listener it is what the listener has no word
+/// of, knows less freshly, or (for a plant) has not gathered from since, the freshest of each
+/// kind. The listener holds it as seen when the
 /// teller saw it, at hearsay's confidence. Salt and foul water is not passed on, nor a plant
 /// the listener knows for a look-alike. Ties go to the first in the teller's mind, so it is
 /// the same on every run.
@@ -802,7 +815,27 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
             && b.tag != crate::floods::TAG_WATER_FOUL
             && b.tag != crate::floods::TAG_WATER_SALT
     });
-    for (k, b) in [plant, water].into_iter().flatten() {
+    // #1819: to someone who mourns a person whose grave they do not know, a teller who knows whose
+    // it is says so (`accounts::tell_whose`, below). One who only knows that a grave stands
+    // somewhere can say that much, and the listener may go and look; one who knows it for
+    // somebody else's does not bring it up.
+    let whose_unknown = l
+        .bereaved
+        .iter()
+        .any(|b| crate::accounts::knows_grave_of(w, l, b.who).is_none());
+    let marker = whose_unknown
+        .then(|| {
+            freshest(&|k, b| {
+                matches!(k, Known::Structure(_))
+                    && b.tag == crate::structures::StructureKind::Grave as u16
+                    && !crate::accounts::looked_into(l, b.pos)
+                    && !crate::accounts::knows_occupant(t, b.pos)
+            })
+        })
+        .flatten();
+    let whose = crate::accounts::tell_whose(w, teller, listener, TELL_PLACE_RANGE);
+    let marker = marker.filter(|_| !whose);
+    for (k, b) in [plant, water, marker].into_iter().flatten() {
         crate::experience::tell(w, teller, listener, k, b);
     }
 }

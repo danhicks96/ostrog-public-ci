@@ -683,6 +683,55 @@
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+
+## 2026-12-23 — A marker says a grave is there; reading it, or being told, says whose (#1819)
+
+- Symptom (staged at seed 7): a mourner who saw or had once noticed any marker was offered a visit
+  to it by name when it happened to be the grave of their own dead, though they had never read it,
+  been at the burial or been told; and someone who had only seen a marker passed it on in talk to
+  exactly the person whose dead lay there.
+- Cause: a grave was known only as a structure at a place. Whose it was came from the world's own
+  list of graves, joined to the mourner's loss in `systems::decide` and in `act::tell_places`.
+- Fix: each person keeps what they know of a grave beyond that it stands there (`graves_known`):
+  whose it is, how that was first known (dug it, saw the burial, read the marker) and who told
+  them. A visit is offered only to a grave known that way. A mourner who knows of a grave but not
+  whose it is may go and look; standing by the marker they read it, and one with no words tells
+  them nothing and is not gone back to. A teller who knows whose it is says so and how it is
+  known; one who only saw the marker says that a grave is there; one who knows it for somebody
+  else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- The same rule now holds where a grave in sight brings the dead to mind
+  (`mind::bereavement::reminders`), where standing by one counts as mourning (`mind::acts`, which
+  nothing reads yet) and where a daze of grief is spent at the grave (`systems::strain`): each took
+  the grave of the dead from the world's list. Someone who does not know where they lie is dazed
+  where they are.
+- Tests (`tests/grave_sources.rs`): the bystander is
+  `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
+  `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
+  `reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is`,
+  `a_mourner_sent_to_look_walks_there_and_reads_it`,
+  `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
+  `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
+  code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
+  remembers whose grave it is, not only that a marker stands there. For the three places above:
+  `a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is` (`tests/mourning.rs`),
+  `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
+  `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
+  old code.
+- Two faults in the first cut of this, found in review. The look was offered only at the nearest
+  unread marker, so one with no way to it (walled in, say) hid others they could walk to: one open
+  to them now comes first. And past the 64 graves a person remembers the oldest went, whoever lay
+  there, so strangers' markers could push out their own dead: markers with no words now go first,
+  then graves of people they do not mourn, and the one just learned goes only before the graves of
+  those they mourn. `a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to`,
+  `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
+  `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
+  these.
+- Since a cave-in takes a grave's record with it (#2009), its tile can be dug again for someone
+  else. Whoever knew the first grave kept its name for the tile, so even the one who dug the second
+  did not know whose it was. Seeing a burial, or reading a marker that names someone else, now
+  replaces what they knew
+  (`a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now`).
+
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
 - Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
