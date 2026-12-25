@@ -3192,7 +3192,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:103 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:524 | the flux from foul water |
+| water.rs:535 | the flux from foul water |
 | wells.rs:137 | found no place by home to dig it |
 | wells.rs:175 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:191 | dug {depth} levels down to the hard rock and found it dry |
