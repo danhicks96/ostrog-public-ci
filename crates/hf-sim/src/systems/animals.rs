@@ -626,8 +626,8 @@ fn doors_into(w: &World, p: TilePos) -> Vec<TilePos> {
 
 /// A beast that wants someone indoors (#422): the door nearest it among those that lead into
 /// the space of someone under a roof (#1800: not a door of some other building that happens
-/// to stand near them), if it can break that door. Beside it, it breaks it; else it goes to
-/// it. Returns true if it took its turn.
+/// to stand near them), if it can break that door and has a way to it (#2070: else the next
+/// nearest). Beside it, it breaks it; else it goes to it. Returns true if it took its turn.
 pub fn break_in(w: &mut World, i: usize) -> bool {
     let me = w.agents[i].pos;
     let inside: Vec<TilePos> = w
@@ -650,21 +650,22 @@ pub fn break_in(w: &mut World, i: usize) -> bool {
             }
         }
     }
-    let Some(q) = doors
-        .into_iter()
-        .filter(|q| can_break(w, i, *q))
-        .min_by_key(|q| (q.dist(me), *q))
-    else {
-        return false;
-    };
-    if q.dist(me) <= 1 {
-        return try_break(w, i, q);
-    }
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        let to = q.offset(dx, dy, 0);
-        if w.grid.walkable(to) && w.path_agent_to(i, to) {
-            w.agents[i].set_activity(Activity::Wandering { to });
-            return true;
+    // The doors it can break, nearest first, and the first of them it has a way to (#2070): the
+    // nearest alone was taken, and when no tile beside it could be stood on and walked to (its
+    // one dry approach under water) the visit ended, so the open door of the next house was
+    // never tried.
+    let mut breakable: Vec<TilePos> = doors.into_iter().filter(|q| can_break(w, i, *q)).collect();
+    breakable.sort_by_key(|q| (q.dist(me), *q));
+    for q in breakable {
+        if q.dist(me) <= 1 {
+            return try_break(w, i, q);
+        }
+        for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+            let to = q.offset(dx, dy, 0);
+            if w.grid.walkable(to) && w.path_agent_to(i, to) {
+                w.agents[i].set_activity(Activity::Wandering { to });
+                return true;
+            }
         }
     }
     false
