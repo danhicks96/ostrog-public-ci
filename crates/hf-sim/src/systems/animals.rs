@@ -152,6 +152,7 @@ pub fn step(w: &mut World) {
             .map(|o| o.pos);
         // Crows come down where something has died.
         let carrion = if species == Species::Crow {
+            w.ensure_nav();
             crate::creatures::carrion_near(w, me, 40)
         } else {
             None
@@ -345,11 +346,19 @@ pub fn step(w: &mut World) {
                 seen.note(me, at, Channel::Wildlife, "carrion", tick);
             }
         }
+        // The goal is the landing of a flight from a person (the crow's carrion and the
+        // wolf's own ends come first, as above).
+        let fled_from = threat.filter(|_| carrion.is_none() && species != Species::Wolf);
         if let Some(g) = goal {
             if w.grid.walkable(g) && w.path_agent_to(i, g) {
                 // A new walk is a new activity (issue 17: the counter never reset for
                 // animals, so every animal read as stuck in diagnostics).
                 w.agents[i].set_activity(Activity::Wandering { to: g });
+            } else if fled_from.is_some_and(|t| away(w, i, t, 13)) {
+                // The rolled landing was water, rock or cut off, and the animal set no course
+                // and met the same geometry at every later visit (#2068): it goes off as the
+                // beasts that keep from a fire do, straight away, else aslant, else to the
+                // side, as far as it can walk to and nearer if that is water.
             } else if w.agents[i].body.form.is_some() {
                 // No way on foot: a body that can climb or squeeze gets past what is in the
                 // way, or one heavy enough breaks it (#423).
@@ -626,8 +635,8 @@ fn doors_into(w: &World, p: TilePos) -> Vec<TilePos> {
 
 /// A beast that wants someone indoors (#422): the door nearest it among those that lead into
 /// the space of someone under a roof (#1800: not a door of some other building that happens
-/// to stand near them), if it can break that door. Beside it, it breaks it; else it goes to
-/// it. Returns true if it took its turn.
+/// to stand near them), if it can break that door and has a way to it (#2070: else the next
+/// nearest). Beside it, it breaks it; else it goes to it. Returns true if it took its turn.
 pub fn break_in(w: &mut World, i: usize) -> bool {
     let me = w.agents[i].pos;
     let inside: Vec<TilePos> = w
@@ -650,21 +659,22 @@ pub fn break_in(w: &mut World, i: usize) -> bool {
             }
         }
     }
-    let Some(q) = doors
-        .into_iter()
-        .filter(|q| can_break(w, i, *q))
-        .min_by_key(|q| (q.dist(me), *q))
-    else {
-        return false;
-    };
-    if q.dist(me) <= 1 {
-        return try_break(w, i, q);
-    }
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        let to = q.offset(dx, dy, 0);
-        if w.grid.walkable(to) && w.path_agent_to(i, to) {
-            w.agents[i].set_activity(Activity::Wandering { to });
-            return true;
+    // The doors it can break, nearest first, and the first of them it has a way to (#2070): the
+    // nearest alone was taken, and when no tile beside it could be stood on and walked to (its
+    // one dry approach under water) the visit ended, so the open door of the next house was
+    // never tried.
+    let mut breakable: Vec<TilePos> = doors.into_iter().filter(|q| can_break(w, i, *q)).collect();
+    breakable.sort_by_key(|q| (q.dist(me), *q));
+    for q in breakable {
+        if q.dist(me) <= 1 {
+            return try_break(w, i, q);
+        }
+        for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+            let to = q.offset(dx, dy, 0);
+            if w.grid.walkable(to) && w.path_agent_to(i, to) {
+                w.agents[i].set_activity(Activity::Wandering { to });
+                return true;
+            }
         }
     }
     false
@@ -1571,17 +1581,33 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
         }
         return;
     }
-    let water = (-6..=6)
+    let pools: Vec<TilePos> = (-6..=6)
         .flat_map(|dy| (-6..=6).map(move |dx| (dx, dy)))
         .map(|(dx, dy)| me.offset(dx, dy, 0))
         .filter(|q| w.grid.in_bounds(*q) && w.grid.get(*q).is_water())
-        .min_by_key(|q| (q.dist(me), *q));
+        .collect();
+    let water = pools.iter().copied().min_by_key(|q| (q.dist(me), *q));
     match water {
         Some(q) if q.dist(me) > 1 => {
-            let by = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            // The nearest water that has a bank to creep to that it can reach (#2072): the bank
+            // was looked for only beside the one nearest water tile, so a pool ringed by rock,
+            // or one whose banks lay out of reach, ended the visit with nothing tried, and the
+            // slime never rested by the open pool a few tiles further off.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
+            let by = pools
                 .iter()
-                .map(|(dx, dy)| q.offset(*dx, *dy, 0))
-                .find(|p| w.grid.walkable(*p) && !w.grid.get(*p).is_water());
+                .filter_map(|q| {
+                    [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                        .iter()
+                        .map(|(dx, dy)| q.offset(*dx, *dy, 0))
+                        .find(|p| {
+                            w.grid.walkable(*p) && !w.grid.get(*p).is_water() && nav.reach(me, *p)
+                        })
+                        .map(|p| (*q, p))
+                })
+                .min_by_key(|(q, _)| (q.dist(me), *q))
+                .map(|(_, p)| p);
             if let Some(p) = by {
                 go(w, i, p);
             }

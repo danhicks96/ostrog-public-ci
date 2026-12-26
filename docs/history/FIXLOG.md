@@ -1154,6 +1154,82 @@
 - Fix: the arm is its own block after the single-person outcomes. Its people are `perception::witnesses(w, at, WITNESS_WITHIN, true)` (awake, grown, on the floor's level, within eight tiles, in sight) and the alive people named in `hurt` (any age, whatever they could see). Each takes the same observation and lesson as before; the outcome is harm when anyone was hurt and no change when no one.
 - Tests (`tests/an_upper_floors_fall_teaches_those_who_saw_it_or_were_hurt_by_it.rs`, 11; with the old arm restored eight fail and three pass; with the hurt names left out, the witnesses left out, children let in and beasts let in, each fails its own tests and the rest pass): sealed sleeper and the one who saw it, harm and no harm, a lone beast, a struck beast, someone two levels off, someone struck who could see nothing, every person who saw it, nine and fourteen tiles off, a child who saw it and a child who was struck.
 - Not shown: people on the ground outside, who are not on the floor's level, learn nothing unless struck; no other lesson in `learn.rs` was changed.
+## 2026-12-26 — A crow is drawn only to carrion it can walk to (#2028, D366)
+
+- Symptom (staged in a flat meadow through the live `animals::step`, one grown crow, sixty fresh decision visits each): with carrion sealed in a granite ring five tiles off and a second pile in the open twelve off, no visit set a course for the open pile; with only the sealed pile the crow set none and stood; with a sealed pile at three tiles and open ones at ten and twenty, the same.
+- Cause: `creatures::carrion_near` took the nearest fresh carrion on the crow's level within forty tiles and no term for whether a walk led to it. The goal (the pile's tile jittered by one) then failed the walkable-and-pathable check, the visit ended, and the pile was picked again at the next visit for as long as it lasted, so the open one was never tried.
+- Fix: the pick keeps only carrion that `nav.reach` finds from where the crow stands, and takes the nearest of those (the caller builds the walking map first). Range, level rule, expiry, jitter and the crow's behaviour at the carrion are unchanged.
+- Tests (`tests/a_crow_is_drawn_only_to_carrion_it_can_reach.rs`, 7): the crow goes for the open pile and not the nearer sealed one; takes the nearest of the piles it can reach (sealed at three, open at ten and twenty); is offered nothing, and roams, when the only pile is sealed; controls: a pile in the open is the goal at every visit, a ring with one wall out is walked into, the forty-tile range holds (forty drawn, forty-one not), and the sealed cell is cut off from the ground round it. With the reach term taken out, the three sealed cases fail and the four controls pass.
+- Not shown: pricing the draw on the smell model or refusing roofed carrion, which the issue offers as another shape; a pile in a roofed place with a way in still draws the crow.
+## 2026-12-26 — A fed cave slime rests by the nearest water that has a bank it can walk to (#2072, D367)
+
+- The slime's rest branch took the one nearest water tile in six tiles and looked for a dry walkable
+  tile beside that tile alone; with none there (a one-tile pool ringed by rock, banks all wall, or
+  banks no walk led to) the visit ended, so a slime whose nearest pool had no bank never moved,
+  however open another pool's bank stood a few tiles off.
+- Change (`systems/animals.rs`, `slime`): the water in range is listed once, and the bank test (a
+  neighbour that is walkable, not water and reachable by `Nav::reach`) sits inside the pick, so the
+  slime goes to a bank of the nearest water that has one. Beside water it still rests; with no water
+  in range it still goes home; with water but no reachable bank it still sets no course.
+- Tests (`tests/a_slime_rests_by_a_pool_it_can_reach.rs`, 7, through the live `animals::step`):
+  with a ringed pool three tiles off and an open one six off, every course set is for the open pool's
+  bank (80 visits, at least ten set); the same with the near pool walled in out of reach; the nearest
+  of two open pools beyond a ringed one; and controls for a ringed pool alone (no course), one open
+  pool (a course to its bank), a slime already beside water (rests) and the fixture itself. With the
+  bank test taken back out of the pick, the three cases with a near unusable pool fail (no course on
+  any visit) and the four controls pass.
+
+## 2026-12-26 — A grazer that runs from a person runs to ground it can reach (#2068, D368)
+
+- The flee branch rolled one landing eight to thirteen tiles straight away from the nearest person
+  and offered only that tile to the walk. When it was deep water or cut off, the walk failed, no
+  course was set, and the same geometry met the animal at every later visit: a deer four tiles from
+  a person with a lake across its whole flee side stood beside them.
+- Change (`systems/animals.rs`, `step`): the rolled landing is tried first as before; when it cannot
+  be walked to, the animal goes off as the beasts that keep from a fire do (`away`, thirteen tiles):
+  straight away, else aslant, else to the side, as far as it can walk to and nearer if that is
+  water, ending further from the person than it stands. A body that can climb or squeeze gets past
+  what is in the way only when there is no such landing. No random draw is added.
+- Tests (`tests/a_grazer_flees_to_a_landing_it_can_reach.rs`, 6, through the live `animals::step`):
+  a lake across the whole flee side, a deer and a hare, every one of 60 visits sets a course to a
+  tile that can be stood on and is further from the person; dry ground for seven tiles and then a
+  lake, the deer runs the dry stretch; and controls for open ground (a landing straight south, eight
+  to thirteen tiles off), a deer shut in stone (no course) and the fixture itself. With the fallback
+  taken out, the deer and hare cases and the dry-stretch case fail (no course on any visit) and the
+  three controls pass.
+
+## 2026-12-26 — A beast that would break in tries the next door when the nearest has no way to it (#2070, D369)
+
+- `break_in` took the one nearest breakable door and looked beside it for a tile to stand on and
+  walk to; when none of the four could be (the doorstep under deep water, banks cut off) the visit
+  ended, so the open door of the next house was never tried while the first stood.
+- Change (`systems/animals.rs`, `break_in`): the breakable doors are sorted by distance (ties by
+  tile) and tried in turn: the beast breaks the door it stands beside, else sets out for the first
+  tile beside a door that it can stand on and walk to, else tries the next. With no door it can
+  reach it takes no turn, as before.
+- Tests (`tests/a_beast_that_would_break_in_tries_the_next_door.rs`, 6): a flooded nearer door and an
+  open further one, the bear goes for a tile beside the further door on every one of ten calls;
+  a flooded nearest, then an open nearer and an open further, the nearer open one; and controls for
+  one open door (a tile beside it), only a flooded door (no turn, the door stands), a bear beside a
+  door (it breaks it) and the fixture itself. With the search taken back out, the two cases with a
+  flooded nearest fail (no turn taken) and the four controls pass.
+
+## 2026-12-26 — A told place is reported as kept only if the listener still holds it (#2066, D370)
+
+- `note_heard` answered "kept" as soon as it had put the record in, and the put itself forgets the
+  oldest thing of a kind over its budget in a full mind: news older than everything the listener
+  holds of its kind is that thing. `experience::tell` then recorded a report of whom the news came
+  from for a belief that was gone.
+- Change (`mind/knowledge.rs`, `note_heard`): the answer is whether the key is in the map after
+  the put and the forgetting.
+- Tests (`tests/news_heard_is_reported_kept_only_when_the_mind_keeps_it.rs`, 9): the issue's
+  full map and a water record stamped at tick 50 (not kept, and says so); over every kind the
+  answer agrees with the map; and, through a real talk with the learning policy on, a full-minded
+  listener told of water seen three hours ago holds no record and keeps no report. Controls: news
+  newer than the oldest place (kept; the oldest place goes), a mind with room, news of a place
+  already known (replaces it), news no newer than what is held (still refused), and the telling
+  of a fresh sighting and of an old one to a mind with room (held, one report each). With the
+  fix taken back out, the first three fail and the six controls pass.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
