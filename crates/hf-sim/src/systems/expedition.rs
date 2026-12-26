@@ -438,7 +438,7 @@ fn travel_day(w: &mut World) {
                                 lower(food)
                             ));
                             if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == who) {
-                                a.skills.practise(Skill::Foraging, 2.0);
+                                a.practise(Skill::Foraging, 2.0, &mut w.skill_gains);
                             }
                         }
                     }
@@ -744,7 +744,7 @@ fn arrive(w: &mut World, ci: usize) {
             let cost = 0.05 * hungry as f32 + 0.01 * (days - hungry) as f32;
             a.needs.hunger = (a.needs.hunger - cost).max(0.12);
             a.needs.rest = (a.needs.rest - 0.3).max(0.1);
-            a.skills.practise(Skill::Hauling, 4.0);
+            a.practise(Skill::Hauling, 4.0, &mut w.skill_gains);
             a.remember(
                 tick,
                 MemKind::Discovery,

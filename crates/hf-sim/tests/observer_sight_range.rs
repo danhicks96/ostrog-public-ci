@@ -10,7 +10,6 @@ use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::items::ItemKind;
 use hf_sim::mind::activity::Activity;
 use hf_sim::mind::bereavement::{Bereavement, Tie};
-use hf_sim::mind::knowledge::Known;
 use hf_sim::mind::Dispositions;
 use hf_sim::society::HousePlan;
 use hf_sim::structures::StructureKind;
@@ -168,19 +167,17 @@ fn at_night_the_grave_must_lie_within_what_the_dark_lets_her_see() {
 
 #[test]
 fn a_blind_widow_still_goes_to_a_grave_she_remembers() {
-    // The independent path: the marker was noticed once, so it is known whatever her eyes do.
+    // The independent path: she was told whose grave it is (#1819), so it is known whatever her
+    // eyes do.
     let (mut w, wid, grave) = staged_grave(2921, 12, 12, 2);
-    let sid = w
-        .structures
-        .iter()
-        .find(|s| s.kind == StructureKind::Grave && s.pos == grave)
-        .unwrap()
-        .id;
-    let tick = w.meta.tick;
     let i = w.agents.iter().position(|a| a.id == wid).unwrap();
-    w.agents[i]
-        .knowledge
-        .note(Known::Structure(sid), grave, tick - TICKS_PER_DAY, 0);
+    let dead = w.graves[0].dead;
+    w.agents[i].graves_known.push(hf_sim::accounts::KnownGrave {
+        at: grave,
+        of: Some(dead),
+        how: hf_sim::accounts::KnewBy::SawBurial,
+        teller: None,
+    });
     assert!(grave_offered(&mut w, wid));
 }
 

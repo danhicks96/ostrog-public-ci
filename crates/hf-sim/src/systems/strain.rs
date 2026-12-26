@@ -857,14 +857,14 @@ pub fn step(w: &mut World) {
                     left = left.min(TICKS_PER_HOUR as i64);
                 }
                 let left = left.max(TICKS_PER_HOUR as i64) as u32;
-                // OST-550: a daze of grief for someone they have lost is spent at their grave,
-                // if there is one; otherwise it is spent in place.
+                // OST-550: a daze of grief for someone they have lost is spent at their grave, if
+                // they know where that is (#1819); otherwise it is spent in place.
                 let grave = match &cause {
                     Cause::Feeling(
                         crate::mind::feelings::FeelingKind::Grief,
                         Subject::Person(d),
                     ) if w.agents[i].bereaved.iter().any(|b| b.who == *d) => {
-                        w.graves.iter().find(|g| g.dead == *d).map(|g| g.pos)
+                        crate::accounts::knows_grave_of(w, &w.agents[i], *d).map(|g| g.at)
                     }
                     _ => None,
                 };

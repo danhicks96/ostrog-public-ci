@@ -1201,6 +1201,7 @@ fn census_reports_displayed_and_pre_cap_crowding_separately() {
                 took: 1,
                 lost: 0,
                 peaceful: false,
+                members: Vec::new(),
             },
         ));
     }

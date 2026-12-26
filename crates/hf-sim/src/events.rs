@@ -71,6 +71,11 @@ pub enum EventKind {
         took: u32,
         lost: u32,
         peaceful: bool,
+        /// Those of the band who walked off the map, so the record names them as it names the
+        /// valley's own people who leave (`Left`), and a stranger's page holds it (#2023). Those
+        /// who died in the valley are not here: each has a `Died`. A save from before has none.
+        #[serde(default)]
+        members: Vec<AgentId>,
     },
     /// An animal went for a person.
     Attacked {
@@ -1786,8 +1791,14 @@ impl Event {
             GateOpened { agent, .. } => vec![*agent],
             DeepPact { against, child, .. } => [*against].into_iter().chain(*child).collect(),
             SocietyExposed { against, .. } => vec![*against],
-            FeudInherited { agent, from, .. } => vec![*agent, *from],
-            FeudEnded { a, b, .. } => vec![*a, *b],
+            // #2016: the family the feud is taken up against, and the judge who ended one, are
+            // named in the line and so are on their pages. `agent` stays first.
+            FeudInherited {
+                agent,
+                from,
+                against,
+            } => vec![*agent, *from, *against],
+            FeudEnded { a, b, by, .. } => [*a, *b].into_iter().chain(*by).collect(),
             Killing { agent, by } | Maiming { agent, by, .. } => vec![*agent, *by],
             BrokeIn { beast, .. } => vec![*beast],
             RelicMade { of, .. } => vec![*of],
@@ -1834,11 +1845,18 @@ impl Event {
             MineSunk { .. } | ReachedDeep { .. } | DeepChosen { .. } => vec![],
             StirBelow { heard, .. } => heard.clone(),
             CameBackUnsettled { agent } | WouldNotCut { agent, .. } => vec![*agent],
+            // #2016: the dead is named in the telling of their death, so it is on their page too.
+            // The dead goes last: the bridge reads `.first()` and that is still the teller.
             AccountTold {
-                teller, listener, ..
-            } => vec![*teller, *listener],
+                teller,
+                listener,
+                dead,
+                ..
+            } => vec![*teller, *listener, *dead],
             GraveRead { agent, .. } => vec![*agent],
-            BrokeTheNews { teller, kin, .. } => vec![*teller, *kin],
+            BrokeTheNews {
+                teller, kin, dead, ..
+            } => vec![*teller, *kin, *dead],
             RoleLeft { agent, .. } => vec![*agent],
             Thinned { agent, .. } => vec![*agent],
             CameOver { agent } => vec![*agent],
@@ -1857,7 +1875,8 @@ impl Event {
                 vec![*agent]
             }
             Attacked { animal, agent, .. } => vec![*agent, *animal],
-            SiteHungry { .. } | BandSetOut { .. } | Raided { .. } | BandLeft { .. } => vec![],
+            SiteHungry { .. } | BandSetOut { .. } | Raided { .. } => vec![],
+            BandLeft { members, .. } => members.clone(),
             DeityAnswered { .. } | ArcTurn { .. } | ArcEased { .. } => vec![],
             RoofFell { hurt, .. } | UpperFloorFell { hurt, .. } => hurt.clone(),
             SaplingTrampled { .. } => vec![],
@@ -1912,15 +1931,17 @@ impl Event {
             | Lived { .. }
             | Weather { .. }
             | SeasonChanged { .. }
-            | CustomFormed { .. }
             | CustomLapsed { .. } => vec![],
+            // #2016: the one who proposed the custom, when there was one.
+            CustomFormed { proposer, .. } => proposer.iter().copied().collect(),
             HearthTale {
                 teller, listeners, ..
             } => std::iter::once(*teller)
                 .chain(listeners.iter().copied())
                 .collect(),
             IdentityFormed { .. } | IdentityLapsed { .. } => vec![],
-            BurrowedIn { .. } => vec![],
+            // #2016: whoever burrowed in.
+            BurrowedIn { agent, .. } => vec![*agent],
             SharedDream { dreamers, .. } => dreamers.clone(),
             FromBelow { agents, .. } => agents.clone(),
             GhostSeen { of, by, .. } => vec![*of, *by],

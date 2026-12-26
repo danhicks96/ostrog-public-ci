@@ -239,7 +239,8 @@ fn quantities_articles_and_fragments_use_the_recorded_facts() {
             site: "Home".into(),
             lost: 0,
             took,
-            peaceful: false
+            peaceful: false,
+            members: Vec::new()
         })
         .ends_with(phrase));
     }

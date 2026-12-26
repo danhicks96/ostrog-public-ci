@@ -395,7 +395,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     }
                 }
             }
-            w.agents[i].skills.practise(Skill::Hauling, 0.02);
+            w.agents[i].practise(Skill::Hauling, 0.02, &mut w.skill_gains);
             advance(w, i);
         }
         Step::Discard { to } => {
@@ -969,7 +969,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 if let Some(t) = &mut w.agents[i].intent.active {
                     t.last_progress = tick;
                 }
-                w.agents[i].skills.practise(skill, 1.0 / 60.0);
+                w.agents[i].practise(skill, 1.0 / 60.0, &mut w.skill_gains);
                 w.agents[i].needs.hunger = (w.agents[i].needs.hunger - 0.004).max(0.0);
             }
             if done_now {
@@ -1921,8 +1921,9 @@ fn apply_effect(
                     at: pos,
                 },
             );
+            // News of a finished building is for people (#2033): no beast reads a record of one.
             for a in w.agents.iter_mut() {
-                if a.pos.dist(pos) <= 14 {
+                if a.species == crate::agents::Species::Person && a.pos.dist(pos) <= 14 {
                     a.knowledge.note(
                         crate::mind::knowledge::Known::Structure(sid),
                         pos,
@@ -2325,7 +2326,7 @@ fn apply_effect(
                 return false;
             }
             crate::engrave::carve(w, i, pos);
-            w.agents[i].skills.practise(Skill::Construction, 0.5);
+            w.agents[i].practise(Skill::Construction, 0.5, &mut w.skill_gains);
         }
         DesignationKind::DigEarth => {
             // Clay from a wet bank, sand from sand (C34); the ground is left as it was.
@@ -2339,7 +2340,7 @@ fn apply_effect(
                     tick,
                     kind as u16,
                 );
-                w.agents[i].skills.practise(Skill::Mining, 0.2);
+                w.agents[i].practise(Skill::Mining, 0.2, &mut w.skill_gains);
             } else {
                 // Nothing to dig: not a success with no clay in it.
                 w.designations[dix].done = true;
@@ -2355,7 +2356,7 @@ fn apply_effect(
                 return false;
             }
             crate::channels::dug(w, pos);
-            w.agents[i].skills.practise(Skill::Mining, 0.2);
+            w.agents[i].practise(Skill::Mining, 0.2, &mut w.skill_gains);
         }
         DesignationKind::Harvest => {
             // What a plant gives when cut, from its row of data (plants.rs `lore`, #286): reeds,
@@ -2398,7 +2399,7 @@ fn apply_effect(
                     item as u16,
                 );
                 if !kind.is_crop() {
-                    w.agents[i].skills.practise(Skill::Farming, 0.2);
+                    w.agents[i].practise(Skill::Farming, 0.2, &mut w.skill_gains);
                 }
                 // Every cut is recorded, as a felling is (the plant census reads it, #286).
                 w.events.push(
@@ -2429,7 +2430,7 @@ fn apply_effect(
                 .outcome(crate::mind::Technique::CarryWater, put_out > 0, tick);
             achieved = put_out > 0;
             if achieved {
-                w.agents[i].skills.practise(Skill::Hauling, 0.2);
+                w.agents[i].practise(Skill::Hauling, 0.2, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(pos),
@@ -2457,7 +2458,7 @@ fn apply_effect(
             if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
                 c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
             }
-            w.agents[i].skills.practise(Skill::Hauling, 0.1);
+            w.agents[i].practise(Skill::Hauling, 0.1, &mut w.skill_gains);
             let _ = station;
         }
         DesignationKind::BeatOut => {
@@ -2590,7 +2591,7 @@ fn apply_effect(
                     0.7,
                     None,
                 );
-                w.agents[i].skills.practise(Skill::Cooking, 0.3);
+                w.agents[i].practise(Skill::Cooking, 0.3, &mut w.skill_gains);
                 if lore > 0.0 {
                     crate::systems::learn::witnessed(w, i, crate::mind::Technique::HerbLore);
                 }
@@ -2778,7 +2779,7 @@ fn apply_effect(
                     tick,
                     rc.output.0 as u16,
                 );
-                w.agents[i].skills.practise(rc.skill, 0.5);
+                w.agents[i].practise(rc.skill, 0.5, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(pos),
@@ -2939,7 +2940,7 @@ fn apply_effect(
                         ItemKind::RawMeat as u16,
                     );
                 }
-                w.agents[i].skills.practise(Skill::Animals, 0.5);
+                w.agents[i].practise(Skill::Animals, 0.5, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(ppos),

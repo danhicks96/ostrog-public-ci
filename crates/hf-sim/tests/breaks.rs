@@ -617,10 +617,12 @@ fn forced_daze(hour: u64) -> (World, usize) {
 /// As `forced_daze`, with the first person bereaved of the second, whose grave lies twelve
 /// tiles off when `grave` is set (OST-550).
 fn daze_with(hour: u64, grave: bool) -> (World, usize) {
-    daze_with_access(hour, grave, false)
+    daze_with_access(hour, grave, false, true)
 }
 
-fn daze_with_access(hour: u64, grave: bool, blocked: bool) -> (World, usize) {
+/// As `daze_with`: `blocked` walls the grave in, and `known` is whether the first person saw the
+/// burial, and so knows whose grave it is (#1819).
+fn daze_with_access(hour: u64, grave: bool, blocked: bool, known: bool) -> (World, usize) {
     use hf_sim::mind::feelings::FeelingKind::Grief;
     for seed in 9000..9040 {
         let mut w = pair_at_the_end_of_a_rope(seed);
@@ -674,6 +676,14 @@ fn daze_with_access(hour: u64, grave: bool, blocked: bool) -> (World, usize) {
                 laid: tick,
                 words: None,
             });
+            if known {
+                w.agents[0].graves_known.push(hf_sim::accounts::KnownGrave {
+                    at,
+                    of: Some(b),
+                    how: hf_sim::accounts::KnewBy::SawBurial,
+                    teller: None,
+                });
+            }
         }
         w.agents[0].feelings.feel(Grief, Some(b), 0.8, tick, None);
         hf_sim::systems::strain::step(&mut w);
@@ -698,7 +708,7 @@ fn an_unreachable_grave_preserves_the_whole_daze_in_place() {
     };
     assert!(ticks_left > TICKS_PER_HOUR as u32);
 
-    let (blocked, j) = daze_with_access(10, true, true);
+    let (blocked, j) = daze_with_access(10, true, true, true);
     assert_eq!(open.meta.seed, blocked.meta.seed);
     assert_eq!(open.graves[0].pos, blocked.graves[0].pos);
     assert!(blocked.agents[j].path.is_empty());
@@ -772,6 +782,25 @@ fn a_grief_daze_is_spent_at_the_grave() {
         stood,
         "not at the grave within two hours: {:?} at {:?}, grave {:?}",
         w.agents[i].activity, w.agents[i].pos, at
+    );
+}
+
+/// #1819: nobody told them where the one they lost lies, so the daze does not take them there.
+#[test]
+fn a_grief_daze_does_not_find_a_grave_they_do_not_know() {
+    let (known, _) = daze_with_access(10, true, false, true);
+    let (w, i) = daze_with_access(10, true, false, false);
+    assert_eq!(known.meta.seed, w.meta.seed);
+    assert!(
+        matches!(
+            w.agents[i].activity,
+            Activity::Staying {
+                why: Stay::Dazed,
+                ..
+            }
+        ),
+        "{:?}",
+        w.agents[i].activity
     );
 }
 

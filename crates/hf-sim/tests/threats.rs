@@ -1274,9 +1274,56 @@ fn a_vacant_watch_retries_once_someone_has_rested() {
         .is_asleep());
 }
 
-/// One sampled night: who kept the watch, and how many could have been named at the
-/// nightfall call (21:00, 29 ticks past the hour) that chose them.
-type Night = (Option<hf_sim::ids::AgentId>, usize);
+/// One sampled night, both of its shifts (OST-539): who kept the 21:00 watch and who relieved
+/// them at 02:00, and the pool each call chose from, as (person, tick they last watched) in
+/// the order `watch_candidates` ranked them, 0 for never. Sampling the nightfall shift alone
+/// (#1386, seed 7) pinned the count on whoever won that one call, because everyone who took
+/// the unseen relief came back to the next nightfall call with a fresh recency tick, or unfit,
+/// or excluded as the one coming off. The keys ride along so a failure says why each call
+/// chose as it did, not just who it chose.
+#[derive(Debug)]
+struct Night {
+    nightfall: Option<hf_sim::ids::AgentId>,
+    nightfall_pool: Vec<(hf_sim::ids::AgentId, u64)>,
+    relief: Option<hf_sim::ids::AgentId>,
+    // Read only through the Debug output in a failure message, like the nightfall keys.
+    #[allow(dead_code)]
+    relief_pool: Vec<(hf_sim::ids::AgentId, u64)>,
+}
+
+/// A night sampled at nightfall, waiting for its relief: its community, its first
+/// shift, and the nightfall pool keys (see `Night`).
+type PendingNight = (
+    hf_sim::ids::CommunityId,
+    Option<hf_sim::ids::AgentId>,
+    Vec<(hf_sim::ids::AgentId, u64)>,
+);
+
+/// The pool a watch call in `hour` will choose from for every community, with recency keys.
+fn watch_pools(
+    w: &World,
+    hour: u64,
+) -> std::collections::BTreeMap<hf_sim::ids::CommunityId, Vec<(hf_sim::ids::AgentId, u64)>> {
+    w.communities
+        .iter()
+        .map(|c| {
+            let pool = hf_sim::threat::watch_candidates(w, c.id, hour, c.watch.map(|x| x.0))
+                .into_iter()
+                .map(|id| {
+                    (
+                        id,
+                        c.watched
+                            .iter()
+                            .find(|x| x.0 == id)
+                            .map(|x| x.1)
+                            .unwrap_or(0),
+                    )
+                })
+                .collect();
+            (c.id, pool)
+        })
+        .collect()
+}
 
 /// Run until strangers camp nearby, then sample threatened nights and record every alarm.
 fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
@@ -1285,16 +1332,19 @@ fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
     let mut alarms = 0;
     let mut at_roll_call = BTreeSet::new();
     let mut pools = std::collections::BTreeMap::new();
+    let mut relief_pools = std::collections::BTreeMap::new();
+    // A night sampled at nightfall, waiting for its relief: the community, and the first shift.
+    let mut pending: Option<PendingNight> = None;
     for _ in 0..30 * TICKS_PER_DAY {
-        // The pipeline runs at the tick `step` moves to, so read the pool the nightfall call will
-        // choose from just before that step, with the 02:00 watcher coming off as `prev`.
+        // The pipeline runs at the tick `step` moves to, so read the pool a call will choose
+        // from just before that step, with the watcher coming off as `prev`: the nightfall
+        // call at 21:00 and the relief at 02:00 alike.
         let next = w.meta.tick + 1;
         if next % TICKS_PER_DAY == 21 * TICKS_PER_HOUR + 29 {
-            pools.clear();
-            for c in &w.communities {
-                let pool = hf_sim::threat::watch_candidates(&w, c.id, 21, c.watch.map(|x| x.0));
-                pools.insert(c.id, pool.len());
-            }
+            pools = watch_pools(&w, 21);
+        }
+        if next % TICKS_PER_DAY == 2 * TICKS_PER_HOUR + 29 {
+            relief_pools = watch_pools(&w, 2);
         }
         w.step();
         let hour = (w.meta.tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
@@ -1316,12 +1366,33 @@ fn nights_with_strangers(seed: u64) -> (Vec<Night>, usize) {
                 .iter()
                 .find(|c| at_roll_call.contains(&c.id) && threatened.contains(&c.id))
             {
-                watchers.push((
+                pending = Some((
+                    c.id,
                     c.watch
                         .filter(|&(_, until)| until > w.meta.tick)
                         .map(|x| x.0),
-                    pools.get(&c.id).copied().unwrap_or(0),
+                    pools.get(&c.id).cloned().unwrap_or_default(),
                 ));
+            }
+        }
+        if hour == 3 && minute_tick == 40 {
+            // The same look at the relief shift, an hour and a little after its call, retries
+            // included. A camp that left in the night clears the watch, so that relief is
+            // honestly None; the night still counts, as it did when only nightfall was read.
+            if let Some((cid, nightfall, nightfall_pool)) = pending.take() {
+                let relief = w
+                    .communities
+                    .iter()
+                    .find(|c| c.id == cid)
+                    .and_then(|c| c.watch)
+                    .filter(|&(_, until)| until > w.meta.tick)
+                    .map(|x| x.0);
+                watchers.push(Night {
+                    nightfall,
+                    nightfall_pool,
+                    relief,
+                    relief_pool: relief_pools.get(&cid).cloned().unwrap_or_default(),
+                });
             }
         }
         alarms += w
@@ -1345,7 +1416,7 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
     let mut alarms = 0;
     for seed in 1u64..=10 {
         let (watchers, a) = nights_with_strangers(seed);
-        named += watchers.iter().filter(|x| x.0.is_some()).count();
+        named += watchers.iter().filter(|x| x.nightfall.is_some()).count();
         alarms += a;
         if named > 0 && alarms > 0 {
             break;
@@ -1358,7 +1429,8 @@ fn a_night_watch_catches_the_raider_at_the_stores() {
 #[test]
 fn the_watch_passes_round() {
     // Over seeds 1-10, whenever four or more nights each had a choice of watcher (two or more
-    // fit at the nightfall call), at least three different people keep those nights, and some
+    // fit at the nightfall call), at least three different people keep those nights across
+    // both shifts (OST-539; nightfall alone is the #1386 blind spot), and some
     // seed passes the watch to a second person (OST-1314: a 21:00 bar nobody tired at nightfall
     // could clear kept naming the same two). A night with one fit person names that person, so
     // a tired valley that repeats them is the rule working, not a stuck watch (OST-313 review:
@@ -1367,12 +1439,24 @@ fn the_watch_passes_round() {
     let (mut sampled, mut with_choice) = (0, 0);
     for seed in 1u64..=10 {
         let (nights, _) = nights_with_strangers(seed);
-        let chosen: Vec<_> = nights.iter().filter(|n| n.1 >= 2).map(|n| n.0).collect();
+
+        let chosen: Vec<_> = nights
+            .iter()
+            .filter(|n| n.nightfall_pool.len() >= 2)
+            .collect();
         sampled += nights.len();
         with_choice += chosen.len();
-        let all: BTreeSet<_> = nights.iter().filter_map(|n| n.0).collect();
+        let all: BTreeSet<_> = nights
+            .iter()
+            .flat_map(|n| [n.nightfall, n.relief])
+            .flatten()
+            .collect();
         best = best.max(all.len().min(nights.len()));
-        let distinct: BTreeSet<_> = chosen.iter().flatten().collect();
+        let distinct: BTreeSet<_> = chosen
+            .iter()
+            .flat_map(|n| [n.nightfall, n.relief])
+            .flatten()
+            .collect();
         if chosen.len() >= 4 {
             assert!(
                 distinct.len() >= 3,
