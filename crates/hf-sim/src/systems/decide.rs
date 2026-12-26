@@ -3677,6 +3677,7 @@ fn choose(
             .and_then(|c| w.communities.iter().find(|x| x.id == c))
             .map(|c| sleeping_places.home_beds(c.id, c.home).to_vec())
             .unwrap_or_default();
+        let home_bed_ids: Vec<StructureId> = home_beds.iter().map(|(id, _)| *id).collect();
         let mut beds = Shortlist::new(w.policy.multiple_targets);
         let mut bed_found = false;
         let mut consider_bed = |id, at| {
@@ -3715,10 +3716,13 @@ fn choose(
                 bed_found |= consider_bed(id, at);
             }
         }
-        // Before choosing the ground, use only completed beds in this tick's sight: an
-        // off-stripe look must not strand a sleeper beside an unknown bed, and remote or
-        // unfinished structures are not choices (#469, FIXLOG 2026-10-31 c144 review).
-        if !bed_found {
+        // Completed beds in this tick's sight are choices too, beside the beds known and the
+        // beds of home: an off-stripe look must not strand a sleeper beside an unknown bed, and
+        // remote or unfinished structures are not choices (#469, FIXLOG 2026-10-31 c144
+        // review). The look ran only when nothing else was offered, so a bed beyond the forty
+        // tiles of home whose record had gone was never weighed while any bed of home stood,
+        // however far (#2074). Beds already offered above are not offered again.
+        {
             let sight = crate::systems::perceive::sight_radius(w, a, now);
             let mut local = Vec::new();
             for cell in SleepingPlaces::near(me, sight) {
@@ -3728,7 +3732,14 @@ fn choose(
                         .get(&cell)
                         .into_iter()
                         .flatten()
-                        .copied(),
+                        .copied()
+                        .filter(|(_, id, _)| {
+                            !home_bed_ids.contains(id)
+                                && !a
+                                    .knowledge
+                                    .get(Known::Structure(*id))
+                                    .is_some_and(|b| tag_is_sleeping_place(b.tag))
+                        }),
                 );
             }
             local.sort_by_key(|(order, _, _)| *order);
