@@ -1133,6 +1133,14 @@
 - Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
 - Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
 
+## 2026-12-26 — A fallen upper floor teaches those it struck and those who saw it (#2063, D365)
+
+- Symptom (a hand-made `UpperFloorFell` event through the `learn::observe` the step calls): the lesson went to the first living agent in the list within ten tiles. A sleeper sealed in stone five tiles off took the observation and the lesson, the awake person in the open six tiles off took none; a duck alone beside the fall took both; someone two levels off took both; someone nine tiles off took both; of three in the open only the first; a person named in the event's hurt list but second in the list took none.
+- Cause: the arm picked `agents.iter().find(|a| a.alive && a.pos.dist(at) <= 10)`: no species, sleep, sight or level term, and `dist` prices a level at four. The lesson of a fall through the ice, a few lines below, already chooses its people with `perception::witnesses`.
+- Fix: the arm is its own block after the single-person outcomes. Its people are `perception::witnesses(w, at, WITNESS_WITHIN, true)` (awake, grown, on the floor's level, within eight tiles, in sight) and the alive people named in `hurt` (any age, whatever they could see). Each takes the same observation and lesson as before; the outcome is harm when anyone was hurt and no change when no one.
+- Tests (`tests/an_upper_floors_fall_teaches_those_who_saw_it_or_were_hurt_by_it.rs`, 11; with the old arm restored eight fail and three pass; with the hurt names left out, the witnesses left out, children let in and beasts let in, each fails its own tests and the rest pass): sealed sleeper and the one who saw it, harm and no harm, a lone beast, a struck beast, someone two levels off, someone struck who could see nothing, every person who saw it, nine and fourteen tiles off, a child who saw it and a child who was struck.
+- Not shown: people on the ground outside, who are not on the floor's level, learn nothing unless struck; no other lesson in `learn.rs` was changed.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
