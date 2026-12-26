@@ -1231,6 +1231,20 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A finished building is told only to people (#2033, D374)
+
+- The completion step of a structure told every agent within fourteen tiles what had been built
+  and where. Animals were told too, and nothing reads an animal's knowledge, so they carried
+  write-only records of the settlement's buildings in their saves.
+- Change (`systems/work.rs`): the broadcast runs over people only; the distance and the `Built`
+  event are unchanged.
+- Not changed: whether a person asleep or sealed in a cellar is told (a design question the issue
+  leaves open).
+- Tests (`tests/a_finished_building_is_news_only_to_people.rs`, 5): a fixture check; the builder
+  and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
+  goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
+  controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
