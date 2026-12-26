@@ -4096,7 +4096,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:877 | a wooden leg |
 | systems/health.rs:879 | a wooden hand |
 | systems/learn.rs:69 | from watching {dname} |
-| systems/learn.rs:438 | from watching {dname} |
+| systems/learn.rs:481 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
 | systems/life.rs:312 | starvation |
