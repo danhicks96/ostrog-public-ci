@@ -228,6 +228,61 @@ and one or none now. News of food at the place that is newer than the note clear
   the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
 - Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
   fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
+## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
+
+- Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
+  for a person only, so the predator that brings a deer down with its pack never activated it.
+- Cause: the flee filter in `systems/animals.rs` admitted `Species::Person` alone.
+- Fix: `agents::hunted_by()` is a deliberate predator→prey table, every edge a kill path the sim
+  models — a wolf takes deer, hart and hare, a fox takes hare. A hunting predator now counts as a
+  threat on the same terms as a person: same level, within the same wary radius (six tiles,
+  fourteen for the White Hart), nearest first. A bear is not in the table — it mauls people, and
+  people were already a threat. The flee sense note names what was seen ("nearby person" /
+  "nearby predator") instead of always "nearby person".
+- Guard tests, all five in `tests/a_deer_runs_from_a_wolf_that_can_reach_it.rs`:
+  `a_deer_runs_from_a_wolf_that_can_reach_it` and `a_hare_runs_from_a_fox` fail on the old code,
+  where neither a wolf nor a fox sent anyone running; `a_deer_stands_when_the_wolf_is_out_of_sight`,
+  `a_deer_still_runs_from_a_person` and `a_fox_does_not_send_a_deer_running` pass on both, holding
+  the line against over-correction — the flee is not every animal at every distance, nor a
+  predator a species does not hunt. The tests hold the subject beside the threat and count its
+  decided goals: a flee is a decision made inside the radius, and a day's travel or a free run's
+  goals are too sparse to read the rule from. Both the deer's wolf and the hare's fox are held
+  at five tiles, not at close range: at two or three tiles the roam's own geometry scores away
+  ≈ 0.85–0.9 with no flee at all, and the guards would pass on the old code.
+## 2026-12-26 — Several births in one pass stop at the species cap (#1696)
+
+- Symptom: several wildlife births could exceed the species cap in one update. The breeding
+  pass took the species count once, then every eligible parent compared against that same
+  stale number as births were queued, so with one slot left and several parents over the
+  breed roll, the valley ended the pass over the cap.
+- Cause: `breed_and_age` counted the species before the parent loop and never moved the count
+  as births were queued.
+- Fix: the count is mutable and moves with each queued birth, so the pass fills the remaining
+  slots and no more, in the same deterministic order. The per-parent breed roll is seeded by
+  the world seed, the agent id and the day, so stopping at the cap short-circuits only the
+  parents after the last slot and moves no other parent's roll.
+- Guard test: `several_births_in_one_pass_stop_at_the_species_cap` stages twenty-three hares
+  against the cap of twenty-four (one slot) on seed 249, scanned to put ten parents over the
+  roll in a single 04:00 pass. Without the fix all ten queue and the valley ends the pass at
+  thirty-three hares, nine over; with it the pass fills the one slot and stops at twenty-four.
+
+## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
+
+- Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.
+- Fix: the agents row gives poses 13 and 16 the facing toward the nearest finished hearth within
+  six tiles on their level, else the sim's facing. Presentation only. Guard test:
+  `hearth_sitters_face_the_hearth`.
+
+## 2026-12-24 — A person standing still for a reason is drawn as that reason (OST-811 slices OST-812, OST-813, OST-814)
+
+- Symptom: people at the hearth, warming, praying, searching or dazed all stood in the one idle loop.
+- Cause: `person_pose` (`crates/hf-godot/src/lib.rs`) sent every `Staying` reason to pose 0.
+- Fix: poses 13 sit, 14 look about, 15 dazed, 16 warm, from `Stay` (Parleying uses talking; the
+  rest stay 0; movement, fights and fresh wounds still win; rendered animals keep idle). The client
+  draws them from existing frames (`Rules.stay_frame`), and a seated or warming person counts as
+  together for the music. No new art; a hands-out frame and a hunched frame are still missing
+  (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
+  `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
@@ -1556,6 +1611,59 @@ and one or none now. News of food at the place that is newer than the note clear
   and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
   goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
   controls pass.
+## 2026-12-26 — A raid alarm wakes only the sleepers who can hear it (#2026, D376)
+
+- `threat::alarm` woke every sleeping community member on the raider's level within fifteen tiles
+  of the raider, and the raider's step among the houses at night (`threat::raids`) woke the first
+  sleeper within four tiles on a one-in-four roll. Neither asked whether the sleeper could hear:
+  a sleeper behind a wall, or with both ears lost, woke as one in the open.
+- Change (`systems/perceive.rs`, `threat.rs`): a new `perceive::hears_call` applies the hearing
+  pass's own terms (ear share, same level, `WALL_COST` tiles of reach per solid tile on the line)
+  to a call of a given reach in the open; the alarm uses fifteen tiles and the step four. The
+  footstep wake picks the first sleeper who can hear it, not the first in range.
+- Not changed: the reaches in the open, the roll, the watcher's conditions, and what a woken
+  sleeper does.
+- Not decided: a flat reach rather than a loudness that falls with distance; whether a sleeper's
+  own roof should muffle a call beyond the wall cost; whether a neighbour's shake wakes a deaf
+  sleeper.
+- Tests (`tests/a_raid_alarm_wakes_only_those_who_can_hear_it.rs`, 11): the call is raised and
+  wakes a whole-eared sleeper close by; a whole-eared sleeper fourteen tiles off in the open is
+  woken; one sixteen tiles off stays asleep; one fourteen tiles off behind a wall is not woken; a
+  wall off the line changes nothing; both ears lost is not woken; one ear lost hears three
+  quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
+  not one with no ears, and skips the unhearing sleeper for one who can hear.
+
+## 2026-12-26 — A brew is proposed only on a store for every living mouth (#2093, D377)
+
+- `projects::brew` priced the store against `members()`, the grown who can want things, while
+  `settlement::food_days` prices a store against every living enrolled member, children included.
+  A community of eight grown and four children could be put to brewing on a store `food_days` read
+  as 9.5 days.
+- Change (`systems/settlement.rs`, `systems/projects.rs`): the living enrolled count moves out of
+  `food_days` into `settlement::living_mouths`, and the brew's plenty gate uses it. The food kinds
+  it counts, the ten days, the makings, the drink on hand and who proposes are unchanged.
+- Not changed: the gate still reads only the store held at home, not what members carry; a child
+  is charged a full mouth, as `food_days` charges one.
+- Tests (`tests/the_brew_gate_prices_a_store_against_every_living_mouth.rs`, 5): a store short of
+  ten days for eight grown and four children does not brew (fails on the old count); the same store
+  for twelve grown does not (control); a store of ten days for every mouth brews (control); a dead
+  child is not charged, so a store of ten days for the eleven living brews; a store short for the
+  eleven living does not brew (fails on the old count).
+
+## 2026-12-26 — A bed in sight is weighed with the beds known and the beds of home (#2074, D378)
+
+- The sleep offer (`systems/decide.rs`) drew beds from the sleeper's records, then from the beds of
+  home (within forty tiles of the home), and looked at the beds in sight only `if !bed_found`. A
+  sleeper whose own bed stood beyond forty tiles of home with its record gone was never offered it
+  while any bed of home stood: staged, a founder one tile from their own bed walked 44 tiles to a
+  bed of home.
+- Change: the look at the beds in sight runs whenever the sleep branch does, over the beds not
+  already offered (known beds and beds of home are skipped, so none is offered twice). What it finds
+  goes through the same `consider_bed`, so it competes on score. Its own rules (sight radius, clear
+  line, a way there) and the ground choices (taken only when no bed was found) are unchanged.
+- Tests (`tests/a_visible_bed_beside_the_sleeper_is_weighed_with_the_beds_of_home.rs`, 6): the far
+  bed with its record gone beats a bed of home, at 45, 42, 55 and 70 tiles out (fail on the old code);
+  controls: the record present, no bed of home, a bed behind a wall, a bed beyond any sight radius.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

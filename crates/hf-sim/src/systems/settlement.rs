@@ -3906,6 +3906,22 @@ pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -
 /// (sixteen of them) and a quarter as fast asleep (mind/needs.rs).
 pub const EATING_HOURS_A_DAY: f32 = 18.0;
 
+/// The mouths a community feeds (#415, #2093): its enrolled members who are alive, children
+/// included because children eat, and never fewer than one. `food_days` and the plenty gate for
+/// a brew (`projects::brew`) both price a store against this one count.
+pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
+    w.communities
+        .iter()
+        .find(|c| c.id == cid)
+        .map_or(0, |c| {
+            c.members
+                .iter()
+                .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
+                .count()
+        })
+        .max(1) as f32
+}
+
 /// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its
 /// members carry, against `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether
 /// tomorrow's food is secured.
@@ -3914,12 +3930,7 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
         return 0.0;
     };
     let here = Here::of(w, cid, c.home);
-    let people = c
-        .members
-        .iter()
-        .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
-        .count()
-        .max(1) as f32;
+    let people = living_mouths(w, cid);
     let hours: f32 = w
         .items
         .iter()
