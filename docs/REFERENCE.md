@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4616 strings (click to open)</summary>
+<details><summary>4617 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1726,16 +1726,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1351 | Shared food with {other} |
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
-| creatures.rs:361 | the White Hart |
-| creatures.rs:389 | trophy |
-| creatures.rs:395 | the White Hart's hide |
-| creatures.rs:397 | {name}'s pelt |
-| creatures.rs:400 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:403 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:404 | person |
-| creatures.rs:404 | people |
-| creatures.rs:407 | taken from {name} by {hname} |
-| creatures.rs:538 | eaten by a beast in the stores |
+| creatures.rs:152 | snared |
+| creatures.rs:432 | the White Hart |
+| creatures.rs:460 | trophy |
+| creatures.rs:466 | the White Hart's hide |
+| creatures.rs:468 | {name}'s pelt |
+| creatures.rs:471 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:474 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:475 | person |
+| creatures.rs:475 | people |
+| creatures.rs:478 | taken from {name} by {hname} |
+| creatures.rs:609 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -4438,10 +4439,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2631 | cook |
 | systems/work.rs:2644 | cook |
 | systems/work.rs:2728 | hunted |
-| systems/work.rs:2752 | hunt |
-| systems/work.rs:2760 | hunt |
-| systems/work.rs:2922 | set about putting a lamp where they work below |
-| systems/work.rs:2923 | because it is too dark down there to see the rock |
+| systems/work.rs:2739 | hunt |
+| systems/work.rs:2747 | hunt |
+| systems/work.rs:2909 | set about putting a lamp where they work below |
+| systems/work.rs:2910 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
