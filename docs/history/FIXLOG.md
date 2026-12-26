@@ -1231,6 +1231,66 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A craft order is posted at a station a worker can stand at (#2071, D371)
+
+- The planner chose the station for an order by taking the first finished station of the recipe's
+  kind in the structures list. One sealed in stone (or cut off by water) that stood first took
+  every order for the recipe: no worker could plan it, it was set aside after its failures, and the
+  next pass posted the same order at the same bench, while a second bench standing open was never
+  used.
+- Change (`systems/settlement.rs`): a new `station_to_use` takes the first finished station of the
+  kind that the community holds and that `planner::stand_tile` finds a stand for from the home; both
+  sites (the recipe wants loop in `plan_community`, and the orders loop in `building_chain`) use it,
+  and post nothing when none can be reached.
+- Tests (`tests/the_planner_posts_a_craft_order_at_a_station_a_worker_can_reach.rs`, 7): a fixture
+  check (one bench sealed and one open); for the building chain, planks ordered at the open bench
+  when the sealed one is first, nothing ordered when every bench is sealed, and the open-first
+  control; for the wants loop, with eight people, a hide ordered tanned at the open workbench when
+  the sealed one is first, no tanning order when both are sealed, and the open-first control.
+  Reverting either site alone fails two tests.
+## 2026-12-26 — A Cook order is posted at a hearth a cook can stand beside (#2073, D372)
+
+- The cooking step took the first finished, lit hearth in the structures list for its Cook orders
+  (and for the pot posted beside it). A hearth cut off where it stood that came first took every
+  order: no worker could plan it, the orders sat unworked and held the quota of cooks, and a second
+  hearth standing open was never used.
+- Change (`systems/settlement.rs`): a new `hearth_to_cook_at` takes the first finished, lit hearth
+  the community holds that `planner::stand_tile` finds a stand for from the home; the order and the
+  pot use it, and nothing is posted when none can be reached.
+- Not changed: an order already posted at a hearth cut off afterwards still counts against the quota
+  of cooks; a settlement whose only hearth is cut off still gets no replacement hearth.
+- Tests (`tests/the_planner_posts_a_cook_order_at_a_hearth_a_cook_can_reach.rs`, 6): a fixture check
+  (one hearth sealed, one open); Cook orders at the open hearth when the sealed one is first; none
+  when both are sealed; the pot beside the hearth that is cooked at; controls with the first of two
+  open hearths and with one open hearth. Old code: three fail, three controls pass.
+## 2026-12-26 — A person flees a fire to the first stand they can reach (#2067, D373)
+
+- A person within the wary radius of a fire who decided to flee was offered one stand, eight tiles
+  straight away, and only if that tile could be walked to. Deep water or a stone ring on that one
+  tile left no flee goal, and the person stayed beside the fire.
+- Change (`systems/decide.rs`): a new `flee_stand` offers the first walkable, reachable stand of
+  the straight-away tile at eight, six and four tiles and then the two tiles eight off to either
+  side of straight away. The weight, the wary radius and the clamp to the map are unchanged.
+- Not changed: with the eight-tile stand usable the offer is what it was; with none of the five
+  usable nothing is offered.
+- Tests (`tests/a_person_flees_fire_to_a_stand_they_can_reach.rs`, 9): a fixture check; the open
+  eight-tile stand; water and a stone ring at eight giving way to six; eight and six spoilt giving
+  way to four; the left and right diagonals after the straight line; a fire to the north-west with
+  its own sides; and no offer when all five are spoilt. Old code: six fail, three controls pass.
+## 2026-12-26 — A finished building is told only to people (#2033, D374)
+
+- The completion step of a structure told every agent within fourteen tiles what had been built
+  and where. Animals were told too, and nothing reads an animal's knowledge, so they carried
+  write-only records of the settlement's buildings in their saves.
+- Change (`systems/work.rs`): the broadcast runs over people only; the distance and the `Built`
+  event are unchanged.
+- Not changed: whether a person asleep or sealed in a cellar is told (a design question the issue
+  leaves open).
+- Tests (`tests/a_finished_building_is_news_only_to_people.rs`, 5): a fixture check; the builder
+  and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
+  goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
+  controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

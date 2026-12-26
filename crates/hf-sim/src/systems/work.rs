@@ -1769,8 +1769,9 @@ fn apply_effect(
                     at: pos,
                 },
             );
+            // News of a finished building is for people (#2033): no beast reads a record of one.
             for a in w.agents.iter_mut() {
-                if a.pos.dist(pos) <= 14 {
+                if a.species == crate::agents::Species::Person && a.pos.dist(pos) <= 14 {
                     a.knowledge.note(
                         crate::mind::knowledge::Known::Structure(sid),
                         pos,

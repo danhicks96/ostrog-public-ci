@@ -2382,6 +2382,32 @@ fn warming_sides(at: TilePos) -> [TilePos; 4] {
     [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| at.offset(dx, dy, 0))
 }
 
+/// Where a person flees to from a fire (#2067): the first usable stand from a small set, the
+/// straight-away tile at eight, six and four tiles and then the two tiles eight off to either
+/// side of straight away, each on the surface, clamped to the map, walkable and reachable from
+/// where they are. A stand that is deep water or a pocket walled off from them used to cost the
+/// pick the whole flight, as it was the only one offered.
+fn flee_stand(w: &World, nav: &crate::nav::Nav, me: TilePos, away: (i32, i32)) -> Option<TilePos> {
+    let (dx, dy) = away;
+    let left = ((dx - dy).signum(), (dx + dy).signum());
+    let right = ((dx + dy).signum(), (dy - dx).signum());
+    [
+        (dx, dy, 8),
+        (dx, dy, 6),
+        (dx, dy, 4),
+        (left.0, left.1, 8),
+        (right.0, right.1, 8),
+    ]
+    .into_iter()
+    .map(|(ox, oy, n)| {
+        w.grid.surface(
+            (me.x + ox * n).clamp(1, w.grid.width - 2),
+            (me.y + oy * n).clamp(1, w.grid.height - 2),
+        )
+    })
+    .find(|to| w.grid.walkable(*to) && nav.reach(me, *to))
+}
+
 /// Where this person would stand to be warmed by the hearth at `at`: the first side that can be
 /// stood on and walked to from where they are.
 fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) -> Option<TilePos> {
@@ -3505,11 +3531,7 @@ fn choose(
                     dx = 1;
                     dy = 0;
                 }
-                let to = w.grid.surface(
-                    (me.x + dx * 8).clamp(1, w.grid.width - 2),
-                    (me.y + dy * 8).clamp(1, w.grid.height - 2),
-                );
-                if w.grid.walkable(to) && nav.reach(me, to) {
+                if let Some(to) = flee_stand(w, nav, me, (dx, dy)) {
                     let fear = if knows_beat || knows_water { 0.8 } else { 1.3 };
                     consider(1.5 * run * fear, Goal::Flee(to));
                 }

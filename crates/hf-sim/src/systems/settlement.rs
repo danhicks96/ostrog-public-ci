@@ -1624,13 +1624,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     crate::livestock::plan(w, home, food < hunt_below);
 
     // 8. Cooking: when a hearth stands and raw food is on hand, cook meals.
-    let hearth = w
-        .structures
-        .iter()
-        .find(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
-        })
-        .map(|s| s.pos);
+    let hearth = hearth_to_cook_at(w, &here);
     let raw = w
         .items
         .iter()
@@ -2079,11 +2073,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 continue;
             }
             let station = rc::recipe(id).station;
-            let at = w
-                .structures
-                .iter()
-                .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-                .map(|s| s.pos);
+            let at = station_to_use(w, station, &here);
             if let Some(at) = at {
                 let mut d = make(w, DesignationKind::Craft(id), at, 6);
                 d.community = Some(cid);
@@ -2747,6 +2737,38 @@ pub(crate) fn upper_storey_reason(
     }
 }
 
+/// The first finished station of a kind that the community holds and someone can stand at
+/// (#2071). The planner took the first in list order, so a bench sealed in stone, or cut off by
+/// water, that stood first took every order for its recipe: no worker could plan it, it was set
+/// aside after its failures, and the next pass posted the same order at the same bench while a
+/// second standing open was never used. Judged from the home, as `plan_for` judges the worker
+/// (`stand_tile`: the station's own tile if a way leads there, else a tile beside it).
+fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| s.kind == kind && s.progress >= 1.0 && here.holds(s.pos))
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
+/// The first finished, lit hearth the community holds that a cook can stand beside (#2073). The
+/// planner took the first in list order, so a hearth cut off where it stood (a pocket closed by
+/// later walls) that came first took every Cook order: no worker could plan it, the orders sat
+/// unworked and counted against the quota of cooks, and a second hearth standing open was never
+/// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
+/// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
+fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+        })
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
 /// A finished upper room can host one workshop when no same-level site exists. Requiring every
 /// floor, wall and roof to be complete keeps a workshop from becoming a shortcut around the
 /// staged construction chain, while the navigation check keeps the project reachable through
@@ -2841,12 +2863,7 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
     }
     for (id, gap) in orders {
         let station = rc::recipe(id).station;
-        let Some(at) = w
-            .structures
-            .iter()
-            .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-            .map(|s| s.pos)
-        else {
+        let Some(at) = station_to_use(w, station, here) else {
             continue;
         };
         let open = w
