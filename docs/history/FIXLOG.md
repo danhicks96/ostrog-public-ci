@@ -48,18 +48,6 @@
   settlement, while `lifts` used `threat::target`.
 - Fix: both read `threat::target`, the settlement the host came for.
 - Tests (`tests/siege_own_target.rs`): both fail on the old code.
-## 2026-12-23 — An unwelcome host does not drink the defenders' barrel (#1603)
-
-- Symptom (#1603, seed 81001): a besieging host in frost drank 158 times from the defenders' barrel, with no
-  taking on record.
-- Cause: the barrel was offered, and debited at completion, with no regard to the drinker's relation to the
-  store's settlement.
-- Fix: `water::barrel_open_to`: a member of the settlement or of a welcomed band may drink from its barrel; a
-  member of an unwelcome band may not, at the choice (`drink_choices`), at the drink (`drink`, `drink_from`)
-  or in the dry-stand check. Open water, wells and hearth melt are unchanged.
-- Not settled: whether a host with no other water in a hard winter should have a taking route (the defenders'
-  hearth melt is still open to it); needs a soak.
-- Test (`tests/hostile_barrel.rs`) fails on the old code.
 
 ## 2026-12-23 — The Chronicle names a cause only from the same settlement and the same event (#1934, #1931)
 
@@ -924,6 +912,7 @@ and one or none now. News of food at the place that is newer than the note clear
 - Cause: `choose_band` searched for water within 60 tiles only; if none, food search, camp return, sleep or wander remained, with no water fallback.
 - Fix: when thirsty and nothing is in the 60-tile search, the member walks to the nearest reachable water they remember that is not believed salt; failing that, below 0.3 thirst, they walk to a random reachable tile up to 40 tiles away to look. No unseen water is revealed.
 - Tests (`tests/camped_band_seeks_water.rs`, 2; one fails on the old code): a camped band in a valley with no water, remembering a far well, heads for it (old code slept); control: remembered salt is not walked to.
+- Corrected 2026-12-26, before it reached main. The memory names the water tile itself, and in a deep river no walk is made into water over the head, so the walk was refused; the refusal was on record (`no_way_key`, #553) but `choose_band` did not read it, and the member chose the same walk every forty ticks until they died. In the valley of `threats::the_acceptance_check_passes_for_a_band_that_comes_in_by_the_east_edge` two of four raiders died so; they drank 4, 2, 1 and 1 times in two days, against 5, 15, 14 and 15 on main. They now walk to the bank beside the water (`water::bank_of`), and a walk refused within the hour is not chosen again: 6, 15, 14 and 15 drinks, and nobody dies. Two more tests, both failing before the correction: the bank of remembered deep water, and a refused way that is not stood at.
 - Not shown: how often bands do this in play, or that the search finds water.
 ## 2026-12-23 — A long salt shore does not hide the fresh water beyond it (#1928, D339)
 

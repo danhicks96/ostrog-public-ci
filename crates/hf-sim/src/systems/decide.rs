@@ -1719,6 +1719,13 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
         // Nothing in 60 tiles (#1949): head for water they remember, however far and not
         // salt, else go looking further afield. Nothing unseen is revealed to them.
         if let Some(nav) = w.nav.as_ref() {
+            // A walk refused lately (deep water between, #553) is not set out on again at every
+            // thought, which left a member standing at camp until they died.
+            let refused = |p: TilePos| {
+                a.work_cooldowns
+                    .get(&no_way_key(p))
+                    .is_some_and(|t| *t > w.meta.tick)
+            };
             let remembered = a
                 .knowledge
                 .iter_kind(|k| matches!(k, Known::Water(_)))
@@ -1739,7 +1746,16 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
                         && !crate::water::fresh(w, *p);
                     !lately_dry && !seen_dry
                 })
-                .filter(|p| nav.reach(me, *p))
+                // The memory names the water itself; they go to its bank, since no walk is made
+                // into water over their head.
+                .filter_map(|p| {
+                    if w.grid.get(p).is_water() {
+                        crate::water::bank_of(w, p)
+                    } else {
+                        Some(p)
+                    }
+                })
+                .filter(|p| nav.reach(me, *p) && !refused(*p))
                 .min_by_key(|p| p.dist(me));
             if let Some(p) = remembered {
                 return Some(Goal::Seek(p));
@@ -1753,7 +1769,7 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
                         (me.x + r.gen_range(-40..=40)).clamp(1, w.grid.width - 2),
                         (me.y + r.gen_range(-40..=40)).clamp(1, w.grid.height - 2),
                     );
-                    if w.grid.walkable(to) && nav.reach(me, to) {
+                    if w.grid.walkable(to) && nav.reach(me, to) && !refused(to) {
                         return Some(Goal::Seek(to));
                     }
                 }
