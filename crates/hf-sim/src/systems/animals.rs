@@ -1572,17 +1572,33 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
         }
         return;
     }
-    let water = (-6..=6)
+    let pools: Vec<TilePos> = (-6..=6)
         .flat_map(|dy| (-6..=6).map(move |dx| (dx, dy)))
         .map(|(dx, dy)| me.offset(dx, dy, 0))
         .filter(|q| w.grid.in_bounds(*q) && w.grid.get(*q).is_water())
-        .min_by_key(|q| (q.dist(me), *q));
+        .collect();
+    let water = pools.iter().copied().min_by_key(|q| (q.dist(me), *q));
     match water {
         Some(q) if q.dist(me) > 1 => {
-            let by = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            // The nearest water that has a bank to creep to that it can reach (#2072): the bank
+            // was looked for only beside the one nearest water tile, so a pool ringed by rock,
+            // or one whose banks lay out of reach, ended the visit with nothing tried, and the
+            // slime never rested by the open pool a few tiles further off.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
+            let by = pools
                 .iter()
-                .map(|(dx, dy)| q.offset(*dx, *dy, 0))
-                .find(|p| w.grid.walkable(*p) && !w.grid.get(*p).is_water());
+                .filter_map(|q| {
+                    [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                        .iter()
+                        .map(|(dx, dy)| q.offset(*dx, *dy, 0))
+                        .find(|p| {
+                            w.grid.walkable(*p) && !w.grid.get(*p).is_water() && nav.reach(me, *p)
+                        })
+                        .map(|p| (*q, p))
+                })
+                .min_by_key(|(q, _)| (q.dist(me), *q))
+                .map(|(_, p)| p);
             if let Some(p) = by {
                 go(w, i, p);
             }

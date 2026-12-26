@@ -1161,6 +1161,23 @@
 - Fix: the pick keeps only carrion that `nav.reach` finds from where the crow stands, and takes the nearest of those (the caller builds the walking map first). Range, level rule, expiry, jitter and the crow's behaviour at the carrion are unchanged.
 - Tests (`tests/a_crow_is_drawn_only_to_carrion_it_can_reach.rs`, 7): the crow goes for the open pile and not the nearer sealed one; takes the nearest of the piles it can reach (sealed at three, open at ten and twenty); is offered nothing, and roams, when the only pile is sealed; controls: a pile in the open is the goal at every visit, a ring with one wall out is walked into, the forty-tile range holds (forty drawn, forty-one not), and the sealed cell is cut off from the ground round it. With the reach term taken out, the three sealed cases fail and the four controls pass.
 - Not shown: pricing the draw on the smell model or refusing roofed carrion, which the issue offers as another shape; a pile in a roofed place with a way in still draws the crow.
+## 2026-12-26 — A fed cave slime rests by the nearest water that has a bank it can walk to (#2072, D367)
+
+- The slime's rest branch took the one nearest water tile in six tiles and looked for a dry walkable
+  tile beside that tile alone; with none there (a one-tile pool ringed by rock, banks all wall, or
+  banks no walk led to) the visit ended, so a slime whose nearest pool had no bank never moved,
+  however open another pool's bank stood a few tiles off.
+- Change (`systems/animals.rs`, `slime`): the water in range is listed once, and the bank test (a
+  neighbour that is walkable, not water and reachable by `Nav::reach`) sits inside the pick, so the
+  slime goes to a bank of the nearest water that has one. Beside water it still rests; with no water
+  in range it still goes home; with water but no reachable bank it still sets no course.
+- Tests (`tests/a_slime_rests_by_a_pool_it_can_reach.rs`, 7, through the live `animals::step`):
+  with a ringed pool three tiles off and an open one six off, every course set is for the open pool's
+  bank (80 visits, at least ten set); the same with the near pool walled in out of reach; the nearest
+  of two open pools beyond a ringed one; and controls for a ringed pool alone (no course), one open
+  pool (a course to its bank), a slime already beside water (rests) and the fixture itself. With the
+  bank test taken back out of the pick, the three cases with a near unusable pool fail (no course on
+  any visit) and the four controls pass.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
