@@ -3977,41 +3977,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2158 | ran toward {name}'s cry |
 | systems/decide.rs:2160 | their child cried out |
 | systems/decide.rs:2162 | someone dear to them cried out |
-| systems/decide.rs:2783 | no way there they know of |
-| systems/decide.rs:2798 | no way there they know of |
-| systems/decide.rs:2827 | no way there they know of |
-| systems/decide.rs:2829 | in the flood's way |
-| systems/decide.rs:2835 | found no way there lately |
-| systems/decide.rs:3038 | recent failed approach |
-| systems/decide.rs:3039 | the ground there is under water |
-| systems/decide.rs:3040 | someone else is already at it |
-| systems/decide.rs:3043 | off work since they broke down |
-| systems/decide.rs:3045 | weighs nothing now |
-| systems/decide.rs:3074 | target |
-| systems/decide.rs:3074 | aim |
-| systems/decide.rs:3074 | belief |
-| systems/decide.rs:3075 | duration_ticks |
-| systems/decide.rs:3075 | risk |
-| systems/decide.rs:3075 | rejected |
-| systems/decide.rs:3076 | base |
-| systems/decide.rs:3076 | emotion |
-| systems/decide.rs:3076 | gate |
-| systems/decide.rs:3076 | learned |
-| systems/decide.rs:3076 | fear |
-| systems/decide.rs:3077 | mood |
-| systems/decide.rs:3077 | temperament |
-| systems/decide.rs:3077 | vocation |
-| systems/decide.rs:3077 | terms |
-| systems/decide.rs:3077 | recall |
-| systems/decide.rs:4704 | hunger |
-| systems/decide.rs:4709 | thirst |
-| systems/decide.rs:4714 | tiredness |
-| systems/decide.rs:4719 | days of food in store |
-| systems/decide.rs:4725 | exposed to rain |
-| systems/decide.rs:4727 | night near with no bed or roof |
-| systems/decide.rs:4733 | arrival urge |
-| systems/decide.rs:4738 | leisure weight |
-| systems/decide.rs:4747 | nothing |
+| systems/decide.rs:2809 | no way there they know of |
+| systems/decide.rs:2824 | no way there they know of |
+| systems/decide.rs:2853 | no way there they know of |
+| systems/decide.rs:2855 | in the flood's way |
+| systems/decide.rs:2861 | found no way there lately |
+| systems/decide.rs:3064 | recent failed approach |
+| systems/decide.rs:3065 | the ground there is under water |
+| systems/decide.rs:3066 | someone else is already at it |
+| systems/decide.rs:3069 | off work since they broke down |
+| systems/decide.rs:3071 | weighs nothing now |
+| systems/decide.rs:3100 | target |
+| systems/decide.rs:3100 | aim |
+| systems/decide.rs:3100 | belief |
+| systems/decide.rs:3101 | duration_ticks |
+| systems/decide.rs:3101 | risk |
+| systems/decide.rs:3101 | rejected |
+| systems/decide.rs:3102 | base |
+| systems/decide.rs:3102 | emotion |
+| systems/decide.rs:3102 | gate |
+| systems/decide.rs:3102 | learned |
+| systems/decide.rs:3102 | fear |
+| systems/decide.rs:3103 | mood |
+| systems/decide.rs:3103 | temperament |
+| systems/decide.rs:3103 | vocation |
+| systems/decide.rs:3103 | terms |
+| systems/decide.rs:3103 | recall |
+| systems/decide.rs:4726 | hunger |
+| systems/decide.rs:4731 | thirst |
+| systems/decide.rs:4736 | tiredness |
+| systems/decide.rs:4741 | days of food in store |
+| systems/decide.rs:4747 | exposed to rain |
+| systems/decide.rs:4749 | night near with no bed or roof |
+| systems/decide.rs:4755 | arrival urge |
+| systems/decide.rs:4760 | leisure weight |
+| systems/decide.rs:4769 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
