@@ -38,7 +38,7 @@ fn rot_at(w: &mut World, p: TilePos, rot: f32) {
     w.items.push(Item {
         id,
         kind: ItemKind::RawMeat,
-        count: 1,
+        count: 500, // a heap: W852-L, rotten food fouls by how much lies by how much water
         place: ItemPlace::Ground(p),
         quality: 0.5,
         material: Material::MEAT,

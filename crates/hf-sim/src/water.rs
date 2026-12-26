@@ -526,7 +526,9 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
                     tick / crate::time::TICKS_PER_DAY,
                 ],
             );
-            if r.gen::<f32>() < FLUX_CHANCE * sickness {
+            // W852-L: how foul it is weighs the chance (water_quality::strength).
+            let strength = crate::systems::water_quality::strength(w, p);
+            if r.gen::<f32>() < FLUX_CHANCE * sickness * strength {
                 crate::systems::health::catch_at(
                     w,
                     i,

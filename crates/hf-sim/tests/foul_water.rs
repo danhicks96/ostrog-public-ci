@@ -61,7 +61,7 @@ fn rot_and_a_body_beside_water_foul_it_and_no_further() {
     w.items.push(Item {
         id: meat_id,
         kind: ItemKind::RawMeat,
-        count: 1,
+        count: 500, // a heap: W852-L, rotten food fouls by how much lies by how much water
         place: ItemPlace::Ground(meat_p),
         quality: 0.5,
         material: Material::MEAT,
