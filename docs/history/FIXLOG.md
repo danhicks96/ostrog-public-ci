@@ -1198,6 +1198,22 @@
   taken out, the deer and hare cases and the dry-stretch case fail (no course on any visit) and the
   three controls pass.
 
+## 2026-12-26 — A beast that would break in tries the next door when the nearest has no way to it (#2070, D369)
+
+- `break_in` took the one nearest breakable door and looked beside it for a tile to stand on and
+  walk to; when none of the four could be (the doorstep under deep water, banks cut off) the visit
+  ended, so the open door of the next house was never tried while the first stood.
+- Change (`systems/animals.rs`, `break_in`): the breakable doors are sorted by distance (ties by
+  tile) and tried in turn: the beast breaks the door it stands beside, else sets out for the first
+  tile beside a door that it can stand on and walk to, else tries the next. With no door it can
+  reach it takes no turn, as before.
+- Tests (`tests/a_beast_that_would_break_in_tries_the_next_door.rs`, 6): a flooded nearer door and an
+  open further one, the bear goes for a tile beside the further door on every one of ten calls;
+  a flooded nearest, then an open nearer and an open further, the nearer open one; and controls for
+  one open door (a tile beside it), only a flooded door (no turn, the door stands), a bear beside a
+  door (it breaks it) and the fixture itself. With the search taken back out, the two cases with a
+  flooded nearest fail (no turn taken) and the four controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
