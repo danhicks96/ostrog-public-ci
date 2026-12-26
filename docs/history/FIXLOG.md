@@ -1312,6 +1312,23 @@
   quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
   not one with no ears, and skips the unhearing sleeper for one who can hear.
 
+## 2026-12-26 — A brew is proposed only on a store for every living mouth (#2093, D377)
+
+- `projects::brew` priced the store against `members()`, the grown who can want things, while
+  `settlement::food_days` prices a store against every living enrolled member, children included.
+  A community of eight grown and four children could be put to brewing on a store `food_days` read
+  as 9.5 days.
+- Change (`systems/settlement.rs`, `systems/projects.rs`): the living enrolled count moves out of
+  `food_days` into `settlement::living_mouths`, and the brew's plenty gate uses it. The food kinds
+  it counts, the ten days, the makings, the drink on hand and who proposes are unchanged.
+- Not changed: the gate still reads only the store held at home, not what members carry; a child
+  is charged a full mouth, as `food_days` charges one.
+- Tests (`tests/the_brew_gate_prices_a_store_against_every_living_mouth.rs`, 5): a store short of
+  ten days for eight grown and four children does not brew (fails on the old count); the same store
+  for twelve grown does not (control); a store of ten days for every mouth brews (control); a dead
+  child is not charged, so a store of ten days for the eleven living brews; a store short for the
+  eleven living does not brew (fails on the old count).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
