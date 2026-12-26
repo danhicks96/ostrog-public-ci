@@ -2729,22 +2729,9 @@ fn apply_effect(
                 w.agents[i].fought_at = w.meta.tick;
                 crate::systems::arms::struck_with(w, i, true);
                 crate::creatures::slain(w, i, j);
-                // A deer is a few days of food for a family, not a single sitting.
-                let meat = match species {
-                    crate::agents::Species::Deer => 10,
-                    crate::agents::Species::Boar => 7,
-                    crate::agents::Species::Goat => 6,
-                    crate::agents::Species::BlindCaveBear => 8,
-                    // Nothing on a slime or a centipede anyone would eat (#423).
-                    crate::agents::Species::Slime | crate::agents::Species::Centipede => 0,
-                    _ => 2,
-                };
-                // As much as this one weighs against its kind (#422): a yearling gives less, a
-                // big one more.
-                let meat = ((meat as f32 * w.agents[j].body_kg(tick)
-                    / crate::size::mean_kg(species))
-                .round() as u32)
-                    .max(u32::from(meat > 0));
+                // A deer is a few days of food for a family, not a single sitting
+                // (creatures::meat_units, shared with the carrion accounting #1691).
+                let meat = crate::creatures::meat_units(w, j);
                 let skill = w.agents[i].skills.level(Skill::Animals);
                 let drop = w.agents[i].pos;
                 // And its hide, for the tanner (C34).
