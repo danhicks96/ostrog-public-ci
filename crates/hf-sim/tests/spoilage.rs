@@ -208,3 +208,107 @@ fn a_neighbours_store_does_not_feed_us() {
         "grain in another community's store sows our plots: {hungry}"
     );
 }
+
+#[test]
+fn hot_weather_accelerates_spoilage_over_mild_while_cold_preserves() {
+    // #1734: holding food, exposure and time constant, summer heat and heat waves spoil food
+    // faster than mild weather while frost still preserves it, and the ramp stays bounded.
+    let p = TilePos::new(10, 10, 2);
+    let stage = || {
+        let mut w = flat(4207);
+        w.create_item(ItemKind::RawMeat, 8, ItemPlace::Ground(p), 0.5, "test");
+        w
+    };
+    let rot_at = |w: &World| {
+        w.items
+            .iter()
+            .find(|it| it.place == ItemPlace::Ground(p))
+            .map(|it| it.rot)
+            .unwrap_or(0.0)
+    };
+
+    let (mut cold, mut mild, mut peak, mut wave) = (stage(), stage(), stage(), stage());
+    hours(&mut cold, 48, 1.9);
+    hours(&mut mild, 48, 12.0);
+    hours(&mut peak, 48, 27.0);
+    hours(&mut wave, 48, 36.0);
+
+    assert_eq!(count_at(&cold, p), 8);
+    assert_eq!(count_at(&mild, p), 8);
+    assert_eq!(count_at(&peak, p), 8);
+    assert!(
+        rot_at(&cold) < rot_at(&mild) && rot_at(&mild) < rot_at(&peak),
+        "48h rot must rise with heat: cold={} mild={} peak={}",
+        rot_at(&cold),
+        rot_at(&mild),
+        rot_at(&peak)
+    );
+    assert!(
+        count_at(&wave, p) < count_at(&mild, p),
+        "36C heat wave loses stock within 48h while mild holds: wave={} mild={}",
+        count_at(&wave, p),
+        count_at(&mild, p)
+    );
+
+    // Over five days, remaining stock orders strictly: heat wave < mild < frost.
+    let (mut cold5, mut mild5, mut wave5) = (stage(), stage(), stage());
+    hours(&mut cold5, 24 * 5, 1.9);
+    hours(&mut mild5, 24 * 5, 12.0);
+    hours(&mut wave5, 24 * 5, 36.0);
+    assert!(
+        count_at(&wave5, p) < count_at(&mild5, p) && count_at(&mild5, p) < count_at(&cold5, p),
+        "5d counts must order wave < mild < cold: wave={} mild={} cold={}",
+        count_at(&wave5, p),
+        count_at(&mild5, p),
+        count_at(&cold5, p)
+    );
+    assert!(
+        drift(&wave5).is_empty(),
+        "ledger drift: {:?}",
+        drift(&wave5)
+    );
+
+    // Bound check: extreme heat caps at HEAT_CAP.
+    assert_eq!(hf_sim::systems::spoil::temp_factor(1.9), 0.3);
+    assert_eq!(hf_sim::systems::spoil::temp_factor(15.0), 1.0);
+    assert_eq!(hf_sim::systems::spoil::temp_factor(24.0), 1.0);
+    assert_eq!(
+        hf_sim::systems::spoil::temp_factor(60.0),
+        hf_sim::systems::spoil::HEAT_CAP
+    );
+}
+
+#[test]
+fn storage_protections_hold_in_heat() {
+    // #1734: roof and container multipliers remain intact during a 36C heat wave.
+    let mut w = flat(4207);
+    w.build_house(40, 40, 7, 6, 1, Material::WOOD, Material::WOOD);
+    let open = TilePos::new(10, 10, 2);
+    let roofed = TilePos::new(43, 42, 2);
+    let barrel = TilePos::new(20, 10, 2);
+    let id = w.alloc_structure_id();
+    w.structures.push(Structure {
+        id,
+        kind: StructureKind::Barrel,
+        pos: barrel,
+        material: Material::WOOD,
+        progress: 1.0,
+        active: false,
+        condition: 1.0,
+        owner: None,
+        quality: 0.5,
+    });
+    w.rebuild_caches();
+    assert!(hf_sim::building::roofed(&w, roofed));
+    for p in [open, roofed, barrel] {
+        w.create_item(ItemKind::RawMeat, 20, ItemPlace::Ground(p), 0.6, "test");
+    }
+    hours(&mut w, 24 * 5, 36.0);
+    let (o, r, b) = (
+        count_at(&w, open),
+        count_at(&w, roofed),
+        count_at(&w, barrel),
+    );
+    assert!(o < r && r < b, "open ({o}) < roofed ({r}) < barrel ({b})");
+    assert!(drift(&w).is_empty(), "ledger drift: {:?}", drift(&w));
+}
