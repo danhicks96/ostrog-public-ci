@@ -3177,6 +3177,15 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         .filter(|p| p.site.is_none())
         .map(|p| p.id);
     let first_house = c.house_sites.first().copied();
+    // #2095: where the fields lie, read here while the community is borrowed immutably —
+    // the growth pass below re-picks the gate toward it, and the maintenance path mutates
+    // the community record further down.
+    let fields_toward = c
+        .field_tiles
+        .first()
+        .copied()
+        .or(c.field_site)
+        .unwrap_or(w.meta.founding_site);
     // A ring at a camp since left (a save from before #403, when a move kept it) is let go: it is
     // not built or mended from the new home, and a wall may be proposed here.
     if c.palisade.as_ref().is_some_and(|p| p.gate.dist(home) > 45) {
@@ -3360,10 +3369,51 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
                 break;
             }
         }
+        // #2095: the gate is picked again on the new line. Growth that moves the line out past
+        // the gate leaves the stored gate inside the grown ring, and the posting loop below
+        // posts a door only at the stored gate — the grown palisade could never have a gate
+        // again (audit rotation 44). The gate is re-picked the way the laying picks it — the
+        // ring tile nearest the fields (else the landing) — but only onto the new ring's own
+        // outline, and the old door order at the left-behind gate is withdrawn with what was
+        // brought for it, as the reach pass does (#403).
+        let mut picked_gate = pal.gate;
         if ring.len() != pal.ring.len() {
+            let outline = {
+                let (ox0, ox1) = (
+                    ring.iter().map(|q| q.x).min().unwrap_or(0),
+                    ring.iter().map(|q| q.x).max().unwrap_or(0),
+                );
+                let (oy0, oy1) = (
+                    ring.iter().map(|q| q.y).min().unwrap_or(0),
+                    ring.iter().map(|q| q.y).max().unwrap_or(0),
+                );
+                ring.iter()
+                    .copied()
+                    .filter(|q| q.x == ox0 || q.x == ox1 || q.y == oy0 || q.y == oy1)
+                    .collect::<Vec<TilePos>>()
+            };
+            if !outline.contains(&pal.gate) {
+                picked_gate = outline
+                    .iter()
+                    .min_by_key(|q| (q.dist(fields_toward), **q))
+                    .copied()
+                    .unwrap_or(pal.gate);
+                // The orders at the left-behind gate and at the new gate give way: the old
+                // gate's door order is withdrawn with what was brought for it, as the reach
+                // pass does (#403), and the wall order the laying had posted at the new gate
+                // is withdrawn too, so the posting loop below posts the door there (#2095).
+                let gone = crate::work::designation::split_off(&mut w.designations, |d| {
+                    !(!d.done
+                        && ((d.pos == pal.gate && matches!(d.kind, DesignationKind::BuildDoor))
+                            || (d.pos == picked_gate
+                                && matches!(d.kind, DesignationKind::BuildWall(_)))))
+                });
+                w.give_back(gone);
+            }
             if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
                 if let Some(p) = c.palisade.as_mut() {
                     p.ring = ring.clone();
+                    p.gate = picked_gate;
                 }
             }
         }
@@ -3372,6 +3422,7 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         if !whole || ring.len() != pal.ring.len() {
             let pal = crate::society::Palisade {
                 ring,
+                gate: picked_gate,
                 ..pal.clone()
             };
             let wall = wall_material(w, cid, first_house);

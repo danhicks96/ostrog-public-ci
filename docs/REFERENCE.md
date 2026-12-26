@@ -4274,13 +4274,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:2943 | roofed |
 | systems/settlement.rs:2958 | roofed |
 | systems/settlement.rs:2981 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3281 | east |
-| systems/settlement.rs:3282 | west |
-| systems/settlement.rs:3283 | south |
-| systems/settlement.rs:3284 | north |
-| systems/settlement.rs:4786 | a need for another room |
-| systems/settlement.rs:4788 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4855 | We {label}, as our first house was built. |
+| systems/settlement.rs:3290 | east |
+| systems/settlement.rs:3291 | west |
+| systems/settlement.rs:3292 | south |
+| systems/settlement.rs:3293 | north |
+| systems/settlement.rs:4837 | a need for another room |
+| systems/settlement.rs:4839 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4906 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

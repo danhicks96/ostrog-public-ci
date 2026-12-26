@@ -1025,3 +1025,130 @@ fn a_store_grows_inside_the_wall_once_it_stands() {
         );
     }
 }
+/// #2095: growth that moves the line out past the gate re-picks the gate on the new ring and
+/// posts its door there. Before the fix the stored gate was left inside the grown ring, and
+/// the posting loop — which posts a door only at the stored gate — posted none anywhere on the
+/// new line: the grown palisade could never have a gate again (audit rotation 44).
+#[test]
+fn a_ring_that_grows_past_its_gate_picks_the_gate_again() {
+    let (mut w, cid) = meadow(7315, 9);
+    let pal = ring_laid(&mut w, cid);
+    // The growth trigger, on the side the gate lies: a ring tile of that side, left out of the
+    // ring as the laying leaves a building's floor out, with a table since set on it — the
+    // same staging the line-moving-out test above uses, on the gate's own side this time.
+    let (x0, x1, y0, y1) = (
+        pal.ring.iter().map(|q| q.x).min().unwrap(),
+        pal.ring.iter().map(|q| q.x).max().unwrap(),
+        pal.ring.iter().map(|q| q.y).min().unwrap(),
+        pal.ring.iter().map(|q| q.y).max().unwrap(),
+    );
+    let g = pal.gate;
+    let side_tile = *pal
+        .ring
+        .iter()
+        .find(|q| {
+            (g.x == x0 && q.x == x0 && q.y != g.y)
+                || (g.x == x1 && q.x == x1 && q.y != g.y)
+                || (g.y == y0 && q.y == y0 && q.x != g.x)
+                || (g.y == y1 && q.y == y1 && q.x != g.x)
+        })
+        .expect("a line tile on the gate's side");
+    let id = w.alloc_structure_id();
+    w.structures.push(Structure {
+        id,
+        kind: StructureKind::Table,
+        pos: side_tile,
+        material: Material::WOOD,
+        progress: 1.0,
+        active: false,
+        condition: 1.0,
+        owner: None,
+        quality: 0.5,
+    });
+    w.communities
+        .iter_mut()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .palisade
+        .as_mut()
+        .unwrap()
+        .ring
+        .retain(|r| *r != side_tile);
+    w.designations.retain(|d| d.pos != side_tile);
+    w.rebuild_caches();
+    // The line moves out a course on the gate's side, past the gate.
+    w.meta.tick += TICKS_PER_HOUR;
+    hf_sim::systems::settlement::step(&mut w);
+    let pal = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .palisade
+        .clone()
+        .unwrap();
+    let (nx0, nx1, ny0, ny1) = (
+        pal.ring.iter().map(|q| q.x).min().unwrap(),
+        pal.ring.iter().map(|q| q.x).max().unwrap(),
+        pal.ring.iter().map(|q| q.y).min().unwrap(),
+        pal.ring.iter().map(|q| q.y).max().unwrap(),
+    );
+    assert!(
+        nx0 < x0 || nx1 > x1 || ny0 < y0 || ny1 > y1,
+        "the ring grew on the gate's side"
+    );
+    // Built out, the grown ring stands: every tile a wall, and a door where the ring's gate
+    // lies — the door order the posting loop puts at the gate, or the door the gate tile
+    // already carries.
+    let gate_has_door = w
+        .designations
+        .iter()
+        .any(|d| !d.done && d.pos == pal.gate && matches!(d.kind, DesignationKind::BuildDoor))
+        || w.grid.get(pal.gate).flags.has(TileFlags::DOOR);
+    for r in &pal.ring {
+        let t = w.grid.get(*r);
+        let stands = (*r == pal.gate && t.flags.has(TileFlags::DOOR))
+            || (*r != pal.gate && t.shape == hf_sim::world::Shape::Wall);
+        if stands {
+            continue;
+        }
+        let mut t = Tile::solid(Material::WOOD);
+        if *r == pal.gate {
+            t.flags = TileFlags(TileFlags::DOOR);
+        }
+        w.grid.set(*r, t);
+    }
+    w.designations.retain(|d| !pal.ring.contains(&d.pos));
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.meta.tick += TICKS_PER_HOUR;
+    hf_sim::systems::settlement::step(&mut w);
+    let pal = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .palisade
+        .clone()
+        .unwrap();
+    // The gate is picked again on the new line: it stands on the grown ring's outline, not
+    // inside it, and the line has its door there.
+    let on_new_line =
+        pal.gate.x == nx0 || pal.gate.x == nx1 || pal.gate.y == ny0 || pal.gate.y == ny1;
+    assert!(
+        on_new_line,
+        "the gate {:?} was left behind when the line grew to ({nx0},{ny0})-({nx1},{ny1})",
+        pal.gate
+    );
+    assert!(
+        gate_has_door,
+        "the grown ring has no door at its gate: the posting loop posted a door only at the old gate"
+    );
+    assert!(pal.closed, "the grown ring closes round its new gate");
+    let t = w.grid.get(pal.gate);
+    assert!(
+        t.flags.has(TileFlags::DOOR),
+        "the door stands on the grown ring's line at {:?}",
+        pal.gate
+    );
+}
