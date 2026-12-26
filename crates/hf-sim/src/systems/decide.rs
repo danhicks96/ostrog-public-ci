@@ -2785,6 +2785,18 @@ fn choose(
                     None
                 }
             }
+            // A fire is fought from a place beside it, and for water from one beside the water
+            // first, as the planner asks. A flame in plain view with no such place they can
+            // reach (on an island, behind water too deep to cross) was taken up, failed and
+            // taken up again for as long as it burned (#2062, D363).
+            Goal::Respond(at, t) => {
+                let way = if matches!(t, crate::mind::Technique::CarryWater) {
+                    crate::work::planner::douse_route(w, me, *at).is_some()
+                } else {
+                    crate::work::planner::stand_tile(w, me, *at).is_some()
+                };
+                (!way).then_some("no way there they know of")
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
