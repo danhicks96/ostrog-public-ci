@@ -1291,6 +1291,21 @@
   goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
   controls pass.
 
+## 2026-12-26 — A bed in sight is weighed with the beds known and the beds of home (#2074, D378)
+
+- The sleep offer (`systems/decide.rs`) drew beds from the sleeper's records, then from the beds of
+  home (within forty tiles of the home), and looked at the beds in sight only `if !bed_found`. A
+  sleeper whose own bed stood beyond forty tiles of home with its record gone was never offered it
+  while any bed of home stood: staged, a founder one tile from their own bed walked 44 tiles to a
+  bed of home.
+- Change: the look at the beds in sight runs whenever the sleep branch does, over the beds not
+  already offered (known beds and beds of home are skipped, so none is offered twice). What it finds
+  goes through the same `consider_bed`, so it competes on score. Its own rules (sight radius, clear
+  line, a way there) and the ground choices (taken only when no bed was found) are unchanged.
+- Tests (`tests/a_visible_bed_beside_the_sleeper_is_weighed_with_the_beds_of_home.rs`, 6): the far
+  bed with its record gone beats a bed of home, at 45, 42, 55 and 70 tiles out (fail on the old code);
+  controls: the record present, no bed of home, a bed behind a wall, a bed beyond any sight radius.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
