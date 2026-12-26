@@ -1316,7 +1316,7 @@ fn breed_and_age(w: &mut World) {
         } else {
             chance
         };
-        let n = counts(w, species);
+        let mut n = counts(w, species);
         for a in w.agents.iter().filter(|a| a.alive && a.species == species) {
             let mut r = stream(
                 seed,
@@ -1336,6 +1336,9 @@ fn breed_and_age(w: &mut World) {
                 && crate::ecology::fit_to_bear(a, tick)
             {
                 births.push((species, a.pos));
+                // The slot this birth just took: the next parent sees the count move, so the pass
+                // fills the remaining slots and no more, in the same order (#1696).
+                n += 1;
             }
         }
     }
