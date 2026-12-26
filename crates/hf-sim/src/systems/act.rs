@@ -33,6 +33,27 @@ fn get_even_strength(a: &crate::agents::Agent, other: crate::ids::AgentId) -> f3
 /// decide.rs sends people out to eat below 0.75, or 0.83 on the day of the arrival.
 pub const STORE_GATHER_HUNGER: f32 = 0.85;
 
+/// W852-J: whether what `i` picks at `at` for a store has anyone to fetch it. The pick is left
+/// where it lies only for the haulers of the picker's own community, and they are ordered only
+/// within the community's reach (`settlement::Here::holds`, 45 tiles of home) to a finished
+/// stockpile. Anyone else, or a bush beyond that reach, has nobody coming: what a person picks
+/// there is carried (eaten when hungry), not set down in a heap to rot, as about seven in ten
+/// real pickers carry theirs home or on (W852-I's helper check).
+pub fn haulers_reach(w: &World, i: usize, at: crate::ids::TilePos) -> bool {
+    let Some(c) = w.agents[i]
+        .community
+        .and_then(|cid| w.communities.iter().find(|c| c.id == cid && !c.dissolved))
+    else {
+        return false;
+    };
+    at.dist(c.home) <= 45
+        && w.structures.iter().any(|s| {
+            s.kind == crate::structures::StructureKind::Stockpile
+                && s.progress >= 1.0
+                && s.pos.dist(c.home) <= 45
+        })
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     let n = w.agents.len();
@@ -430,7 +451,7 @@ pub fn step(w: &mut World) {
                     let id = w.create_item(
                         item_kind,
                         if promised { 1 } else { count },
-                        if for_store {
+                        if for_store && haulers_reach(w, i, here_tile) {
                             ItemPlace::Ground(here_tile)
                         } else {
                             ItemPlace::Carried(me)
