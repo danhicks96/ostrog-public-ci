@@ -1179,6 +1179,25 @@
   bank test taken back out of the pick, the three cases with a near unusable pool fail (no course on
   any visit) and the four controls pass.
 
+## 2026-12-26 — A grazer that runs from a person runs to ground it can reach (#2068, D368)
+
+- The flee branch rolled one landing eight to thirteen tiles straight away from the nearest person
+  and offered only that tile to the walk. When it was deep water or cut off, the walk failed, no
+  course was set, and the same geometry met the animal at every later visit: a deer four tiles from
+  a person with a lake across its whole flee side stood beside them.
+- Change (`systems/animals.rs`, `step`): the rolled landing is tried first as before; when it cannot
+  be walked to, the animal goes off as the beasts that keep from a fire do (`away`, thirteen tiles):
+  straight away, else aslant, else to the side, as far as it can walk to and nearer if that is
+  water, ending further from the person than it stands. A body that can climb or squeeze gets past
+  what is in the way only when there is no such landing. No random draw is added.
+- Tests (`tests/a_grazer_flees_to_a_landing_it_can_reach.rs`, 6, through the live `animals::step`):
+  a lake across the whole flee side, a deer and a hare, every one of 60 visits sets a course to a
+  tile that can be stood on and is further from the person; dry ground for seven tiles and then a
+  lake, the deer runs the dry stretch; and controls for open ground (a landing straight south, eight
+  to thirteen tiles off), a deer shut in stone (no course) and the fixture itself. With the fallback
+  taken out, the deer and hare cases and the dry-stretch case fail (no course on any visit) and the
+  three controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
