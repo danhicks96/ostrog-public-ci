@@ -1133,6 +1133,14 @@
 - Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
 - Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
 
+## 2026-12-26 — A crow is drawn only to carrion it can walk to (#2028, D366)
+
+- Symptom (staged in a flat meadow through the live `animals::step`, one grown crow, sixty fresh decision visits each): with carrion sealed in a granite ring five tiles off and a second pile in the open twelve off, no visit set a course for the open pile; with only the sealed pile the crow set none and stood; with a sealed pile at three tiles and open ones at ten and twenty, the same.
+- Cause: `creatures::carrion_near` took the nearest fresh carrion on the crow's level within forty tiles and no term for whether a walk led to it. The goal (the pile's tile jittered by one) then failed the walkable-and-pathable check, the visit ended, and the pile was picked again at the next visit for as long as it lasted, so the open one was never tried.
+- Fix: the pick keeps only carrion that `nav.reach` finds from where the crow stands, and takes the nearest of those (the caller builds the walking map first). Range, level rule, expiry, jitter and the crow's behaviour at the carrion are unchanged.
+- Tests (`tests/a_crow_is_drawn_only_to_carrion_it_can_reach.rs`, 7): the crow goes for the open pile and not the nearer sealed one; takes the nearest of the piles it can reach (sealed at three, open at ten and twenty); is offered nothing, and roams, when the only pile is sealed; controls: a pile in the open is the goal at every visit, a ring with one wall out is walked into, the forty-tile range holds (forty drawn, forty-one not), and the sealed cell is cut off from the ground round it. With the reach term taken out, the three sealed cases fail and the four controls pass.
+- Not shown: pricing the draw on the smell model or refusing roofed carrion, which the issue offers as another shape; a pile in a roofed place with a way in still draws the crow.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
