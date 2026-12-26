@@ -21,6 +21,22 @@
   goals are too sparse to read the rule from. Both the deer's wolf and the hare's fox are held
   at five tiles, not at close range: at two or three tiles the roam's own geometry scores away
   ≈ 0.85–0.9 with no flee at all, and the guards would pass on the old code.
+## 2026-12-26 — Several births in one pass stop at the species cap (#1696)
+
+- Symptom: several wildlife births could exceed the species cap in one update. The breeding
+  pass took the species count once, then every eligible parent compared against that same
+  stale number as births were queued, so with one slot left and several parents over the
+  breed roll, the valley ended the pass over the cap.
+- Cause: `breed_and_age` counted the species before the parent loop and never moved the count
+  as births were queued.
+- Fix: the count is mutable and moves with each queued birth, so the pass fills the remaining
+  slots and no more, in the same deterministic order. The per-parent breed roll is seeded by
+  the world seed, the agent id and the day, so stopping at the cap short-circuits only the
+  parents after the last slot and moves no other parent's roll.
+- Guard test: `several_births_in_one_pass_stop_at_the_species_cap` stages twenty-three hares
+  against the cap of twenty-four (one slot) on seed 249, scanned to put ten parents over the
+  roll in a single 04:00 pass. Without the fix all ten queue and the valley ends the pass at
+  thirty-three hares, nine over; with it the pass fills the one slot and stops at twenty-four.
 
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
