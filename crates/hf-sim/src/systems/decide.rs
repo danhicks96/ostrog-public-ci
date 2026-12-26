@@ -1297,7 +1297,13 @@ pub fn step(w: &mut World) {
             }
         } else {
             let queued = walks.len();
-            commit_later(w, i, next, gate_walk, &mut walks);
+            commit_later(
+                w,
+                i,
+                next,
+                (gate_walk, matches!(goal, Some(Goal::Warm(_)))),
+                &mut walks,
+            );
             if walks.len() == queued && selection.is_some() {
                 intent::committed(w, i);
             }
@@ -1497,6 +1503,9 @@ struct Walk {
     to: TilePos,
     /// A walk the #415 gate ordered: not made across wet ground (`wet`).
     gate: bool,
+    /// A walk to get warm: it is not barred by flood ground on the way, only by water over a
+    /// head (W691-S3: the flood is weighed in wanting to go, `flood_reluctance`).
+    warm: bool,
 }
 
 /// `commit`, with the path search left to `finish_walks` (#428, 2026-10-27): the activity is
@@ -1505,7 +1514,13 @@ struct Walk {
 /// grid or where anyone stands, so the searches can run together, across threads, after it.
 /// The one difference from `commit`: one who cannot find the way is seen by those deciding
 /// after them in the same tick as setting off, until `finish_walks` sets them loitering.
-fn commit_later(w: &mut World, i: usize, next: Activity, gate: bool, walks: &mut Vec<Walk>) {
+fn commit_later(
+    w: &mut World,
+    i: usize,
+    next: Activity,
+    (gate, warm): (bool, bool),
+    walks: &mut Vec<Walk>,
+) {
     let target = match &next {
         Activity::Going { to, .. } | Activity::Wandering { to } => Some(*to),
         _ => None,
@@ -1518,6 +1533,7 @@ fn commit_later(w: &mut World, i: usize, next: Activity, gate: bool, walks: &mut
                 from,
                 to,
                 gate,
+                warm,
             });
             let a = &mut w.agents[i];
             a.activity = next;
@@ -1543,7 +1559,16 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
         // ground; they stay where they are instead (seed 1: walking back to camp, eight drowned
         // crossing a spate between them and it).
         let was_found = path.is_some();
-        let path = path.filter(|p| !(walk.gate && p.iter().any(|t| wet(w, *t))));
+        let path = path.filter(|p| {
+            !(walk.gate
+                && p.iter().any(|t| {
+                    if walk.warm {
+                        crate::systems::hazards::under_water(w, *t)
+                    } else {
+                        wet(w, *t)
+                    }
+                }))
+        });
         if crate::debuglog::enabled() {
             let outcome = if path.is_some() {
                 "found"
@@ -1621,6 +1646,23 @@ fn edge_of_camp(w: &World, home: TilePos, me: TilePos, r: i32) -> TilePos {
 /// walk to the hearth and refused each time, until they froze).
 pub fn wet(w: &World, p: TilePos) -> bool {
     crate::systems::hazards::under_water(w, p) || crate::systems::hazards::in_floods_way(w, p)
+}
+
+/// What the danger of flood water by a warm place does to wanting to go there (W691-S3): a
+/// weighed reluctance, not a bar. It grows with how dangerous the water is (`hazards::flood_danger`:
+/// a body risen to a spate, water over a head) and shrinks as their own warmth runs out: a
+/// comfortable person stays off flood ground, one near freezing weighs the water against dying
+/// of cold and goes. Calmer water (a lower stage) weighs less. 1 when no flood is near.
+/// scaffold: the 3.0 is a feel constant (how much more a full spate weighs than their last
+/// warmth), for the maintainer.
+fn flood_reluctance(w: &World, a: &crate::agents::Agent, g: &Goal) -> f32 {
+    let Goal::Warm(t) = g else { return 1.0 };
+    let danger = crate::systems::hazards::flood_danger(w, *t);
+    if danger <= 0.0 {
+        return 1.0;
+    }
+    let dread = 3.0 * danger * a.needs.warmth.clamp(0.0, 1.0);
+    1.0 / (1.0 + dread)
 }
 
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
@@ -2813,7 +2855,10 @@ fn choose(
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
-                } else if crate::systems::hazards::in_floods_way(w, *t) {
+                } else if crate::systems::hazards::in_floods_way(w, *t)
+                    && !matches!(g, Goal::Warm(_))
+                {
+                    // (W691-S3) A warm place in a flood's way is weighed, not barred: see `flood_reluctance`.
                     Some("in the flood's way")
                 } else if a
                     .work_cooldowns
@@ -2991,7 +3036,15 @@ fn choose(
             Goal::Talk(..) => crate::vocation::fit(w, i, crate::vocation::Trade::Speaker),
             _ => 1.0,
         };
-        let raw = base * emotion * held * taught * fear * mood * disposition * vocation;
+        let raw = base
+            * emotion
+            * held
+            * taught
+            * fear
+            * mood
+            * disposition
+            * vocation
+            * flood_reluctance(w, a, &g);
         let offer = deliberation::evaluate(w, i, &g, raw, held, job.get(), expressed);
         let score = offer.score;
         // Nor is the gate's ground under water or flooding (#415, safety first).
@@ -3001,8 +3054,12 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
-            | Goal::Shade(t)
-            | Goal::Warm(t) => unsafe_ground(w, *t),
+            | Goal::Shade(t) => unsafe_ground(w, *t),
+            // The cold's fire in the flood's way is weighed (`flood_reluctance`); only water
+            // itself bars it.
+            Goal::Warm(t) => {
+                w.grid.get(*t).is_water() || crate::systems::hazards::under_water(w, *t)
+            }
             _ => false,
         };
         // Some policies defer planning until after ranking. A stranded cooking
