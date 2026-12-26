@@ -15,7 +15,7 @@ Start a world with **Enhanced decisions (experimental)** on the Review screen. T
 | Green | Food, a meal, fruit, another creature or a strong smell within reach |
 | Amber | Nearby activity or a heard event at its original location. Walls reduce how far workshop sounds and cries carry |
 | Pink | Water underfoot, or the experience of sleeping on a bed or hard ground |
-| Orange | A nearby person or carrion considered by an animal's own rules |
+| Orange | A nearby person or predator, or carrion, considered by an animal's own rules |
 | Violet | The location of the leading personal cue for a selected option, where that location is known |
 | White | The destination of the current path on this level |
 | Mint | Food tasted at the moment of eating |

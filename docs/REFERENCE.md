@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4616 strings (click to open)</summary>
+<details><summary>4617 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1463,12 +1463,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:989 | someone |
 | accounts.rs:999 | {} and {} more |
 | accounts.rs:1003 |  Said: {words} ({by}). |
-| agents.rs:125 | crate::mind::leisure::Leisure::is_default |
-| agents.rs:165 | crate::experience::Experience::is_empty |
-| agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:618 | fur |
-| agents.rs:619 | feathers |
-| agents.rs:620 | scales |
+| agents.rs:139 | crate::mind::leisure::Leisure::is_default |
+| agents.rs:179 | crate::experience::Experience::is_empty |
+| agents.rs:184 | crate::cooperation::Cooperation::is_empty |
+| agents.rs:632 | fur |
+| agents.rs:633 | feathers |
+| agents.rs:634 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -3715,63 +3715,64 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1368 | recognized a poisonous plant |
 | systems/act.rs:1369 | conversation declined |
 | systems/act.rs:1370 | conversation interrupted |
-| systems/animals.rs:343 | nearby person |
-| systems/animals.rs:346 | carrion |
-| systems/animals.rs:394 | brought down by wolves |
-| systems/animals.rs:401 | brought down by wolves |
-| systems/animals.rs:416 | taken by a wolf |
-| systems/animals.rs:418 | taken by a fox |
-| systems/animals.rs:713 | engulfed by {name} |
-| systems/animals.rs:781 | squeezed through |
-| systems/animals.rs:790 | climbed up |
-| systems/animals.rs:794 | climbed down |
-| systems/animals.rs:806 | squeezed through |
-| systems/animals.rs:1069 | mauled by a bear |
-| systems/animals.rs:1071 | torn by the beast from below |
-| systems/animals.rs:1073 | bitten by the pale crawler |
-| systems/animals.rs:1075 | mauled by the blind bear of the deep |
-| systems/animals.rs:1078 | seized by the cave crocodile |
-| systems/animals.rs:1079 | bitten by a wolf |
-| systems/animals.rs:1189 | after it went for {who} |
-| systems/animals.rs:1200 | Great |
-| systems/animals.rs:1200 | Big |
-| systems/animals.rs:1200 | Broad |
-| systems/animals.rs:1200 | Tall |
-| systems/animals.rs:1200 | Huge |
-| systems/animals.rs:1200 | Old |
-| systems/animals.rs:1203 | Grey |
-| systems/animals.rs:1203 | Black |
-| systems/animals.rs:1203 | Old |
-| systems/animals.rs:1203 | Torn |
-| systems/animals.rs:1203 | Red |
-| systems/animals.rs:1203 | Lame |
-| systems/animals.rs:1203 | Scar |
-| systems/animals.rs:1203 | Long |
-| systems/animals.rs:1203 | White |
-| systems/animals.rs:1203 | Hollow |
-| systems/animals.rs:1207 | paw |
-| systems/animals.rs:1207 | back |
-| systems/animals.rs:1207 | hide |
-| systems/animals.rs:1207 | claw |
-| systems/animals.rs:1207 | maw |
-| systems/animals.rs:1208 | paw |
-| systems/animals.rs:1208 | back |
-| systems/animals.rs:1208 | maw |
-| systems/animals.rs:1208 | claw |
-| systems/animals.rs:1209 | maw |
-| systems/animals.rs:1209 | tail |
-| systems/animals.rs:1209 | scale |
-| systems/animals.rs:1209 | jaw |
-| systems/animals.rs:1210 | jaw |
-| systems/animals.rs:1210 | fang |
-| systems/animals.rs:1210 | tooth |
-| systems/animals.rs:1210 | coat |
-| systems/animals.rs:1210 | ear |
-| systems/animals.rs:1210 | flank |
-| systems/animals.rs:1258 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1327 | old age |
-| systems/animals.rs:1348 | old age |
-| systems/animals.rs:1657 | taken by a centipede |
+| systems/animals.rs:351 | nearby person |
+| systems/animals.rs:353 | nearby predator |
+| systems/animals.rs:358 | carrion |
+| systems/animals.rs:406 | brought down by wolves |
+| systems/animals.rs:413 | brought down by wolves |
+| systems/animals.rs:428 | taken by a wolf |
+| systems/animals.rs:430 | taken by a fox |
+| systems/animals.rs:725 | engulfed by {name} |
+| systems/animals.rs:793 | squeezed through |
+| systems/animals.rs:802 | climbed up |
+| systems/animals.rs:806 | climbed down |
+| systems/animals.rs:818 | squeezed through |
+| systems/animals.rs:1081 | mauled by a bear |
+| systems/animals.rs:1083 | torn by the beast from below |
+| systems/animals.rs:1085 | bitten by the pale crawler |
+| systems/animals.rs:1087 | mauled by the blind bear of the deep |
+| systems/animals.rs:1090 | seized by the cave crocodile |
+| systems/animals.rs:1091 | bitten by a wolf |
+| systems/animals.rs:1201 | after it went for {who} |
+| systems/animals.rs:1212 | Great |
+| systems/animals.rs:1212 | Big |
+| systems/animals.rs:1212 | Broad |
+| systems/animals.rs:1212 | Tall |
+| systems/animals.rs:1212 | Huge |
+| systems/animals.rs:1212 | Old |
+| systems/animals.rs:1215 | Grey |
+| systems/animals.rs:1215 | Black |
+| systems/animals.rs:1215 | Old |
+| systems/animals.rs:1215 | Torn |
+| systems/animals.rs:1215 | Red |
+| systems/animals.rs:1215 | Lame |
+| systems/animals.rs:1215 | Scar |
+| systems/animals.rs:1215 | Long |
+| systems/animals.rs:1215 | White |
+| systems/animals.rs:1215 | Hollow |
+| systems/animals.rs:1219 | paw |
+| systems/animals.rs:1219 | back |
+| systems/animals.rs:1219 | hide |
+| systems/animals.rs:1219 | claw |
+| systems/animals.rs:1219 | maw |
+| systems/animals.rs:1220 | paw |
+| systems/animals.rs:1220 | back |
+| systems/animals.rs:1220 | maw |
+| systems/animals.rs:1220 | claw |
+| systems/animals.rs:1221 | maw |
+| systems/animals.rs:1221 | tail |
+| systems/animals.rs:1221 | scale |
+| systems/animals.rs:1221 | jaw |
+| systems/animals.rs:1222 | jaw |
+| systems/animals.rs:1222 | fang |
+| systems/animals.rs:1222 | tooth |
+| systems/animals.rs:1222 | coat |
+| systems/animals.rs:1222 | ear |
+| systems/animals.rs:1222 | flank |
+| systems/animals.rs:1270 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1339 | old age |
+| systems/animals.rs:1360 | old age |
+| systems/animals.rs:1669 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
