@@ -152,6 +152,7 @@ pub fn step(w: &mut World) {
             .map(|o| o.pos);
         // Crows come down where something has died.
         let carrion = if species == Species::Crow {
+            w.ensure_nav();
             crate::creatures::carrion_near(w, me, 40)
         } else {
             None

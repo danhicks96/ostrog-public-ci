@@ -1726,16 +1726,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1351 | Shared food with {other} |
 | cooperation.rs:1352 | Received food from {other} |
 | cooperation.rs:1355 | Day {} · {what} |
-| creatures.rs:354 | the White Hart |
-| creatures.rs:382 | trophy |
-| creatures.rs:388 | the White Hart's hide |
-| creatures.rs:390 | {name}'s pelt |
-| creatures.rs:393 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:396 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:397 | person |
-| creatures.rs:397 | people |
-| creatures.rs:400 | taken from {name} by {hname} |
-| creatures.rs:531 | eaten by a beast in the stores |
+| creatures.rs:361 | the White Hart |
+| creatures.rs:389 | trophy |
+| creatures.rs:395 | the White Hart's hide |
+| creatures.rs:397 | {name}'s pelt |
+| creatures.rs:400 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:403 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:404 | person |
+| creatures.rs:404 | people |
+| creatures.rs:407 | taken from {name} by {hname} |
+| creatures.rs:538 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -3715,63 +3715,63 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1368 | recognized a poisonous plant |
 | systems/act.rs:1369 | conversation declined |
 | systems/act.rs:1370 | conversation interrupted |
-| systems/animals.rs:342 | nearby person |
-| systems/animals.rs:345 | carrion |
-| systems/animals.rs:385 | brought down by wolves |
-| systems/animals.rs:392 | brought down by wolves |
-| systems/animals.rs:407 | taken by a wolf |
-| systems/animals.rs:409 | taken by a fox |
-| systems/animals.rs:703 | engulfed by {name} |
-| systems/animals.rs:771 | squeezed through |
-| systems/animals.rs:780 | climbed up |
-| systems/animals.rs:784 | climbed down |
-| systems/animals.rs:796 | squeezed through |
-| systems/animals.rs:1059 | mauled by a bear |
-| systems/animals.rs:1061 | torn by the beast from below |
-| systems/animals.rs:1063 | bitten by the pale crawler |
-| systems/animals.rs:1065 | mauled by the blind bear of the deep |
-| systems/animals.rs:1068 | seized by the cave crocodile |
-| systems/animals.rs:1069 | bitten by a wolf |
-| systems/animals.rs:1179 | after it went for {who} |
-| systems/animals.rs:1190 | Great |
-| systems/animals.rs:1190 | Big |
-| systems/animals.rs:1190 | Broad |
-| systems/animals.rs:1190 | Tall |
-| systems/animals.rs:1190 | Huge |
-| systems/animals.rs:1190 | Old |
-| systems/animals.rs:1193 | Grey |
-| systems/animals.rs:1193 | Black |
-| systems/animals.rs:1193 | Old |
-| systems/animals.rs:1193 | Torn |
-| systems/animals.rs:1193 | Red |
-| systems/animals.rs:1193 | Lame |
-| systems/animals.rs:1193 | Scar |
-| systems/animals.rs:1193 | Long |
-| systems/animals.rs:1193 | White |
-| systems/animals.rs:1193 | Hollow |
-| systems/animals.rs:1197 | paw |
-| systems/animals.rs:1197 | back |
-| systems/animals.rs:1197 | hide |
-| systems/animals.rs:1197 | claw |
-| systems/animals.rs:1197 | maw |
+| systems/animals.rs:343 | nearby person |
+| systems/animals.rs:346 | carrion |
+| systems/animals.rs:386 | brought down by wolves |
+| systems/animals.rs:393 | brought down by wolves |
+| systems/animals.rs:408 | taken by a wolf |
+| systems/animals.rs:410 | taken by a fox |
+| systems/animals.rs:704 | engulfed by {name} |
+| systems/animals.rs:772 | squeezed through |
+| systems/animals.rs:781 | climbed up |
+| systems/animals.rs:785 | climbed down |
+| systems/animals.rs:797 | squeezed through |
+| systems/animals.rs:1060 | mauled by a bear |
+| systems/animals.rs:1062 | torn by the beast from below |
+| systems/animals.rs:1064 | bitten by the pale crawler |
+| systems/animals.rs:1066 | mauled by the blind bear of the deep |
+| systems/animals.rs:1069 | seized by the cave crocodile |
+| systems/animals.rs:1070 | bitten by a wolf |
+| systems/animals.rs:1180 | after it went for {who} |
+| systems/animals.rs:1191 | Great |
+| systems/animals.rs:1191 | Big |
+| systems/animals.rs:1191 | Broad |
+| systems/animals.rs:1191 | Tall |
+| systems/animals.rs:1191 | Huge |
+| systems/animals.rs:1191 | Old |
+| systems/animals.rs:1194 | Grey |
+| systems/animals.rs:1194 | Black |
+| systems/animals.rs:1194 | Old |
+| systems/animals.rs:1194 | Torn |
+| systems/animals.rs:1194 | Red |
+| systems/animals.rs:1194 | Lame |
+| systems/animals.rs:1194 | Scar |
+| systems/animals.rs:1194 | Long |
+| systems/animals.rs:1194 | White |
+| systems/animals.rs:1194 | Hollow |
 | systems/animals.rs:1198 | paw |
 | systems/animals.rs:1198 | back |
-| systems/animals.rs:1198 | maw |
+| systems/animals.rs:1198 | hide |
 | systems/animals.rs:1198 | claw |
+| systems/animals.rs:1198 | maw |
+| systems/animals.rs:1199 | paw |
+| systems/animals.rs:1199 | back |
 | systems/animals.rs:1199 | maw |
-| systems/animals.rs:1199 | tail |
-| systems/animals.rs:1199 | scale |
-| systems/animals.rs:1199 | jaw |
+| systems/animals.rs:1199 | claw |
+| systems/animals.rs:1200 | maw |
+| systems/animals.rs:1200 | tail |
+| systems/animals.rs:1200 | scale |
 | systems/animals.rs:1200 | jaw |
-| systems/animals.rs:1200 | fang |
-| systems/animals.rs:1200 | tooth |
-| systems/animals.rs:1200 | coat |
-| systems/animals.rs:1200 | ear |
-| systems/animals.rs:1200 | flank |
-| systems/animals.rs:1248 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1317 | old age |
-| systems/animals.rs:1338 | old age |
-| systems/animals.rs:1631 | taken by a centipede |
+| systems/animals.rs:1201 | jaw |
+| systems/animals.rs:1201 | fang |
+| systems/animals.rs:1201 | tooth |
+| systems/animals.rs:1201 | coat |
+| systems/animals.rs:1201 | ear |
+| systems/animals.rs:1201 | flank |
+| systems/animals.rs:1249 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1318 | old age |
+| systems/animals.rs:1339 | old age |
+| systems/animals.rs:1632 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
