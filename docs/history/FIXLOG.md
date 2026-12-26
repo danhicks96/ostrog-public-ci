@@ -1231,6 +1231,24 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A craft order is posted at a station a worker can stand at (#2071, D371)
+
+- The planner chose the station for an order by taking the first finished station of the recipe's
+  kind in the structures list. One sealed in stone (or cut off by water) that stood first took
+  every order for the recipe: no worker could plan it, it was set aside after its failures, and the
+  next pass posted the same order at the same bench, while a second bench standing open was never
+  used.
+- Change (`systems/settlement.rs`): a new `station_to_use` takes the first finished station of the
+  kind that the community holds and that `planner::stand_tile` finds a stand for from the home; both
+  sites (the recipe wants loop in `plan_community`, and the orders loop in `building_chain`) use it,
+  and post nothing when none can be reached.
+- Tests (`tests/the_planner_posts_a_craft_order_at_a_station_a_worker_can_reach.rs`, 7): a fixture
+  check (one bench sealed and one open); for the building chain, planks ordered at the open bench
+  when the sealed one is first, nothing ordered when every bench is sealed, and the open-first
+  control; for the wants loop, with eight people, a hide ordered tanned at the open workbench when
+  the sealed one is first, no tanning order when both are sealed, and the open-first control.
+  Reverting either site alone fails two tests.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
