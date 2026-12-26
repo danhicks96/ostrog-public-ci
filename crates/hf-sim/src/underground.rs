@@ -423,8 +423,8 @@ pub fn step(w: &mut World) {
 const NIGHT_LIGHT: i32 = 6;
 
 /// OST-542: awake out of doors at night with no hearth, lit light-giving structure or fire within
-/// six tiles on the same level feels the dark (a mild thought; one who fears the dark also feels
-/// a little fear, as below ground).
+/// six tiles on the same level that can be seen from where they stand (#2029) feels the dark (a
+/// mild thought; one who fears the dark also feels a little fear, as below ground).
 fn night_dark(w: &mut World) {
     let tick = w.meta.tick;
     if !crate::time::Calendar::is_night(tick) {
@@ -448,10 +448,16 @@ fn night_dark(w: &mut World) {
             continue;
         }
         let p = a.pos;
-        if lights
-            .iter()
-            .any(|q| q.z == p.z && q.dist(p) <= NIGHT_LIGHT)
-        {
+        // A light keeps the dark off only where it can be seen from: the ray from it to the
+        // person is not shut off by solid rock or a wall, as `glow` asks below ground (#2029).
+        if lights.iter().any(|q| {
+            q.z == p.z
+                && q.dist(p) <= NIGHT_LIGHT
+                && (*q == p
+                    || crate::mind::perception::ray_clear_by(*q, p, |t| {
+                        w.grid.get(t).blocks_sight()
+                    }))
+        }) {
             continue;
         }
         w.agents[i]
