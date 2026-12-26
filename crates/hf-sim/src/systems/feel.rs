@@ -34,7 +34,10 @@ fn near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
 fn seen_near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
     near(w, at, d)
         .into_iter()
-        .filter(|&k| crate::mind::perception::can_see(&w.grid, w.agents[k].pos, at))
+        .filter(|&k| {
+            crate::mind::perception::has_sight(&w.agents[k])
+                && crate::mind::perception::can_see(&w.grid, w.agents[k].pos, at)
+        })
         .collect()
 }
 
@@ -118,6 +121,7 @@ fn meet_the_newborn(w: &mut World) {
             if a.relationships.contains_key(&child)
                 || a.activity.is_asleep()
                 || a.pos.z != at.z
+                || !crate::mind::perception::has_sight(a)
                 || !crate::mind::perception::can_see(&w.grid, a.pos, at)
             {
                 continue;
@@ -196,6 +200,7 @@ pub fn observe(w: &mut World) {
                     let sees = place.is_some_and(|p| {
                         let a = &w.agents[k];
                         !a.activity.is_asleep()
+                            && crate::mind::perception::has_sight(a)
                             && a.pos.z == p.z
                             && crate::mind::perception::can_see(&w.grid, a.pos, p)
                     });

@@ -59,6 +59,10 @@ pub struct Band {
     /// Members out raiding: (raider, food item they are going for).
     #[serde(default)]
     pub raiders: Vec<(AgentId, crate::ids::ItemId)>,
+    /// The meals the band set out with (`provision`), which are theirs and not the valley's: a
+    /// raider carrying one has taken nothing (#1599).
+    #[serde(default)]
+    pub rations: Vec<crate::ids::ItemId>,
     /// Settlers on their way to the camp to say the band may eat.
     #[serde(default)]
     pub envoys: Vec<AgentId>,
@@ -196,7 +200,9 @@ fn look_about(w: &mut World, k: usize, home: TilePos) {
     let eyes: Vec<TilePos> = w.bands[k]
         .members
         .iter()
-        .filter_map(|m| idx(w, *m).map(|i| w.agents[i].pos))
+        .filter_map(|m| idx(w, *m))
+        .filter(|&i| crate::mind::perception::has_sight(&w.agents[i]))
+        .map(|i| w.agents[i].pos)
         .collect();
     let r = crate::mind::perception::SIGHT_RADIUS;
     let mut seen = std::mem::take(&mut w.bands[k].seen);
@@ -646,6 +652,45 @@ fn sites_daily(w: &mut World) {
     crate::siege::daily(w);
 }
 
+/// Person-days of food a settlement gives each member of a band it sends out (#1599).
+// scaffold: three person-days for every member, whatever the road or the settlement; the
+// settlement should size the ration by what it expects the band to need and can spare (#1599).
+pub const RATION_DAYS: f32 = 3.0;
+/// Meals in a person-day (a meal feeds six hours of the day's twenty-four).
+const MEALS_PER_DAY: f32 = 4.0;
+
+/// A settlement with food to spare sends its band out with rations in hand, as real meals,
+/// taken from its stock at `RATION_DAYS` person-days a member. One that cannot spare so much
+/// sends less, down to nothing, and never goes into debt for it: the food in hand is not what
+/// the band takes from the valley (`taken` is unchanged).
+fn provision(w: &mut World, site: u32, members: &[AgentId]) -> Vec<crate::ids::ItemId> {
+    let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == site) else {
+        return Vec::new();
+    };
+    let n = members.len() as f32;
+    if n == 0.0 || st.food <= 0.0 {
+        return Vec::new();
+    }
+    let days = RATION_DAYS.min(st.food / n);
+    let meals = (days * MEALS_PER_DAY).floor() as u32;
+    if meals == 0 {
+        return Vec::new();
+    }
+    st.food -= meals as f32 / MEALS_PER_DAY * n;
+    members
+        .iter()
+        .map(|m| {
+            w.create_item(
+                crate::items::ItemKind::Meal,
+                meals,
+                crate::items::ItemPlace::Carried(*m),
+                0.5,
+                "rations for the road",
+            )
+        })
+        .collect()
+}
+
 fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
     use crate::expedition::Edge;
     let tick = w.meta.tick;
@@ -715,6 +760,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         }
         members.push(a);
     }
+    let rations = provision(w, site, &members);
     // What their people remember of the valley: a hamlet whose last people came to them.
     let kin = w
         .history
@@ -780,6 +826,7 @@ fn spawn_band(w: &mut World, site: u32, home: TilePos, host: bool) -> bool {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations,
         envoys: Vec::new(),
         eaten: 0,
         night: 0,
@@ -1093,7 +1140,10 @@ fn bands_step(w: &mut World) {
                 // C76: a host lifts its siege when the wall holds and the stores stay out of
                 // reach: three days camped with less than half of what it came for.
                 let lifted = band.host && crate::siege::lifts(w, k, since);
-                if fed || broken || tired || lifted {
+                // A host with nothing left to share whose members are starving withdraws before
+                // the deaths, not after them (#1599).
+                let starved = band.host && !fed && out_of_food(w, k);
+                if fed || broken || tired || lifted || starved {
                     if w.bands[k].host {
                         // How it ended, on record (#402): sated before driven off before the
                         // wall before tired.
@@ -1107,6 +1157,8 @@ fn bands_step(w: &mut World) {
                             Ending::Dwindled
                         } else if lifted {
                             Ending::WallHeld
+                        } else if starved {
+                            Ending::Starved
                         } else {
                             Ending::Tired
                         };
@@ -1117,14 +1169,21 @@ fn bands_step(w: &mut World) {
                     // carrying off counts as taken from the stores (the rest they foraged).
                     let mine: Vec<AgentId> = w.bands[k].members.clone();
                     let raiders: Vec<AgentId> = w.bands[k].raiders.iter().map(|x| x.0).collect();
+                    let rations = w.bands[k].rations.clone();
                     let in_hand: Vec<(crate::ids::ItemId, u32, bool)> = w
                         .items
                         .iter()
                         .filter(|it| it.kind.is_food() || it.story.is_some())
                         .filter_map(|it| match it.place {
-                            ItemPlace::Carried(c) if mine.contains(&c) => {
-                                Some((it.id, it.count, raiders.contains(&c) && it.kind.is_food()))
-                            }
+                            ItemPlace::Carried(c) if mine.contains(&c) => Some((
+                                it.id,
+                                it.count,
+                                // The band's own provisions in a raider's hands are not taken
+                                // from the stores.
+                                raiders.contains(&c)
+                                    && it.kind.is_food()
+                                    && !rations.contains(&it.id),
+                            )),
                             _ => None,
                         })
                         .collect();
@@ -1217,6 +1276,23 @@ fn bands_step(w: &mut World) {
     }
 }
 
+/// Whether a camped band has no ration left to share and half or more of its living members
+/// are starving (#1599).
+// scaffold: "half or more starving" is a fixed share (#1599); each member's own hunger and
+// standing should decide whether the band stays.
+fn out_of_food(w: &World, k: usize) -> bool {
+    let b = &w.bands[k];
+    if b.taken > b.eaten {
+        return false;
+    }
+    let alive: Vec<&crate::agents::Agent> = b
+        .members
+        .iter()
+        .filter_map(|m| w.agents.iter().find(|a| a.id == *m && a.alive))
+        .collect();
+    !alive.is_empty() && alive.iter().filter(|a| a.needs.starving()).count() * 2 >= alive.len()
+}
+
 /// A member at the camp who is going hungry eats from what the band has taken.
 fn share_out(w: &mut World, k: usize) {
     let camp = w.bands[k].camp;
@@ -1291,8 +1367,13 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
     let mut still_out = Vec::new();
     for (r, item) in band.raiders.iter().copied() {
         let Some(i) = idx(w, r) else { continue };
+        // What they carry is loot unless it is the band's own rations (#1599): only food picked
+        // up on the raid is taken, so nothing is counted as stolen or recorded as a raid for
+        // meals they brought.
         let carrying = w.items.iter().position(|it| {
-            it.place == ItemPlace::Carried(r) && (it.kind.is_food() || it.story.is_some())
+            it.place == ItemPlace::Carried(r)
+                && (it.kind.is_food() || it.story.is_some())
+                && !band.rations.contains(&it.id)
         });
         if let Some(ci) = carrying {
             if w.agents[i].pos.dist(band.camp) <= 3 {
@@ -1807,6 +1888,9 @@ pub fn send_envoy(w: &mut World, settler: AgentId, band: u32) {
     }
 }
 
+/// How near the camp a band member must be to hear an envoy's welcome (#1663).
+const ENVOY_HEARD: i32 = 12;
+
 /// An envoy who reaches the camp says it.
 fn envoys(w: &mut World, k: usize) {
     let camp = w.bands[k].camp;
@@ -1815,10 +1899,28 @@ fn envoys(w: &mut World, k: usize) {
     let mut keep = Vec::new();
     for e in list {
         let Some(i) = idx(w, e) else { continue };
-        if w.agents[i].pos.dist(camp) <= 4 {
+        // Someone has to be there to be welcomed (#1663): the envoy awake at the camp, and members
+        // on the camp's level within a call of it. An empty camp, or an envoy asleep, says nothing.
+        let present: Vec<AgentId> = w.bands[k]
+            .members
+            .iter()
+            .copied()
+            .filter(|m| {
+                idx(w, *m).is_some_and(|j| {
+                    w.agents[j].alive
+                        && w.agents[j].pos.z == camp.z
+                        && w.agents[j].pos.dist(camp) <= ENVOY_HEARD
+                })
+            })
+            .collect();
+        if w.agents[i].pos.dist(camp) <= 4
+            && w.agents[i].pos.z == camp.z
+            && !w.agents[i].activity.is_asleep()
+            && !present.is_empty()
+        {
             welcome(w, e, id);
             // Those who are welcomed think better of the one who came.
-            let members = w.bands[k].members.clone();
+            let members = present;
             let tick = w.meta.tick;
             for m in members {
                 if let Some(j) = idx(w, m) {

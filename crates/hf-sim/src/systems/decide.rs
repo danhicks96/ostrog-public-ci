@@ -364,7 +364,7 @@ struct SleepingPlaces {
     homes: std::collections::BTreeMap<crate::ids::CommunityId, Vec<(StructureId, TilePos)>>,
     /// What a bed's room adds to choosing it (OST-319), by the house it stands in, worked out
     /// on the first sleepy decision that weighs a bed there in this tick.
-    rooms: std::cell::RefCell<std::collections::BTreeMap<TilePos, f32>>,
+    rooms: std::cell::RefCell<std::collections::BTreeMap<(TilePos, bool), f32>>,
 }
 
 impl SleepingPlaces {
@@ -445,34 +445,36 @@ impl SleepingPlaces {
     /// sleepers as the house has sleeping places), so between two beds the same walk away the
     /// one in the better room wins. A bed in no house's floor is 1.
     fn room_factor(&self, w: &World, at: TilePos) -> f32 {
-        let Some(origin) = w.communities.iter().find_map(|c| {
-            c.house_sites
-                .iter()
-                .enumerate()
-                .find(|(k, o)| {
-                    c.house_plans
-                        .get(*k)
-                        .filter(|p| !p.floor.is_empty())
-                        .map_or_else(
-                            || crate::houses::old_plan(**o).floor.contains(&at),
-                            |p| p.floor.contains(&at),
-                        )
-                })
-                .map(|(_, o)| *o)
+        let Some((origin, upper)) = w.communities.iter().find_map(|c| {
+            c.house_sites.iter().enumerate().find_map(|(k, o)| {
+                let Some(p) = c.house_plans.get(k).filter(|p| !p.floor.is_empty()) else {
+                    return crate::houses::old_plan(*o)
+                        .floor
+                        .contains(&at)
+                        .then_some((*o, false));
+                };
+                if p.floor.contains(&at) {
+                    Some((*o, false))
+                } else if p.upper_floor.contains(&at) {
+                    Some((*o, true))
+                } else {
+                    None
+                }
+            })
         }) else {
             return 1.0;
         };
-        *self.rooms.borrow_mut().entry(origin).or_insert_with(|| {
-            let plan = crate::houses::plan(w, origin);
-            let sleepers = w
-                .structures
-                .iter()
-                .filter(|s| {
-                    s.progress >= 1.0 && s.kind.is_sleeping_place() && plan.floor.contains(&s.pos)
-                })
-                .count() as u32;
-            1.0 + 0.2 * crate::houses::room_stats(w, &plan, sleepers).impressiveness()
-        })
+        *self
+            .rooms
+            .borrow_mut()
+            .entry((origin, upper))
+            .or_insert_with(|| {
+                let plan = crate::houses::plan(w, origin);
+                // A room with no cover left, or an upper one nobody can see, is no better than
+                // none (#1649).
+                crate::houses::room_in_plan(w, &plan, at, |k| k.is_sleeping_place())
+                    .map_or(1.0, |r| 1.0 + 0.2 * r.impressiveness())
+            })
     }
 
     fn is_taken(&self, id: StructureId, by: AgentId) -> bool {
@@ -540,6 +542,7 @@ pub fn step(w: &mut World) {
         {
             w.agents[i].heard_cry = None;
         }
+        note_empty_meal_site(w, i, tick);
         let a = &w.agents[i];
         if a.species != crate::agents::Species::Person {
             continue;
@@ -1713,6 +1716,49 @@ fn choose_band(w: &World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> Option<G
         if let Some(s) = crate::water::nearest_knowing(w, i, me, 60, &a.knowledge, desperate) {
             return Some(Goal::Drink(s.stand, s.drink_from));
         }
+        // Nothing in 60 tiles (#1949): head for water they remember, however far and not
+        // salt, else go looking further afield. Nothing unseen is revealed to them.
+        if let Some(nav) = w.nav.as_ref() {
+            let remembered = a
+                .knowledge
+                .iter_kind(|k| matches!(k, Known::Water(_)))
+                .filter(|(_, b)| b.tag != crate::floods::TAG_WATER_SALT)
+                .map(|(_, b)| b.pos)
+                // Not water they have just found dry: a stand they failed to drink at lately,
+                // or one in plain sight now that is dry or frozen. They go on searching.
+                .filter(|p| {
+                    let lately_dry = (-1..=1).any(|dx| {
+                        (-1..=1).any(|dy| {
+                            a.work_cooldowns
+                                .get(&crate::water::dry_key(p.offset(dx, dy, 0)))
+                                .is_some_and(|t| *t > w.meta.tick)
+                        })
+                    });
+                    let seen_dry = p.dist(me) <= 8
+                        && crate::mind::perception::can_see(&w.grid, me, *p)
+                        && !crate::water::fresh(w, *p);
+                    !lately_dry && !seen_dry
+                })
+                .filter(|p| nav.reach(me, *p))
+                .min_by_key(|p| p.dist(me));
+            if let Some(p) = remembered {
+                return Some(Goal::Seek(p));
+            }
+            // scaffold: the 0.3 thirst bar and the six random draws up to 40 tiles out are fixed. The
+            // member's own weighing (thirst against loyalty and fear of leaving) and the band's
+            // weighing of a move replace them (#1949, ruling W484).
+            if a.needs.thirst < 0.3 {
+                for _ in 0..6 {
+                    let to = w.grid.surface(
+                        (me.x + r.gen_range(-40..=40)).clamp(1, w.grid.width - 2),
+                        (me.y + r.gen_range(-40..=40)).clamp(1, w.grid.height - 2),
+                    );
+                    if w.grid.walkable(to) && nav.reach(me, to) {
+                        return Some(Goal::Seek(to));
+                    }
+                }
+            }
+        }
     }
     // Hungry with food in hand: eat it. (Foraging again while carrying food piled up stacks a
     // carnivore could not live on: a Skarri band member carried 1,300 of berries, the C43 soak.)
@@ -1914,13 +1960,91 @@ fn unread_grave(
         .min_by_key(|p| (!open(*p), me.dist(*p), *p))
 }
 
-fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
-    crate::plants::food_memories(a).next().is_some()
-        || w.items.iter().any(|it| {
-            it.kind.is_food()
-                && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
-                    || a.knowledge.get(Known::Item(it.id)).is_some())
+/// Whether this person will not fell a living tree (CutLivingTree, P7). The belief is a
+/// reluctance weighed against how badly they themselves are cold or parched (#1944): a firm
+/// refusal stands while they are comfortable, and gives way, as it does in a person, when the
+/// need outweighs the scruple. No fixed cut-off forbids the work whatever the circumstances.
+pub fn refuses_living_tree(a: &crate::agents::Agent) -> bool {
+    let lean = a.beliefs.lean(crate::mind::beliefs::Topic::CutLivingTree);
+    if lean > -0.4 {
+        return false;
+    }
+    let need = (1.0 - a.needs.warmth).max(1.0 - a.needs.thirst);
+    -lean > need
+}
+
+/// How long a bare meal site is left alone (#1950): long enough for fruit to come back.
+// scaffold: three days for everyone and every plant. It should be what the person knows of how
+// fast that food returns (berries seen ripening, a field tended), or being told or seeing that
+// it is back (#1950).
+const EMPTY_SITE_MEMORY: u64 = 3 * crate::time::TICKS_PER_DAY;
+
+/// Whether this person found the place bare within the time food takes to return.
+fn found_empty_lately(a: &crate::agents::Agent, p: TilePos, now: u64) -> bool {
+    a.empty_meal_sites
+        .iter()
+        .any(|(q, t)| *q == p && now.saturating_sub(*t) < EMPTY_SITE_MEMORY)
+}
+
+/// A hungry person who has walked up to a place they remember eating at, and finds no food
+/// there, remembers it bare (#1950), in their own memory and no one else's. Without this two
+/// such places drew them back and forth indefinitely. Baseline policy only: the enhanced
+/// policies judge a place by their recorded experience of it.
+fn note_empty_meal_site(w: &mut World, i: usize, tick: u64) {
+    let a = &w.agents[i];
+    if w.policy.version >= 4 || a.species != crate::agents::Species::Person || a.needs.hunger >= 0.6
+    {
+        return;
+    }
+    let me = a.pos;
+    let site = a
+        .memories
+        .short
+        .iter()
+        .filter_map(|m| match m.subject {
+            Subject::Place(p) if m.kind == MemKind::Meal && m.valence > 0.0 => Some(p),
+            _ => None,
         })
+        .chain(a.memories.long.iter().filter_map(|m| match m.subject {
+            Subject::Place(p) if m.kind == MemKind::Meal && m.valence > 0.0 => Some(p),
+            _ => None,
+        }))
+        .find(|p| p.z == me.z && p.dist(me) <= 3 && !found_empty_lately(a, *p, tick));
+    let Some(p) = site else {
+        return;
+    };
+    let food_here = w
+        .items
+        .iter()
+        .any(|it| it.kind.is_food() && matches!(it.place, ItemPlace::Ground(q) if q.dist(me) <= 3))
+        || w.plants
+            .iter()
+            .any(|pl| pl.alive && pl.fruit > 0.3 && pl.pos.dist(me) <= 3);
+    if food_here {
+        return;
+    }
+    let a = &mut w.agents[i];
+    a.empty_meal_sites.retain(|(q, _)| *q != p);
+    if a.empty_meal_sites.len() >= 8 {
+        a.empty_meal_sites.remove(0);
+    }
+    a.empty_meal_sites.push((p, tick));
+}
+
+/// Whether they know of food they could walk to (#1950): a source behind rock they cannot
+/// pass is no food known, and must not stop a hungry person searching. With no navigation built
+/// there is nothing to judge by, and every place counts, as before.
+fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
+    let reach = |p: TilePos| w.nav.as_ref().is_none_or(|n| n.reach(a.pos, p));
+    crate::plants::food_memories(a).any(|(k, _)| match k {
+        Known::FoodPlant(p) => reach(*p),
+        _ => true,
+    }) || w.items.iter().any(|it| {
+        it.kind.is_food()
+            && (matches!(it.place, ItemPlace::Carried(id) if id == a.id)
+                || (a.knowledge.get(Known::Item(it.id)).is_some()
+                    && !matches!(it.place, ItemPlace::Ground(p) if !reach(p))))
+    })
 }
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
@@ -4477,9 +4601,7 @@ fn choose(
                 }
             }
             // Some will not fell a living tree (CutLivingTree, P7).
-            if matches!(d.kind, crate::work::DesignationKind::Chop)
-                && a.beliefs.lean(crate::mind::beliefs::Topic::CutLivingTree) <= -0.4
-            {
+            if matches!(d.kind, crate::work::DesignationKind::Chop) && refuses_living_tree(a) {
                 continue;
             }
             // A bench's craft is worked by those who know it (C70, design rule 3), or, when
@@ -4620,6 +4742,7 @@ fn choose(
             short
                 .chain(long)
                 .filter(|p| p.dist(me) > 3 && w.grid.walkable(*p) && nav.reach(me, *p))
+                .filter(|p| !found_empty_lately(a, *p, now))
                 .min_by_key(|p| (p.dist(me), p.x, p.y, p.z))
         };
         let safe_search = |p: TilePos| {

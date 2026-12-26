@@ -125,6 +125,10 @@ pub enum CaravanState {
     Done,
 }
 
+fn no_days(d: &u32) -> bool {
+    *d == 0
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Caravan {
     pub id: u32,
@@ -142,6 +146,10 @@ pub struct Caravan {
     /// a party carrying meals to trade sold its own rations with them).
     #[serde(default)]
     pub rations: u32,
+    /// Road days the party could not give every head a meal (#1451): they set the hunger it
+    /// comes home with. Not written while zero, so a fed party's save encodes as before.
+    #[serde(default, skip_serializing_if = "no_days")]
+    pub hungry_days: u32,
     /// How many were with it when it was lost whole (#167: the list is emptied then, and the
     /// road's toll counted nobody).
     #[serde(default)]

@@ -511,7 +511,18 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     }
 
     // 3. Wood: keep a few logs on hand; fell nearby trees when short.
-    let logs = count_kind(w, &here, ItemKind::Log);
+    // Only logs someone of the settlement could walk to are stock (#1951): a stack lying where
+    // nobody can fetch it is no wood, and must not hold back the felling of trees they can.
+    let logs: u32 = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::Log
+                && here.holds_item(it)
+                && matches!(it.place, ItemPlace::Ground(p) if reachable_from(w, cid, home, p))
+        })
+        .map(|it| it.count)
+        .sum();
     let chain = chain_needs(w, cid, &here);
     let logs_wanted = 6 + wanted_logs_for_sites(w, cid) + chain.logs;
     let chops_open = open_orders(w, cid)
@@ -2135,7 +2146,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 let cut: Vec<TilePos> = w
                     .plants
                     .iter()
-                    .filter(|p| p.alive && of_it(p) && p.pos.dist(home) <= 50)
+                    .filter(|p| p.alive && of_it(p) && p.cuttable() && p.pos.dist(home) <= 50)
                     .map(|p| p.pos)
                     .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
                     .take(2 - open)
@@ -2876,7 +2887,9 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
         let reeds: Vec<TilePos> = w
             .plants
             .iter()
-            .filter(|p| p.alive && p.kind == PlantKind::Reed && p.pos.dist(home) <= 50)
+            .filter(|p| {
+                p.alive && p.kind == PlantKind::Reed && p.cuttable() && p.pos.dist(home) <= 50
+            })
             .map(|p| p.pos)
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .take(want as usize)
@@ -2984,7 +2997,10 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     } else {
                         timber += 1;
                     }
-                } else if !w.designations.iter().any(|d| !d.done && d.pos == q) {
+                } else if matches!(t.shape, Shape::Open | Shape::Floor)
+                    && !w.designations.iter().any(|d| !d.done && d.pos == q)
+                {
+                    // A natural ramp or stair in the ring stays a way through (#1946).
                     gaps.push((q, door));
                 }
             }

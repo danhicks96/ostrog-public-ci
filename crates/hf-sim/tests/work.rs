@@ -546,3 +546,34 @@ fn takeable_matches_the_work_loop() {
     });
     assert_eq!(decide::takeable(&w, i), [ids[4]]);
 }
+
+#[test]
+fn a_seedling_nettle_is_not_cut_for_fibre() {
+    // #1923: a wild fibre plant cut at any growth paid its full yield. A seedling is left
+    // standing and pays nothing; a grown nettle beside it is cut as before.
+    let mut w = meadow(61);
+    let (seedling, grown) = (TilePos::new(32, 30, 2), TilePos::new(28, 30, 2));
+    w.plants
+        .push(Plant::new(seedling, PlantKind::Nettle, 0.01, 1));
+    w.plants.push(Plant::new(grown, PlantKind::Nettle, 1.0, 2));
+    w.spawn_agent(Species::Person, TilePos::new(30, 30, 2));
+    post(&mut w, DesignationKind::Harvest, seedling, vec![], 3);
+    post(&mut w, DesignationKind::Harvest, grown, vec![], 3);
+    let mut cut = 0;
+    for _ in 0..TICKS_PER_HOUR * 6 {
+        for a in w.agents.iter_mut().filter(|a| a.species == Species::Person) {
+            a.needs.hunger = 1.0;
+        }
+        w.step();
+        cut += w
+            .last_events
+            .iter()
+            .filter(|e| matches!(e.kind, hf_sim::events::EventKind::Harvested { .. }))
+            .count();
+    }
+    assert_eq!(cut, 1, "only the grown nettle is cut");
+    assert!(
+        w.plants.iter().any(|p| p.pos == seedling && p.alive),
+        "the seedling still stands"
+    );
+}

@@ -185,6 +185,7 @@ fn witnessed(w: &mut World, doer: AgentId, d: Domain, amount: f32, also: Option<
                 && a.pos.z == at.z
                 && a.pos.dist(at) <= 10
                 && !a.activity.is_asleep()
+                && crate::mind::perception::has_sight(a)
                 && crate::mind::perception::can_see(&w.grid, a.pos, at)
         })
         .collect();

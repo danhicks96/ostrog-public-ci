@@ -182,6 +182,10 @@ fn hart_sightings(w: &mut World) {
                 && !a.activity.is_asleep()
                 && a.pos.z == hp.z
                 && a.pos.dist(hp) <= 12
+                // A sighting needs eyes and a clear line (#1644): a settler walled in behind
+                // stone, or without sight, sees nothing and spends no cooldown.
+                && crate::systems::perceive::sight_radius(w, a, tick) > 0
+                && crate::mind::perception::line_of_sight(&w.grid, a.pos, hp)
         })
         .collect();
     for i in seers {
