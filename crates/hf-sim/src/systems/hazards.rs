@@ -1096,6 +1096,33 @@ fn flood_near(w: &World, p: TilePos, r: i32) -> bool {
     false
 }
 
+/// How dangerous the flood water near `p` is, 0 for none to 1 for water over a head (W691-S3):
+/// the worst of the water within `FLOOD_WARY` tiles, a body in spate by how far it has risen.
+/// Someone choosing between a fire and the flood weighs this, not a bar.
+pub fn flood_danger(w: &World, p: TilePos) -> f32 {
+    if w.flooded.is_empty() && w.waters.full.is_empty() {
+        return 0.0;
+    }
+    let wa = &w.waters;
+    let mut worst = 0.0f32;
+    for dz in -1..=1 {
+        for dy in -FLOOD_WARY..=FLOOD_WARY {
+            for dx in -FLOOD_WARY..=FLOOD_WARY {
+                let q = p.offset(dx, dy, dz);
+                if wa.full.contains(&q) {
+                    return 1.0;
+                }
+                if let Some(b) = wa.flood_of.get(&q).and_then(|b| wa.bodies.get(*b as usize)) {
+                    if b.stage >= FLEE_STAGE {
+                        worst = worst.max((b.stage / crate::floods::SPATE).min(1.0));
+                    }
+                }
+            }
+        }
+    }
+    worst
+}
+
 /// Whether `p` is in a dangerous flood's way (#418): nobody chooses to go there (decide.rs).
 pub fn in_floods_way(w: &World, p: TilePos) -> bool {
     !(w.flooded.is_empty() && w.waters.full.is_empty()) && flood_near(w, p, FLOOD_WARY)

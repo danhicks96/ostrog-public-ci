@@ -1,5 +1,53 @@
 # Fix log
 
+
+
+## 2026-12-25 — A freezing person weighs the flood against the cold instead of lying in bed (W691-S3)
+
+On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Main has the same bars. Now a warm place in a flood's way is weighed: `decide::flood_reluctance` divides its weight by `1 + 3 * hazards::flood_danger * warmth` (scaffold constant), so a comfortable person stays off and a near-frozen one goes, calmer water weighing less; only water over a head still bars it, and its walk is refused only for that. Guards (`tests/warm_flood.rs`): a person at warmth 0.1 heads for the hearth by water in spate (fails on the bar), the flood weighs less the nearer to freezing, calm weighs less than a spate (fail without), no flood changes nothing, not-cold goes nowhere.
+
+## 2026-12-25 W691 v3: no ranging for open water when everything is frozen; a search keeps its spot
+
+Seed 7 (default opening, 90 days) on v2: 24 thirst deaths in two bursts. Flight recorder: the
+camp's hearth was cold and the water iced over, so meltwater at a lit hearth was the only water;
+the water search (score 5.4, above sleeping and eating) had every one of them shuffle between
+two spots three tiles apart for hours, and nobody tended the fire. On main the same people drink
+at the lit hearth. Now (1) while the valley is frozen there is no open water to find by ranging,
+so no search is offered for it (water known of far off still draws them); (2) a search under way
+keeps its spot until they reach it or it is blocked, instead of choosing again from each new
+position. (3) a remembered pond that is iced over is not a place to go either: the two flipped spots
+of seed 7 were the two banks of such a pond, 3 to 4 tiles apart, each offered once the person stood
+at the other. Guards: `tests/water_search_hunger.rs` frozen case and iced-pond case (both fail
+on v2); the keep-the-spot test is a control that also passes on v2.
+
+## 2026-12-25 W691 v2: a starving person eats before they search for water
+
+Seed 7 on the water search showed people starving that main did not (12 people and 6.06%
+starving against 23 and 0.04%). Cause confirmed in a scene: parched (thirst 0) and starving
+(hunger 0.18) with a berry bush known six tiles off, the search scored 7.15 against gathering
+food 2.93, so they wandered and starved. The search now carries (1 minus hunger pressure): a
+search with nothing known to find is a gamble, a meal in reach is not. No weight was raised.
+Guards: `tests/water_search_hunger.rs` (the starving-with-food scene fails before and passes
+after; controls: the same hunger with no food known still searches; a searcher leaves their tile;
+a mildly hungry one with food and no water gathers). Not reproduced: the six-hour stationary
+"looking about" at one tile on the VPS seed (needs the real underground case); the VPS should
+rerun seeds 5 to 8 for 90 days.
+
+## 2026-12-24 — Someone with nowhere to drink goes looking for water (W691)
+
+- Found while tracing W653: a person whose list of places to drink was empty (all near water salt,
+  failed, or out of reach) was offered nothing to do about thirst. Hunger had a search for food;
+  thirst had none, so they idled, strolled or slept until they died.
+- Change (`systems/decide.rs`, `water_search`): when `drink_choices` is empty and they are awake (or
+  parched past 0.5 and asleep), a seek goal is offered at `THIRST_SEARCH_SHARE` (0.6, scaffold) of
+  drinking's own urgency. It heads first for water they know of beyond their reach, by how sure they
+  are of it (never salt, foul only when parched); with none known it ranges over ground they have not
+  covered, wider the more parched they are, and less keenly toward known salt water. No timer and no
+  flat chance: the urgency is drinking's, so it competes with sleep and idling like any goal.
+- Tests (`tests/water_search.rs`): a parched person with no water anywhere sets out (old code:
+  stays); the farther they range the more parched they are (old code: same); knowing a salt coast
+  turns them away from it; with water in reach they go and drink as before.
+
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
