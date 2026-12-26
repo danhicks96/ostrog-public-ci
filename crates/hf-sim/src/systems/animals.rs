@@ -1588,6 +1588,10 @@ fn forage_near(w: &mut World, i: usize, reach: i32) -> Option<TilePos> {
                 && p.pos.z == me.z
                 && p.pos.dist(me) <= reach
                 && nav.reach(me, p.pos)
+                // A slime looks for its food in the dark: a lit one is no food to it, and must
+                // not hide a dark one further off (#1665).
+                && (s != Species::Slime
+                    || crate::underground::firelight_at(w, p.pos) <= 0.1)
         })
         .min_by_key(|p| (me.dist(p.pos), p.pos))
         .map(|p| p.pos)
@@ -1633,7 +1637,11 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
                         .iter()
                         .map(|(dx, dy)| q.offset(*dx, *dy, 0))
                         .find(|p| {
-                            w.grid.walkable(*p) && !w.grid.get(*p).is_water() && nav.reach(me, *p)
+                            w.grid.walkable(*p)
+                                && !w.grid.get(*p).is_water()
+                                && nav.reach(me, *p)
+                                // A lit bank is no place to rest (#1665).
+                                && crate::underground::firelight_at(w, *p) <= 0.1
                         })
                         .map(|p| (*q, p))
                 })

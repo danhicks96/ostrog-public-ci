@@ -18,6 +18,7 @@ use hf_sim::agents::Species;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::mind::Activity;
 use hf_sim::plants::{Plant, PlantKind};
+use hf_sim::structures::StructureKind;
 use hf_sim::systems::animals::STRIPE;
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::world::gen::GenParams;
@@ -431,5 +432,34 @@ fn a_hungry_slime_still_creeps_to_the_nearest_of_two_mushrooms_it_can_reach() {
     assert!(
         goals.iter().all(|g| *g != Some(below(30, 42))),
         "and never for the far one while the near one stands"
+    );
+}
+
+#[test]
+fn a_hungry_slime_passes_over_a_lit_mushroom_for_a_dark_one_further_off() {
+    // A slime does not set out for lit ground (#1665). The nearest mushroom was chosen first and
+    // its light looked at after, so a lamp beside it left the slime hungry with food in the dark.
+    let mut w = dark_hall(2032);
+    let slime = hungry_slime(&mut w, below(30, 30));
+    mushroom(&mut w, below(34, 30));
+    mushroom(&mut w, below(30, 37));
+    w.place_structure(
+        StructureKind::Lamp,
+        below(37, 30),
+        Material::STONE_BLOCK,
+        true,
+    );
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
+    let light = |p| hf_sim::underground::firelight_at(&w, p);
+    assert!(light(below(34, 30)) > 0.1, "the near one is lit");
+    assert!(light(below(30, 37)) <= 0.1, "the far one is in the dark");
+    assert!(light(below(30, 30)) <= 0.1, "and so is the slime");
+    let goals = visits(&mut w, slime, 100);
+    let went = goals.iter().filter(|g| **g == Some(below(30, 37))).count();
+    assert!(went >= 25, "it set out for the dark one on {went} of 100");
+    assert!(
+        goals.iter().all(|g| *g != Some(below(34, 30))),
+        "and never for the lit one"
     );
 }

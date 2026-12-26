@@ -1,5 +1,22 @@
 # Fix log
 
+## 2026-12-26 — A cave slime passes over a lit mushroom or pool for a dark one (#1665)
+
+- Symptom: a slime does not set out for lit ground, but it still chose its nearest mushroom or pool
+  first and looked at the light on it after. With a lamp by the nearest one it dropped the walk, and
+  made the same choice again on every visit, however near a dark one stood. Staged: a lit pool four
+  tiles off and a dark one six off gave no walks to either.
+- Cause: the light was read in `go_dark`, after `forage_near` and the bank search in `slime` had
+  already picked by distance and reach alone.
+- Fix: both picks leave out what firelight falls on. `go_dark` still drops a route across light.
+- Tests: `a_slime_passes_over_the_nearest_pool_when_it_is_lit_and_rests_by_a_dark_one`
+  (`tests/a_slime_rests_by_a_pool_it_can_reach.rs`) and
+  `a_hungry_slime_passes_over_a_lit_mushroom_for_a_dark_one_further_off`
+  (`tests/animals_go_after_only_what_they_can_reach.rs`) both fail on the old code; control: with
+  only a lit pool it sets no course. The older slime tests in those files are staged in a dark hall
+  now, since open ground counts as lit; what they assert is unchanged.
+- Not shown: a dark place whose only route crosses light can still hide another one.
+
 ## 2026-12-24 — A lamp lit or put out mid-hour changes the light at once (#1666)
 
 - Symptom (#1666): a lamp lit or removed below ground changed nothing until the next hourly rebuild of the list of lights.

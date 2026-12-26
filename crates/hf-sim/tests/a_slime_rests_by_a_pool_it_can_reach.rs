@@ -14,6 +14,7 @@
 use hf_sim::agents::Species;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::mind::Activity;
+use hf_sim::structures::StructureKind;
 use hf_sim::systems::animals::STRIPE;
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::world::gen::GenParams;
@@ -261,6 +262,52 @@ fn a_slime_already_beside_water_rests() {
     pool(&mut w, at(31, 30));
     pool(&mut w, at(30, 35));
     settle(&mut w);
+    let goals = visits(&mut w, id, 80);
+    assert!(goals.iter().all(|g| g.is_none()), "{goals:?}");
+}
+
+/// A lit lamp at `p`.
+fn lamp(w: &mut World, p: TilePos) {
+    w.place_structure(StructureKind::Lamp, p, Material::STONE_BLOCK, true);
+}
+
+#[test]
+fn a_slime_passes_over_the_nearest_pool_when_it_is_lit_and_rests_by_a_dark_one() {
+    // A slime does not set out for lit ground (#1665). The nearest pool was chosen first and its
+    // light looked at after, so one lamp by it kept the slime from a dark pool two tiles further.
+    let mut w = dark_hall(2072);
+    let id = slime(&mut w, at(30, 30));
+    pool(&mut w, at(34, 30));
+    pool(&mut w, at(30, 36));
+    lamp(&mut w, at(37, 30));
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
+    let light = |p| hf_sim::underground::firelight_at(&w, p);
+    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+        assert!(light(at(34 + dx, 30 + dy)) > 0.1, "the near pool is lit");
+        assert!(light(at(30 + dx, 36 + dy)) <= 0.1, "the far one is dark");
+    }
+    assert!(light(at(30, 30)) <= 0.1, "the slime starts in the dark");
+    let goals = visits(&mut w, id, 80);
+    assert!(
+        goals.iter().flatten().all(|g| beside(*g, at(30, 36))),
+        "every course set was for a bank of the dark pool: {goals:?}"
+    );
+    assert!(
+        goals.iter().flatten().count() >= 10,
+        "the slime crept for it: {goals:?}"
+    );
+}
+
+#[test]
+fn a_slime_with_only_a_lit_pool_sets_no_course() {
+    // Control: with no dark pool to go to it still does not cross into the light.
+    let mut w = dark_hall(2072);
+    let id = slime(&mut w, at(30, 30));
+    pool(&mut w, at(34, 30));
+    lamp(&mut w, at(37, 30));
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
     let goals = visits(&mut w, id, 80);
     assert!(goals.iter().all(|g| g.is_none()), "{goals:?}");
 }
