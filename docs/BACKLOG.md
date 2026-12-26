@@ -4570,7 +4570,7 @@ Inner life. If there is no work to take, the fix is in the planner and in people
 
 ### OST-269 · When a work order is ready to take, nobody can see which gate shuts it or which goal beats it
 
-**Milestone:** Make the valley feel alive · **State:** Ready · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
 
 Inner life. This tells whether a related item (a personal work window) or a score change is the right fix. Tracking issue: [#434](https://github.com/danhicks96/ostrog-public-ci/issues/434).
 
