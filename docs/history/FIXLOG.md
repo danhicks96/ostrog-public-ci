@@ -1231,6 +1231,22 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A Cook order is posted at a hearth a cook can stand beside (#2073, D372)
+
+- The cooking step took the first finished, lit hearth in the structures list for its Cook orders
+  (and for the pot posted beside it). A hearth cut off where it stood that came first took every
+  order: no worker could plan it, the orders sat unworked and held the quota of cooks, and a second
+  hearth standing open was never used.
+- Change (`systems/settlement.rs`): a new `hearth_to_cook_at` takes the first finished, lit hearth
+  the community holds that `planner::stand_tile` finds a stand for from the home; the order and the
+  pot use it, and nothing is posted when none can be reached.
+- Not changed: an order already posted at a hearth cut off afterwards still counts against the quota
+  of cooks; a settlement whose only hearth is cut off still gets no replacement hearth.
+- Tests (`tests/the_planner_posts_a_cook_order_at_a_hearth_a_cook_can_reach.rs`, 6): a fixture check
+  (one hearth sealed, one open); Cook orders at the open hearth when the sealed one is first; none
+  when both are sealed; the pot beside the hearth that is cooked at; controls with the first of two
+  open hearths and with one open hearth. Old code: three fail, three controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

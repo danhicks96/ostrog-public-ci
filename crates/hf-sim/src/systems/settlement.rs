@@ -1624,13 +1624,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     crate::livestock::plan(w, home, food < hunt_below);
 
     // 8. Cooking: when a hearth stands and raw food is on hand, cook meals.
-    let hearth = w
-        .structures
-        .iter()
-        .find(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
-        })
-        .map(|s| s.pos);
+    let hearth = hearth_to_cook_at(w, &here);
     let raw = w
         .items
         .iter()
@@ -2751,6 +2745,23 @@ pub(crate) fn upper_storey_reason(
 /// floor, wall and roof to be complete keeps a workshop from becoming a shortcut around the
 /// staged construction chain, while the navigation check keeps the project reachable through
 /// the material-backed stair (#483).
+/// The first finished, lit hearth the community holds that a cook can stand beside (#2073). The
+/// planner took the first in list order, so a hearth cut off where it stood (a pocket closed by
+/// later walls) that came first took every Cook order: no worker could plan it, the orders sat
+/// unworked and counted against the quota of cooks, and a second hearth standing open was never
+/// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
+/// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
+fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+        })
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
 fn upper_workspace_spot(w: &mut World, origin: TilePos, here: &Here) -> Option<TilePos> {
     let plan = crate::houses::plan(w, origin);
     let upper_stair = plan.upper_stair.map(|p| p.offset(0, 0, 1));
