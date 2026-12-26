@@ -1231,6 +1231,22 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A light behind a wall does not keep the night dark off (#2029, D375)
+
+- `underground::night_dark` took any lit light-giving structure or fire within six tiles on the
+  same level as reason for an awake person out of doors at night to feel no dark. A hearth sealed
+  in stone, or inside a closed house, kept the dark off someone outside it as a hearth beside them
+  did.
+- Change (`underground.rs`): a light counts only if the ray from it to the person is not shut off
+  by solid rock or a wall (the rule `glow` follows below ground); a light on the person's own tile
+  counts as before. The six-tile reach and the thought and fear it gives are unchanged.
+- Not changed: the flat six-tile reach, and whether a window shows a house's light to the yard.
+- Tests (`tests/a_light_behind_a_wall_does_not_keep_the_night_dark_off.rs`, 7): with no light the
+  open night is dark; a lit hearth beside them in the open keeps it off; a hearth sealed in stone
+  does not; a hearth behind a wall across the way does not; a wall off to the side changes nothing;
+  six tiles in the open still keeps the dark off and seven does not; a ring with one tile opened
+  on the person's side still lights the way. Old code: two fail, five controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
