@@ -441,6 +441,7 @@ fn lean(w: &mut World) {
 /// roll passes; the bite is recorded with the outbreak's row, and the festering with the
 /// bite's.
 fn bite(w: &mut World) {
+    // scaffold: forces r.gen_bool(BITE_CHANCE = 0.8) once per night per vermin outbreak (nearest sleeper).
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
     for v in 0..w.vermin.len() {

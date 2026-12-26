@@ -42,6 +42,7 @@ fn seen_near(w: &World, at: TilePos, d: i32) -> Vec<usize> {
 /// the children they have, strongly) and their close friends (a little), of the same community
 /// as the mother (OST-543). Not who is told of it or sees it: that is `meet_the_newborn`.
 fn glad_of_birth(
+    // scaffold: forces birth joy fixed at .6 for kin and .35 for close friends of parents.
     w: &World,
     child: AgentId,
     mother: AgentId,
@@ -101,6 +102,7 @@ fn gladden_at_child(
 /// first time, are glad of them (D185): a grandmother in the next house hears nothing of a birth
 /// on the far side of the valley, and is glad when the child is shown to her.
 fn meet_the_newborn(w: &mut World) {
+    // scaffold: forces meeting a newborn is special for two days.
     let tick = w.meta.tick;
     let newborn: Vec<(AgentId, AgentId, Option<AgentId>, TilePos)> = w
         .agents
@@ -467,6 +469,7 @@ fn contagion(w: &mut World) {
 /// Every hour: feelings pass between those who care for each other, fade, and the strong ones
 /// are carried as thoughts.
 pub fn step(w: &mut World) {
+    // scaffold: forces drops bereavements below .03 absolute weight.
     let tick = w.meta.tick;
     if tick % TICKS_PER_HOUR != 450 {
         return;

@@ -111,6 +111,7 @@ pub fn across(w: &World, a: AgentId, b: AgentId) -> bool {
 /// a grievance between their families. `grave` (an exile on the other's word) begins a feud at
 /// once; else a second within sixty days between the same families does.
 pub fn grievance(
+    // scaffold: forces grave grievance or two in sixty days with represented sides starts feud.
     w: &mut World,
     cid: CommunityId,
     offender: AgentId,
@@ -174,6 +175,7 @@ pub fn begin(w: &mut World, a: AgentId, b: AgentId) {
 
 /// Each of `xs` thinks the worse of each of `ys`, and the other way about.
 fn set_against(w: &mut World, xs: &[AgentId], ys: &[AgentId]) {
+    // scaffold: forces kin hostility applied at −.15.
     let tick = w.meta.tick;
     for (p, q) in [(xs, ys), (ys, xs)] {
         for x in p {
@@ -190,6 +192,8 @@ fn set_against(w: &mut World, xs: &[AgentId], ys: &[AgentId]) {
 /// `judge`. Amends made toward a reckoning; the one followed in such things may settle it.
 /// True when it ended the feud.
 pub fn judged(
+    // scaffold: forces outside social leader has flat 25% to settle after amends.
+    // scaffold: forces two amends verdicts end feud without demonstrated performance.
     w: &mut World,
     cid: CommunityId,
     judge: AgentId,
@@ -259,6 +263,9 @@ fn end(w: &mut World, n: usize, how: &str, by: Option<AgentId>) {
 /// sides ends it; a quarrel or a fight between them keeps it alive. Once a day, at six in the
 /// morning: the dead let go of it, a side's head passes on, and old or empty feuds end.
 pub fn observe(w: &mut World) {
+    // scaffold: forces daily pass at hour six plus 400 ticks.
+    // scaffold: forces pairing across sides ends feud automatically, other partners join existing sides.
+    // scaffold: forces newborn inherits a feud side with maternal priority.
     if w.feuds.is_empty() {
         return;
     }
@@ -324,6 +331,8 @@ pub(crate) fn here(w: &World, id: AgentId) -> bool {
 }
 
 fn daily(w: &mut World) {
+    // scaffold: forces eldest present child then eldest side member inherits leadership.
+    // scaffold: forces no local side or five quiet years ends feud.
     let tick = w.meta.tick;
     let mut n = 0;
     while n < w.feuds.len() {
