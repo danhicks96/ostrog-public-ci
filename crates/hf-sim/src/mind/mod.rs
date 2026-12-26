@@ -25,7 +25,7 @@ pub mod thoughts;
 pub mod traits;
 pub mod witnessed;
 
-pub use activity::{Activity, Stay};
+pub use activity::{Activity, LeisureClass, Stay};
 pub use beliefs::Beliefs;
 pub use dispositions::{Dispositions, SurfaceTrait};
 pub use knowledge::{Knowledge, Known};
