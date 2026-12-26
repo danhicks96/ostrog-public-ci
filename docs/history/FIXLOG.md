@@ -1,5 +1,27 @@
 # Fix log
 
+## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
+
+- Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
+  for a person only, so the predator that brings a deer down with its pack never activated it.
+- Cause: the flee filter in `systems/animals.rs` admitted `Species::Person` alone.
+- Fix: `agents::hunted_by()` is a deliberate predator→prey table, every edge a kill path the sim
+  models — a wolf takes deer, hart and hare, a fox takes hare. A hunting predator now counts as a
+  threat on the same terms as a person: same level, within the same wary radius (six tiles,
+  fourteen for the White Hart), nearest first. A bear is not in the table — it mauls people, and
+  people were already a threat. The flee sense note names what was seen ("nearby person" /
+  "nearby predator") instead of always "nearby person".
+- Guard tests, all five in `tests/a_deer_runs_from_a_wolf_that_can_reach_it.rs`:
+  `a_deer_runs_from_a_wolf_that_can_reach_it` and `a_hare_runs_from_a_fox` fail on the old code,
+  where neither a wolf nor a fox sent anyone running; `a_deer_stands_when_the_wolf_is_out_of_sight`,
+  `a_deer_still_runs_from_a_person` and `a_fox_does_not_send_a_deer_running` pass on both, holding
+  the line against over-correction — the flee is not every animal at every distance, nor a
+  predator a species does not hunt. The tests hold the subject beside the threat and count its
+  decided goals: a flee is a decision made inside the radius, and a day's travel or a free run's
+  goals are too sparse to read the rule from. Both the deer's wolf and the hare's fox are held
+  at five tiles, not at close range: at two or three tiles the roam's own geometry scores away
+  ≈ 0.85–0.9 with no flee at all, and the guards would pass on the old code.
+
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
