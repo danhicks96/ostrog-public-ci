@@ -3050,30 +3050,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:486 | a stranger |
-| threat.rs:726 | the last of them went to {} |
-| threat.rs:736 | their family's memory in {} |
-| threat.rs:936 | bled out |
-| threat.rs:942 | fever |
-| threat.rs:1135 | raided |
-| threat.rs:1135 | carried off |
-| threat.rs:1301 | raided |
-| threat.rs:1661 | in a fight with a stranger |
-| threat.rs:1681 | in a fight with a stranger |
-| threat.rs:1870 | here |
-| threat.rs:1874 | east |
-| threat.rs:1875 | north-east |
-| threat.rs:1876 | north |
-| threat.rs:1877 | north-west |
-| threat.rs:1878 | west |
-| threat.rs:1879 | south-west |
-| threat.rs:1880 | south |
-| threat.rs:1881 | south-east |
-| threat.rs:1892 | near |
-| threat.rs:1894 | The strangers from {} are leaving. |
-| threat.rs:1897 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1901 | , told they may eat |
-| threat.rs:1903 | , and have taken {} from the stores |
+| threat.rs:491 | a stranger |
+| threat.rs:733 | the last of them went to {} |
+| threat.rs:743 | their family's memory in {} |
+| threat.rs:943 | bled out |
+| threat.rs:949 | fever |
+| threat.rs:1142 | raided |
+| threat.rs:1142 | carried off |
+| threat.rs:1308 | raided |
+| threat.rs:1669 | in a fight with a stranger |
+| threat.rs:1689 | in a fight with a stranger |
+| threat.rs:1878 | here |
+| threat.rs:1882 | east |
+| threat.rs:1883 | north-east |
+| threat.rs:1884 | north |
+| threat.rs:1885 | north-west |
+| threat.rs:1886 | west |
+| threat.rs:1887 | south-west |
+| threat.rs:1888 | south |
+| threat.rs:1889 | south-east |
+| threat.rs:1900 | near |
+| threat.rs:1902 | The strangers from {} are leaving. |
+| threat.rs:1905 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1909 | , told they may eat |
+| threat.rs:1911 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -4165,21 +4165,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:755 | activity |
 | systems/perceive.rs:932 | water |
 | systems/perceive.rs:934 | water |
-| systems/perceive.rs:1228 | old age |
-| systems/perceive.rs:1228 | starvation |
-| systems/perceive.rs:1228 | thirst |
-| systems/perceive.rs:1228 | fever |
-| systems/perceive.rs:1228 | poisoning |
-| systems/perceive.rs:1228 | bled out |
-| systems/perceive.rs:1228 | froze |
-| systems/perceive.rs:1229 | turned to stone |
-| systems/perceive.rs:1413 | cry · low interest |
-| systems/perceive.rs:1414 | cry · curiosity |
-| systems/perceive.rs:1415 | cry · concern |
-| systems/perceive.rs:1416 | cry |
-| systems/perceive.rs:1419 | cry |
-| systems/perceive.rs:1425 | singing |
-| systems/perceive.rs:1427 | workshop |
+| systems/perceive.rs:1250 | old age |
+| systems/perceive.rs:1250 | starvation |
+| systems/perceive.rs:1250 | thirst |
+| systems/perceive.rs:1250 | fever |
+| systems/perceive.rs:1250 | poisoning |
+| systems/perceive.rs:1250 | bled out |
+| systems/perceive.rs:1250 | froze |
+| systems/perceive.rs:1251 | turned to stone |
+| systems/perceive.rs:1435 | cry · low interest |
+| systems/perceive.rs:1436 | cry · curiosity |
+| systems/perceive.rs:1437 | cry · concern |
+| systems/perceive.rs:1438 | cry |
+| systems/perceive.rs:1441 | cry |
+| systems/perceive.rs:1447 | singing |
+| systems/perceive.rs:1449 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
