@@ -1214,6 +1214,23 @@
   door (it breaks it) and the fixture itself. With the search taken back out, the two cases with a
   flooded nearest fail (no turn taken) and the four controls pass.
 
+## 2026-12-26 — A told place is reported as kept only if the listener still holds it (#2066, D370)
+
+- `note_heard` answered "kept" as soon as it had put the record in, and the put itself forgets the
+  oldest thing of a kind over its budget in a full mind: news older than everything the listener
+  holds of its kind is that thing. `experience::tell` then recorded a report of whom the news came
+  from for a belief that was gone.
+- Change (`mind/knowledge.rs`, `note_heard`): the answer is whether the key is in the map after
+  the put and the forgetting.
+- Tests (`tests/news_heard_is_reported_kept_only_when_the_mind_keeps_it.rs`, 9): the issue's
+  full map and a water record stamped at tick 50 (not kept, and says so); over every kind the
+  answer agrees with the map; and, through a real talk with the learning policy on, a full-minded
+  listener told of water seen three hours ago holds no record and keeps no report. Controls: news
+  newer than the oldest place (kept; the oldest place goes), a mind with room, news of a place
+  already known (replaces it), news no newer than what is held (still refused), and the telling
+  of a fresh sighting and of an old one to a mind with room (held, one report each). With the
+  fix taken back out, the first three fail and the six controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
