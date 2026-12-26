@@ -221,6 +221,9 @@ pub struct World {
     pub next_structure_id: u32,
     pub next_designation_id: u32,
     // ---- transient caches (rebuilt on restore, never saved) ----
+    /// Practice credits in action order for this tick's meters. Never persisted or
+    /// sent through the chronicle, which allocates IDs used by simulation decisions.
+    pub skill_gains: Vec<crate::mind::skills::SkillGain>,
     /// Events drained this tick, kept for the client feed until it pulls them.
     pub last_events: Vec<crate::events::Event>,
     /// This tick's loud sounds (OST-462, D111): pushed by whatever makes them during the tick,
@@ -429,6 +432,7 @@ impl World {
             next_item_id: 0,
             next_structure_id: 0,
             next_designation_id: 0,
+            skill_gains: Vec::new(),
             last_events: Vec::new(),
             sounds: Vec::new(),
             cry_wakes: (0, Vec::new()),
@@ -772,6 +776,7 @@ impl World {
 
     /// Advance one tick through the fixed pipeline.
     pub fn step(&mut self) {
+        self.skill_gains.clear();
         self.surface_builds.clear();
         self.meta.tick += 1;
         crate::systems::run_pipeline(self);
@@ -786,6 +791,7 @@ impl World {
 
     /// One tick with per-system timings (profiling).
     pub fn step_timed(&mut self, out: &mut [f64]) {
+        self.skill_gains.clear();
         self.surface_builds.clear();
         self.meta.tick += 1;
         crate::systems::run_pipeline_timed(self, out);

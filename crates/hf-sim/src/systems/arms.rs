@@ -9,7 +9,7 @@
 
 use crate::events::{EventKind, Severity};
 use crate::ids::ItemId;
-use crate::items::{ItemKind, ItemPlace};
+use crate::items::{Item, ItemKind, ItemPlace};
 use crate::mind::beliefs::Topic;
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
@@ -117,8 +117,20 @@ fn take_up(w: &mut World, i: usize, kind: ItemKind, home: crate::ids::TilePos) {
                 // A relic is kept, not taken up (relics.rs).
                 && !crate::relics::is_relic(w, it.id)
         })
-        .max_by(|a, b| a.quality.total_cmp(&b.quality).then(b.id.cmp(&a.id)))
-        .map(|it| it.id)
+        // Prefer effective gear with useful life left. Wear affects the choice, not a blow.
+        .map(|it| {
+            let worth = item_worth(w, it);
+            let wear = it.story.as_ref().map_or(1.0, |s| s.wear.clamp(0.0, 1.0));
+            (it.id, worth * wear, worth, wear, it.quality)
+        })
+        .max_by(|a, b| {
+            a.1.total_cmp(&b.1)
+                .then(a.2.total_cmp(&b.2))
+                .then(a.3.total_cmp(&b.3))
+                .then(a.4.total_cmp(&b.4))
+                .then(b.0.cmp(&a.0))
+        })
+        .map(|(id, ..)| id)
     else {
         return;
     };
@@ -153,13 +165,17 @@ fn take_up(w: &mut World, i: usize, kind: ItemKind, home: crate::ids::TilePos) {
     );
 }
 
+fn item_worth(w: &World, it: &Item) -> f32 {
+    let hard = w.grid.materials.get(it.material).hardness.max(0.6);
+    (hard / 1.7).min(1.2) * (0.5 + 0.5 * it.quality)
+}
+
 /// How much a held piece of `kind` adds, 0 (none) to about 1 (a fine iron one): its metal's
 /// hardness against iron's, from half to all of it by quality.
 fn worth(w: &World, id: Option<ItemId>) -> Option<(ItemId, f32)> {
     let id = id?;
     let it = w.items.iter().find(|it| it.id == id)?;
-    let hard = w.grid.materials.get(it.material).hardness.max(0.6);
-    Some((id, (hard / 1.7).min(1.2) * (0.5 + 0.5 * it.quality)))
+    Some((id, item_worth(w, it)))
 }
 
 /// The edge agent `i` fights with: their spear's worth, if they carry one.

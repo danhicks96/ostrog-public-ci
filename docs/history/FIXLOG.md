@@ -250,6 +250,22 @@ and one or none now. News of food at the place that is newer than the note clear
   places nobody while she is ill and places the child with her the morning she is up, and
   `a_child_with_only_a_walled_in_aunt_is_never_placed_with_her` places nobody on any morning
   (`tests/fostering.rs`); both fail on the old step. No change to the game.
+
+## 2026-12-21 — Wait for someone able to give a funeral rite (#1725 follow-up)
+
+- A small child is not sent to give the rite when capable people are unavailable:
+  `a_small_child_waits_for_an_able_doer_or_the_dead_are_left_unrested`.
+- Keep the existing deadline and prefer eligible kin, including the widowed partner.
+- Preserve mourning and the in-absence rite with an eligible officiant:
+  `the_mourning_in_absence_route_still_needs_someone_able`.
+- A small child who is the only one able to reach the body does not hold up the mourning at home:
+  `a_small_child_shut_in_with_the_dead_does_not_hold_up_the_mourning_at_home`, where two adults
+  are walled out; without the check the body lay unrested. Someone old enough who is asleep beside
+  it is still waited for: `one_old_enough_asleep_beside_the_dead_is_waited_for`. All four are in
+  `tests/rite_outcomes.rs`.
+- Scaffold: the age for giving the rite is a fixed cutoff, and so are the day the dead wait and
+  the six hours before they are mourned at home. The mourners should weigh how long to wait.
+
 ## 2026-12-21 — A grave is dug on dry ground, not in the water or a doorway (#1796, D239)
 
 - Symptom (#1796, staged at seed 7331): with the body in shallow water and dry land a tile away the
@@ -944,6 +960,55 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: the kid is born to the first two herd members (in order) with a walkable way between them, at the first one's tile, with its birth tick set to the day it arrives; a herd with no such pair has none.
 - Tests (`tests/kept_kid_needs_a_pair.rs`, 5; three fail on the old code): no kid for two goats with no way between them over 200 days; a goat shut in a cell neither stops two others breeding nor has their kids put in its cell, which are born where the pair stands; a kid's birth tick is the day it arrives; controls: two goats that can meet still have kids, and the same world gives the same herd.
 - Not shown: how often a real herd is split by its own walls.
+
+## 2026-12-23 — A marker says a grave is there; reading it, or being told, says whose (#1819)
+
+- Symptom (staged at seed 7): a mourner who saw or had once noticed any marker was offered a visit
+  to it by name when it happened to be the grave of their own dead, though they had never read it,
+  been at the burial or been told; and someone who had only seen a marker passed it on in talk to
+  exactly the person whose dead lay there.
+- Cause: a grave was known only as a structure at a place. Whose it was came from the world's own
+  list of graves, joined to the mourner's loss in `systems::decide` and in `act::tell_places`.
+- Fix: each person keeps what they know of a grave beyond that it stands there (`graves_known`):
+  whose it is, how that was first known (dug it, saw the burial, read the marker) and who told
+  them. A visit is offered only to a grave known that way. A mourner who knows of a grave but not
+  whose it is may go and look; standing by the marker they read it, and one with no words tells
+  them nothing and is not gone back to. A teller who knows whose it is says so and how it is
+  known; one who only saw the marker says that a grave is there; one who knows it for somebody
+  else's does not bring it up. Someone who cannot see, and a child, read no marker.
+- The same rule now holds where a grave in sight brings the dead to mind
+  (`mind::bereavement::reminders`), where standing by one counts as mourning (`mind::acts`, which
+  nothing reads yet) and where a daze of grief is spent at the grave (`systems::strain`): each took
+  the grave of the dead from the world's list. Someone who does not know where they lie is dazed
+  where they are.
+- Tests (`tests/grave_sources.rs`): the bystander is
+  `a_bystander_who_only_saw_the_marker_tells_where_a_grave_is_and_not_whose`; with it
+  `an_unread_marker_in_sight_is_gone_to_and_looked_at_not_visited`,
+  `reading_the_marker_is_what_tells_a_mourner_whose_grave_it_is`,
+  `a_mourner_sent_to_look_walks_there_and_reads_it`,
+  `someone_who_read_the_marker_tells_whose_grave_it_is_and_how_they_know`,
+  `a_burial_is_known_to_those_who_dug_or_saw_it_and_told_on_by_them` and four more fail on the old
+  code. `a_blind_widow_still_goes_to_a_grave_she_remembers` (`tests/observer_sight_range.rs`) now
+  remembers whose grave it is, not only that a marker stands there. For the three places above:
+  `a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is` (`tests/mourning.rs`),
+  `standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is` (`mind/acts.rs`) and
+  `a_grief_daze_does_not_find_a_grave_they_do_not_know` (`tests/breaks.rs`), all failing on the
+  old code.
+- Two faults in the first cut of this, found in review. The look was offered only at the nearest
+  unread marker, so one with no way to it (walled in, say) hid others they could walk to: one open
+  to them now comes first. And past the 64 graves a person remembers the oldest went, whoever lay
+  there, so strangers' markers could push out their own dead: markers with no words now go first,
+  then graves of people they do not mourn, and the one just learned goes only before the graves of
+  those they mourn. `a_marker_with_no_way_to_it_does_not_hide_one_they_can_walk_to`,
+  `reading_many_strangers_markers_does_not_lose_them_their_own_dead` and
+  `markers_with_no_words_are_forgotten_before_strangers_and_never_the_one_just_read` fail without
+  these.
+- Since a cave-in takes a grave's record with it (#2009), its tile can be dug again for someone
+  else. Whoever knew the first grave kept its name for the tile, so even the one who dug the second
+  did not know whose it was. Seeing a burial, or reading a marker that names someone else, now
+  replaces what they knew
+  (`a_tile_dug_again_after_a_cave_in_is_known_for_whoever_lies_there_now`).
+
 ## 2026-12-23 — A grave visit or a sweep reaches as far as keen eyes do (#1904, D302)
 
 - Symptom (#1904 follow-up, seeds 2921 and 2931, noon): a keen-eyed widow (sight 3, a reach of fourteen) with a clear line was offered no grave thirteen or fourteen tiles off, and a keen-eyed resident no sweeping of dirt there; the person's own reach was asked, but the fixed twelve-tile radius still capped it.
@@ -1234,6 +1299,123 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: `kin_take_sides` and `seen_meeting` add `perception::can_see`; the collapse takes `perception::witnesses(w, at, 10, false)`, judged at the start of the fall, before the rubble hides the cut from the people who watched it come down, and still leaves out anyone dead by the end of it.
 - Tests (`tests/a_quarrel_a_meeting_and_a_fall_move_only_those_who_can_see_them.rs`, 10; four fail on the old code, six are controls): kin sealed in stone take no side; a seer sealed in stone sees no meeting; a witness in a walled pocket and one asleep in the open learn nothing from the fall. Controls: the open kin, open seer and open witness are moved as before; each site's person beyond the ten-tile reach is not moved.
 - Not shown: how often any of this happens in play; a told lesson or told suspicion is unchanged.
+## 2026-12-25 — A lamp below stays a lamp at night (#1741, D352)
+
+- Symptom: a settler on a fully lit lamp tile in a cavern saw 5 to 8 tiles at night, by moon phase, instead of the lamp's 12.
+- Cause: `perceive::sight_radius` took the moonlight branch whenever the light value was 1.0 at night; underground a fully lit lamp tile is also 1.0.
+- Fix: the moon replaces the sky only above ground (`!underground::below`); below ground the light is the lamp's.
+- Tests: `tests/senses.rs::a_lamp_below_beats_the_moon` (the lamp-tile assertion fails on the old code; a person four tiles off in the dark still sees the dark).
+- Not shown: the surface half of #1741 (fog, daylight, the 22:00 step) is separate and the issue stays open.
+
+## 2026-12-25 — A sealed breach bars people too, on every crossing (#1698, D353)
+
+- Symptom: a search party, a returning child, a grown seeker and a turned-back seeker all crossed a breach the community had walled up.
+- Cause: only the beast's rise (`underground::rise`) honoured the sealed record; the four human crossings in `taken.rs` and `society.rs` did not ask.
+- Fix: one `taken::breach_sealed` (the record is sealed, or the breach tile is solid), asked at departure, on return, by the grown seeker and by the turned-back seeker. They wait; nothing is recorded as crossed until the way is open. The seeker's wait is tagged as scaffold.
+- Tests (`tests/deep_gate.rs`): four guards, each sealing with a real stone tile, each with a reopened arm proving the crossing still works; they failed on the old code.
+- Not shown: how often it happens, and what a seeker does if the wall never opens.
+
+## 2026-12-25 — Rank taken-up gear by worth and condition (#1736, D354)
+
+- Symptom: automatic take-up chose by workmanship alone, so material and how worn a piece was did not count.
+- Fix: eligible pieces are ranked by combat worth multiplied by clamped remaining wear, then worth, wear, workmanship and the lowest item id.
+- Tests (`tests/arms.rs`): material and condition preference for weapons and armour, use of the better pick, a lone eligible piece, and reversed storage order.
+- Not shown: the effect on a colony.
+
+## 2026-12-25 — The return slot passes round the rivals of a place (#1713, D355)
+
+- Symptom: the first eligible rival in storage order took every return, so a later one starved.
+- Fix: `joins_band` takes whoever has waited longest (`Rival::return_turn`, ties by record id) and stamps it only when a band member is found; older saves start from record id.
+- Tests (`tests/nemesis.rs`): the slot rotates 1, 2, 1, 2 where the old code gave 1 every time; reversed storage order, a save and reload mid-rotation, and three controls.
+- Not shown: how often a place has two eligible rivals.
+
+## 2026-12-25 — A fallen upper room hurts those under it and leaves what it was made of (#2008, D347)
+
+- Symptom (#2008): when an upper room lost its support and came down, the fall was accounted only on the tiles it left. People standing in the room under it were not hurt and not named in the event, and the material of its floor, walls and roof vanished, where a falling roof (`step_roofs`) and a cave-in (underground `collapse`) both account for where they land.
+- Cause: `building::upper_component_fell` gathered the living on the component's own tiles only, and removed the tiles, their `built_of` records and their roofs without leaving anything.
+- Fix: the people on the tile under each fallen tile join the same hurt handling as those on it; each built tile and each roof over it leaves a log (rough stone for a stone tile; thatch gives wood) on the open tile it fell to, the tile under its own when that is open ground, else the nearest open tile beside it.
+- Tests (`tests/a_fallen_upper_floor_hurts_those_below_and_leaves_its_material.rs`, 9; six fail on the old code, three are controls): the person under the floor is hurt, wounded and named in the event and not moved; the event names exactly those on the floor and under it; the floor, wall and roof leave oak, oak and wood where they fell; a thatch roof leaves wood; a stone wall leaves rough stone and no log; what falls on solid ground is set on open ground beside it. Controls: the person on the floor is hurt and moved as before; one beside the fall or far off is not hurt; while the support stands nobody is hurt and nothing is left.
+- Not shown: how often an upper room falls on an occupied one in play.
+## 2026-12-25 — A duckling bred on the departure tick does not fly with the flock (#2017, D348)
+
+- Symptom (#2017): a duck born at the 04:00 breeding tick on autumn day 3 was swept into the winter migration in the same tick, having spent no time in the valley, and came back with the flock in spring (two of six departures on one seed over 120 days, three on another).
+- Cause: `creatures::seasons` takes every living duck at 04:00 on that day with no age or time-in-valley condition, and the breeding pass (`animals::breed_and_age`) runs earlier at the same 04:00, so its newborn was already in the roll.
+- Fix: the sweep takes only living ducks at least a day old; a younger one stays and leaves with the next autumn's flock. A flight with no one old enough is not recorded.
+- Tests (`tests/a_duck_born_on_the_departure_tick_stays_for_the_winter.rs`, 7; four fail on the old code, three are controls): a duck born that tick stays while the flock goes and the count is the flock's; a lone newborn leaves nobody and records no flight; one hatched six hours earlier stays; the duckling that stayed goes a year later; plus controls: the flock leaves as ever with nobody born that tick, a duck a day old goes, and in spring the ducks that went come back and the one that stayed is not doubled.
+- Not shown: how often it happens in ordinary play beyond the seeds on the issue.
+## 2026-12-25 — Six people the chronicle index left out: the dead in a telling of their death, a custom's proposer, a burrower, a feud's target and its judge (#2016, D349)
+
+- Symptom (#2016): the chronicle's per-person index (`entity_ref`, written from `Event::participants()`) left out the dead in `AccountTold` and `BrokeTheNews`, the proposer in `CustomFormed`, and, on the issue's later audit of every kind, the person in `BurrowedIn`, the family in `FeudInherited` and the judge in `FeudEnded`. A page never showed the record, and the watcher offered no "See …" link to them from those lines.
+- Cause: the six `participants()` arms listed fewer people than the event names in its fields.
+- Fix: each arm lists them. The dead go after the teller, so the first participant, which the bridge reads, is still the teller; the heir is still first in `FeudInherited`; the proposer and the judge are listed when there is one. `feel::observe` reads participants only for a fixed list of kind names that none of the six is on, and engraving weighs all six at nothing, so no behaviour moves.
+- Tests (`tests/the_dead_and_a_proposer_are_in_the_chronicle_index.rs`, 17; ten fail on the old code, seven are controls): the six participant lists; the chronicle rows for each, and none for a custom without a proposer or a feud ended without a judge; someone in none of them is in no row; the dead's, the proposer's and the judge's pages show the record; the first participant is still the teller; the neighbouring kinds (`SignSettled`, `CustomAdopted`) index as before; and the six events put through `feel::observe` move no feeling in anyone.
+- Not shown: chronicles written before this keep their old rows.
+## 2026-12-25 — Crisis techniques are learned by watching only where the act can be seen, and the learning is credited (#2022, D350)
+
+- Symptom (#2022): someone sealed inside a ring of stone six tiles from a person beating out flames learned the technique as readily as someone standing in the open three tiles off, and in either case the learner's `from` stayed empty and no `LearnedByWatching` event was pushed, so nobody was credited with showing them and neither page held the lesson.
+- Cause: `learn::observe` chose its learners by level, wakefulness and an eight-tile radius alone, and called `techniques.learn` where `witnessed` calls the version that records where it came from and pushes the event.
+- Fix: `observe` also asks for `perception::line_of_sight` from the learner to the act's tile (the same ray `witnessed` uses), and each learning is recorded as `witnessed` records it: `from` reads "from watching {name}" and one Notable `LearnedByWatching` event names the learner and the doer at the act's tile. The reach, the chances and the starting skill are unchanged.
+- Tests (`tests/crisis_techniques_are_learned_only_by_those_who_can_see_them.rs`, 11; six fail on the old code, five are controls): all three techniques are learned by someone in the open and by none sealed in stone, beyond the reach, on another level or asleep; the doer and someone who already knows it get nothing recorded; the learner's `from` names the doer; one event names both and the technique and is indexed under both; it is set at the act and is Notable; two who see it each get their own; and of two nearby only the one who sees it learns and is recorded.
+- Not shown: nothing already learned is taken back, and learners credited to no one before this stay so.
+## 2026-12-25 — A snared animal leaves a death record and a carrion marker (#2020, D358)
+
+- Symptom (#2020): a hare taken by a snare was dead with cause "snared" and two raw meat lay at the trap, but the tick's events held only `Snared` for it and no `Died`, so `creatures::step` left no carrion marker (no crows, no carcass greening) and the chronicle never held the death. A hare killed through `life::die` in the same meadow left one marker.
+- Cause: the dawn branch of `traps::step` wrote `alive = false` and `death = "snared"` on the animal directly instead of dying through `life::die`, the one place that records a death.
+- Fix: the animal is put at the snare, where its meat is laid, and dies through `life::die` with cause "snared": one `Died` event at that tile and so one marker a day long. `Snared` is still pushed for the trapper's side. The chance, the reach, the meat and the ten-day spend are unchanged, and a stranger caught by the leg is as before.
+- Tests (`tests/a_snared_animal_leaves_a_death_record_and_carrion.rs`, 10; five fail on the old code, five are controls): a snared hare has one `Died` with cause "snared", at the snare; it leaves one carrion marker there once the tick's events are read; a fox does the same; `Snared` is still told once; the death is recorded once however many dawns follow; and the controls: the animal is dead with its cause, two raw meat lie at the snare and it is spent; a snare with no game within three tiles records nothing and stays set; a stranger caught by the leg is hurt, not recorded dead, and leaves no marker; a hare killed through `life::die` leaves one marker.
+- Not shown: the old-age death (#1694) and the hunt's double accounting (#1691) are separate and unchanged.
+## 2026-12-25 — A grazer takes the nearest forage it can walk to (#2021, D359)
+
+- Symptom (#2021): a deer in a walled pen, with a browsed shrub nearer on the other side of the wall and one farther off through a gap, never left its tile; its hunger fell to nothing, its belly clock was never refreshed and it starved on day 11 with the reachable shrub untouched. With only the reachable shrub it crossed the gap and fed.
+- Cause: the graze branch of `animals::step` chose the single nearest browsed plant within twelve tiles and offered only it to the walk; when no route led there the turn ended, and a hungry grazer chose the same plant at every turn (and the random walk further afield, which runs only when no plant is in range, never ran).
+- Fix: the candidates are also filtered by `Nav::reach` from the animal's tile, as `ecology::reachable_browse` judges browse for the incomers (#1712); the nearest one that can be walked to is taken, and a grazer with nothing reachable takes the walk further afield. The reach, the growth floor and the distance order are unchanged, and the filter serves every kind that grazes.
+- Tests (`tests/a_grazer_takes_the_nearest_forage_it_can_reach.rs`, 7; four fail on the old code, three are controls): the fixture is the issue's pen (reach checked); a hungry deer walks to and bites the reachable shrub rather than the nearer unreachable one and ends fed; with only unreachable forage it leaves where it stood and bites nothing across the wall; of two reachable shrubs the nearer is bitten first; a hare chooses likewise; and the controls: open ground, nearest first as before; the pen with only the reachable shrub.
+- Not shown: the wolf, fox and Hart choices have the same single-candidate shape and are unchanged.
+
+## 2026-12-25 — A band's leaving names those of it who walked off (#2023, D360)
+
+- Symptom (#2023, shipped config, seed 11, 130 days): of 66 departures, 26 were the valley's own people, each with a `Left` naming them, and 40 were band members with no event naming any of them; a staged `BandLeft` put nobody in the chronicle's per-person index.
+- Cause: `BandLeft` carried the band, its site and its counts but no member ids, and `Event::participants()` returned nobody for it; the band's members walk off through `society::leave_valley`, which records nothing.
+- Fix: `BandLeft` now carries `members`, those of the band whose record has left the valley with no death on it (a death has its own `Died`), and returns them from `participants()`, so each stranger's page holds the leaving. One event still stands for the band, not one `Left` each. The field is `#[serde(default)]`, so a saved record reads as none. The counts, the line, when the event fires and who counts as lost are unchanged.
+- Tests (`tests/a_band_member_who_leaves_is_named_by_a_record.rs`, 9; each changed site is reverted alone: with the field left empty six fail, with `participants()` left empty two fail, with the dead let in four fail; the rest are controls): a band that walks home names each of its members; those who died are not named; one who left on an earlier step is named with the rest; a band that was all lost names nobody; the record lists them as its participants; the chronicle holds the leaving under each of them and nobody else; the counts and the line are as they were; no `Left` is made for a stranger; a record saved without the field loads with none.
+- Not shown: the deep's takers go back down through the same `leave_valley` with no event naming them (source-only in the issue); two tests and an example that build a `BandLeft` by hand were given `members: Vec::new()` so they compile, and no assertion in them changed.
+## 2026-12-25 — An undertaking given up as unplannable returns what was delivered to it (#2024, D361)
+
+- Symptom (#2024, baseline policy): a personal support (one log) with its log already delivered, its owner sealed in a granite block so the site could not be planned, vanished from the orders on the owner's first decide tick; the ledger's "returned" count did not move and no log lay anywhere. With the owner beside the site the support was built and the log used; under the enhanced policy the sealed owner kept the order with its delivered count.
+- Cause: `decide::start_work` gives up a person's own order when it cannot be planned (and it is not busy, not fey work, not a kept project) with `designations.retain`, which drops the order without `World::give_back`. A delivery is its own plan and comes before the build attempt, so by then the order held the materials; every other removal returns them first.
+- Fix: the removal is `work::split_off` followed by `give_back`, as in `moods.rs` and `hazards.rs`: the delivered materials are set down on open ground within three tiles of the site, of the material and quality they were brought. Nothing else about the removal changes; an order with nothing delivered gives back nothing.
+- Tests (`tests/an_unplannable_undertaking_gives_back_what_was_delivered.rs`, 6; with the old `retain` back the two that give something back fail, the four controls pass): the log delivered to a support comes back at the site as wood and the ledger books it returned; all four logs of a workbench come back; a ward stone, which takes nothing hauled, is given up and nothing appears; an owner who can reach the site keeps the order and takes it up; a project under the enhanced policy is kept with its log; an order that is not the worker's is not given up.
+- Not shown: the order is still given up and not kept; the other removal sites read (the dugout sweep, the cancelled project, the stale-undertaking clear) return already or hold no material.
+## 2026-12-26 — A beast's goal is chosen among what it can walk to (#2030, #2031, #2032, D362)
+
+- Symptom (staged in a generated meadow through the live `animals::step`, many fresh decision visits). #2030: a hare sealed in granite five tiles off and a second in the open twelve: the fox set no course on any visit; a deer sealed ten tiles off and a hare in the open fifteen: the wolf leader's goal was the deer whenever its roll came and nothing came of the visit. #2031: one tree sealed, the White Hart's pick fell on it one visit in eight and the visit ended with no goal; eight trees sealed, no goal on 48 of 48 visits and the step towards the middle never taken. #2032: a mushroom sealed five tiles off and one in the open twelve off, the hungry cave slime set out for the open one on 0 of 100 visits.
+- Cause: `fox_quarry`, the wolf leader's deer and hare, the Hart's tree and `forage_near` chose by distance and level alone. The goal chain then passed the single choice to `path_agent_to`; when no way led to it the visit ended, the same choice stood at the next visit, and the fallbacks behind it (the next hare, the hare behind the deer, the Hart's step to the middle, the next mushroom) never ran.
+- Fix: each of the five candidate filters also requires `Nav::reach` from the beast's tile (as the grazers' forage does, #2021), after `ensure_nav`. The pick is the nearest, or the Hart's roll of eight, among what can be walked to; a beast with none falls through as one with none in range did. `fox_quarry` and `forage_near` now take the world mutably for `ensure_nav`; their only callers hold it so. Ranges, levels, order, rolls and tie-breaks are unchanged.
+- Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
+- Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
+
+## 2026-12-26 — A fire is fought only from a place beside it that can be reached (#2062, D363)
+
+- Symptom (staged in a generated meadow through the live session step, one traced person, a fire kept alight ten tiles off in plain view on a tile ringed by deep water): the person who knows beating chose to fight it on 14 decision cycles in 600 ticks and the record said they went to fight it; the person who knows carrying water the same, with the deep ring as the water. Each choice was taken up, found no place beside the flame that they could reach, dropped, and made again.
+- Cause: `Goal::Respond` was the one walking goal that did not pass the reach gate (`unreachable`) in `decide::choose`; its offer asked for water near the fire or for open ground and nothing about the way, and the planner's Douse and BeatOut plans found no stand tile only after the commit. Nothing spaced the retries.
+- Fix: the gate gains a `Respond` arm: beating needs `planner::stand_tile` from the person to the fire; carrying water needs the new `planner::douse_route` (to a tile beside the nearest water within twenty-five tiles, then to one beside the flame), which the Douse plan now calls too, so the offer and the plan ask one question. The refusal reads "no way there they know of" in the trace. Weights, the fleeing rule and the plan are unchanged.
+- Tests (`tests/a_fire_is_fought_only_where_someone_can_stand_beside_it.rs`, 8, each over 600 ticks with the fire kept alight and the person knowing the one technique named; the `Respond` arm taken out fails three, the carrying-water branch put back to the beating test fails one, and the beating branch always true fails one): the island is not fought by beating and not fought with water (never chosen, never said, every refusal the reach one), and a fire in the open is not fought with water when the only water is in a walled yard; controls: a fire in the open is fought by beating and with water (a pond near it), an island with one side open is fought by beating and with water, and water in a walled yard with a gap in the wall is fought with.
+- Not shown: the 40-tick wait after a failed plan and the exemption of `Respond` from the failed-approach hold (a reachable fire whose plan fails for another reason is retried as before).
+## 2026-12-26 — A craft is picked up by watching only from where the work can be seen, under every policy (#2064, D364)
+
+- Symptom (staged through `learn::witnessed` called directly, 400 calls at fresh ticks, each learner's knowledge cleared after every call): a teacher at work, three learners in the open and four on the far side of a granite wall, all within six tiles. Under the first policy 109 of 1,600 chances behind the wall took the craft (125 of 1,200 in the open): the wall made no difference. Under the shipped policy none behind the wall.
+- Cause: the line-of-sight term in `witnessed` was conditional on `policy.cooperation || succession` (policy version three and over, with learning on). The first policy has neither, so it had no sight term. Every later policy was gated by one branch or the other.
+- Fix: the sight line is asked of every learner under every policy. Nothing else was conditional on the policy; reach, level, wakefulness, the chance and the children's rule are as they were, and a learner who cannot see takes no draw.
+- Tests (`tests/a_craft_is_watched_only_from_where_it_can_be_seen.rs`, 5; with the old term restored only the first-policy wall test fails and the other four pass): none behind the wall under the first and under the shipped policy; controls: those in the open still take the craft under both policies, and with the wall removed the same four take it.
+- Not shown: the cooperation lesson (`cooperation::demonstrate`), the children's watching (already sight-gated under succession) and the fire and crisis lessons (#2022).
+## 2026-12-26 — A fallen upper floor teaches those it struck and those who saw it (#2063, D365)
+
+- Symptom (a hand-made `UpperFloorFell` event through the `learn::observe` the step calls): the lesson went to the first living agent in the list within ten tiles. A sleeper sealed in stone five tiles off took the observation and the lesson, the awake person in the open six tiles off took none; a duck alone beside the fall took both; someone two levels off took both; someone nine tiles off took both; of three in the open only the first; a person named in the event's hurt list but second in the list took none.
+- Cause: the arm picked `agents.iter().find(|a| a.alive && a.pos.dist(at) <= 10)`: no species, sleep, sight or level term, and `dist` prices a level at four. The lesson of a fall through the ice, a few lines below, already chooses its people with `perception::witnesses`.
+- Fix: the arm is its own block after the single-person outcomes. Its people are `perception::witnesses(w, at, WITNESS_WITHIN, true)` (awake, grown, on the floor's level, within eight tiles, in sight) and the alive people named in `hurt` (any age, whatever they could see). Each takes the same observation and lesson as before; the outcome is harm when anyone was hurt and no change when no one.
+- Tests (`tests/an_upper_floors_fall_teaches_those_who_saw_it_or_were_hurt_by_it.rs`, 11; with the old arm restored eight fail and three pass; with the hurt names left out, the witnesses left out, children let in and beasts let in, each fails its own tests and the rest pass): sealed sleeper and the one who saw it, harm and no harm, a lone beast, a struck beast, someone two levels off, someone struck who could see nothing, every person who saw it, nine and fourteen tiles off, a child who saw it and a child who was struck.
+- Not shown: people on the ground outside, who are not on the floor's level, learn nothing unless struck; no other lesson in `learn.rs` was changed.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
@@ -1398,6 +1580,22 @@ and one or none now. News of food at the place that is newer than the note clear
 - Tests (`tests/justice.rs`, `mod arson_eyes`): the stone, blind and nearer-but-unseeing cases fail
   on the old code (the settler who could not see names the offender) and pass now; the open view, the
   one-eyed settler and the blind victim's report pass on both.
+## 2026-12-21 — The tile flight was offered on is not safety (#192)
+
+- Symptom: flight is offered four tiles from a fire, and a pending flight judged
+  from that same tile completed as Safety with its lesson, zero tiles moved.
+  Ordinary movement usually carries a person a tile the tick they choose, so the
+  free lesson was for whoever had not moved yet or could not: safety was checked
+  before a blocked path.
+- Cause: decide.rs offered Flee at distance 4 or less, while hazards.rs called
+  fleeing safe with no fire within 3. Two literals, one tile of overlap.
+- Fix: one `hazards::FIRE_WARY` constant for both. Flight is offered at 4 or less;
+  safety is farther than 4 from every fire. Destination, scoring and the
+  responding arm are unchanged.
+- Test (`tests/hazards.rs`): `standing_where_flight_was_offered_teaches_no_safety`
+  fails on the old code (Safety from the starting tile) and passes now; one tile
+  farther still teaches safety in the same fixture.
+
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.

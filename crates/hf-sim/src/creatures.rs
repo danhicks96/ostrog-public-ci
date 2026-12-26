@@ -259,10 +259,17 @@ fn seasons(w: &mut World) {
             );
         }
     }
-    // Ducks.
+    // Ducks. A duckling hatched in the breeding pass of this very tick (it runs at the same
+    // 04:00, #2017) has not yet lived in the valley, so it is not swept into the flight; it goes
+    // with the next autumn's flock. Nobody hatched earlier is held back: a day old goes.
     if cal.season == Season::Autumn && cal.day_of_season == 3 {
         let leaving: Vec<usize> = (0..w.agents.len())
-            .filter(|&i| w.agents[i].alive && w.agents[i].species == Species::Duck)
+            .filter(|&i| {
+                let a = &w.agents[i];
+                a.alive
+                    && a.species == Species::Duck
+                    && tick as i64 - a.born >= TICKS_PER_DAY as i64
+            })
             .collect();
         if !leaving.is_empty() {
             let n = leaving.len() as u32;

@@ -697,6 +697,28 @@ fn describe_structures(w: &World, p: TilePos) -> Vec<String> {
             "{} of {mat} ({state}){owner}",
             uppercase_first(&kind_words)
         ));
+        // Meters F2 (W173): an honest per-job progress line for a bench recipe, read from the
+        // order's own work_left/work_total (set from the recipe's minutes when the order is
+        // posted). Display only; nothing here changes what anyone does.
+        for d in w
+            .designations
+            .iter()
+            .filter(|d| !d.done && d.pos == p)
+            .filter(|d| matches!(d.kind, crate::work::DesignationKind::Craft(_)))
+        {
+            let crate::work::DesignationKind::Craft(r) = d.kind else {
+                continue;
+            };
+            let label = crate::work::recipes::recipe(r).label;
+            out.push(if d.missing_wants().next().is_some() {
+                format!("Gathering materials to make {label}")
+            } else {
+                let pct = ((d.work_total - d.work_left) * 100)
+                    .checked_div(d.work_total)
+                    .unwrap_or(100);
+                format!("Making {label} ({pct}%)")
+            });
+        }
     }
     if w.traps.iter().any(|tr| tr.pos == p) {
         out.push("Snare set here".to_string());

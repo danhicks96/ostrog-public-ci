@@ -873,7 +873,7 @@ fn getting_clear_of_a_fire_teaches_safety() {
     use hf_sim::systems::{hazards, work};
     use hf_sim::work::{DesignationKind, Plan, Step};
 
-    // Someone 3 tiles from a fire they have seen flees; once 4 tiles clear, the attempt
+    // Someone 3 tiles from a fire they have seen flees; once clear of it, the attempt
     // is a safety lesson about the fire.
     let mut w = meadow(474);
     w.meta.autoplan = false;
@@ -920,7 +920,7 @@ fn getting_clear_of_a_fire_teaches_safety() {
             break;
         }
     }
-    assert!(learned, "fleeing a fire 4 tiles clear teaches safety");
+    assert!(learned, "getting clear of a fire teaches safety");
     assert!(
         w.agents[i].pos.dist(fire) >= 4,
         "the safety lesson comes once they are clear: {}",
@@ -1064,4 +1064,109 @@ fn getting_clear_of_a_fire_teaches_safety() {
     assert_eq!(attempt.actual, Some(OutcomeKind::Harm));
     assert!(!attempt.success);
     assert_eq!(problem.status, ProblemStatus::Failed);
+}
+
+#[test]
+fn standing_where_flight_was_offered_teaches_no_safety() {
+    use hf_sim::agents::Species;
+    use hf_sim::mind::{Activity, ObservationKind, OutcomeKind, ProblemKind, ReactionKind};
+    use hf_sim::policy::DecisionPolicy;
+    use hf_sim::systems::hazards;
+
+    // Flight is offered four tiles from a fire (#192). The tile they were already
+    // standing on cannot also be the safety they fled to: the lesson must wait
+    // until they are farther from every fire than the distance that prompted it.
+    let mut w = meadow(474);
+    w.meta.autoplan = false;
+    w.policy = DecisionPolicy::enhanced();
+    w.policy.exploration = false;
+    w.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    let fire = TilePos::new(30, 30, 2);
+    let start = fire.offset(-4, 0, 0);
+    let id = w.spawn_agent(Species::Person, start);
+    let i = w.agents.iter().position(|a| a.id == id).unwrap();
+    {
+        let a = &mut w.agents[i];
+        a.techniques = Default::default();
+        a.beliefs = Default::default();
+        a.needs.hunger = 0.95;
+        a.needs.thirst = 0.95;
+        a.needs.rest = 0.95;
+        a.needs.warmth = 0.95;
+        a.needs.social = 0.95;
+        a.needs.comfort = 0.95;
+        a.activity = Activity::Idle;
+        a.idle_ticks = 0;
+    }
+    w.fires.push(hazards::Fire {
+        pos: fire,
+        left: 5000,
+        since: w.meta.tick,
+    });
+    w.rebuild_caches();
+    w.ensure_nav();
+    w.meta.tick -= 1;
+
+    let mut target = None;
+    for _ in 0..600 {
+        w.step();
+        target = w.agents[i].problems.records.iter().find_map(|p| {
+            (p.kind == ProblemKind::Fire)
+                .then(|| {
+                    p.attempts
+                        .iter()
+                        .find(|a| a.reaction == ReactionKind::Flee && a.actual.is_none())
+                        .and_then(|a| a.target)
+                })
+                .flatten()
+        });
+        if target.is_some() {
+            break;
+        }
+    }
+    let target = target.expect("flight was offered and taken four tiles out");
+    assert!(target.dist(fire) > 4);
+
+    // Judge the pending flight from the tile it was chosen on, as a blocked
+    // or not-yet-moved person presents it. Four tiles prompted the flight,
+    // so four tiles cannot complete it.
+    w.agents[i].pos = start;
+    w.agents[i].from = start;
+    if w.meta.tick.is_multiple_of(hazards::FIRE_STEP) {
+        w.meta.tick += 1;
+    }
+    hazards::step(&mut w);
+    let attempt = w.agents[i]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire)
+        .and_then(|p| p.attempts.iter().find(|a| a.reaction == ReactionKind::Flee))
+        .expect("the flight attempt");
+    assert_eq!(
+        attempt.actual, None,
+        "no safety for zero tiles moved from {start}"
+    );
+    assert!(w.agents[i]
+        .learning
+        .lesson(ObservationKind::Fire, OutcomeKind::Safety, Some(fire))
+        .is_none());
+
+    // One tile farther than the distance that prompted flight is clear.
+    w.agents[i].pos = fire.offset(-5, 0, 0);
+    w.agents[i].from = w.agents[i].pos;
+    hazards::step(&mut w);
+    let attempt = w.agents[i]
+        .problems
+        .records
+        .iter()
+        .find(|p| p.kind == ProblemKind::Fire)
+        .and_then(|p| p.attempts.iter().find(|a| a.reaction == ReactionKind::Flee))
+        .expect("the flight attempt");
+    assert_eq!(attempt.actual, Some(OutcomeKind::Safety));
+    assert!(attempt.success);
+    assert!(w.agents[i]
+        .learning
+        .lesson(ObservationKind::Fire, OutcomeKind::Safety, Some(fire))
+        .is_some());
 }

@@ -115,6 +115,9 @@ enum Goal {
     /// lie on the ground (`legend::fetchable`), and take it up.
     Fetch(crate::ids::ItemId, TilePos),
     Shade(TilePos),
+    /// Appended (#1819): go and see whose grave it is, for someone who mourns a person they
+    /// cannot place.
+    LookAtGrave(TilePos),
 }
 
 impl Goal {
@@ -129,6 +132,7 @@ impl Goal {
             | Goal::Loiter
             | Goal::Gather(_)
             | Goal::VisitGrave(..)
+            | Goal::LookAtGrave(_)
             | Goal::StudyThin(_)
             | Goal::Chore(..)
             | Goal::Study(..) => true,
@@ -284,6 +288,10 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         Goal::VisitGrave(at, dead) => (
             "visit_grave",
             format!("stand at {}'s grave at {at}", who(*dead)),
+        ),
+        Goal::LookAtGrave(at) => (
+            "look_at_grave",
+            format!("go and see whose grave is at {at}"),
         ),
         Goal::GiveFood(to, _, _) => ("give_food", format!("take food to {}", who(*to))),
         Goal::Fetch(_, at) => (
@@ -544,8 +552,8 @@ pub fn step(w: &mut World) {
         // they paused there, so the edge check (every 200 ticks) never caught them.
         // Unless a need has turned critical: someone on the road who is parched, starving or
         // out on their feet drinks, eats or sleeps first, and goes on once it is met (OST-1313,
-        // six leavers died of thirst on one tile).
-        if a.leaving && a.community.is_none() {
+        // six leavers died of thirst on one tile). One waiting at a sealed way isn't walking out.
+        if a.leaving && a.community.is_none() && !crate::taken::waits_at_stone(w, a.id) {
             let critical = a.needs.hunger < 0.08 || a.needs.thirst < 0.15 || a.needs.rest < 0.05;
             // An adult already at the edge can depart at the next poll. Don't send them
             // back inland between polls. Children may still need to wait for kin.
@@ -1057,9 +1065,12 @@ pub fn step(w: &mut World) {
             {
                 pause(to, 3 * TICKS_PER_MINUTE as u32, Stay::LookingAbout)
             }
-            Some(Goal::Seek(to) | Goal::Revisit(to) | Goal::Investigate(to, _)) => {
-                pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout)
-            }
+            Some(
+                Goal::Seek(to)
+                | Goal::Revisit(to)
+                | Goal::Investigate(to, _)
+                | Goal::LookAtGrave(to),
+            ) => pause(to, TICKS_PER_MINUTE as u32, Stay::LookingAbout),
             Some(Goal::StudyThin(to)) => {
                 if !w.thin.studying.iter().any(|(x, _)| *x == a_id) {
                     w.thin.studying.push((a_id, tick));
@@ -1922,19 +1933,31 @@ fn sees_within(w: &World, me: TilePos, at: TilePos, reach: i32) -> bool {
         && crate::mind::perception::line_of_sight(&w.grid, me, at)
 }
 
-/// Whether `a` knows of the grave at `at`: its marker is in sight from `me` with their own eyes
-/// as they are now, or `a` has noticed the marker (or been told of it) before (#1819, #1904).
-fn knows_grave(w: &World, a: &crate::agents::Agent, me: TilePos, at: TilePos) -> bool {
-    sees_within(
-        w,
-        me,
-        at,
-        crate::systems::perceive::sight_radius(w, a, w.meta.tick),
-    ) || w.structures.iter().any(|s| {
-        s.kind == crate::structures::StructureKind::Grave
-            && s.pos == at
-            && a.knowledge.get(Known::Structure(s.id)).is_some()
-    })
+/// The nearest grave `a` knows of and has not looked into, for someone who can read a marker: it
+/// is in sight from `me` with their own eyes as they are now, or they have noticed it or been
+/// told of it before (#1819, #1904). Whose it is they do not know, and this does not say. One
+/// that is `open` to them comes before any that is not, however near, so a marker with no way to
+/// it does not hide one they could walk to.
+fn unread_grave(
+    w: &World,
+    a: &crate::agents::Agent,
+    me: TilePos,
+    open: impl Fn(TilePos) -> bool,
+) -> Option<TilePos> {
+    if !crate::accounts::can_read(w, a) {
+        return None;
+    }
+    let reach = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Grave
+                && !crate::accounts::looked_into(a, s.pos)
+                && (a.knowledge.get(Known::Structure(s.id)).is_some()
+                    || sees_within(w, me, s.pos, reach))
+        })
+        .map(|s| s.pos)
+        .min_by_key(|p| (!open(*p), me.dist(*p), *p))
 }
 
 /// Whether this person will not fell a living tree (CutLivingTree, P7). The belief is a
@@ -2101,13 +2124,17 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
                 }
             }
             // An undertaking of their own that they cannot reach is given up, not left; a work
-            // in a fey mood is the mood's to end (systems/moods.rs).
+            // in a fey mood is the mood's to end (systems/moods.rs). What had been delivered to
+            // it goes back first, as every other way an order leaves the list does, or the log
+            // or planks it had taken in were gone from the world (#2024).
             if !busy && !crate::systems::moods::is_fey_work(w, did) {
-                w.designations.retain(|d| {
+                let projects = w.policy.projects;
+                let gone = crate::work::split_off(&mut w.designations, |d| {
                     d.id != did
                         || d.owner != Some(a_id)
-                        || (w.policy.projects && crate::initiative::is_project(d))
+                        || (projects && crate::initiative::is_project(d))
                 });
+                w.give_back(gone);
             }
             Activity::Staying {
                 why: crate::mind::Stay::Waiting,
@@ -2882,6 +2909,18 @@ fn choose(
                     None
                 }
             }
+            // A fire is fought from a place beside it, and for water from one beside the water
+            // first, as the planner asks. A flame in plain view with no such place they can
+            // reach (on an island, behind water too deep to cross) was taken up, failed and
+            // taken up again for as long as it burned (#2062, D363).
+            Goal::Respond(at, t) => {
+                let way = if matches!(t, crate::mind::Technique::CarryWater) {
+                    crate::work::planner::douse_route(w, me, *at).is_some()
+                } else {
+                    crate::work::planner::stand_tile(w, me, *at).is_some()
+                };
+                (!way).then_some("no way there they know of")
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
@@ -2903,6 +2942,7 @@ fn choose(
             | Goal::Tend(_, t)
             | Goal::Drink(t, _)
             | Goal::VisitGrave(t, _)
+            | Goal::LookAtGrave(t)
             | Goal::Chore(_, t)
             | Goal::Answer(_, t)
             | Goal::GiveFood(_, _, t)
@@ -3583,7 +3623,7 @@ fn choose(
             let fight = a.beliefs.weight(Topic::Fire, -1.0);
             let knows_beat = a.techniques.knows(Technique::BeatFlames);
             let knows_water = a.techniques.knows(Technique::CarryWater);
-            if fp.dist(me) <= 4 {
+            if fp.dist(me) <= super::hazards::FIRE_WARY {
                 let (mut dx, mut dy) = ((me.x - fp.x).signum(), (me.y - fp.y).signum());
                 if dx == 0 && dy == 0 {
                     dx = 1;
@@ -4063,22 +4103,30 @@ fn choose(
     // pressing is unsecured (OST-217; the leisure gate keeps it behind food and shelter).
     if hunger_p < 0.6 && rest_p < 0.85 && !a.bereaved.is_empty() {
         let weight = -crate::mind::bereavement::total(&a.bereaved, w.meta.tick);
+        let mut unplaced = Vec::new();
         for b in &a.bereaved {
             let key = crate::mind::bereavement::visit_key(b.who);
             if a.work_cooldowns.get(&key).is_some_and(|u| *u > w.meta.tick) {
                 continue;
             }
-            // Only to a grave they know: its marker in sight now, or one they have noticed or
-            // been told of. Knowing that someone has died is not knowing where they lie (#1819).
-            if let Some(g) = w
-                .graves
-                .iter()
-                .find(|g| g.dead == b.who && knows_grave(w, a, me, g.pos))
-            {
+            // Only to a grave they know to be theirs: they dug it, saw it dug, read its marker or
+            // were told. Knowing that someone has died is not knowing where they lie, and seeing
+            // a marker is not knowing whose it is (#1819).
+            if let Some(g) = crate::accounts::knows_grave_of(w, a, b.who) {
                 consider(
-                    0.6 * weight * dist_discount(g.pos),
-                    Goal::VisitGrave(g.pos, b.who),
+                    0.6 * weight * dist_discount(g.at),
+                    Goal::VisitGrave(g.at, b.who),
                 );
+            } else {
+                unplaced.push(b.clone());
+            }
+        }
+        // Those they lost and cannot place may lie in a grave they know of and have not read:
+        // they may go and see, by the weight of those losses alone.
+        if !unplaced.is_empty() {
+            if let Some(at) = unread_grave(w, a, me, |p| reachable(&Goal::LookAtGrave(p))) {
+                let weight = -crate::mind::bereavement::total(&unplaced, w.meta.tick);
+                consider(0.6 * weight * dist_discount(at), Goal::LookAtGrave(at));
             }
         }
     }
@@ -4949,6 +4997,7 @@ mod tests {
             Goal::Loiter,
             Goal::Gather(at),
             Goal::VisitGrave(at, AgentId(1)),
+            Goal::LookAtGrave(at),
             Goal::StudyThin(at),
             Goal::Chore(ChoreKind::Mend(StructureId(1)), at),
             Goal::Study(crate::ids::ItemId(1), at),
