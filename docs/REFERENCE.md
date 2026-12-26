@@ -4268,19 +4268,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:825 | marked out |
 | systems/settlement.rs:1867 | gave up on the {} |
 | systems/settlement.rs:1870 | found no place for it on their own ground |
-| systems/settlement.rs:2538 | upper room for {} |
-| systems/settlement.rs:2924 | walls up |
-| systems/settlement.rs:2925 | mended |
-| systems/settlement.rs:2926 | roofed |
-| systems/settlement.rs:2941 | roofed |
-| systems/settlement.rs:2964 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3264 | east |
-| systems/settlement.rs:3265 | west |
-| systems/settlement.rs:3266 | south |
-| systems/settlement.rs:3267 | north |
-| systems/settlement.rs:4769 | a need for another room |
-| systems/settlement.rs:4771 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4838 | We {label}, as our first house was built. |
+| systems/settlement.rs:2534 | upper room for {} |
+| systems/settlement.rs:2930 | walls up |
+| systems/settlement.rs:2931 | mended |
+| systems/settlement.rs:2932 | roofed |
+| systems/settlement.rs:2947 | roofed |
+| systems/settlement.rs:2970 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3270 | east |
+| systems/settlement.rs:3271 | west |
+| systems/settlement.rs:3272 | south |
+| systems/settlement.rs:3273 | north |
+| systems/settlement.rs:4775 | a need for another room |
+| systems/settlement.rs:4777 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4844 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |

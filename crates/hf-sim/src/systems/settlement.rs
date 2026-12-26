@@ -2079,11 +2079,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 continue;
             }
             let station = rc::recipe(id).station;
-            let at = w
-                .structures
-                .iter()
-                .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-                .map(|s| s.pos);
+            let at = station_to_use(w, station, &here);
             if let Some(at) = at {
                 let mut d = make(w, DesignationKind::Craft(id), at, 6);
                 d.community = Some(cid);
@@ -2751,6 +2747,21 @@ pub(crate) fn upper_storey_reason(
 /// floor, wall and roof to be complete keeps a workshop from becoming a shortcut around the
 /// staged construction chain, while the navigation check keeps the project reachable through
 /// the material-backed stair (#483).
+/// The first finished station of a kind that the community holds and someone can stand at
+/// (#2071). The planner took the first in list order, so a bench sealed in stone, or cut off by
+/// water, that stood first took every order for its recipe: no worker could plan it, it was set
+/// aside after its failures, and the next pass posted the same order at the same bench while a
+/// second standing open was never used. Judged from the home, as `plan_for` judges the worker
+/// (`stand_tile`: the station's own tile if a way leads there, else a tile beside it).
+fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| s.kind == kind && s.progress >= 1.0 && here.holds(s.pos))
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
 fn upper_workspace_spot(w: &mut World, origin: TilePos, here: &Here) -> Option<TilePos> {
     let plan = crate::houses::plan(w, origin);
     let upper_stair = plan.upper_stair.map(|p| p.offset(0, 0, 1));
@@ -2841,12 +2852,7 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
     }
     for (id, gap) in orders {
         let station = rc::recipe(id).station;
-        let Some(at) = w
-            .structures
-            .iter()
-            .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-            .map(|s| s.pos)
-        else {
+        let Some(at) = station_to_use(w, station, here) else {
             continue;
         };
         let open = w
