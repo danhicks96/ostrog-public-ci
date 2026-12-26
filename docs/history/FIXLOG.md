@@ -1231,6 +1231,21 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A person flees a fire to the first stand they can reach (#2067, D373)
+
+- A person within the wary radius of a fire who decided to flee was offered one stand, eight tiles
+  straight away, and only if that tile could be walked to. Deep water or a stone ring on that one
+  tile left no flee goal, and the person stayed beside the fire.
+- Change (`systems/decide.rs`): a new `flee_stand` offers the first walkable, reachable stand of
+  the straight-away tile at eight, six and four tiles and then the two tiles eight off to either
+  side of straight away. The weight, the wary radius and the clamp to the map are unchanged.
+- Not changed: with the eight-tile stand usable the offer is what it was; with none of the five
+  usable nothing is offered.
+- Tests (`tests/a_person_flees_fire_to_a_stand_they_can_reach.rs`, 9): a fixture check; the open
+  eight-tile stand; water and a stone ring at eight giving way to six; eight and six spoilt giving
+  way to four; the left and right diagonals after the straight line; a fire to the north-west with
+  its own sides; and no offer when all five are spoilt. Old code: six fail, three controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
