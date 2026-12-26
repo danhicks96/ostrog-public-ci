@@ -1176,6 +1176,28 @@ pub const SCREAM_LOUDNESS: i32 = 16;
 /// Tiles of reach a sound loses for each solid tile on the straight line from it (D111).
 pub const WALL_COST: i32 = 6;
 
+/// Whether `a` would hear a call or a step made at `from` that carries `reach` tiles in the open
+/// (#2026): the hearing pass's own terms, for a sound that wakes people outside that pass. Nobody
+/// with both ears lost hears it; one ear lost cuts the reach to three quarters of it; it crosses
+/// no level; and each solid tile on the line from it costs `WALL_COST` tiles of reach.
+pub(crate) fn hears_call(
+    grid: &crate::world::WorldGrid,
+    from: TilePos,
+    a: &crate::agents::Agent,
+    reach: i32,
+) -> bool {
+    let share = hearing(a);
+    if share == 0.0 {
+        return false;
+    }
+    let reach = (reach as f32 * share).round() as i32;
+    let d = (from.x - a.pos.x).abs().max((from.y - a.pos.y).abs());
+    if from.z != a.pos.z || d > reach {
+        return false;
+    }
+    d + WALL_COST * walls_between(grid, from, a.pos, (reach - d) / WALL_COST) <= reach
+}
+
 thread_local! {
     static HEAR_CHECKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static HEAR_TRACES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };

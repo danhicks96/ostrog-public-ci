@@ -1290,6 +1290,42 @@
   and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
   goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
   controls pass.
+## 2026-12-26 — A light behind a wall does not keep the night dark off (#2029, D375)
+
+- `underground::night_dark` took any lit light-giving structure or fire within six tiles on the
+  same level as reason for an awake person out of doors at night to feel no dark. A hearth sealed
+  in stone, or inside a closed house, kept the dark off someone outside it as a hearth beside them
+  did.
+- Change (`underground.rs`): a light counts only if the ray from it to the person is not shut off
+  by solid rock or a wall (the rule `glow` follows below ground); a light on the person's own tile
+  counts as before. The six-tile reach and the thought and fear it gives are unchanged.
+- Not changed: the flat six-tile reach, and whether a window shows a house's light to the yard.
+- Tests (`tests/a_light_behind_a_wall_does_not_keep_the_night_dark_off.rs`, 7): with no light the
+  open night is dark; a lit hearth beside them in the open keeps it off; a hearth sealed in stone
+  does not; a hearth behind a wall across the way does not; a wall off to the side changes nothing;
+  six tiles in the open still keeps the dark off and seven does not; a ring with one tile opened
+  on the person's side still lights the way. Old code: two fail, five controls pass.
+## 2026-12-26 — A raid alarm wakes only the sleepers who can hear it (#2026, D376)
+
+- `threat::alarm` woke every sleeping community member on the raider's level within fifteen tiles
+  of the raider, and the raider's step among the houses at night (`threat::raids`) woke the first
+  sleeper within four tiles on a one-in-four roll. Neither asked whether the sleeper could hear:
+  a sleeper behind a wall, or with both ears lost, woke as one in the open.
+- Change (`systems/perceive.rs`, `threat.rs`): a new `perceive::hears_call` applies the hearing
+  pass's own terms (ear share, same level, `WALL_COST` tiles of reach per solid tile on the line)
+  to a call of a given reach in the open; the alarm uses fifteen tiles and the step four. The
+  footstep wake picks the first sleeper who can hear it, not the first in range.
+- Not changed: the reaches in the open, the roll, the watcher's conditions, and what a woken
+  sleeper does.
+- Not decided: a flat reach rather than a loudness that falls with distance; whether a sleeper's
+  own roof should muffle a call beyond the wall cost; whether a neighbour's shake wakes a deaf
+  sleeper.
+- Tests (`tests/a_raid_alarm_wakes_only_those_who_can_hear_it.rs`, 11): the call is raised and
+  wakes a whole-eared sleeper close by; a whole-eared sleeper fourteen tiles off in the open is
+  woken; one sixteen tiles off stays asleep; one fourteen tiles off behind a wall is not woken; a
+  wall off the line changes nothing; both ears lost is not woken; one ear lost hears three
+  quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
+  not one with no ears, and skips the unhearing sleeper for one who can hear.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

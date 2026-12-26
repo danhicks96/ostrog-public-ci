@@ -448,6 +448,11 @@ pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TileP
     (who == a.id && now < until).then(|| stores_of(w, c.home))
 }
 
+/// How far a watcher's call carries in the open, in tiles: it wakes the sleepers who hear it (#2026).
+const ALARM_REACH: i32 = 15;
+/// How far a raider's step among the houses carries in the open, in tiles (#2026).
+const STEP_REACH: i32 = 4;
+
 /// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
 fn alarm(w: &mut World, k: usize) {
     // Permission takes effect immediately, even while an earlier watch is still on duty.
@@ -486,12 +491,14 @@ fn alarm(w: &mut World, k: usize) {
                 what: "a stranger".to_string(),
             },
         );
+        let grid = &w.grid;
         for o in w.agents.iter_mut() {
             if o.alive
                 && o.community.is_some()
                 && o.activity.is_asleep()
                 && o.pos.z == rp.z
-                && o.pos.dist(rp) <= 15
+                && o.pos.dist(rp) <= ALARM_REACH
+                && crate::systems::perceive::hears_call(grid, rp, o, ALARM_REACH)
             {
                 o.activity = Activity::Idle;
                 o.activity_ticks = 0;
@@ -1473,7 +1480,8 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                 && o.community.is_some()
                 && o.activity.is_asleep()
                 && o.pos.z == p.z
-                && o.pos.dist(p) <= 4
+                && o.pos.dist(p) <= STEP_REACH
+                && crate::systems::perceive::hears_call(&w.grid, p, o, STEP_REACH)
         });
         if let Some(j) = woken {
             if rw.gen_bool(0.25) {
