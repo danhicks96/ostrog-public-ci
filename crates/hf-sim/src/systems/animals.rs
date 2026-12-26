@@ -1356,6 +1356,13 @@ fn breed_and_age(w: &mut World) {
                         cause: cause.into(),
                     },
                 );
+            } else {
+                // Old age stays out of the feed, but the body is still carrion (#1694):
+                // creatures::step only makes carrion from Died/Hunted events, which this
+                // death deliberately never emits, so register the carcass here, on the
+                // actual death, with the same shape and day of decay as the event path.
+                let at = a.pos;
+                w.creatures.carrion.push((at, tick + TICKS_PER_DAY, false));
             }
         }
     }
