@@ -185,6 +185,12 @@ pub fn step(w: &mut World) {
                 .map(|c| c.home)
                 .collect();
             let edge = me.x < 8 || me.y < 8 || me.x > w.grid.width - 9 || me.y > w.grid.height - 9;
+            // Only the trees it can walk to (#2031, as the grazer's forage, #2021): the pick was
+            // made among trees whatever lay between, and when it fell on one cut off from the
+            // Hart (a gorge, a river, a sealed pocket) the walk failed and the visit was spent,
+            // so with eight or more such trees the step towards the middle below never came.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             let tree = w
                 .plants
                 .iter()
@@ -198,6 +204,7 @@ pub fn step(w: &mut World) {
                         && p.pos.x < w.grid.width - 9
                         && p.pos.y < w.grid.height - 9
                         && homes.iter().all(|h| h.dist(p.pos) > 25)
+                        && nav.reach(me, p.pos)
                 })
                 .nth(r.gen_range(0..8))
                 .map(|p| p.pos);
@@ -225,6 +232,11 @@ pub fn step(w: &mut World) {
             ))
         } else if species == Species::Wolf {
             // The leader takes the pack after a deer now and then, or a hare, else roams.
+            // Only the prey it can walk to (#2030): the nearest of all was the goal, and when it
+            // lay sealed away the walk failed and the turn was spent on it, the hare in the open
+            // never tried.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             let deer = if r.gen_bool(0.3) {
                 w.agents
                     .iter()
@@ -233,6 +245,7 @@ pub fn step(w: &mut World) {
                             && o.species == Species::Deer
                             && o.pos.z == me.z
                             && me.dist(o.pos) <= 24
+                            && nav.reach(me, o.pos)
                     })
                     .min_by_key(|o| me.dist(o.pos))
                     .map(|o| o.pos)
@@ -247,6 +260,7 @@ pub fn step(w: &mut World) {
                             && o.species == Species::Hare
                             && o.pos.z == me.z
                             && me.dist(o.pos) <= 20
+                            && nav.reach(me, o.pos)
                     })
                     .min_by_key(|o| me.dist(o.pos))
                     .map(|o| o.pos)
@@ -418,11 +432,15 @@ pub fn step(w: &mut World) {
 
 /// The hare a fox goes after: the nearest within sixteen tiles, once it is hungry again
 /// (ecology.rs).
-fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
+fn fox_quarry(w: &mut World, i: usize) -> Option<TilePos> {
     let me = w.agents[i].pos;
     if !crate::ecology::hungry_hunter(&w.agents[i], w.meta.tick) {
         return None;
     }
+    // Only a hare it can walk to (#2030): the nearest of all was the goal, and a hare sealed in
+    // stone held the fox off every hare it could have caught, turn after turn.
+    w.ensure_nav();
+    let nav = w.nav.as_ref().expect("nav");
     w.agents
         .iter()
         .filter(|o| {
@@ -431,6 +449,7 @@ fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
                 && o.kept.is_none()
                 && o.pos.z == me.z
                 && me.dist(o.pos) <= 16
+                && nav.reach(me, o.pos)
         })
         .min_by_key(|o| (me.dist(o.pos), o.id))
         .map(|o| o.pos)
@@ -1512,9 +1531,13 @@ fn fire_near(w: &World, p: TilePos) -> Option<TilePos> {
         .map(|(q, _, _)| *q)
 }
 
-/// The nearest plant within `reach` the beast `i` browses that has growth left on it.
-fn forage_near(w: &World, i: usize, reach: i32) -> Option<TilePos> {
+/// The nearest plant within `reach` the beast `i` browses that has growth left on it and that it
+/// can walk to (#2032: the nearest of all was the goal, and a mushroom sealed away from it was
+/// chosen again at every visit while the one in the open went unvisited).
+fn forage_near(w: &mut World, i: usize, reach: i32) -> Option<TilePos> {
     let (me, s) = (w.agents[i].pos, w.agents[i].species);
+    w.ensure_nav();
+    let nav = w.nav.as_ref().expect("nav");
     w.plants
         .iter()
         .filter(|p| {
@@ -1523,6 +1546,7 @@ fn forage_near(w: &World, i: usize, reach: i32) -> Option<TilePos> {
                 && p.growth > GRAZED_DOWN + 0.1
                 && p.pos.z == me.z
                 && p.pos.dist(me) <= reach
+                && nav.reach(me, p.pos)
         })
         .min_by_key(|p| (me.dist(p.pos), p.pos))
         .map(|p| p.pos)
