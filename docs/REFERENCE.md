@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4615 strings (click to open)</summary>
+<details><summary>4616 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -3978,39 +3978,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:2160 | their child cried out |
 | systems/decide.rs:2162 | someone dear to them cried out |
 | systems/decide.rs:2783 | no way there they know of |
-| systems/decide.rs:2815 | no way there they know of |
-| systems/decide.rs:2817 | in the flood's way |
-| systems/decide.rs:2823 | found no way there lately |
-| systems/decide.rs:3026 | recent failed approach |
-| systems/decide.rs:3027 | the ground there is under water |
-| systems/decide.rs:3028 | someone else is already at it |
-| systems/decide.rs:3031 | off work since they broke down |
-| systems/decide.rs:3033 | weighs nothing now |
-| systems/decide.rs:3062 | target |
-| systems/decide.rs:3062 | aim |
-| systems/decide.rs:3062 | belief |
-| systems/decide.rs:3063 | duration_ticks |
-| systems/decide.rs:3063 | risk |
-| systems/decide.rs:3063 | rejected |
-| systems/decide.rs:3064 | base |
-| systems/decide.rs:3064 | emotion |
-| systems/decide.rs:3064 | gate |
-| systems/decide.rs:3064 | learned |
-| systems/decide.rs:3064 | fear |
-| systems/decide.rs:3065 | mood |
-| systems/decide.rs:3065 | temperament |
-| systems/decide.rs:3065 | vocation |
-| systems/decide.rs:3065 | terms |
-| systems/decide.rs:3065 | recall |
-| systems/decide.rs:4692 | hunger |
-| systems/decide.rs:4697 | thirst |
-| systems/decide.rs:4702 | tiredness |
-| systems/decide.rs:4707 | days of food in store |
-| systems/decide.rs:4713 | exposed to rain |
-| systems/decide.rs:4715 | night near with no bed or roof |
-| systems/decide.rs:4721 | arrival urge |
-| systems/decide.rs:4726 | leisure weight |
-| systems/decide.rs:4735 | nothing |
+| systems/decide.rs:2798 | no way there they know of |
+| systems/decide.rs:2827 | no way there they know of |
+| systems/decide.rs:2829 | in the flood's way |
+| systems/decide.rs:2835 | found no way there lately |
+| systems/decide.rs:3038 | recent failed approach |
+| systems/decide.rs:3039 | the ground there is under water |
+| systems/decide.rs:3040 | someone else is already at it |
+| systems/decide.rs:3043 | off work since they broke down |
+| systems/decide.rs:3045 | weighs nothing now |
+| systems/decide.rs:3074 | target |
+| systems/decide.rs:3074 | aim |
+| systems/decide.rs:3074 | belief |
+| systems/decide.rs:3075 | duration_ticks |
+| systems/decide.rs:3075 | risk |
+| systems/decide.rs:3075 | rejected |
+| systems/decide.rs:3076 | base |
+| systems/decide.rs:3076 | emotion |
+| systems/decide.rs:3076 | gate |
+| systems/decide.rs:3076 | learned |
+| systems/decide.rs:3076 | fear |
+| systems/decide.rs:3077 | mood |
+| systems/decide.rs:3077 | temperament |
+| systems/decide.rs:3077 | vocation |
+| systems/decide.rs:3077 | terms |
+| systems/decide.rs:3077 | recall |
+| systems/decide.rs:4704 | hunger |
+| systems/decide.rs:4709 | thirst |
+| systems/decide.rs:4714 | tiredness |
+| systems/decide.rs:4719 | days of food in store |
+| systems/decide.rs:4725 | exposed to rain |
+| systems/decide.rs:4727 | night near with no bed or roof |
+| systems/decide.rs:4733 | arrival urge |
+| systems/decide.rs:4738 | leisure weight |
+| systems/decide.rs:4747 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4095,7 +4096,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:877 | a wooden leg |
 | systems/health.rs:879 | a wooden hand |
 | systems/learn.rs:69 | from watching {dname} |
-| systems/learn.rs:438 | from watching {dname} |
+| systems/learn.rs:481 | from watching {dname} |
 | systems/life.rs:229 | worn out |
 | systems/life.rs:285 | worn |
 | systems/life.rs:312 | starvation |
@@ -5896,25 +5897,25 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:187 | the hearth is gone |
-| work/planner.rs:196 | it is unfinished |
-| work/planner.rs:198 | it is ruined |
-| work/planner.rs:200 | it is under water |
-| work/planner.rs:246 | the workstation here is not usable: {why} |
-| work/planner.rs:253 | it is unfinished |
-| work/planner.rs:255 | it is ruined |
-| work/planner.rs:257 | it is under water |
-| work/planner.rs:259 | it stands in water |
-| work/planner.rs:400 | nothing there is ready to cut |
-| work/planner.rs:403 | there is no clay or sand to dig here |
-| work/planner.rs:406 | the thing to mend is gone |
-| work/planner.rs:411 | there is no rock left to cut here |
-| work/planner.rs:414 | there is no snow left to clear |
-| work/planner.rs:417 | there is nothing to sweep |
-| work/planner.rs:478 | no wall holds the roof |
-| work/planner.rs:484 | the site is under water |
-| work/planner.rs:487 | the site is shut in |
-| work/planner.rs:492 | something already stands there |
+| work/planner.rs:199 | the hearth is gone |
+| work/planner.rs:208 | it is unfinished |
+| work/planner.rs:210 | it is ruined |
+| work/planner.rs:212 | it is under water |
+| work/planner.rs:258 | the workstation here is not usable: {why} |
+| work/planner.rs:265 | it is unfinished |
+| work/planner.rs:267 | it is ruined |
+| work/planner.rs:269 | it is under water |
+| work/planner.rs:271 | it stands in water |
+| work/planner.rs:412 | nothing there is ready to cut |
+| work/planner.rs:415 | there is no clay or sand to dig here |
+| work/planner.rs:418 | the thing to mend is gone |
+| work/planner.rs:423 | there is no rock left to cut here |
+| work/planner.rs:426 | there is no snow left to clear |
+| work/planner.rs:429 | there is nothing to sweep |
+| work/planner.rs:490 | no wall holds the roof |
+| work/planner.rs:496 | the site is under water |
+| work/planner.rs:499 | the site is shut in |
+| work/planner.rs:504 | something already stands there |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

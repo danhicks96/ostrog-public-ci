@@ -126,24 +126,6 @@ pub fn observe(w: &mut World) {
                 e.tick,
                 e.id,
             )),
-            EventKind::UpperFloorFell { at, hurt, .. } => w
-                .agents
-                .iter()
-                .find(|a| a.alive && a.pos.dist(*at) <= 10)
-                .map(|a| {
-                    (
-                        a.id,
-                        *at,
-                        crate::mind::ObservationKind::StructuralWeakness,
-                        if hurt.is_empty() {
-                            crate::mind::OutcomeKind::NoChange
-                        } else {
-                            crate::mind::OutcomeKind::Harm
-                        },
-                        e.tick,
-                        e.id,
-                    )
-                }),
             EventKind::StruckWater { agent, .. } => e.at.map(|at| {
                 (
                     *agent,
@@ -181,6 +163,67 @@ pub fn observe(w: &mut World) {
             });
             a.learning
                 .learn(cue, outcome, Some(at), true, event_tick, Some(event));
+        }
+    }
+
+    // #2063 (D365): a fallen upper floor is learned by those it struck and by those who saw it
+    // come down, chosen as the fall through the ice below is (`perception::witnesses`: awake,
+    // grown, on the floor's level, within `WITNESS_WITHIN` tiles and in sight of it). It had
+    // gone to the first living agent in the list within ten tiles, a level counting four,
+    // whoever that was: asleep behind stone, two floors off, or a duck. The struck learn it
+    // whatever they could see (they were under it), grown or not; only people learn.
+    let floors: Vec<(
+        Vec<crate::ids::AgentId>,
+        crate::ids::TilePos,
+        u64,
+        crate::ids::EventId,
+    )> = w
+        .last_events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::UpperFloorFell { at, hurt, .. } => Some((hurt.clone(), *at, e.tick, e.id)),
+            _ => None,
+        })
+        .collect();
+    for (hurt, at, event_tick, event) in floors {
+        let mut who =
+            crate::mind::perception::witnesses(w, at, crate::accounts::WITNESS_WITHIN, true);
+        for id in &hurt {
+            if let Some(i) = w
+                .agents
+                .iter()
+                .position(|a| a.id == *id && a.alive && a.species == crate::agents::Species::Person)
+            {
+                if !who.contains(&i) {
+                    who.push(i);
+                }
+            }
+        }
+        let outcome = if hurt.is_empty() {
+            crate::mind::OutcomeKind::NoChange
+        } else {
+            crate::mind::OutcomeKind::Harm
+        };
+        for i in who {
+            let a = &mut w.agents[i];
+            a.learning.observe(crate::mind::Observation {
+                tick: event_tick,
+                pos: at,
+                kind: crate::mind::ObservationKind::StructuralWeakness,
+                strength: 1.0,
+                evidence: crate::mind::Evidence::Direct,
+                event: Some(event),
+                full: false,
+                reading: None,
+            });
+            a.learning.learn(
+                crate::mind::ObservationKind::StructuralWeakness,
+                outcome,
+                Some(at),
+                true,
+                event_tick,
+                Some(event),
+            );
         }
     }
 
@@ -371,7 +414,8 @@ pub(super) fn watched_skill(w: &World, i: usize) -> Option<crate::mind::Skill> {
 
 /// Agent `i` just did work with a craft technique they know (C13): it gets better with use,
 /// and anyone near and awake who sees it may pick it up, with less chance than a fire's lesson
-/// (a craft is harder to see than flames being beaten out).
+/// (a craft is harder to see than flames being beaten out). Seeing is a sight line, under every
+/// policy (#2064, D364): behind a wall the work is not watched, whatever the policy's switches.
 pub fn witnessed(w: &mut World, i: usize, t: Technique) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -392,8 +436,7 @@ pub fn witnessed(w: &mut World, i: usize, t: Technique) {
             || a.community.is_none()
             || a.pos.z != at.z
             || a.pos.dist(at) > 6
-            || ((w.policy.cooperation || succession)
-                && !crate::mind::perception::line_of_sight(&w.grid, a.pos, at))
+            || !crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
             || a.activity.is_asleep()
             || a.techniques.knows(t)
         {
