@@ -1,5 +1,19 @@
 # Fix log
 
+## 2026-12-26 — Only the wolves at a kill feed from it (#1692)
+
+- Symptom: one deer kill fed every wolf in the valley. The reward loop stamped every living
+  wolf as fed and gave it a two-day hunting cooldown, whether it had taken part in the kill
+  or stood sixty tiles away — or on another level.
+- Cause: the feeding set was "every living wolf", while the pack that actually brought the
+  deer down was the wolves within two tiles of it (`brings_down`).
+- Fix: the feeding set is now the same pack `brings_down` counted — wolves within two tiles
+  of the deer. `dist` carries a vertical penalty, so a wolf on another level is nowhere near
+  the carcass and does not feed.
+- Guard: `one_deer_kill_feeds_only_the_wolves_at_it` stages a pack at a deer in a full
+  flattened valley, holds the wary deer at its post each tick, and scans seeds for the first
+  pack whose roll lands. The pack feeds and rests two days; a wolf sixty tiles off and a wolf
+  one level above the kill neither feed nor rest.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions

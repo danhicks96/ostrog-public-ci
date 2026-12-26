@@ -379,9 +379,17 @@ pub fn step(w: &mut World) {
                     .get(&FED_KEY)
                     .is_some_and(|t| *t > tick);
                 if pack && !fed && r.gen_bool(0.5) {
-                    // The pack eats and rests two days before it hunts deer again.
+                    // The pack eats and rests two days before it hunts deer again: only the
+                    // wolves at the kill feed (#1692). The feeding set is the same pack
+                    // `brings_down` counted — wolves within two tiles of the deer. `dist`
+                    // carries a vertical penalty, so a wolf on another level is nowhere near
+                    // the carcass and does not feed.
                     let wolves: Vec<usize> = (0..w.agents.len())
-                        .filter(|&k| w.agents[k].alive && w.agents[k].species == Species::Wolf)
+                        .filter(|&k| {
+                            w.agents[k].alive
+                                && w.agents[k].species == Species::Wolf
+                                && w.agents[k].pos.dist(dp) <= 2
+                        })
                         .collect();
                     for k in wolves {
                         w.agents[k]
