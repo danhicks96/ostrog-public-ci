@@ -1155,6 +1155,23 @@
 - Tests (`tests/an_upper_floors_fall_teaches_those_who_saw_it_or_were_hurt_by_it.rs`, 11; with the old arm restored eight fail and three pass; with the hurt names left out, the witnesses left out, children let in and beasts let in, each fails its own tests and the rest pass): sealed sleeper and the one who saw it, harm and no harm, a lone beast, a struck beast, someone two levels off, someone struck who could see nothing, every person who saw it, nine and fourteen tiles off, a child who saw it and a child who was struck.
 - Not shown: people on the ground outside, who are not on the floor's level, learn nothing unless struck; no other lesson in `learn.rs` was changed.
 
+## 2026-12-26 — A told place is reported as kept only if the listener still holds it (#2066, D370)
+
+- `note_heard` answered "kept" as soon as it had put the record in, and the put itself forgets the
+  oldest thing of a kind over its budget in a full mind: news older than everything the listener
+  holds of its kind is that thing. `experience::tell` then recorded a report of whom the news came
+  from for a belief that was gone.
+- Change (`mind/knowledge.rs`, `note_heard`): the answer is whether the key is in the map after
+  the put and the forgetting.
+- Tests (`tests/news_heard_is_reported_kept_only_when_the_mind_keeps_it.rs`, 9): the issue's
+  full map and a water record stamped at tick 50 (not kept, and says so); over every kind the
+  answer agrees with the map; and, through a real talk with the learning policy on, a full-minded
+  listener told of water seen three hours ago holds no record and keeps no report. Controls: news
+  newer than the oldest place (kept; the oldest place goes), a mind with room, news of a place
+  already known (replaces it), news no newer than what is held (still refused), and the telling
+  of a fresh sighting and of an old one to a mind with room (held, one report each). With the
+  fix taken back out, the first three fail and the six controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

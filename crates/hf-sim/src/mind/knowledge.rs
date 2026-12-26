@@ -84,7 +84,9 @@ impl Knowledge {
     /// What someone was told (OST-547): kept only when the teller saw it later than the
     /// listener last did (or the listener had no word of it), stamped with the teller's
     /// `seen_tick` so the news is as old as the sighting, at the given confidence (hearsay is
-    /// trusted less than one's own eyes). Returns whether it was kept.
+    /// trusted less than one's own eyes). Returns whether it is in mind afterwards (#2066: a
+    /// full mind forgets the oldest thing of a kind over its budget as the news goes in, and
+    /// news as old as its sighting can be that thing).
     pub fn note_heard(
         &mut self,
         k: Known,
@@ -105,7 +107,7 @@ impl Knowledge {
                 confidence,
             },
         );
-        true
+        self.map.contains_key(&k)
     }
 
     fn put(&mut self, k: Known, belief: Belief) {
