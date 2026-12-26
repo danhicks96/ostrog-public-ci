@@ -1133,6 +1133,24 @@
 - Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
 - Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
 
+## 2026-12-26 — A fed cave slime rests by the nearest water that has a bank it can walk to (#2072, D367)
+
+- The slime's rest branch took the one nearest water tile in six tiles and looked for a dry walkable
+  tile beside that tile alone; with none there (a one-tile pool ringed by rock, banks all wall, or
+  banks no walk led to) the visit ended, so a slime whose nearest pool had no bank never moved,
+  however open another pool's bank stood a few tiles off.
+- Change (`systems/animals.rs`, `slime`): the water in range is listed once, and the bank test (a
+  neighbour that is walkable, not water and reachable by `Nav::reach`) sits inside the pick, so the
+  slime goes to a bank of the nearest water that has one. Beside water it still rests; with no water
+  in range it still goes home; with water but no reachable bank it still sets no course.
+- Tests (`tests/a_slime_rests_by_a_pool_it_can_reach.rs`, 7, through the live `animals::step`):
+  with a ringed pool three tiles off and an open one six off, every course set is for the open pool's
+  bank (80 visits, at least ten set); the same with the near pool walled in out of reach; the nearest
+  of two open pools beyond a ringed one; and controls for a ringed pool alone (no course), one open
+  pool (a course to its bank), a slime already beside water (rests) and the fixture itself. With the
+  bank test taken back out of the pick, the three cases with a near unusable pool fail (no course on
+  any visit) and the four controls pass.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
