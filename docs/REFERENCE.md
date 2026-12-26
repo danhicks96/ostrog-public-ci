@@ -3772,7 +3772,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1270 | a {kind} bigger than any {seen_by} had seen |
 | systems/animals.rs:1339 | old age |
 | systems/animals.rs:1363 | old age |
-| systems/animals.rs:1672 | taken by a centipede |
+| systems/animals.rs:1679 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
