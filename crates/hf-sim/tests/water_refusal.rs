@@ -54,7 +54,7 @@ fn two_ponds(seed: u64, foul: bool) -> (World, TilePos) {
         w.items.push(Item {
             id: meat_id,
             kind: ItemKind::RawMeat,
-            count: 1,
+            count: 500, // a heap: W852-L, rotten food fouls by how much lies by how much water
             place: ItemPlace::Ground(TilePos::new(25, 21, 2)),
             quality: 0.5,
             material: Material::MEAT,

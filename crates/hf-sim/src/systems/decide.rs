@@ -174,6 +174,8 @@ pub enum ChoreKind {
     /// its heart (`houses::heart`).
     Sweep(TilePos),
     Discard(crate::ids::ItemId, TilePos),
+    /// W852-J: take what they picked and still hold to the store at the tile.
+    Bring(crate::ids::ItemId, TilePos),
     MendTool(crate::ids::ItemId, StructureId),
 }
 
@@ -270,6 +272,10 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         Goal::Chore(ChoreKind::Discard(_, to), at) => (
             "chore",
             format!("carry spoiled food from {at} to the midden at {to}"),
+        ),
+        Goal::Chore(ChoreKind::Bring(_, to), _) => (
+            "chore",
+            format!("take what they picked to the store at {to}"),
         ),
         Goal::Chore(ChoreKind::MendTool(..), at) => {
             ("chore", format!("mend the worn tool at {at}"))
@@ -1214,9 +1220,11 @@ pub fn step(w: &mut World) {
             Some(Goal::Chore(chore, at)) => {
                 if let ChoreKind::Discard(id, to) = chore {
                     super::midden::begin(w, i, id, at, to)
+                } else if let ChoreKind::Bring(id, to) = chore {
+                    super::bring::begin(w, i, id, to)
                 } else {
                     let (kind, key) = match chore {
-                        ChoreKind::Discard(..) => unreachable!(),
+                        ChoreKind::Discard(..) | ChoreKind::Bring(..) => unreachable!(),
                         ChoreKind::Mend(sid) => {
                             (crate::work::DesignationKind::Mend(sid), mend_key(sid))
                         }
@@ -4301,6 +4309,14 @@ fn choose(
                 consider(
                     w.policy.sweeping * a.sweep_weight() * dist_discount(at),
                     Goal::Chore(ChoreKind::Discard(id, to), at),
+                );
+            }
+        }
+        if own.is_some() {
+            if let Some((id, to)) = super::bring::offer(w, a) {
+                consider(
+                    super::bring::weight(w, a, id) * dist_discount(to),
+                    Goal::Chore(ChoreKind::Bring(id, to), me),
                 );
             }
         }

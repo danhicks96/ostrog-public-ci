@@ -28,6 +28,16 @@ const STREAM_KEEP: u32 = 71;
 /// lake takes about a day to clear.
 const STANDING_KEEP: u32 = 97;
 
+/// How foul the tile is, 0..1: the hours of fouling it holds over `FOUL_HOURS`. A drink's chance
+/// of the flux is weighed by it: water a heap or a body fouled whole is as bad as ever, water a
+/// few berries fouled for an hour or two hardly at all, and any of it grows clear as it fades.
+pub fn strength(w: &World, p: TilePos) -> f32 {
+    w.waters
+        .foul
+        .get(&p)
+        .map_or(0.0, |h| (*h as f32 / FOUL_HOURS as f32).min(1.0))
+}
+
 pub fn step(w: &mut World) {
     if w.meta.tick % TICKS_PER_HOUR != 300 {
         return; // the same tick of the hour as floods::hour (hazards.rs `flood_step`)
@@ -36,24 +46,35 @@ pub fn step(w: &mut World) {
     foul(w);
 }
 
-/// Fouling sources this hour: food at `rot >= 0.6` lying on the ground, and the dead whose
-/// rite has not yet been done, lying where they fell.
-fn sources(w: &World) -> Vec<TilePos> {
-    let mut out: Vec<TilePos> = w
+/// Fouling sources this hour: food at `rot >= 0.6` lying on the ground (with how many units
+/// lie there), and the dead whose rite has not yet been done, lying where they fell (`None`:
+/// a body fouls whole).
+fn sources(w: &World) -> Vec<(TilePos, Option<u32>)> {
+    let mut out: Vec<(TilePos, Option<u32>)> = w
         .items
         .iter()
         .filter(|it| it.kind.is_food() && it.rot >= 0.6)
         .filter_map(|it| match it.place {
-            ItemPlace::Ground(p) => Some(p),
+            ItemPlace::Ground(p) => Some((p, Some(it.count))),
             _ => None,
         })
         .collect();
     for r in w.rites_due.iter().filter(|r| !r.away) {
         if let Some(a) = w.agents.iter().find(|a| a.id == r.dead && !a.alive) {
-            out.push(a.pos);
+            out.push((a.pos, None));
         }
     }
     out
+}
+
+/// W852-L: how long a tile stays foul from what lies beside it. A body fouls whole (`FOUL_HOURS`).
+/// Rotten food fouls by how much of it lies there against how much water there is: its units
+/// for each tile of the body of water, up to the whole `FOUL_HOURS` at one unit a tile. A few rotten berries
+/// by a lake taint nothing (a real pond is not made unsafe by a handful of fruit: dung, carcasses,
+/// washing and still warm water are what make people ill); a great heap by a small pond does.
+fn hours_from(units: u32, body_tiles: usize) -> u16 {
+    let share = (units as f32 / body_tiles.max(1) as f32).min(1.0);
+    (FOUL_HOURS as f32 * share) as u16
 }
 
 /// The water a source at `s` fouls in the column `(x, y)` beside it (or its own), if there is
@@ -78,19 +99,38 @@ fn water_beside(g: &crate::world::WorldGrid, s: TilePos, x: i32, y: i32) -> Opti
 /// Each source fouls the water of the columns around it, one tile out (Chebyshev), with water
 /// at about its own level that it is open to.
 fn foul(w: &mut World) {
-    for s in sources(w) {
+    // What lies beside each water tile this hour: units of rotten food, summed over the stacks
+    // that touch it, and whether a body does.
+    let mut beside: std::collections::BTreeMap<TilePos, (u32, bool)> = Default::default();
+    for (s, units) in sources(w) {
         for dy in -1..=1 {
             for dx in -1..=1 {
                 let Some(wp) = water_beside(&w.grid, s, s.x + dx, s.y + dy) else {
                     continue;
                 };
-                w.waters
-                    .foul
-                    .entry(wp)
-                    .and_modify(|h| *h = (*h).max(FOUL_HOURS))
-                    .or_insert(FOUL_HOURS);
+                let e = beside.entry(wp).or_default();
+                match units {
+                    Some(n) => e.0 += n,
+                    None => e.1 = true,
+                }
             }
         }
+    }
+    for (wp, (units, body)) in beside {
+        let size = body_at(w, wp).map_or(1, |b| b.tiles.len());
+        let hours = if body {
+            FOUL_HOURS
+        } else {
+            hours_from(units, size)
+        };
+        if hours == 0 {
+            continue;
+        }
+        w.waters
+            .foul
+            .entry(wp)
+            .and_modify(|h| *h = (*h).max(hours))
+            .or_insert(hours);
     }
 }
 

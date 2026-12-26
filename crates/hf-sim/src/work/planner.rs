@@ -1174,7 +1174,7 @@ pub fn stockpile_takes(
 /// A stockpile tile that is empty or already holds the same kind with room, nearest to `near`.
 /// A thing with a story never stacks (legend.rs): it wants an empty tile, and a tile holding
 /// one takes nothing else.
-fn stockpile_slot(
+pub(crate) fn stockpile_slot(
     w: &World,
     who: AgentId,
     kind: crate::items::ItemKind,
