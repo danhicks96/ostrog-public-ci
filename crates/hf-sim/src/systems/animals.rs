@@ -345,11 +345,19 @@ pub fn step(w: &mut World) {
                 seen.note(me, at, Channel::Wildlife, "carrion", tick);
             }
         }
+        // The goal is the landing of a flight from a person (the crow's carrion and the
+        // wolf's own ends come first, as above).
+        let fled_from = threat.filter(|_| carrion.is_none() && species != Species::Wolf);
         if let Some(g) = goal {
             if w.grid.walkable(g) && w.path_agent_to(i, g) {
                 // A new walk is a new activity (issue 17: the counter never reset for
                 // animals, so every animal read as stuck in diagnostics).
                 w.agents[i].set_activity(Activity::Wandering { to: g });
+            } else if fled_from.is_some_and(|t| away(w, i, t, 13)) {
+                // The rolled landing was water, rock or cut off, and the animal set no course
+                // and met the same geometry at every later visit (#2068): it goes off as the
+                // beasts that keep from a fire do, straight away, else aslant, else to the
+                // side, as far as it can walk to and nearer if that is water.
             } else if w.agents[i].body.form.is_some() {
                 // No way on foot: a body that can climb or squeeze gets past what is in the
                 // way, or one heavy enough breaks it (#423).
