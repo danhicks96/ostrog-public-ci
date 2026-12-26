@@ -1231,6 +1231,28 @@
   of a fresh sighting and of an old one to a mind with room (held, one report each). With the
   fix taken back out, the first three fail and the six controls pass.
 
+## 2026-12-26 — A raid alarm wakes only the sleepers who can hear it (#2026, D376)
+
+- `threat::alarm` woke every sleeping community member on the raider's level within fifteen tiles
+  of the raider, and the raider's step among the houses at night (`threat::raids`) woke the first
+  sleeper within four tiles on a one-in-four roll. Neither asked whether the sleeper could hear:
+  a sleeper behind a wall, or with both ears lost, woke as one in the open.
+- Change (`systems/perceive.rs`, `threat.rs`): a new `perceive::hears_call` applies the hearing
+  pass's own terms (ear share, same level, `WALL_COST` tiles of reach per solid tile on the line)
+  to a call of a given reach in the open; the alarm uses fifteen tiles and the step four. The
+  footstep wake picks the first sleeper who can hear it, not the first in range.
+- Not changed: the reaches in the open, the roll, the watcher's conditions, and what a woken
+  sleeper does.
+- Not decided: a flat reach rather than a loudness that falls with distance; whether a sleeper's
+  own roof should muffle a call beyond the wall cost; whether a neighbour's shake wakes a deaf
+  sleeper.
+- Tests (`tests/a_raid_alarm_wakes_only_those_who_can_hear_it.rs`, 11): the call is raised and
+  wakes a whole-eared sleeper close by; a whole-eared sleeper fourteen tiles off in the open is
+  woken; one sixteen tiles off stays asleep; one fourteen tiles off behind a wall is not woken; a
+  wall off the line changes nothing; both ears lost is not woken; one ear lost hears three
+  quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
+  not one with no ears, and skips the unhearing sleeper for one who can hear.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
