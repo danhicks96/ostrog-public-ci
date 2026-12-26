@@ -1133,6 +1133,14 @@
 - Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
 - Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
 
+## 2026-12-26 — A craft is picked up by watching only from where the work can be seen, under every policy (#2064, D364)
+
+- Symptom (staged through `learn::witnessed` called directly, 400 calls at fresh ticks, each learner's knowledge cleared after every call): a teacher at work, three learners in the open and four on the far side of a granite wall, all within six tiles. Under the first policy 109 of 1,600 chances behind the wall took the craft (125 of 1,200 in the open): the wall made no difference. Under the shipped policy none behind the wall.
+- Cause: the line-of-sight term in `witnessed` was conditional on `policy.cooperation || succession` (policy version three and over, with learning on). The first policy has neither, so it had no sight term. Every later policy was gated by one branch or the other.
+- Fix: the sight line is asked of every learner under every policy. Nothing else was conditional on the policy; reach, level, wakefulness, the chance and the children's rule are as they were, and a learner who cannot see takes no draw.
+- Tests (`tests/a_craft_is_watched_only_from_where_it_can_be_seen.rs`, 5; with the old term restored only the first-policy wall test fails and the other four pass): none behind the wall under the first and under the shipped policy; controls: those in the open still take the craft under both policies, and with the wall removed the same four take it.
+- Not shown: the cooperation lesson (`cooperation::demonstrate`), the children's watching (already sight-gated under succession) and the fire and crisis lessons (#2022).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

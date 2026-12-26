@@ -371,7 +371,8 @@ pub(super) fn watched_skill(w: &World, i: usize) -> Option<crate::mind::Skill> {
 
 /// Agent `i` just did work with a craft technique they know (C13): it gets better with use,
 /// and anyone near and awake who sees it may pick it up, with less chance than a fire's lesson
-/// (a craft is harder to see than flames being beaten out).
+/// (a craft is harder to see than flames being beaten out). Seeing is a sight line, under every
+/// policy (#2064, D364): behind a wall the work is not watched, whatever the policy's switches.
 pub fn witnessed(w: &mut World, i: usize, t: Technique) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -392,8 +393,7 @@ pub fn witnessed(w: &mut World, i: usize, t: Technique) {
             || a.community.is_none()
             || a.pos.z != at.z
             || a.pos.dist(at) > 6
-            || ((w.policy.cooperation || succession)
-                && !crate::mind::perception::line_of_sight(&w.grid, a.pos, at))
+            || !crate::mind::perception::line_of_sight(&w.grid, a.pos, at)
             || a.activity.is_asleep()
             || a.techniques.knows(t)
         {
