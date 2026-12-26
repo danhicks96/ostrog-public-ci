@@ -141,15 +141,22 @@ pub fn step(w: &mut World) {
         // Flee: a person within 6 tiles sends grazers running the other way; the White Hart
         // goes at fourteen (creatures.rs). They run from the nearest, not whoever is first in
         // the list: one further off on the far side must not send them towards a closer one.
+        // #1695: a predator that hunts this species counts too, on the same terms — a deer
+        // that perceives an approaching wolf runs, as it runs from a person. The pairs are the
+        // deliberate ones in agents::hunted_by, not every animal against every other.
         let wary = if species == Species::Hart { 14 } else { 6 };
         let threat = w
             .agents
             .iter()
             .filter(|o| {
-                o.alive && o.species == Species::Person && o.pos.z == me.z && me.dist(o.pos) <= wary
+                o.alive
+                    && (o.species == Species::Person
+                        || crate::agents::hunted_by(o.species, species))
+                    && o.pos.z == me.z
+                    && me.dist(o.pos) <= wary
             })
             .min_by_key(|o| me.dist(o.pos))
-            .map(|o| o.pos);
+            .map(|o| (o.pos, o.species));
         // Crows come down where something has died.
         let carrion = if species == Species::Crow {
             w.ensure_nav();
@@ -168,7 +175,7 @@ pub fn step(w: &mut World) {
                 (c.y + r.gen_range(-1..=1)).clamp(1, w.grid.height - 2),
                 c.z,
             ))
-        } else if let (Some(t), true) = (threat, species != Species::Wolf) {
+        } else if let (Some((t, _)), true) = (threat, species != Species::Wolf) {
             // Away over the ground as it lies there, which on a slope is not the level it
             // stands on now.
             let dx = (me.x - t.x).signum() * r.gen_range(8..14);
@@ -339,8 +346,13 @@ pub fn step(w: &mut World) {
             use crate::view::senses::Channel;
             let seen = trace.looks.entry(w.agents[i].id).or_default();
             seen.0.clear();
-            if let Some(at) = threat.filter(|_| species != Species::Wolf) {
-                seen.note(me, at, Channel::Wildlife, "nearby person", tick);
+            if let Some((at, kind)) = threat.filter(|_| species != Species::Wolf) {
+                let what = if kind == Species::Person {
+                    "nearby person"
+                } else {
+                    "nearby predator"
+                };
+                seen.note(me, at, Channel::Wildlife, what, tick);
             }
             if let Some(at) = carrion {
                 seen.note(me, at, Channel::Wildlife, "carrion", tick);
@@ -354,7 +366,7 @@ pub fn step(w: &mut World) {
                 // A new walk is a new activity (issue 17: the counter never reset for
                 // animals, so every animal read as stuck in diagnostics).
                 w.agents[i].set_activity(Activity::Wandering { to: g });
-            } else if fled_from.is_some_and(|t| away(w, i, t, 13)) {
+            } else if fled_from.is_some_and(|(t, _)| away(w, i, t, 13)) {
                 // The rolled landing was water, rock or cut off, and the animal set no course
                 // and met the same geometry at every later visit (#2068): it goes off as the
                 // beasts that keep from a fire do, straight away, else aslant, else to the
