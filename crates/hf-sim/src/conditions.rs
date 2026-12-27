@@ -625,7 +625,15 @@ fn marked(w: &mut World) {
             w.meta.seed,
             &[purpose::THIN, who.0 as u64, tick / TICKS_PER_DAY, 0x7D1E],
         );
-        if r.gen_bool(0.25) {
+        if crate::check::check(
+            w,
+            "conditions.marked",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(0.25),
+        )
+        .passed
+        {
             take(
                 w,
                 i,
@@ -740,7 +748,16 @@ fn bite(
         Some(by),
     );
     w.agents[j].body.blood = (w.agents[j].body.blood - 0.25).max(0.2);
-    if r.gen_bool(0.3) && !has(w, j, kind) {
+    if crate::check::check(
+        w,
+        "conditions.bite",
+        None,
+        &mut *r,
+        crate::check::Mode::Bool(0.3),
+    )
+    .passed
+        && !has(w, j, kind)
+    {
         let mut c = Condition::new(kind, tick, ev, Some(by));
         c.last = tick;
         w.agents[j].conditions.push(c);

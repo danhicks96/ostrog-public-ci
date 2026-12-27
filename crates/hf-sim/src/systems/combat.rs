@@ -107,7 +107,15 @@ pub fn blow(w: &mut World, y: usize, x: usize, r: &mut impl Rng, why: &str) -> b
     let guard = crate::systems::arms::guard(w, x)
         .map(|g| g.1)
         .unwrap_or(0.0);
-    if !r.gen_bool((0.65 + 0.15 * edge as f64).min(0.95)) {
+    if !crate::check::check(
+        w,
+        "combat.blow_lands",
+        Some(w.agents[x].id),
+        r,
+        crate::check::Mode::Bool((0.65 + 0.15 * edge as f64).min(0.95)),
+    )
+    .passed
+    {
         // scaffold: forces hit (0.65 + 0.15*edge).min(0.95) & armour deflect (0.3*guard).min(0.5) scale only with gear.
         return false;
     }
@@ -116,7 +124,15 @@ pub fn blow(w: &mut World, y: usize, x: usize, r: &mut impl Rng, why: &str) -> b
     }
     if guard > 0.0 {
         crate::systems::arms::took_blow(w, x);
-        if r.gen_bool((0.3 * guard as f64).min(0.5)) {
+        if crate::check::check(
+            w,
+            "combat.armour_turns_blow",
+            Some(w.agents[x].id),
+            r,
+            crate::check::Mode::Bool((0.3 * guard as f64).min(0.5)),
+        )
+        .passed
+        {
             return false; // turned by the armour
         }
     }
@@ -127,7 +143,17 @@ pub fn blow(w: &mut World, y: usize, x: usize, r: &mut impl Rng, why: &str) -> b
         Part::ARM_R,
         Part::LEG_L,
     ][r.gen_range(0..5)];
-    let kind = if beast || edge > 0.0 || r.gen_bool(0.4) {
+    let kind = if beast
+        || edge > 0.0
+        || crate::check::check(
+            w,
+            "combat.unarmed_cuts",
+            Some(w.agents[x].id),
+            r,
+            crate::check::Mode::Bool(0.4),
+        )
+        .passed
+    {
         WoundKind::Cut
     } else {
         WoundKind::Bruise

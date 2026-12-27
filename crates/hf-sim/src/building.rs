@@ -337,7 +337,15 @@ fn step_roofs(w: &mut World) {
                 );
                 use rand::Rng;
                 let part = [crate::body::Part::HEAD, crate::body::Part::TORSO][r.gen_range(0..2)];
-                let kind = if r.gen_bool(0.3) {
+                let kind = if crate::check::check(
+                    w,
+                    "building.step_roofs",
+                    None,
+                    &mut r,
+                    crate::check::Mode::Bool(0.3),
+                )
+                .passed
+                {
                     crate::body::WoundKind::Break
                 } else {
                     crate::body::WoundKind::Bruise
