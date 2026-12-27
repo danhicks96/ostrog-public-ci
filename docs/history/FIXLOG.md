@@ -1407,6 +1407,14 @@
 - Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
 - Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
 
+## 2026-12-27 — A hearth is priced in the rough stone it is built of (#2101, D383)
+
+- Symptom: a winter camp holding twenty dressed blocks and no rough stone posted its hearth order, then nothing for four days; seven of ten founders froze (#2101).
+- Cause: the planner's stone gate added dressed blocks and rough stone together against what its orders wanted, but the hearth is costed in four rough stone and a requirement is met by its item kind exactly, so no dressed block ever filled it and no pass posted the cut that makes rough stone.
+- Fix: the gate also wants the hearth's own stone as rough stone alone (`hearth_rough_wanted`): four while no hearth order stands, what the order still lacks once one does, none once a hearth stands. The combined count for dressed-stone orders is unchanged.
+- Tests (`tests/a_hearth_is_priced_in_the_rough_stone_it_is_built_of.rs`, 6; two fail on the old code): dressed stone only posts a cut; a half-filled hearth order still calls for the rest. Controls: four rough stone, no stone at all, a standing hearth, a filled order.
+- Not shown: the sealed-hearth counterpart of #2098 (a hearth nobody can reach counted as the camp's own) is a separate defect and is not changed here.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
