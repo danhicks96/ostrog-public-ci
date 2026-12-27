@@ -1941,6 +1941,24 @@ now takes the head off the same place.
 - Test (`tests/beast_flood_flight.rs`): `a_freezing_beast_by_a_fire_still_flees_the_flood`, which fails
   without the change and passes with it, next to the check that a freezing person still stays.
 
+## 2026-12-27 — A kill is counted once between the hunter and the crows (#1691, D407)
+
+- Symptom: a hunt paid the hunter its meat and then left a carrion entry at the kill from the place
+  alone, with no quantity and no source, so the same beast was counted twice: once as the hunter's
+  payout and again as carrion that drew crows and fed them every hour, even after every product was
+  taken off it.
+- Fix: carrion entries now carry the meat units still at them (`CreatureState::carrion_left`, kept in
+  step with `carrion`, `#[serde(default)]` so older saves load). A harvested hunt leaves none, a death
+  on its own leaves the whole beast (`creatures::meat_units`, now shared with the hunt), a snare death
+  leaves the whole less the two meat laid at the snare. Crows are drawn to and fed by a site only while
+  stock is left, each feeding takes a unit off the lot, and a picked-clean site stops drawing them. No
+  hunt event is suppressed and the hunter's payout is unchanged.
+- Tests (`tests/a_kill_is_counted_once_between_hunter_and_crows.rs`): a harvested kill leaves no stock,
+  draws no crow and feeds none; a death on its own leaves its whole and feeds the crow standing over
+  it; a snare leaves the whole less two. The existing carrion, crow reach, ecology, wildlife, livestock
+  and beast-hunt tests pass unchanged.
+- Not measured: how much this moves what the crows eat over a whole game; no soak was run for it.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

@@ -1446,7 +1446,8 @@ fn breed_and_age(w: &mut World) {
         }
     }
     for (id, cause) in deaths {
-        if let Some(a) = w.agents.iter_mut().find(|a| a.id == id) {
+        if let Some(k) = w.agents.iter().position(|a| a.id == id) {
+            let a = &mut w.agents[k];
             a.alive = false;
             a.death = Some(cause.into());
             // A death of want is recorded, and leaves carrion (creatures.rs); old age was not
@@ -1468,7 +1469,8 @@ fn breed_and_age(w: &mut World) {
                 // death deliberately never emits, so register the carcass here, on the
                 // actual death, with the same shape and day of decay as the event path.
                 let at = a.pos;
-                w.creatures.carrion.push((at, tick + TICKS_PER_DAY, false));
+                let whole = crate::creatures::meat_units(w, k);
+                crate::creatures::leave_carrion(w, at, TICKS_PER_DAY, whole);
             }
         }
     }

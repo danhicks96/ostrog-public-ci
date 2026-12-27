@@ -1405,7 +1405,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4733 strings (click to open)</summary>
+<details><summary>4734 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1759,16 +1759,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1353 | Shared food with {other} |
 | cooperation.rs:1354 | Received food from {other} |
 | cooperation.rs:1357 | Day {} · {what} |
-| creatures.rs:373 | the White Hart |
-| creatures.rs:401 | trophy |
-| creatures.rs:407 | the White Hart's hide |
-| creatures.rs:409 | {name}'s pelt |
-| creatures.rs:412 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:415 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:416 | person |
-| creatures.rs:416 | people |
-| creatures.rs:419 | taken from {name} by {hname} |
-| creatures.rs:550 | eaten by a beast in the stores |
+| creatures.rs:170 | snared |
+| creatures.rs:467 | the White Hart |
+| creatures.rs:495 | trophy |
+| creatures.rs:501 | the White Hart's hide |
+| creatures.rs:503 | {name}'s pelt |
+| creatures.rs:506 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:509 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:510 | person |
+| creatures.rs:510 | people |
+| creatures.rs:513 | taken from {name} by {hname} |
+| creatures.rs:644 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -3856,9 +3857,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/animals.rs:1416 | animals.old_age |
 | systems/animals.rs:1423 | old age |
 | systems/animals.rs:1433 | animals.breeds |
-| systems/animals.rs:1454 | old age |
-| systems/animals.rs:1749 | animals.slime_stays |
-| systems/animals.rs:1841 | taken by a centipede |
+| systems/animals.rs:1455 | old age |
+| systems/animals.rs:1751 | animals.slime_stays |
+| systems/animals.rs:1843 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
@@ -4557,10 +4558,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:2842 | cook |
 | systems/work.rs:2903 | work.apply_effect.2 |
 | systems/work.rs:2934 | hunted |
-| systems/work.rs:2958 | hunt |
-| systems/work.rs:2966 | hunt |
-| systems/work.rs:3129 | set about putting a lamp where they work below |
-| systems/work.rs:3130 | because it is too dark down there to see the rock |
+| systems/work.rs:2945 | hunt |
+| systems/work.rs:2953 | hunt |
+| systems/work.rs:3116 | set about putting a lamp where they work below |
+| systems/work.rs:3117 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
