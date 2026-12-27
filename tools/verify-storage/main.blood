@@ -1,0 +1,235 @@
+namespace proof
+
+// Action names double as witness labels.
+@derive(Copy, Eq, Ord, Hash)
+priv enum Act { Pick, Drop, Reload, Prepare, Fail, Stage, Rotate, Publish, Clean, Read }
+
+priv fn label(a: Act) -> str {
+    match a {
+        Act.Pick => "pick", Act.Drop => "drop", Act.Reload => "reload",
+        Act.Prepare => "prepare", Act.Fail => "fail", Act.Stage => "stage",
+        Act.Rotate => "rotate", Act.Publish => "publish", Act.Clean => "clean",
+        Act.Read => "read",
+    }
+}
+
+@derive(Copy)
+priv struct Lots { fault: u8 }
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct Lot {
+    take: u8, refuse: bool, phase: u8 = 0, restored: bool = false,
+    source: u8 = 6, hand: u8 = 0, ground: u8 = 0, site: u8 = 0,
+    debit: u8 = 0, hauls: u8 = 0, selected: u8 = 1, other: u8 = 1,
+}
+
+priv fn move_lot(m: Lots, s: Lot, a: Act) -> Lot {
+    let n = s
+    if a == Act.Pick && s.phase == 0 {
+        n.hand = s.take
+        if m.fault != 1 { n.source = s.source - s.take }
+        n.selected = if s.take == 6 { 1 } else { 2 }
+        n.phase = 1
+    } else if a == Act.Reload {
+        n.restored = true
+        if m.fault == 2 && s.phase == 1 && s.take < 6 { n.selected = 1 }
+    } else if a == Act.Drop && s.phase == 1 {
+        let count = if s.refuse && m.fault != 3 { 0 } else if s.hand < 4 { s.hand } else { 4 }
+        n.site = count
+        n.debit = count
+        n.hauls = if count == 0 { 0 } else { 1 }
+        n.ground = s.hand - count
+        n.hand = 0
+        n.phase = 2
+        if m.fault == 4 && count > 0 && s.hand > count { n.ground = 0 }
+        if m.fault == 5 && s.restored { n.other = 0 }
+    } else if a == Act.Drop && s.phase == 2 && m.fault == 6 && s.site > 0 {
+        n.hauls = s.hauls + 1
+    }
+    n
+}
+
+priv fn lot_error(s: Lot) -> str {
+    if s.source + s.ground + s.hand + s.site != 6 { return "balance" }
+    if s.other != 1 { return "unrelated" }
+    if s.phase == 1 && s.selected != (if s.take == 6 { 1 } else { 2 }) { return "selection" }
+    let want = if s.phase != 2 || s.refuse { 0 } else if s.take > 4 { 4 } else { s.take }
+    if s.site != want || s.debit != want { return "acceptance" }
+    if s.hauls != (if want > 0 { 1 } else { 0 }) { return "hauls" }
+    ""
+}
+
+impl verify.Named<Act> for Lots {
+    fn action_name(_m: Self, a: Act) -> str { label(a) }
+}
+
+impl verify.Model<Lot, Act> for Lots {
+    fn init(_m: Self, mut out: Vec<Lot>) {
+        for count: u8 in [3u8, 5, 6] { out.push(Lot { take: count, refuse: false }) }
+        out.push(Lot { take: 5, refuse: true })
+    }
+    fn actions(_m: Self, _s: Lot, mut out: Vec<Act>) {
+        for a in [Act.Pick, Act.Drop, Act.Reload] { out.push(a) }
+    }
+    fn step(m: Self, s: Lot, a: Act) -> Option<Lot> { .Some(move_lot(m, s, a)) }
+    fn check(_m: Self, s: Lot, mut broken: Vec<verify.FailureId>) {
+        let why = lot_error(s)
+        if why != "" { broken.push(verify.FailureId.invariant("lot", verify.FailureKind.Custom(why))) }
+    }
+}
+
+// Versions 1 and 2 represent complete world + chronicle pairs. Zero is absent.
+// The new generation has one surface order. Repeating prepare must not duplicate it.
+@derive(Copy)
+priv struct Saves { fault: u8 }
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct Slot {
+    phase: u8 = 0, live: u8 = 1, old: u8 = 0, tmp: u8 = 0,
+    journal: u8 = 0, copies: u8 = 0, loaded: u8 = 0, records: u8 = 0,
+}
+
+priv fn operations(s: Slot) -> Vec<Act> {
+    match s.phase {
+        0 => [Act.Read, Act.Prepare],
+        1 => [Act.Read, Act.Prepare, Act.Fail, Act.Stage],
+        2 => [Act.Read, Act.Rotate],
+        3 => [Act.Read, Act.Publish],
+        4 => [Act.Read, Act.Clean],
+        _ => [Act.Read],
+    }
+}
+
+priv fn update(m: Saves, s: Slot, a: Act) -> Slot {
+    let n = s
+    n.loaded = 0
+    n.records = 0
+    if a == Act.Prepare {
+        n.phase = 1
+        n.journal = if m.fault == 1 { s.journal + 1 } else { 1 }
+    } else if a == Act.Fail {
+        n.phase = 0
+        if m.fault == 2 { n.live = 0 }
+    } else if a == Act.Stage {
+        n.phase = 2
+        n.tmp = 2
+        n.copies = if m.fault == 3 { 0 } else { s.journal }
+    } else if a == Act.Rotate {
+        n.phase = 3
+        n.old = s.live
+        n.live = 0
+    } else if a == Act.Publish {
+        n.phase = 4
+        n.live = s.tmp
+        n.tmp = 0
+    } else if a == Act.Clean {
+        n.phase = 5
+        n.old = 0
+    } else if a == Act.Read {
+        n.loaded = if s.live == 0 && m.fault != 4 { s.old } else { s.live }
+        if m.fault == 5 && s.tmp != 0 { n.loaded = s.tmp }
+        if m.fault == 6 && s.old != 0 { n.loaded = s.old }
+        n.records = if n.loaded == 2 { s.copies } else { 0 }
+        // Distinguish a failed read from the absence of a read.
+        if n.loaded == 0 { n.loaded = 3 }
+    }
+    n
+}
+
+priv fn save_error(s: Slot) -> str {
+    if s.journal > 1 { return "receipt" }
+    if s.live == 0 && s.old == 0 { return "lost" }
+    if s.loaded != 0 {
+        let expected = if s.phase < 4 { 1 } else { 2 }
+        if s.loaded != expected { return "generation" }
+        if s.records != expected - 1 { return "pair" }
+    }
+    ""
+}
+
+impl verify.Named<Act> for Saves {
+    fn action_name(_m: Self, a: Act) -> str { label(a) }
+}
+
+impl verify.Model<Slot, Act> for Saves {
+    fn init(_m: Self, mut out: Vec<Slot>) { out.push(Slot {}) }
+    fn actions(_m: Self, s: Slot, mut out: Vec<Act>) {
+        for a in operations(s) { out.push(a) }
+    }
+    fn step(m: Self, s: Slot, a: Act) -> Option<Slot> { .Some(update(m, s, a)) }
+    fn check(_m: Self, s: Slot, mut broken: Vec<verify.FailureId>) {
+        let why = save_error(s)
+        if why != "" { broken.push(verify.FailureId.invariant("save", verify.FailureKind.Custom(why))) }
+    }
+}
+
+priv fn witness(proof: verify.Proof<Act>, kind: str) -> str {
+    match proof {
+        verify.Proof.Violated { id, witness: verify.Witness.Trace { steps, .. }, .. } => {
+            assert id.kind == verify.FailureKind.Custom(kind.clone())
+            let text = kind.clone()
+            for a in steps { text.push(" ${label(a)}") }
+            text
+        },
+        _ => "unexpected verdict",
+    }
+}
+
+priv fn lot(s: Lot) -> str {
+    "${s.take}:${s.refuse}:${s.phase}:${s.restored}:${s.source}:${s.hand}:${s.ground}:${s.site}:${s.debit}:${s.hauls}:${s.selected}:${s.other}"
+}
+
+priv fn slot(s: Slot) -> str {
+    "${s.phase}:${s.live}:${s.old}:${s.tmp}:${s.journal}:${s.copies}:${s.loaded}:${s.records}"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for (f, kind, path) in [
+        (1u8, "balance", "pick"), (2u8, "selection", "pick reload"),
+        (3u8, "acceptance", "pick drop"), (4u8, "balance", "pick drop"),
+        (5u8, "unrelated", "pick reload drop"), (6u8, "hauls", "pick drop drop"),
+    ] {
+        let b = verify.spec<Lots, Lot, Act>(Lots { fault: f }).try_explore(.{ name: "lot-bad" })
+        let seen = witness(b.verdict, kind)
+        assert seen == "$kind $path"
+        std.sys.Stdio.write_out("caught lot $f $seen\n")?
+    }
+    for (f, kind, path) in [
+        (1u8, "receipt", "prepare prepare"), (2u8, "lost", "prepare fail"),
+        (3u8, "pair", "prepare stage rotate publish read"),
+        (4u8, "generation", "prepare stage rotate read"),
+        (5u8, "generation", "prepare stage read"),
+        (6u8, "generation", "prepare stage rotate publish read"),
+    ] {
+        let b = verify.spec<Saves, Slot, Act>(Saves { fault: f }).try_explore(.{ name: "save-bad" })
+        let seen = witness(b.verdict, kind)
+        assert seen == "$kind $path"
+        std.sys.Stdio.write_out("caught save $f $seen\n")?
+    }
+    let m = Lots { fault: 0 }
+    let model = verify.spec<Lots, Lot, Act>(m)
+    assert model.try_explore(.{ name: "cut-lot", max_states: .Some(5) }).verdict is verify.Proof.Bounded { .. }
+    let lots = model.try_explore(.{ name: "lot", deadlock: true })
+    assert lots.verdict is verify.Proof.Proved { .. }
+    assert lots.space.is_exhausted()
+    std.sys.Stdio.write_out("GRAPH lot ${lots.space.states_len()} ${lots.space.generated_edges()}\n")?
+    for i: u64 in 0..lots.space.states_len() {
+        let .Some(s) = lots.space.get_cloned(i) else { continue }
+        for a in [Act.Pick, Act.Drop, Act.Reload] {
+            std.sys.Stdio.write_out("LOT ${lot(s)} ${label(a)} ${lot(move_lot(m, s, a))}\n")?
+        }
+    }
+    let h = Saves { fault: 0 }
+    let protocol = verify.spec<Saves, Slot, Act>(h)
+    assert protocol.try_explore(.{ name: "cut-save", max_states: .Some(4) }).verdict is verify.Proof.Bounded { .. }
+    let saves = protocol.try_explore(.{ name: "save", deadlock: true })
+    assert saves.verdict is verify.Proof.Proved { .. }
+    assert saves.space.is_exhausted()
+    std.sys.Stdio.write_out("GRAPH save ${saves.space.states_len()} ${saves.space.generated_edges()}\n")?
+    for i: u64 in 0..saves.space.states_len() {
+        let .Some(s) = saves.space.get_cloned(i) else { continue }
+        for a in operations(s) {
+            std.sys.Stdio.write_out("SAVE ${slot(s)} ${label(a)} ${slot(update(h, s, a))}\n")?
+        }
+    }
+}
