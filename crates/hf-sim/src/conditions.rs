@@ -402,6 +402,10 @@ pub const BODY_MEALS: u32 = 8;
 /// are troubled (#1797). If the dead was kin and their own people hold it abhorrent, the deity
 /// who presses the strong curses them with the Thirst.
 fn starving(w: &mut World) {
+    // scaffold: forces eating kin under community abhorrence and divine pressure forces a curse.
+    // scaffold: forces witness stance at most −.4 produces distress and fixed −.4 opinion.
+    // scaffold: forces selected meal sets hunger to .6.
+    // scaffold: forces hunger at most .05, starvation for one day and belief at least −.2 permit eating the dead.
     let tick = w.meta.tick;
     for i in 0..w.agents.len() {
         let a = &w.agents[i];
@@ -597,6 +601,7 @@ fn nights(w: &mut World) {
 /// The thin place marks one who sleeps within its reach while it stands woke: one night in
 /// four, the hollow keeps them. The cursing is recorded with its row, as every condition is.
 fn marked(w: &mut World) {
+    // scaffold: forces r.gen_bool(0.25) per night sleeping in thin-place hollow -> true-dream mark.
     let tick = w.meta.tick;
     if w.thin.woke.is_none() {
         return;
@@ -634,6 +639,7 @@ fn marked(w: &mut World) {
 /// for its source row, and it is wrong: the mark is the thin place's, and they are its
 /// victim, not its agent (FIXLOG 2026-11-01 #308).
 fn true_dreams(w: &mut World) {
+    // scaffold: forces stone-sleep kills at 40d (thought at 15d); unrested rise at 10d; Thirst every 3d; true-dream every 3 nights; restless cooldown 3d.
     let tick = w.meta.tick;
     for i in 0..w.agents.len() {
         if !w.agents[i].alive || !has(w, i, ConditionKind::TrueDream) {
@@ -690,6 +696,7 @@ fn true_dreams(w: &mut World) {
 /// Agent `i` bites the nearest sleeper within twenty tiles: blood lost, a bite, and three in
 /// ten times the curse with it. The row, if there was a bite.
 fn bite(
+    // scaffold: forces r.gen_bool(0.3) && !has(kind) (curse bite passes Beast-hunger or Thirst).
     w: &mut World,
     i: usize,
     me: TilePos,

@@ -1329,6 +1329,7 @@ struct BreakNeeds {
 
 impl BreakNeeds {
     fn permits(self, w: &World, goal: &Goal) -> bool {
+        // scaffold: forces during a work break only EatItem/Forage/Drink may be weighed (Forage only if plant alive && fruit>0.3); every other goal class is filtered before scoring.
         match *goal {
             Goal::EatItem(..) => self.hungry,
             // A remembered bush can already be picked bare. Do not leave a job to
@@ -1869,6 +1870,7 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
             0.0
         } else if b.welcomed {
             if a.beliefs.lean(Topic::Strangers) > 0.3 {
+                // scaffold: forces hard belief cliffs lean(Strangers)>0.3, lean(Violence)>0.15, lean(Strangers)<-0.1; plus omniscient b.taken > 0 leak.
                 0.5 * a.beliefs.weight(Topic::Violence, 1.0)
             } else {
                 0.0
@@ -2443,6 +2445,7 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
 
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
+    // scaffold: forces binary unsecured (hunger<0.5, thirst<0.5, stores<SECURE_DAYS 2.0, dusk-without-bed) collapses all leisure weight to policy.unsecured (0.05).
     let now = w.meta.tick;
     let night = a.rest_time_at(now);
     // A child's stores are their parents' to see to.
@@ -2561,6 +2564,7 @@ fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) ->
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
 /// to the fire.
 fn warm_gate(w: &World, a: &crate::agents::Agent, heat: &mut super::hazards::Heat) -> Option<f32> {
+    // scaffold: forces warm opens on a fixed ladder: warmth>=0.6 never; else gate 0.4 + min(1, cold/12 C)·0.2, capped 0.6.
     if a.needs.warmth >= 0.6 {
         return None;
     }
@@ -2659,6 +2663,7 @@ pub const GIVE_FETCH: i32 = 20;
 /// on. The weight is `(GIVE_HUNGRY - their hunger) * 4 * (0.5 + warmth)`, warmth `i`'s opinion
 /// of them held to 0..1; the hungriest and dearest first.
 fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
+    // scaffold: forces kin qualify unconditionally on this relationship test.
     let a = &w.agents[i];
     if a.needs.hunger < GIVE_FED {
         return None;
@@ -2849,6 +2854,22 @@ pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
 }
 
 fn choose(
+    // scaffold: forces shade only while carrying ThoughtKind::Hot, outdoors, and over>4.0 C above comfort (flat 4 C).
+    // scaffold: forces changing clothes only when clothes_wear<=0.25 && !night && !thirsty && rest_p<0.75 && hunger_p<0.55.
+    // scaffold: forces once-a-day visit_key cooldown per bereaved entry, separate from the visit's 1-hour duration (A4-SOC-48) and the need gate (A4-SOC-47).
+    // scaffold: forces evening hearth gathering only inside the fixed HEARTH_HOURS clock window && hunger_p<0.6 && rest_p<0.85.
+    // scaffold: forces while news is owed, no other Talk goal is weighed (bringing_news skips the whole social pass).
+    // scaffold: forces sleep opens at rest_p>0.92, night && rest_p>0.15, sick (ill>=0.4 && hunger_p<0.5), or "early" (roofless && rest_p>0.6 && temp >= 2.0 flat).
+    // scaffold: forces under the single-target policy the first reachable source in iteration order wins (break at :3228), bypassing weight comparison.
+    // scaffold: forces store-gathering opens only when (short \|\| provision) && !night.
+    // scaffold: forces drink opens at thirst_p > 0.3/survive; walk cap jumps 60→120 tiles at thirst_p>0.7; foul water accepted only past 0.7.
+    // scaffold: forces eat class opens only at hunger_p > 0.25/survive; night multiplier at hunger_p>0.45.
+    // scaffold: forces baby visit limited by kin or .6 friendship cutoff.
+    // scaffold: forces joy, grief and shame already modify talk.
+    // scaffold: forces hunger pressure below .6 and rest below .85 to consider a visit.
+    // scaffold: forces win requires an unpartnered eligible actor.
+    // scaffold: forces watch_post() unconditionally returns Goal::Watch before goal scoring (except threat.rs:414-415 WATCH_REST_BAR).
+    // scaffold: forces a.band.is_some() exits weighted deliberation into hard if/else (Loiter, thirst<0.45, hunger>0.55, rest<0.3, radius<=25).
     w: &World,
     i: usize,
     r: &mut rand_chacha::ChaCha8Rng,
@@ -3449,6 +3470,7 @@ fn choose(
                 break;
             }
         }
+        // scaffold: forces flat distance clamps (Talk 14, provision 14, Tend 25, Mend/Sweep 30, Revisit 40, Avenge 50 tiles) and search/wander need gates (hunger_p>0.4 without known food, camp….
         water.submit(&mut consider);
     }
     // Tomorrow's food (#415): with the stores under two days, those who know where food grows
@@ -3912,6 +3934,7 @@ fn choose(
             let at = crate::cooperation::visit(w, i, o, 20 * TICKS_PER_MINUTE, range)?;
             return nav.reach(me, at).then_some(at);
         }
+        // scaffold: forces BIRTH_VISIT_WINDOW = 2 days, BIRTH_VISIT_RANGE = 30 tiles, once per birth; kin/fondness cutoff itself is A4-SOC-91.
         let adj = TilePos::new(o.pos.x, o.pos.y + 1, o.pos.z);
         Some(if w.grid.walkable(adj) { adj } else { o.pos })
     };
@@ -4189,6 +4212,7 @@ fn choose(
         && rest_p < 0.7
     {
         let touched = a.traits.has(crate::mind::Trait::Curious)
+            // scaffold: forces all community work opens only when pressing<0.75 && hunger_p<0.55, pressing = max(hunger_p, rest_p, social_p·leisure).
             || a.techniques.knows(crate::mind::Technique::ThinLore)
             || w.thin.seen.iter().any(|(x, _)| *x == a.id);
         // OST-509: not a child under the older stage.
@@ -4212,6 +4236,7 @@ fn choose(
     if child {
         if !night {
             if let Some(spot) = super::learn::observation_spot(w, i) {
+                // scaffold: forces revisit / Study / Chore / Investigate each open only under fixed need ceilings (pressing<0.55/0.6, hunger_p<0.5, rest_p<0.7, !hungry && !thirsty).
                 consider(0.45 * dist_discount(spot), Goal::Seek(spot));
             }
         }
@@ -4505,7 +4530,9 @@ fn choose(
                         .any(|d| !d.done && d.kind == crate::work::DesignationKind::Sweep(heart))
                 {
                     continue;
+                    // scaffold: forces the starving weigh only Fish orders; every other designation is skipped.
                 }
+                // scaffold: forces work only in ordinary_hours (!night && !rest_day) unless extra_shift (rest_p<0.45, hunger_p<0.4, !thirsty, roofless/cold/short) and then only a fixed urgent-kind….
                 consider(
                     keen * dist_discount(heart),
                     Goal::Chore(ChoreKind::Sweep(heart), heart),
@@ -4991,6 +5018,8 @@ fn known_person(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
 /// Recheck the actual pair before giving a friendly approach any special weight.
 /// Ordinary friendship, family contact and nursing don't depend on this gate.
 pub(crate) fn suitable(w: &World, i: usize, other: AgentId) -> bool {
+    // scaffold: forces opinion floors .6 and 0, feud and welcome gates and four-hour company exclusion.
+    // scaffold: forces special approach bars leaving, underage, partnered, grieving, other community, direct/foster/shared parents and children.
     let a = &w.agents[i];
     let Some(o) = known_person(w, other) else {
         return false;

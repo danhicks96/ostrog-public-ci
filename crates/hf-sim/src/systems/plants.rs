@@ -326,6 +326,7 @@ fn own_loom_near(w: &World, pos: crate::ids::TilePos) -> bool {
 /// `best_crop`), or flax on one tile in six of a field whose people have a loom and no reeds
 /// or nettles within reach to cut for it.
 pub fn crop_for(w: &World, pos: crate::ids::TilePos) -> crate::plants::PlantKind {
+    // scaffold: forces (pos.x*7 + pos.y*3).rem_euclid(6) == 0 forces Flax when loom exists & no wild fibre within 50.
     use crate::plants::{Gives, PlantKind};
     let biome = w
         .grid

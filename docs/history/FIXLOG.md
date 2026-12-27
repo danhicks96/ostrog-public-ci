@@ -994,18 +994,11 @@ and one or none now. News of food at the place that is newer than the note clear
 ## 2026-12-23 — A wall does not close a pocket with people inside (#1946)
 
 - Symptom (#1946, seed 3): five people died of thirst on day 170 with stored water, in an 18-tile plateau pocket whose only descent, a natural ramp, had been walled over; reach to every drink stand disappeared. Navigation was correct throughout.
-- Cause: wall completion looked only at the target tile (and, since D330, at a neighbour whose last exit it was), not at what the wall cut off beyond.
+- Cause: wall completion looked only at the target tile (and, since D382, at a neighbour whose last exit it was), not at what the wall cut off beyond.
 - Fix: `wall_closes_pocket` walks outwards from each open side of the wall, up to 600 tiles, treating the wall tile as shut; a side that ends within the budget without meeting another side or a door still to be built, and holds a living person, holds the wall off. The order fails and the house re-posts it later.
 - Tests (`systems::work::wall_keeps_the_way_out_tests`, 4; one fails on the old code): a person in a closed yard holds the wall off; controls: an empty pocket is closed, a pocket with a second way out is closed, a door still to be built leaves the pocket open.
 - Not shown: pockets larger than the budget; people who enter the pocket after the wall is up; the natural seed-3 trajectory.
 
-## 2026-12-23 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D330)
-
-- Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
-- Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
-- Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
-- Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
-- Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
 ## 2026-12-23 — Stored water goes with its barrel and is not made from nothing (#1966, #1937)
 
 - Symptom: on seed 49 the last water barrel by a community's home vanished with the store at 54; the count then read 60 and stayed at 60 through ten thirst deaths, available again to any new barrel (#1966). Staged: a fetch-water order whose barrel, well and bucket were all removed after planning still finished and made 6 units of stored water (#1937).
@@ -1679,6 +1672,30 @@ and one or none now. News of food at the place that is newer than the note clear
 - Tests (`tests/a_visible_bed_beside_the_sleeper_is_weighed_with_the_beds_of_home.rs`, 6): the far
   bed with its record gone beats a bed of home, at 45, 42, 55 and 70 tiles out (fail on the old code);
   controls: the record present, no bed of home, a bed behind a wall, a bed beyond any sight radius.
+
+## 2026-12-27 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D382)
+
+- Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
+- Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
+- Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
+- Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
+- Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
+
+## 2026-12-27 — A hearth is priced in the rough stone it is built of (#2101, D383)
+
+- Symptom: a winter camp holding twenty dressed blocks and no rough stone posted its hearth order, then nothing for four days; seven of ten founders froze (#2101).
+- Cause: the planner's stone gate added dressed blocks and rough stone together against what its orders wanted, but the hearth is costed in four rough stone and a requirement is met by its item kind exactly, so no dressed block ever filled it and no pass posted the cut that makes rough stone.
+- Fix: the gate also wants the hearth's own stone as rough stone alone (`hearth_rough_wanted`): four while no hearth order stands, what the order still lacks once one does, none once a hearth stands. The combined count for dressed-stone orders is unchanged.
+- Tests (`tests/a_hearth_is_priced_in_the_rough_stone_it_is_built_of.rs`, 6; two fail on the old code): dressed stone only posts a cut; a half-filled hearth order still calls for the rest. Controls: four rough stone, no stone at all, a standing hearth, a filled order.
+- Not shown: the sealed-hearth counterpart of #2098 (a hearth nobody can reach counted as the camp's own) is a separate defect and is not changed here.
+
+## 2026-12-27 — A hearth counts as the camp's own only where someone from home can stand at it (#2098, D384)
+
+- Symptom: a camp whose only hearth was sealed in a rock pocket eight tiles away ordered no hearth for a whole winter; seven of ten founders froze beside a fire nobody could walk to (#2098).
+- Cause: the planner counted hearths through `Here::holds_at_home`, a distance circle (and the left-camp rule of D338) with no reach term, so a hearth nobody could reach read as the camp's own and both the hearth order and the stone for it were withheld.
+- Fix: `camp_hearth_stands` counts a hearth only when it is inside the circle and a tile to stand at, its own or one beside it, can be reached from home (`stand_tile`, as the cook order of D372 judges). While home itself is not on open ground, or no navigation is built yet, every hearth in the circle counts, as in the ring check; the helper builds no navigation, so asking it changes nothing about what the rest of the pass finds. Step 4's "hearth stands" term (D383) and step 5's hearth order read the same helper.
+- Tests (`tests/a_hearth_nobody_can_reach_is_not_the_camps_own_hearth.rs`, 5; two fail on the old code): a sealed hearth is not the camp's own; a sealed hearth leaves the stone for a new one wanted. Controls: a hearth in the open, a hearth beside home, no hearth at all.
+- Not changed: the bed count, the workbench, pot, loom and other fittings share the same circle and still count unreachable ones (the issue's "family", tracked separately).
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

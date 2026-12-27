@@ -453,6 +453,7 @@ fn fox_quarry(w: &mut World, i: usize) -> Option<TilePos> {
 /// Whether an animal heads for forage this turn: half the time, and always when a grazer is
 /// hungry (#422).
 fn graze_now(r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
+    // scaffold: forces r.gen_bool(0.5) (graze vs wander; OR override hunger < HUNGRY 0.6).
     let coin = r.gen_bool(0.5);
     coin || (crate::size::grazes(species) && hunger < HUNGRY)
 }
@@ -866,6 +867,11 @@ const FED_KEY: u32 = 0x6000_0001;
 /// charge. Company and a willingness to fight drive them off. A beast that has hurt someone
 /// gets a name. Returns true if it decided this animal's turn.
 fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
+    // scaffold: forces r.gen_bool(0.02) (surface Bear charges person within 2 tiles, non-winter).
+    // scaffold: forces r.gen_bool(0.25) (BlindCaveBear charges person within 3 tiles in dark < 0.1).
+    // scaffold: forces r.gen_bool(0.4) (cave Crawler stalks lone person in dark < 0.1 within 12).
+    // scaffold: forces r.gen_bool(0.5) (risen Crawler hunts person out at night 19:00-06:00).
+    // scaffold: forces r.gen_bool(0.3) (winter wolf stalks lone person 18:00-06:00).
     let tick = w.meta.tick;
     let me = w.agents[i].pos;
     let species = w.agents[i].species;
@@ -1028,6 +1034,9 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
 }
 
 pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng) {
+    // scaffold: forces FED_KEY 2-day pack rest after deer kill; STRUCK_KEY 3/4/8-day strike cooldown by species.
+    // scaffold: forces r.gen_bool(0.3) (Bear / BlindCaveBear bite breaks bone vs cut).
+    // scaffold: forces r.gen_bool(0.8 if armed else 0.55) (victim stands ground; belief Violence > -0.3).
     use crate::body::{Part, WoundKind};
     use crate::mind::beliefs::Topic;
     let tick = w.meta.tick;
@@ -1274,6 +1283,8 @@ pub fn wild_cap(s: Species) -> Option<usize> {
 }
 
 fn breed_and_age(w: &mut World) {
+    // scaffold: forces r.gen::<f32>() < chance (0.06 base, grazer * Herds lean, Hare 0.15, daily).
+    // scaffold: forces r.gen::<f32>() < 0.15 per day (animal past WILD_CAPS life_years dies of old age).
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let counts = |w: &World, s: Species| {

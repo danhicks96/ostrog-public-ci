@@ -139,6 +139,8 @@ pub fn hearth_habit(w: &World, cid: CommunityId) -> f32 {
 /// tonight: a tale of the old valley that others there have not heard, or how they came to
 /// hold what their own life taught them. Version 5 tracks returning participants.
 fn hearth_evening(w: &mut World) {
+    // scaffold: forces separate older-child and grown gates for telling.
+    // scaffold: forces older-child floor in cultural participation.
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
     let cids: Vec<CommunityId> = w
@@ -508,6 +510,7 @@ fn hearers(w: &World, sitting: &[usize]) -> Vec<usize> {
 /// enough of the teller (`CUSTOM_TRUST`); the rest have heard it and not taken it, and are not
 /// told it again for a year (`HEARTH_RETELL`). In v5, social customs spread only through participation.
 fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
+    // scaffold: forces older-child predicate in hearth transmission.
     let tick = w.meta.tick;
     let may_tell =
         |w: &World, k: usize| w.agents[k].old_enough_for(crate::agents::Childhood::Older, tick);
@@ -606,6 +609,7 @@ fn holds_event(a: &crate::agents::Agent, origin: EventId) -> bool {
 /// grown sitter holds stays open until it expires. A people keeps one rest day: once one stands
 /// the proposals for other deaths are not brought up, and the one adopted takes them with it.
 fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
+    // scaffold: forces proposal participation requires of age and memory of the event.
     let tick = w.meta.tick;
     let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
         return;

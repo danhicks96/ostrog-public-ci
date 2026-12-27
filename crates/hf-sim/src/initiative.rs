@@ -489,6 +489,7 @@ fn alternative(
 }
 
 fn propose(w: &World, a: &Agent, cid: CommunityId, b: &Board) -> Option<Proposal> {
+    // scaffold: forces 2h stripe; 2h d.created wait; 4h PROPOSED cooldown; 1d recency cutoffs.
     let home = *b.homes.get(&cid)?;
     if a.pos.dist(home) > 25 {
         return None;

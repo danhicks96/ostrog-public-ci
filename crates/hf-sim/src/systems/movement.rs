@@ -309,6 +309,7 @@ fn step_inner(
 /// sprains, two or three can break bones and now and then kill, four or more most likely kill.
 /// Deep water under them takes the first three levels of it. Death is recorded as "fell".
 pub fn fall(w: &mut World, i: usize, levels: i32, into_water: bool, cause: &str) {
+    // scaffold: forces h >= 2 && r.gen::<f32>() < 0.3 + 0.2*h (break vs bruise).
     use crate::body::{Part, WoundKind};
     use rand::Rng;
     if w.agents[i].species != crate::agents::Species::Person {
@@ -333,6 +334,7 @@ pub fn fall(w: &mut World, i: usize, levels: i32, into_water: bool, cause: &str)
     );
     let death = FALL_DEATH[(h as usize).min(FALL_DEATH.len() - 1)];
     if r.gen::<f32>() < death {
+        // scaffold: forces r.gen::<f32>() < FALL_DEATH[h] ([0, 0, 0.05, 0.25, 0.6, 0.8, 0.95]).
         let id = w.agents[i].id;
         crate::systems::life::die(w, id, "fell".into());
         return;

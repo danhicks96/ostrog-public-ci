@@ -216,6 +216,7 @@ impl IllnessKind {
     }
     /// Severity per hour before rest and care: by how long it has run (hours).
     pub fn course(self, hours: u64, infected: bool) -> f32 {
+        // scaffold: forces fixed hourly severity rates per illness (WoundRot +0.012, Fever +0.006/48h then +0.001, Flux +0.003, Poisoned +0.008/8h then -0.006, WinterCough -0.004, Wasting 0).
         match self {
             IllnessKind::WoundRot => {
                 if infected {

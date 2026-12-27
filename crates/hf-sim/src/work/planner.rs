@@ -163,6 +163,7 @@ pub(crate) fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos)
 /// A moving animal can be followed while in sight. Once lost, a worker
 /// has only their own last sighting, and can see when that place is empty.
 pub(crate) fn sighting(w: &World, a: &crate::agents::Agent, who: AgentId) -> Option<TilePos> {
+    // scaffold: forces animal/patient sighting expires at 15 * TICKS_PER_MINUTE.
     let sight = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
     let visible = |p: TilePos| {
         a.pos.z == p.z
