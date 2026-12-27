@@ -62,6 +62,7 @@ impl Goal {
             Self::StudyThin(p) => (P::Investigate, p, None),
             Self::Drink(p, _) => (P::Drink, p, None),
             Self::VisitGrave(p, id) => (P::Mourn, p, Some(id.0)),
+            Self::LookAtGrave(p) => (P::Investigate, p, None),
             Self::Watch(p) => (P::Watch, p, None),
             Self::Chore(ChoreKind::MendTool(id, _), p) => (P::MendTool, p, Some(id.0)),
             Self::Chore(ChoreKind::Mend(id), p) => (P::Mend, p, Some(id.0)),

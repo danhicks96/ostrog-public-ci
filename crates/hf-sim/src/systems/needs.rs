@@ -201,7 +201,7 @@ pub fn step(w: &mut World) {
         })
         .collect();
     for (i, sk) in watching {
-        w.agents[i].skills.practise(sk, 0.01);
+        w.agents[i].practise(sk, 0.01, &mut w.skill_gains);
     }
     // Mood: needs plus the tone of recent memories; recomputed on the stripe.
     for (i, a) in w.agents.iter_mut().enumerate() {

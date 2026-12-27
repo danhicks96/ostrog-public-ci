@@ -26,7 +26,7 @@ impl Kind {
             Self::Water => "water splash",
         }
     }
-    fn lifetime(self) -> u64 {
+    pub fn lifetime(self) -> u64 {
         (match self {
             Self::Blood => 24,
             Self::Mud => 6,
@@ -41,6 +41,17 @@ pub struct Patch {
     pub since: u64,
     pub until: u64,
     pub amount: u8,
+}
+impl Patch {
+    /// Thousandths of its full life that a patch has left at `now`. The span is the substance's
+    /// own life, not the time since `since`: `since` is the first deposit (#2007), and a patch
+    /// that is topped up keeps being renewed, so counting from it would fade a patch that is
+    /// still being laid. A patch spilled once reads the same as it did when it was counted from
+    /// `since`; rain, which brings `until` forward, makes it fade sooner.
+    pub fn left_thousandths(&self, kind: Kind, now: u64) -> u32 {
+        (self.until.saturating_sub(now).saturating_mul(1000) / kind.lifetime().max(1)).min(1000)
+            as u32
+    }
 }
 pub type Patches = BTreeMap<(TilePos, Kind), Patch>;
 
@@ -61,10 +72,13 @@ pub fn spill(map: &mut Patches, p: TilePos, kind: Kind, tick: u64, amount: u8) {
         until: tick,
         amount: 0,
     });
+    // A patch keeps the time of its first deposit (#2007): a spill that lands while it is still
+    // alive tops it up and renews its life, but only a patch that is new, or that had already
+    // expired, is dated from this one.
     if tick >= spot.until {
         spot.amount = 0;
+        spot.since = tick;
     }
-    spot.since = tick;
     spot.until = tick.saturating_add(kind.lifetime());
     spot.amount = spot.amount.saturating_add(amount);
 }

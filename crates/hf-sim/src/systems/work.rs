@@ -384,7 +384,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     }
                 }
             }
-            w.agents[i].skills.practise(Skill::Hauling, 0.02);
+            w.agents[i].practise(Skill::Hauling, 0.02, &mut w.skill_gains);
             advance(w, i);
         }
         Step::Discard { to } => {
@@ -956,7 +956,7 @@ pub fn run(w: &mut World, i: usize) -> bool {
                 if let Some(t) = &mut w.agents[i].intent.active {
                     t.last_progress = tick;
                 }
-                w.agents[i].skills.practise(skill, 1.0 / 60.0);
+                w.agents[i].practise(skill, 1.0 / 60.0, &mut w.skill_gains);
                 w.agents[i].needs.hunger = (w.agents[i].needs.hunger - 0.004).max(0.0);
             }
             if done_now {
@@ -1411,6 +1411,7 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
                 w.agents[i]
                     .work_cooldowns
                     .insert(did.0, w.meta.tick + crate::time::TICKS_PER_HOUR / 4);
+                // scaffold: forces TICKS_PER_HOUR/4 (15m) per-agent designation cooldown on failure; idle_ticks = 40.
             }
         }
     }
@@ -1495,6 +1496,33 @@ fn uproot_target(w: &World, d: &crate::work::Designation) -> Option<usize> {
     })
 }
 
+/// Whether a wall at `pos` would overwrite a ramp, stair or ladder, or would be the only way
+/// out of its tile for a living person standing beside it (#1946, #1929).
+fn wall_would_trap(w: &World, pos: crate::ids::TilePos) -> bool {
+    use crate::world::Shape;
+    let vertical = |p: crate::ids::TilePos| {
+        !matches!(
+            w.grid.get(p).shape,
+            Shape::Open | Shape::Floor | Shape::Wall
+        )
+    };
+    if vertical(pos) {
+        return true;
+    }
+    w.agents.iter().filter(|a| a.alive).any(|a| {
+        let at = a.pos;
+        let beside =
+            at.z == pos.z && at.dist(pos) == 1 && at.x.abs_diff(pos.x) + at.y.abs_diff(pos.y) == 1;
+        beside
+            && w.grid.walkable(at)
+            && !vertical(at)
+            && ![(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                let q = at.offset(*dx, *dy, 0);
+                q != pos && w.grid.walkable(q)
+            })
+    })
+}
+
 fn apply_effect(
     w: &mut World,
     i: usize,
@@ -1517,6 +1545,12 @@ fn apply_effect(
         if matches!(d.kind, DesignationKind::BuildStructure(..)) {
             w.designations[dix].done = true;
         }
+        return false;
+    }
+    // A wall is not raised over a way up or down, nor while it is the last way out for someone
+    // beside it (#1946, #1929): the order is dropped here and the house is re-posted later,
+    // when they have moved.
+    if matches!(d.kind, DesignationKind::BuildWall(_)) && wall_would_trap(w, pos) {
         return false;
     }
     // Anyone standing on a tile about to become solid steps aside first.
@@ -1769,8 +1803,9 @@ fn apply_effect(
                     at: pos,
                 },
             );
+            // News of a finished building is for people (#2033): no beast reads a record of one.
             for a in w.agents.iter_mut() {
-                if a.pos.dist(pos) <= 14 {
+                if a.species == crate::agents::Species::Person && a.pos.dist(pos) <= 14 {
                     a.knowledge.note(
                         crate::mind::knowledge::Known::Structure(sid),
                         pos,
@@ -2173,7 +2208,7 @@ fn apply_effect(
                 return false;
             }
             crate::engrave::carve(w, i, pos);
-            w.agents[i].skills.practise(Skill::Construction, 0.5);
+            w.agents[i].practise(Skill::Construction, 0.5, &mut w.skill_gains);
         }
         DesignationKind::DigEarth => {
             // Clay from a wet bank, sand from sand (C34); the ground is left as it was.
@@ -2187,7 +2222,7 @@ fn apply_effect(
                     tick,
                     kind as u16,
                 );
-                w.agents[i].skills.practise(Skill::Mining, 0.2);
+                w.agents[i].practise(Skill::Mining, 0.2, &mut w.skill_gains);
             } else {
                 // Nothing to dig: not a success with no clay in it.
                 w.designations[dix].done = true;
@@ -2203,7 +2238,7 @@ fn apply_effect(
                 return false;
             }
             crate::channels::dug(w, pos);
-            w.agents[i].skills.practise(Skill::Mining, 0.2);
+            w.agents[i].practise(Skill::Mining, 0.2, &mut w.skill_gains);
         }
         DesignationKind::Harvest => {
             // What a plant gives when cut, from its row of data (plants.rs `lore`, #286): reeds,
@@ -2246,7 +2281,7 @@ fn apply_effect(
                     item as u16,
                 );
                 if !kind.is_crop() {
-                    w.agents[i].skills.practise(Skill::Farming, 0.2);
+                    w.agents[i].practise(Skill::Farming, 0.2, &mut w.skill_gains);
                 }
                 // Every cut is recorded, as a felling is (the plant census reads it, #286).
                 w.events.push(
@@ -2277,7 +2312,7 @@ fn apply_effect(
                 .outcome(crate::mind::Technique::CarryWater, put_out > 0, tick);
             achieved = put_out > 0;
             if achieved {
-                w.agents[i].skills.practise(Skill::Hauling, 0.2);
+                w.agents[i].practise(Skill::Hauling, 0.2, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(pos),
@@ -2296,7 +2331,7 @@ fn apply_effect(
             if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
                 c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
             }
-            w.agents[i].skills.practise(Skill::Hauling, 0.1);
+            w.agents[i].practise(Skill::Hauling, 0.1, &mut w.skill_gains);
             let _ = station;
         }
         DesignationKind::BeatOut => {
@@ -2429,7 +2464,7 @@ fn apply_effect(
                     0.7,
                     None,
                 );
-                w.agents[i].skills.practise(Skill::Cooking, 0.3);
+                w.agents[i].practise(Skill::Cooking, 0.3, &mut w.skill_gains);
                 if lore > 0.0 {
                     crate::systems::learn::witnessed(w, i, crate::mind::Technique::HerbLore);
                 }
@@ -2605,7 +2640,7 @@ fn apply_effect(
                     tick,
                     rc.output.0 as u16,
                 );
-                w.agents[i].skills.practise(rc.skill, 0.5);
+                w.agents[i].practise(rc.skill, 0.5, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(pos),
@@ -2766,7 +2801,7 @@ fn apply_effect(
                         ItemKind::RawMeat as u16,
                     );
                 }
-                w.agents[i].skills.practise(Skill::Animals, 0.5);
+                w.agents[i].practise(Skill::Animals, 0.5, &mut w.skill_gains);
                 w.events.push(
                     tick,
                     Some(ppos),
@@ -2858,6 +2893,7 @@ pub(crate) const LIGHT_KEY: u32 = 0x5000_0001;
 /// Working in the dark below ground, someone sets about putting a lamp there: their own order,
 /// unless a lamp stands or is wanted within five tiles, at most once in four hours.
 fn want_light(w: &mut World, i: usize, here: crate::ids::TilePos) {
+    // scaffold: forces LIGHT_KEY 4 * TICKS_PER_HOUR cooldown on proposing underground lamp.
     let tick = w.meta.tick;
     if w.agents[i]
         .work_cooldowns
@@ -3281,5 +3317,84 @@ mod construction_history_tests {
         s.world.roofs.remove(&upper);
         assert!(crate::view::built::roof_line(&s.world, &s.chronicle, upper).is_none());
         assert!(crate::view::built::line(&s.world, &s.chronicle, upper).is_some());
+    }
+}
+
+#[cfg(test)]
+mod wall_keeps_the_way_out_tests {
+    use super::*;
+    use crate::agents::Species;
+    use crate::ids::TilePos;
+    use crate::work::Designation;
+    use crate::world::gen::GenParams;
+
+    fn order(w: &mut World, kind: DesignationKind, pos: TilePos) -> DesignationId {
+        let id = w.alloc_designation_id();
+        w.designations.push(Designation {
+            id,
+            kind,
+            pos,
+            requirements: Vec::new(),
+            work_left: 0,
+            work_total: 1,
+            max_workers: 1,
+            priority: 1,
+            created: w.tick(),
+            failures: 0,
+            done: false,
+            community: None,
+            owner: None,
+        });
+        id
+    }
+
+    /// Two people: a builder, and a neighbour standing at (31,30) with granite on their other
+    /// three sides, so the wall going up at (30,30) is their last way out.
+    fn pocket(neighbour_exit: bool) -> (World, TilePos) {
+        let mut w = World::generate(1929, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.plants.clear();
+        w.spawn_agent(Species::Person, TilePos::new(28, 30, 2));
+        let n = w.spawn_agent(Species::Person, TilePos::new(31, 30, 2));
+        let _ = n;
+        for (x, y) in [(32, 30), (31, 29), (31, 31)] {
+            if !(neighbour_exit && (x, y) == (32, 30)) {
+                w.grid
+                    .set(TilePos::new(x, y, 2), Tile::solid(Material::GRANITE));
+            }
+        }
+        w.rebuild_caches();
+        (w, TilePos::new(30, 30, 2))
+    }
+
+    #[test]
+    fn a_wall_is_held_off_while_it_is_a_neighbours_last_way_out() {
+        let (mut w, at) = pocket(false);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert!(!w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn control_a_wall_goes_up_when_the_neighbour_has_another_way_out() {
+        let (mut w, at) = pocket(true);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), at);
+        let builder = w.agents.len() - 2;
+        assert!(apply_effect(&mut w, builder, id, None));
+        assert!(w.grid.get(at).is_solid());
+    }
+
+    #[test]
+    fn a_wall_is_not_raised_over_a_ramp() {
+        let (mut w, _) = pocket(true);
+        let ramp = TilePos::new(40, 40, 2);
+        let mut t = Tile::solid(Material::GRANITE);
+        t.shape = crate::world::Shape::RampUp;
+        w.grid.set(ramp, t);
+        let id = order(&mut w, DesignationKind::BuildWall(Material::WOOD), ramp);
+        let builder = w.agents.len() - 2;
+        assert!(!apply_effect(&mut w, builder, id, None));
+        assert_eq!(w.grid.get(ramp).shape, crate::world::Shape::RampUp);
     }
 }

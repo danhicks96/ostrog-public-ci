@@ -42,6 +42,7 @@ fn exposed(w: &World, p: TilePos) -> bool {
 /// A raider brought down in a fight (`ri`, by `si`) may be kept rather than let go home: by a
 /// community with a roof to keep them under, half the time. Returns true if kept.
 pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> bool {
+    // scaffold: forces !roof // !r.gen_bool(0.5) (community keeps downed raider captive).
     let Some(cid) = w.agents[si].community else {
         return false;
     };
@@ -85,6 +86,9 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
 /// are carried off if the host may still take one, and else left lying; a host that holds all
 /// the captives it may take goes for nobody and keeps to its camp, guarding them (#402).
 pub fn besiege(w: &mut World, k: usize, since: u64) {
+    // scaffold: forces combat::nerve(w, j) >= 0.3 binary cutoff to strike back vs run_home.
+    // scaffold: forces captives.len() < days.min(2) && rc.gen_bool(0.5) (besieger carries off newly downed settler).
+    // scaffold: forces rc.gen_bool(0.5) (besieger carries off already-downed settler).
     let tick = w.meta.tick;
     let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
     if !(7..19).contains(&hour) {
@@ -107,6 +111,7 @@ pub fn besiege(w: &mut World, k: usize, since: u64) {
         // the host held its two captives, whoever lay downed nearest was struck again every
         // pass. A host with all it may take guards them at its camp instead.
         let can_take = w.bands[k].captives.len() < days.min(2);
+        // scaffold: forces captives.len() < days.min(2) (hard cap: 1 on day 1, 2 max per host).
         if w.bands[k].captives.len() >= 2 {
             if me.dist(camp) > 3
                 && !matches!(w.agents[i].activity, Activity::Going { to, .. } if to.dist(camp) <= 3)
@@ -189,6 +194,7 @@ pub fn batter_days(w: &World, q: TilePos) -> u64 {
 /// (`batter_days`); then the wall is open, and the builders are set to mend it. Stone gives
 /// back rubble of its kind.
 pub fn batter(w: &mut World, k: usize, since: u64) {
+    // scaffold: forces BATTER_DAYS_PER_HARDNESS = 2.5; deterministic noon (12:00) wall breach.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR {
         return;
@@ -500,32 +506,52 @@ pub fn daily(w: &mut World) {
     }
     // The carried off.
     let seed = w.meta.seed;
-    let mut home_again: Vec<(AgentId, u32)> = Vec::new();
+    let mut home_again: Vec<(AgentId, u64, u32)> = Vec::new();
     for s in w.overworld.sites.iter_mut() {
         let mut keep = Vec::new();
         for (who, since) in std::mem::take(&mut s.captives) {
             let mut r = stream(seed, &[purpose::THREATS, 0xCA97, who.0 as u64, day]);
             if tick.saturating_sub(since) >= 8 * TICKS_PER_DAY && r.gen_bool(0.25) {
-                home_again.push((who, s.id));
-                s.grudge = s.grudge.saturating_sub(1);
+                home_again.push((who, since, s.id));
             } else {
                 keep.push((who, since));
             }
         }
         s.captives = keep;
     }
-    for (who, site) in home_again {
+    for (who, since, site) in home_again {
+        // A captive let go is let go only once the road is open (#2002): if the way home is shut
+        // today (no home, or no edge tile of the place they are held that anyone from home can
+        // reach), they stay on the site's roll and are tried again on a later day, as a
+        // journey that cannot arrive is kept (`journeys::back`), and the grudge is eased only
+        // when they are in fact home. Nobody away to hold, or no such place, leaves nothing to
+        // keep.
         let Some(ix) = w.overworld.away.iter().position(|a| a.id == who) else {
             continue;
         };
         let Some(s) = w.overworld.sites.iter().find(|s| s.id == site).cloned() else {
             continue;
         };
-        let home = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home);
-        let Some(home) = home else { continue };
-        let Some(edge) = crate::systems::expedition::edge_tile(w, s.edge, home) else {
+        // The home they go to is their own community's while it stands (#2005); only when it has
+        // dissolved, or they have none, is it the first standing community's, as for any
+        // stranger. The edge tile is chosen, and its reach judged, from that home.
+        let own = w.overworld.away[ix].community;
+        let way = own
+            .and_then(|cid| w.communities.iter().find(|c| c.id == cid && !c.dissolved))
+            .or_else(|| w.communities.iter().find(|c| !c.dissolved))
+            .map(|c| c.home)
+            .and_then(|home| {
+                crate::systems::expedition::edge_tile(w, s.edge, home).map(|edge| (home, edge))
+            });
+        let Some((home, edge)) = way else {
+            if let Some(held) = w.overworld.sites.iter_mut().find(|s| s.id == site) {
+                held.captives.push((who, since));
+            }
             continue;
         };
+        if let Some(released) = w.overworld.sites.iter_mut().find(|s| s.id == site) {
+            released.grudge = released.grudge.saturating_sub(1);
+        }
         let mut a = w.overworld.away.remove(ix);
         // A captive in an older save may still carry a departed party's id.
         a.caravan = None;

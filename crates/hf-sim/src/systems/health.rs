@@ -363,6 +363,7 @@ pub const STARVED: f32 = 0.02;
 /// with too little of itself to live as one creature dies of it, or of the blows that did it.
 /// One fed that can regrow grows back what it lost.
 fn forms(w: &mut World) {
+    // scaffold: forces non-skeleton bodies: swarm -1/4h, soft -2/h starving & -1/h drying, regrow 6h/1h/24h; FED 0.5 & STARVED 0.02 cliffs.
     use crate::plan::Kind;
     let tick = w.meta.tick;
     let mut ends: Vec<(crate::ids::AgentId, String)> = Vec::new();
@@ -454,6 +455,7 @@ fn forms(w: &mut World) {
 /// and what is left of an infected wound mends a tenth as fast, as in a person. Bodies with a
 /// form (`forms`) keep their own recovery.
 fn beasts(w: &mut World) {
+    // scaffold: forces fixed wound healing (0.012/h, x2 rest, x1.5 tended bool, x1.4 treated, x0.1 infected), clotting (0.25/0.1), blood loss/regain; beasts flat rates.
     for a in w
         .agents
         .iter_mut()
@@ -497,6 +499,7 @@ fn in_bed(a: &crate::agents::Agent) -> bool {
 }
 
 fn hourly(w: &mut World) {
+    // scaffold: forces fixed hourly illness care deltas (right -0.006, rest -0.004, tended -0.005, hunger<0.2 +0.003, WeakLungs halves recovery).
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let n = w.agents.len();
@@ -714,6 +717,7 @@ pub(crate) fn rotten_limb(a: &crate::agents::Agent) -> Option<(Part, Option<crat
 
 /// The cut itself, made by `healer` at the patient's side (#407, OST-526).
 pub(crate) fn take_limb(
+    // scaffold: forces offered at cliffs ill()>=0.6 & infected limb>=0.4; take_limb always succeeds at fixed -0.15 blood (floor 0.35), -0.45 illness.
     w: &mut World,
     i: usize,
     healer: usize,
@@ -1074,7 +1078,12 @@ fn daily(w: &mut World) {
         let caught = if let Some(k) = near {
             let c = if in_bed(a) { 0.35 } else { 0.2 };
             (roll < c * sickness).then_some(k)
-        } else if lying.iter().any(|p| p.dist(a.pos) <= 6) {
+        } else if lying.iter().any(|p| {
+            // Like the cough, from a body on the same level with no wall between (#2001): the
+            // flux read distance alone, so a body in a cellar or behind stone sickened people
+            // who could neither see it nor reach it.
+            p.dist(a.pos) <= 6 && crate::mind::perception::line_of_sight(&w.grid, a.pos, *p)
+        }) {
             (roll < 0.05 * sickness).then_some(K::Flux)
         } else if weak && cold && season == Season::Winter {
             (roll < 0.015 * sickness).then_some(K::WinterCough)

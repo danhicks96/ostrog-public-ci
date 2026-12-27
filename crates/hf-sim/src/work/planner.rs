@@ -54,6 +54,18 @@ pub(crate) fn stand_tile(w: &World, from: TilePos, target: TilePos) -> Option<Ti
     best.map(|b| b.1)
 }
 
+/// Where a person at `from` stands to take up water for a fire at `fire` and where they stand to
+/// throw it: beside the nearest water, then beside the flame. `None` when either place cannot be
+/// reached. The planner's Douse plan and the offer to fight a fire both ask this one question
+/// (#2062, D363), so a fire the plan could never reach is not offered, taken up and failed again.
+pub(crate) fn douse_route(w: &World, from: TilePos, fire: TilePos) -> Option<(TilePos, TilePos)> {
+    let nav = w.nav.as_ref()?;
+    let src = crate::systems::settlement::water_source_near(w, fire, 25)?;
+    let at_water = stand_tile(w, from, src)?;
+    let stand = stand_tile(w, at_water, fire)?;
+    (nav.reach(from, at_water) && nav.reach(at_water, stand)).then_some((at_water, stand))
+}
+
 /// Nearest known, unreserved ground stack of `kind` reachable from `from`.
 fn find_known_item(
     w: &World,
@@ -109,20 +121,15 @@ pub(crate) fn on_work_site(w: &World, p: TilePos) -> bool {
 /// Whether an order other than the free kinds stands on `p`. With `as_input` (the goods are
 /// wanted as the input of another order) a `TakeUp` order is one of the free kinds too
 /// (OST-525): what lies where someone is going to pick up a set of clothes is not material
-/// locked to that order. So are a `Sow` and an `Uproot` order (#1907): the field job needs the
-/// plot, not the planks, cloth or fibre that lie on it, and it takes its seed from a stack it
-/// finds itself.
+/// locked to that order. So are a `Sow` and an `Uproot` order, whoever asks (#1907, #1921): the
+/// field job needs the plot, not the planks, cloth, fibre or surplus crop that lie on it, and
+/// it takes its seed from a stack it finds itself.
 fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
     w.designations.iter().any(|d| {
         if d.pos != p || d.done {
             return false;
         }
-        if as_input
-            && matches!(
-                d.kind,
-                DesignationKind::TakeUp(_) | DesignationKind::Sow | DesignationKind::Uproot
-            )
-        {
+        if as_input && matches!(d.kind, DesignationKind::TakeUp(_)) {
             return false;
         }
         !matches!(
@@ -136,6 +143,9 @@ fn locked_by_work(w: &World, p: TilePos, as_input: bool) -> bool {
                 | DesignationKind::Mend(_)
                 // Nor is anything lying on a floor being swept (OST-820).
                 | DesignationKind::Sweep(_)
+                // Nor on a plot to be sown or uprooted (#1907, #1921).
+                | DesignationKind::Sow
+                | DesignationKind::Uproot
         )
     })
 }
@@ -153,6 +163,7 @@ pub(crate) fn pickup_possible(w: &World, a: &crate::agents::Agent, pos: TilePos)
 /// A moving animal can be followed while in sight. Once lost, a worker
 /// has only their own last sighting, and can see when that place is empty.
 pub(crate) fn sighting(w: &World, a: &crate::agents::Agent, who: AgentId) -> Option<TilePos> {
+    // scaffold: forces animal/patient sighting expires at 15 * TICKS_PER_MINUTE.
     let sight = crate::systems::perceive::sight_radius(w, a, w.meta.tick);
     let visible = |p: TilePos| {
         a.pos.z == p.z
@@ -691,12 +702,7 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
         }
         DesignationKind::Douse => {
             // To the water, then to the fire's edge, then throw.
-            let src = crate::systems::settlement::water_source_near(w, d.pos, 25)?;
-            let at_water = stand_tile(w, from, src)?;
-            let stand = stand_tile(w, at_water, d.pos)?;
-            if !nav.reach(from, at_water) || !nav.reach(at_water, stand) {
-                return None;
-            }
+            let (at_water, stand) = douse_route(w, from, d.pos)?;
             steps.push(Step::GoTo {
                 to: at_water,
                 adjacent: false,

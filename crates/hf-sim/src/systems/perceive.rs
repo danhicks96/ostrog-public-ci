@@ -394,11 +394,11 @@ fn expert_look(
     (noticed, percepts)
 }
 
-/// This person's current sight radius under the same daylight, moonlight and lamp rules as a
-/// striped perception pass.
+/// This person's current sight radius, by the same light rules as a striped perception pass: day
+/// or moonlight above ground, and below it only their own tile's light, not the moon (#1741).
 pub fn sight_radius(w: &World, a: &crate::agents::Agent, tick: u64) -> i32 {
     let lit = crate::underground::light_at(w, a.pos);
-    let light = if lit >= 1.0 && crate::time::Calendar::is_night(tick) {
+    let light = if !crate::underground::below(w, a.pos) && crate::time::Calendar::is_night(tick) {
         0.4 + 0.3 * crate::time::Calendar::moon(tick)
     } else {
         lit
@@ -1175,6 +1175,28 @@ fn lying(w: &World, tick: u64) -> Vec<(TilePos, crate::ids::EventId)> {
 pub const SCREAM_LOUDNESS: i32 = 16;
 /// Tiles of reach a sound loses for each solid tile on the straight line from it (D111).
 pub const WALL_COST: i32 = 6;
+
+/// Whether `a` would hear a call or a step made at `from` that carries `reach` tiles in the open
+/// (#2026): the hearing pass's own terms, for a sound that wakes people outside that pass. Nobody
+/// with both ears lost hears it; one ear lost cuts the reach to three quarters of it; it crosses
+/// no level; and each solid tile on the line from it costs `WALL_COST` tiles of reach.
+pub(crate) fn hears_call(
+    grid: &crate::world::WorldGrid,
+    from: TilePos,
+    a: &crate::agents::Agent,
+    reach: i32,
+) -> bool {
+    let share = hearing(a);
+    if share == 0.0 {
+        return false;
+    }
+    let reach = (reach as f32 * share).round() as i32;
+    let d = (from.x - a.pos.x).abs().max((from.y - a.pos.y).abs());
+    if from.z != a.pos.z || d > reach {
+        return false;
+    }
+    d + WALL_COST * walls_between(grid, from, a.pos, (reach - d) / WALL_COST) <= reach
+}
 
 thread_local! {
     static HEAR_CHECKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };

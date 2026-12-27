@@ -8,6 +8,9 @@ pub mod planner;
 pub mod recipes;
 pub mod reservation;
 
-pub use designation::{split_off, Designation, DesignationId, DesignationKind, Requirement};
+pub use designation::{
+    failure_weight, split_off, Designation, DesignationId, DesignationKind, Requirement,
+    SET_ASIDE_AFTER,
+};
 pub use plan::{Plan, Step};
 pub use reservation::{Lease, ResKey, ReservationTable};

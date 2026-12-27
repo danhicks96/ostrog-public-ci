@@ -267,7 +267,8 @@ pub fn meeting_place(w: &World, s: &Society) -> Option<crate::ids::TilePos> {
 pub const SEES_MEETING: i32 = 10;
 
 /// #322 (2026-10-28 round-17): at one in the morning, anyone of the community awake within ten
-/// tiles of where a society meets, while two or more of it are there, sees them gathered apart:
+/// tiles of where a society meets, with a clear line of sight to the place (#2006: stone between
+/// hides it), while two or more of it are there, sees them gathered apart:
 /// they come to suspect each one there (0.35) and think the less of them, and if they think well
 /// of the one the society meets against, they tell them, who suspects them too (0.3). Talk
 /// carries it on (social.rs `tell_suspicion`). Seen once, it is not on record again until
@@ -301,6 +302,7 @@ fn seen_meeting(w: &mut World) {
                     && !a.activity.is_asleep()
                     && a.pos.z == spot.z
                     && a.pos.dist(spot) <= SEES_MEETING
+                    && crate::mind::perception::can_see(&w.grid, a.pos, spot)
                     && there
                         .iter()
                         .any(|m| !a.suspects.iter().any(|x| x.0 == *m && x.1 >= 0.35))

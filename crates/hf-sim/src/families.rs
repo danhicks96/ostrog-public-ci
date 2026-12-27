@@ -25,6 +25,7 @@ pub fn present(a: &Agent) -> bool {
         && a.held.is_none()
 }
 pub fn conceive(w: &mut World, a: AgentId, b: AgentId) -> bool {
+    // scaffold: forces rest then ID chooses carrier.
     let Some(l) = &mut w.meta.lives else {
         return false;
     };

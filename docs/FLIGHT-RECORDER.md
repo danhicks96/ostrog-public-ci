@@ -4,6 +4,13 @@ Local, opt-in diagnostics for headless or desktop testing. This first slice reco
 route attempts and their outcomes, plan failures and abandonments, and daily people and plan
 counters. It is not a full world replay, a trace of every subsystem, or the player-facing Why lens.
 
+## Source event inventory
+
+The [generated event inventory](FLIGHT-RECORDER-EVENTS.md) lists where each typed
+simulation event is raised, which can be Trace, and which are reserved. It is a
+source inventory, not proof that any capture profile records every listed event.
+Regenerate it with `python3 -I tools/docs/event_inventory.py` when event sources move.
+
 ## Record and inspect
 
 ```sh

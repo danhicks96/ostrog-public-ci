@@ -585,6 +585,7 @@ mod tests {
                 took: 0,
                 lost,
                 peaceful: false,
+                members: Vec::new(),
             },
         )
     }

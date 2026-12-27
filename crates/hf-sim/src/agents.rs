@@ -45,6 +45,20 @@ pub enum Species {
     CaveCroc,
 }
 
+/// #1695: does `predator` hunt `prey` in this world? Deliberate pairs only: every edge here is
+/// a kill path the sim actually models — a wolf brings a deer down with its pack and takes a
+/// hare, and a fox takes a hare (systems/animals.rs). A bear mauls people, and people are
+/// already a threat to every animal's flee check; whether a bear threatens a grazer is not
+/// modelled, so it stays out of the table rather than every animal being a threat to every
+/// other. Append with the kill path that earns it.
+pub fn hunted_by(predator: Species, prey: Species) -> bool {
+    use Species::*;
+    matches!(
+        (predator, prey),
+        (Wolf, Deer) | (Wolf, Hart) | (Wolf, Hare) | (Fox, Hare)
+    )
+}
+
 /// Visual identity, composed by the renderer from layered sheets.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Appearance {
@@ -307,6 +321,11 @@ pub struct Agent {
     /// read the same stone again (accounts.rs, OST-165).
     #[serde(default)]
     pub graves_read: Vec<crate::ids::EventId>,
+    /// The graves they know something of beyond that one stands there: whose it is and how they
+    /// know, or that its marker says nothing. Newest last, at most `accounts::GRAVES_KEPT`,
+    /// those of people they mourn forgotten last (accounts.rs, #1819).
+    #[serde(default)]
+    pub graves_known: Vec<crate::accounts::KnownGrave>,
     /// Whom they have come to suspect and on what kind of evidence, as (of, evidence tag,
     /// tick), newest last, at most `conditions::SUSPICIONS_KEPT`: the same evidence does not
     /// raise the same suspicion again within twenty days (conditions.rs, OST-173).
@@ -649,6 +668,7 @@ impl Agent {
     /// Old enough to take up arms, share drink, be taken by a work or propose one: sixteen for
     /// a human (as before P5), grown for another kind.
     pub fn of_age(&self, now: u64) -> bool {
+        // scaffold: forces of-age gate uses 16 for humans and species maturity otherwise.
         let (adult, _) = self.stage_years();
         let need = if self.people == crate::species::SpeciesId::HUMAN {
             16

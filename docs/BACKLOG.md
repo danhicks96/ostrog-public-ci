@@ -6431,11 +6431,13 @@ Tracking issue: [#1631](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1607 · A weathered ruin is recorded as burned and teaches nearby settlers a false fire lesson
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1995](https://github.com/danhicks96/ostrog-public-ci/pull/1995)
 
 Tracking issue: [#1632](https://github.com/danhicks96/ostrog-public-ci/issues/1632). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** See the [tracking issue](https://github.com/danhicks96/ostrog-public-ci/issues/1632) for its acceptance checks and prerequisites.
+
+**Verification:** No pull request of its own: merged from its own branch in train 43 (#1995, `e0ca0dfa`), which is the pull request named above. `weathering_is_not_fire.rs::a_wall_that_falls_with_the_weather_is_recorded_as_weathering_not_a_fire`, `weathering_is_not_fire.rs::watching_a_wall_weather_away_teaches_no_fear_of_fire`, `weathering_is_not_fire.rs::a_real_burning_is_still_told_as_one` passed on the train's four required checks and on those of every train since. The issue (#1632) is closed.
 
 ### OST-1608 · A defensive wolf kill draws divine punishment, but a person killed by a known attacker who bled out does not
 
@@ -6577,11 +6579,13 @@ Tracking issue: [#1653](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1624 · A lamp sealed behind solid granite lights the gallery on the other side
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1996](https://github.com/danhicks96/ostrog-public-ci/pull/1996)
 
 Tracking issue: [#1654](https://github.com/danhicks96/ostrog-public-ci/issues/1654). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A lamp fully sealed behind solid granite should not light the next gallery. Preserve open-gallery falloff and the existing level and fuel controls.
+
+**Verification:** No pull request of its own: merged from its own branch in train 44 (#1996, `8f92d691`), which is the pull request named above. `sealed_lamp.rs::the_same_lamp_sealed_behind_granite_lights_nothing`, `sealed_lamp.rs::light_still_falls_off_with_distance_in_the_open_gallery`, `sealed_lamp.rs::an_unlit_lamp_lights_nothing_open_or_sealed` passed on the train's four required checks and on those of every train since. The issue (#1654) is closed.
 
 ### OST-1625 · A beast eats food stored behind intact granite while an open store stands untouched
 
@@ -6639,11 +6643,13 @@ Tracking issue: [#1660](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1631 · A parent is relieved that their child recovered before anyone has told them
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#1995](https://github.com/danhicks96/ostrog-public-ci/pull/1995)
 
 Tracking issue: [#1661](https://github.com/danhicks96/ostrog-public-ci/issues/1661). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A parent can be relieved by somebody else treating their child, but the aim should not record success before the parent has reasonably learned the outcome.
+
+**Verification:** No pull request of its own: merged from its own branch in train 43 (#1995, `e0ca0dfa`), which is the pull request named above. `care_needs_news.rs::a_child_who_is_well_where_nobody_has_looked_leaves_the_want_open`, `care_needs_news.rs::word_from_someone_who_saw_the_child_well_relieves_them_too`, `care_needs_news.rs::a_parent_who_has_seen_the_child_well_is_relieved` passed on the train's four required checks and on those of every train since. The issue (#1661) is closed.
 
 ### OST-1632 · A raider takes a figure from a keeper three tiles away on the far side of a wall
 
@@ -6913,19 +6919,23 @@ Tracking issue: [#1694](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1663 · Surface grazers ignore approaching animal predators in the flee check
 
-**Milestone:** Living world · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Living world · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2081](https://github.com/danhicks96/ostrog-public-ci/pull/2081)
 
 Tracking issue: [#1695](https://github.com/danhicks96/ostrog-public-ci/issues/1695). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A deer that perceives an approaching wolf has a chance to move away through the normal reachable movement logic. Compare a visible predator, an inaccessible or unperceived one, and the existing human-threat control. Select species pairs deliberately rather than treating every animal as a threat.
 
+**Verification:** #2081 merged in train 62 (#2113, `0e33e499`). `a_deer_runs_from_a_wolf_that_can_reach_it.rs::a_deer_runs_from_a_wolf_that_can_reach_it`, `a_deer_runs_from_a_wolf_that_can_reach_it.rs::a_deer_stands_when_the_wolf_is_out_of_sight`, `a_deer_runs_from_a_wolf_that_can_reach_it.rs::a_deer_still_runs_from_a_person`, `a_deer_runs_from_a_wolf_that_can_reach_it.rs::a_fox_does_not_send_a_deer_running` passed on the train's four required checks. The issue (#1695) is closed.
+
 ### OST-1664 · Several wildlife births can exceed the species cap in one update
 
-**Milestone:** Living world · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Living world · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2082](https://github.com/danhicks96/ostrog-public-ci/pull/2082)
 
 Tracking issue: [#1696](https://github.com/danhicks96/ostrog-public-ci/issues/1696). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** With the configured cap one above the starting count, stage multiple otherwise-eligible births in the same pass. Permit no more births than remaining slots and preserve deterministic iteration. This does not decide long-term population policy.
+
+**Verification:** #2082 merged in train 62 (#2113, `0e33e499`). `several_births_in_one_pass_stop_at_the_species_cap.rs::several_births_in_one_pass_stop_at_the_species_cap` passed on the train's four required checks. The issue (#1696) is closed.
 
 ### OST-1665 · Default CLI opening soaks and the client use different birth models
 
@@ -6937,11 +6947,13 @@ Tracking issue: [#1697](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1666 · An underground search party and returning child pass through a sealed breach
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2025](https://github.com/danhicks96/ostrog-public-ci/pull/2025)
 
 Tracking issue: [#1698](https://github.com/danhicks96/ostrog-public-ci/issues/1698). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** Cover sealing before departure, while the party is below, and before a grown seeker returns. No crossing through a breach that remains solid and sealed. Pausing, a real recorded reopening, or a named alternate route can all satisfy this. Preserve the open rescue and barred-beast controls.
+
+**Verification:** No pull request of its own: merged from its own branch in train 53 (#2025, `6558705c`), which is the pull request named above. `deep_gate.rs::sealed_before_departure_stops_the_search_party`, `deep_gate.rs::a_sealed_breach_bars_the_grown_seeker` passed on the train's four required checks and on those of every train since. The issue (#1698) is closed.
 
 ### OST-1667 · Evening hearth credits people behind solid walls as drinking companions and listeners
 
@@ -7053,11 +7065,13 @@ Tracking issue: [#1712](https://github.com/danhicks96/ostrog-public-ci/issues/17
 
 ### OST-1678 · The first eligible rival from a site can monopolize every returning band
 
-**Milestone:** Make the valley feel alive · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2025](https://github.com/danhicks96/ostrog-public-ci/pull/2025)
 
 Tracking issue: [#1713](https://github.com/danhicks96/ostrog-public-ci/issues/1713). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** Run sequential departures and returns with two continuously eligible rivals. Repeated selection must not permanently starve one rival solely because they came later in storage. Preserve deterministic replay and single-rival, ineligible-foe and other-site controls. Keep fight credit and encounter behavior separate.
+
+**Verification:** No pull request of its own: merged from its own branch in train 53 (#2025, `6558705c`), which is the pull request named above. `nemesis.rs::the_return_slot_passes_round_the_eligible_rivals_of_a_place` passed on the train's four required checks and on those of every train since. The issue (#1713) is closed.
 
 ### OST-1679 · Community fate counts temporary journeys as population losses
 

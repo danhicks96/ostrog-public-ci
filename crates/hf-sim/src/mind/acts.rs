@@ -86,6 +86,7 @@ pub fn act_of(w: &World, a: &Agent, secured: bool) -> Option<ActKind> {
             && a.relationships
                 .get(&g.dead)
                 .is_some_and(|r| r.opinion > HELD)
+            && crate::accounts::knows_whose(a, g.dead, g.pos).is_some()
     });
     if at_grave {
         return Some(ActKind::Mourning);
@@ -174,5 +175,30 @@ mod tests {
             until: 9,
         };
         assert_eq!(act_of(&w, &w.agents[i], true), None);
+    }
+
+    #[test]
+    fn standing_by_a_grave_is_mourning_only_for_one_who_knows_whose_it_is() {
+        let (mut w, i) = one();
+        w.agents[i].activity = Activity::Idle;
+        let dead = w.spawn_agent(Species::Person, TilePos::new(50, 50, 2));
+        let at = w.agents[i].pos.offset(1, 0, 0);
+        w.agents[i].relationships.entry(dead).or_default().opinion = 0.9;
+        w.graves.push(crate::accounts::Grave {
+            pos: at,
+            dead,
+            death: crate::ids::EventId(1),
+            rite: crate::ids::EventId(2),
+            laid: 0,
+            words: None,
+        });
+        assert_eq!(act_of(&w, &w.agents[i], true), None);
+        w.agents[i].graves_known.push(crate::accounts::KnownGrave {
+            at,
+            of: Some(dead),
+            how: crate::accounts::KnewBy::SawBurial,
+            teller: None,
+        });
+        assert_eq!(act_of(&w, &w.agents[i], true), Some(ActKind::Mourning));
     }
 }

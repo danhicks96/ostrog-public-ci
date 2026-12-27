@@ -283,9 +283,10 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
     };
     let mut daily = Vec::new();
     // Who went in the week, and how: the living-only checks below cannot see them, so they are
-    // counted apart (#196).
-    let (mut died, mut left): (Vec<hf_sim::ids::AgentId>, Vec<hf_sim::ids::AgentId>) =
-        (Vec::new(), Vec::new());
+    // counted apart (#196). A recorded walk-out (D198 / Break::WalkOut) clears community
+    // membership before the person reaches the edge, and a blocked leaver can turn back and
+    // rejoin without ever emitting Left (#1844).
+    let mut ledger = FounderLedger::default();
     for day in 0..7 {
         // Sampled at the hour they came through, each day.
         for _ in 0..TICKS_PER_DAY {
@@ -293,17 +294,7 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
             if day == 0 {
                 calm.step();
             }
-            for e in &w.last_events {
-                match &e.kind {
-                    EventKind::Died { agent, .. } if members.contains(agent) => died.push(*agent),
-                    EventKind::Left { agent } | EventKind::Exiled { agent, .. }
-                        if members.contains(agent) =>
-                    {
-                        left.push(*agent)
-                    }
-                    _ => {}
-                }
-            }
+            ledger.observe(&w.last_events, &members);
         }
         if day == 0 {
             let (shocked, not) = (mean(&w), mean(&calm));
@@ -331,39 +322,242 @@ fn the_arrival_is_a_shock_that_fades_and_the_calm_shake_it_faster() {
         daily.push(m.iter().sum::<f32>() / m.len().max(1) as f32);
     }
     assert!(daily[0] < daily[5] - 0.1, "{daily:?}");
-    // Everyone of the camp who is no longer in it by day seven is accounted for by a death or
-    // a departure on record: the shock above is measured in those who stayed, and says nothing
-    // of those who did not. The counts are in the message of a failure and of nothing else:
-    // they are not a threshold.
-    let gone: Vec<&str> = members
-        .iter()
-        .filter(|id| {
-            !w.agents
-                .iter()
-                .any(|a| a.id == **id && a.alive && a.community.is_some())
-        })
-        .filter(|id| !died.contains(id) && !left.contains(id))
-        .filter_map(|id| {
-            w.agents
-                .iter()
-                .find(|a| a.id == *id)
-                .map(|a| a.name.as_str())
-        })
-        .collect();
-    assert!(
-        gone.is_empty(),
-        "gone with no death or departure on record: {gone:?} (died {}, left {})",
-        died.len(),
-        left.len()
-    );
     // The living only: someone who walked out of the valley or died in the week is never pruned
-    // and still holds the thought they had when they went.
+    // and still holds the thought they had when they went. Checked at the exact day-7 cutoff.
     assert!(
         w.agents
             .iter()
             .all(|a| !a.alive || !a.thoughts.has(ThoughtKind::Arrival)),
         "the shock outlasted a week"
     );
+    // If a founder emitted a recorded walk-out near day 7 and is still walking toward the edge,
+    // follow them for up to three days until every pending walk-out ends in either a recorded
+    // departure (Left/Exiled/Died) or a turn-back / rejoin (#1844). Zero extra ticks when no
+    // walk-out is in flight at day 7.
+    for _ in 0..3 * TICKS_PER_DAY {
+        if !ledger.has_pending_walkout(&w, &members) {
+            break;
+        }
+        w.step();
+        ledger.observe(&w.last_events, &members);
+    }
+    // Everyone of the camp who is no longer in it is accounted for by a death, a departure on
+    // record, or a recorded walk-out that ended in a turn-back or rejoin: an unexplained
+    // disappearance or unrecorded loss of membership still fails. The counts are in the message
+    // of a failure and of nothing else: they are not a threshold.
+    let gone = ledger.unaccounted(&w, &members);
+    assert!(
+        gone.is_empty(),
+        "gone with no death or departure on record: {gone:?} (died {}, left {}, walked_out {}, turned_back {})",
+        ledger.died.len(),
+        ledger.left.len(),
+        ledger.walked_out.len(),
+        ledger.turned_back.len()
+    );
+}
+
+#[derive(Default)]
+struct FounderLedger {
+    died: Vec<hf_sim::ids::AgentId>,
+    left: Vec<hf_sim::ids::AgentId>,
+    walked_out: Vec<hf_sim::ids::AgentId>,
+    turned_back: Vec<hf_sim::ids::AgentId>,
+}
+
+impl FounderLedger {
+    fn observe(&mut self, events: &[hf_sim::events::Event], members: &[hf_sim::ids::AgentId]) {
+        for e in events {
+            match &e.kind {
+                EventKind::Died { agent, .. } if members.contains(agent) => self.died.push(*agent),
+                EventKind::Left { agent } | EventKind::Exiled { agent, .. }
+                    if members.contains(agent) =>
+                {
+                    self.left.push(*agent);
+                }
+                EventKind::Broke { agent, kind, .. }
+                    if kind == "walking out" && members.contains(agent) =>
+                {
+                    self.walked_out.push(*agent);
+                }
+                EventKind::Chose {
+                    agent,
+                    what,
+                    because,
+                } if what == "stay in the region"
+                    && because == "found no way out"
+                    && members.contains(agent) =>
+                {
+                    self.turned_back.push(*agent);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn has_pending_walkout(&self, w: &World, members: &[hf_sim::ids::AgentId]) -> bool {
+        members.iter().any(|id| {
+            self.walked_out.contains(id)
+                && w.agents
+                    .iter()
+                    .any(|a| a.id == *id && a.alive && a.community.is_none() && a.leaving)
+        })
+    }
+
+    fn unaccounted<'a>(&self, w: &'a World, members: &[hf_sim::ids::AgentId]) -> Vec<&'a str> {
+        members
+            .iter()
+            .filter_map(|id| {
+                let a = w.agents.iter().find(|a| a.id == *id);
+                let accounted = match a {
+                    Some(a) if a.alive && a.community.is_some() => true,
+                    Some(a) if a.alive => {
+                        // Still alive on-map without a community: accepted only if a recorded
+                        // walk-out ended in a recorded turn-back (still unaffiliated). A silent
+                        // membership loss or unresolved leaving state fails.
+                        self.walked_out.contains(id) && !a.leaving && self.turned_back.contains(id)
+                    }
+                    Some(_) => {
+                        // Off-map or dead (!alive): requires Died, Left, or Exiled on record.
+                        // WalkOut alone never removes a living person from the map.
+                        self.died.contains(id) || self.left.contains(id)
+                    }
+                    None => self.died.contains(id) || self.left.contains(id),
+                };
+                (!accounted).then(|| a.map(|a| a.name.as_str()).unwrap_or("<missing>"))
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn founder_accounting_accepts_walkout_outcomes_and_rejects_unexplained_losses() {
+    use hf_sim::events::{Event, Severity};
+    let w = opening(7);
+    let members: Vec<hf_sim::ids::AgentId> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && a.species == Species::Person && a.community.is_some())
+        .map(|a| a.id)
+        .collect();
+    assert!(members.len() >= 3);
+    let (a0, a1, a2) = (members[0], members[1], members[2]);
+    let idx = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let ev = |kind| Event {
+        id: hf_sim::ids::EventId(1),
+        tick: 1,
+        at: None,
+        severity: Severity::Major,
+        kind,
+    };
+
+    // 1. Walk-out ending in a recorded departure (Left) is accepted.
+    {
+        let mut w = w.clone();
+        let mut l = FounderLedger::default();
+        l.observe(
+            &[
+                ev(EventKind::Broke {
+                    agent: a0,
+                    kind: "walking out".into(),
+                    explanation: None,
+                }),
+                ev(EventKind::Left { agent: a0 }),
+            ],
+            &members,
+        );
+        let i = idx(&w, a0);
+        w.agents[i].community = None;
+        w.agents[i].alive = false;
+        assert!(l.unaccounted(&w, &members).is_empty());
+    }
+
+    // 2. Walk-out ending in a turn-back and rejoin (alive + back in community) is accepted.
+    {
+        let mut l = FounderLedger::default();
+        l.observe(
+            &[
+                ev(EventKind::Broke {
+                    agent: a0,
+                    kind: "walking out".into(),
+                    explanation: None,
+                }),
+                ev(EventKind::Chose {
+                    agent: a0,
+                    what: "stay in the region".into(),
+                    because: "found no way out".into(),
+                }),
+            ],
+            &members,
+        );
+        assert!(!l.has_pending_walkout(&w, &members));
+        assert!(l.unaccounted(&w, &members).is_empty());
+    }
+
+    // 3. Walk-out ending in a recorded turn-back while still unaffiliated is accepted, whereas a
+    //    walk-out still stuck `leaving = true` is flagged pending and not yet resolved.
+    {
+        let mut w = w.clone();
+        let mut l = FounderLedger::default();
+        l.observe(
+            &[ev(EventKind::Broke {
+                agent: a1,
+                kind: "walking out".into(),
+                explanation: None,
+            })],
+            &members,
+        );
+        let i = idx(&w, a1);
+        w.agents[i].community = None;
+        w.agents[i].leaving = true;
+        assert!(l.has_pending_walkout(&w, &members));
+        assert_eq!(l.unaccounted(&w, &members), vec![w.agents[i].name.as_str()]);
+
+        l.observe(
+            &[ev(EventKind::Chose {
+                agent: a1,
+                what: "stay in the region".into(),
+                because: "found no way out".into(),
+            })],
+            &members,
+        );
+        w.agents[i].leaving = false;
+        assert!(!l.has_pending_walkout(&w, &members));
+        assert!(l.unaccounted(&w, &members).is_empty());
+    }
+
+    // 4. Negative controls: unexplained disappearance (!alive with only WalkOut, or no event at
+    //    all) and unrecorded membership loss (alive + community None with no WalkOut) MUST fail.
+    {
+        let mut w = w.clone();
+        let mut l = FounderLedger::default();
+        // a0 disappears (!alive) after WalkOut with no Left/Died/Exiled -> unaccounted.
+        l.observe(
+            &[ev(EventKind::Broke {
+                agent: a0,
+                kind: "walking out".into(),
+                explanation: None,
+            })],
+            &members,
+        );
+        let i0 = idx(&w, a0);
+        w.agents[i0].community = None;
+        w.agents[i0].alive = false;
+        // a1 vanishes (!alive) with no event at all -> unaccounted.
+        let i1 = idx(&w, a1);
+        w.agents[i1].community = None;
+        w.agents[i1].alive = false;
+        // a2 loses community while alive with no WalkOut -> unaccounted.
+        let i2 = idx(&w, a2);
+        w.agents[i2].community = None;
+        assert_eq!(
+            l.unaccounted(&w, &members),
+            vec![
+                w.agents[i0].name.as_str(),
+                w.agents[i1].name.as_str(),
+                w.agents[i2].name.as_str(),
+            ]
+        );
+    }
 }
 
 #[test]

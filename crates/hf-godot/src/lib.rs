@@ -82,6 +82,7 @@ fn story_data(story: &stories::Story) -> VarDictionary {
     data
 }
 
+mod bench;
 mod character;
 mod colonies;
 mod packed_map;
@@ -122,6 +123,12 @@ const POSE_TALK: i32 = 10;
 const POSE_EAT: i32 = 11;
 /// #485: drinking (Activity::Drinking only): bent to the water, cupped hands to the mouth.
 const POSE_DRINK: i32 = 12;
+/// OST-812: standing still for a reason. Sat (hearth, prayer, rite, withdrawn), looking round
+/// (searching), dazed or sulking, and warming at a fire. Presentation only.
+const POSE_SIT: i32 = 13;
+const POSE_LOOK: i32 = 14;
+const POSE_DAZED: i32 = 15;
+const POSE_WARM: i32 = 16;
 /// #485: the work-sound code of a Tend order; the client draws the tending cycle for it. It has
 /// no sound or work accent of its own (sound.gd and effects.gd take codes 1 to 7).
 const WORK_TEND: i32 = 8;
@@ -171,6 +178,24 @@ fn person_pose(w: &World, a: &hf_sim::agents::Agent, carrying: bool, body: Optio
                 if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
             {
                 POSE_DRINK
+            }
+            hf_sim::mind::Activity::Staying { why, .. }
+                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
+            {
+                use hf_sim::mind::Stay;
+                match why {
+                    Stay::AtHearth
+                    | Stay::Withdrawn
+                    | Stay::Praying
+                    | Stay::StudyingThin
+                    | Stay::CatchingBreath
+                    | Stay::AtObservance => POSE_SIT,
+                    Stay::Searching | Stay::LookingAbout => POSE_LOOK,
+                    Stay::Dazed | Stay::Sulking => POSE_DAZED,
+                    Stay::Warming => POSE_WARM,
+                    Stay::Parleying => POSE_TALK,
+                    _ => 0,
+                }
             }
             hf_sim::mind::Activity::Working { plan } => match plan.current() {
                 Some(hf_sim::work::Step::Work { .. }) => 2,
@@ -254,6 +279,32 @@ pub(crate) fn relationship_lines_core(
         out.push(band);
     }
     out
+}
+
+/// OST-815: which way a person at a hearth faces. Only someone who is staying at the hearth or
+/// warming (by the reason, not by the pose, which prayer, withdrawal and a breather share) turns
+/// toward the nearest finished hearth within six tiles on their level, so a circle faces inward;
+/// everyone else is as the sim has them. Presentation only: nothing is written to the world.
+fn row_facing(w: &World, a: &hf_sim::agents::Agent) -> u8 {
+    use hf_sim::mind::Stay;
+    let at_a_fire = matches!(
+        a.activity,
+        hf_sim::mind::Activity::Staying {
+            why: Stay::AtHearth | Stay::Warming,
+            ..
+        }
+    );
+    if !at_a_fire {
+        return a.facing;
+    }
+    w.structures
+        .iter()
+        .filter(|s| s.kind == hf_sim::structures::StructureKind::Hearth && s.progress >= 1.0)
+        .filter(|s| s.pos != a.pos && s.pos.z == a.pos.z && s.pos.dist(a.pos) <= 6)
+        .min_by_key(|s| s.pos.dist(a.pos))
+        .map_or(a.facing, |s| {
+            hf_sim::agents::Agent::facing_toward(a.pos, s.pos)
+        })
 }
 
 pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>) -> [i32; 27] {
@@ -349,7 +400,7 @@ pub(crate) fn agent_row(w: &World, a: &hf_sim::agents::Agent, body: Option<i32>)
         a.pos.y,
         a.pos.z,
         rendered_shape(w, a) as i32,
-        a.facing as i32,
+        row_facing(w, a) as i32,
         lk.body as i32,
         lk.skin as i32,
         lk.hair as i32,
@@ -449,6 +500,7 @@ pub struct SimHost {
     feed: sim_thread::Feed,
     /// Events the client plays a sound for, since it last pulled them: (sound name, where).
     sounds: Vec<(&'static str, TilePos)>,
+    gains: sim_thread::Gains,
     /// The dead still lying where they fell (#185), from the deaths the viewer was told.
     bodies: hf_sim::view::bodies::Bodies,
     /// The newest event id already passed to the feed and director (the arrival's are passed
@@ -495,6 +547,7 @@ impl INode for SimHost {
             director: Director::default(),
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: Default::default(),
             published: None,
             last_step_ms: 0.0,
@@ -726,6 +779,7 @@ impl SimHost {
             self.feed.drain(..cut);
         }
         self.sounds.extend(c.sounds);
+        sim_thread::append_gains(&mut self.gains, c.gains);
         self.bodies = c.bodies;
         self.director = c.director;
         self.published = c.published;
@@ -784,6 +838,7 @@ impl SimHost {
             // from `drain_feed` and `drain_sounds` in a running game (FIXLOG 2026-11-14).
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: sim_thread::Gains::new(),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -816,6 +871,7 @@ impl SimHost {
         });
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1036,6 +1092,49 @@ fn publish(
     }
 }
 
+/// Job meter rows for the client, 3 ints per visible in-flight dig or build designation:
+/// id, work_total, work_left — the designation's own counters (work::Designation), not a
+/// derived figure. A job is visible under the discovery overlay's rule, the same cells as
+/// `explored(-1, z)`: its 8-tile cell has been explored by the first living community.
+/// Done and unseen jobs are omitted, not reported as zero; a job with work_total 0 keeps its
+/// raw counters rather than wearing an invented percentage. Structure build progress for
+/// these jobs already rides on `structures()` (progress*100). Read-only. Rows are i64: ids
+/// and counters are u32 and must not silently wrap at i32::MAX; a u32 fits an i64 exactly,
+/// so the widening is lossless (DesignationId is a u32 newtype — verified at the type).
+fn job_meter_rows(w: &World) -> Vec<i64> {
+    use hf_sim::work::DesignationKind as K;
+    let visible = |p: hf_sim::ids::TilePos| {
+        w.grid.in_bounds(p)
+            && w.communities
+                .iter()
+                .find(|c| !c.dissolved)
+                .is_some_and(|c| c.explored.contains(&(p.x >> 3, p.y >> 3, p.z)))
+    };
+    let mut out = Vec::new();
+    for d in &w.designations {
+        if d.done
+            || !visible(d.pos)
+            || !matches!(
+                d.kind,
+                K::Mine
+                    | K::DigStairs
+                    | K::DigEarth
+                    | K::DigChannel
+                    | K::BuildWall(_)
+                    | K::BuildDoor
+                    | K::BuildFloor(_)
+                    | K::BuildRoof(_)
+                    | K::BuildStairs(_)
+                    | K::BuildStructure(..)
+            )
+        {
+            continue;
+        }
+        out.extend([d.id.0 as i64, d.work_total as i64, d.work_left as i64]);
+    }
+    out
+}
+
 #[godot_api]
 impl SimHost {
     #[func]
@@ -1203,6 +1302,7 @@ impl SimHost {
             session: s,
             feed: std::mem::take(&mut self.feed),
             sounds: std::mem::take(&mut self.sounds),
+            gains: std::mem::take(&mut self.gains),
             bodies: std::mem::take(&mut self.bodies),
             director: std::mem::take(&mut self.director),
             published: self.published,
@@ -1215,6 +1315,7 @@ impl SimHost {
         self.session = Some(core.session);
         self.feed = core.feed;
         self.sounds = core.sounds;
+        self.gains = core.gains;
         self.bodies = core.bodies;
         self.director = core.director;
         self.published = core.published;
@@ -1408,6 +1509,7 @@ impl SimHost {
         self.forget_steps();
         self.feed.clear();
         self.sounds.clear();
+        self.gains.clear();
         self.bodies.clear();
         self.director = Director::default();
         self.published = None;
@@ -1595,6 +1697,27 @@ impl SimHost {
             row.push(&fav.to_variant());
             row.push(&GString::from(because.as_str()).to_variant());
             row.push(&GString::from(key.as_str()).to_variant());
+            out.push(&row.to_variant());
+        }
+        out
+    }
+
+    /// Newest 4096 undrained practice credits in action order. Each row gives
+    /// tick, agent ID, skill index (mind::skills::ALL), actual XP gained,
+    /// effective level before and after. Unfound people are excluded.
+    #[func]
+    fn drain_skill_gains(&mut self) -> VarArray {
+        self.poll();
+        let mut out = VarArray::new();
+        for (tick, g) in self.gains.drain(..) {
+            let row = varray![
+                tick as i64,
+                g.agent.0 as i32,
+                g.skill as i32,
+                g.xp_gained,
+                g.level_before,
+                g.level_after
+            ];
             out.push(&row.to_variant());
         }
         out
@@ -3853,8 +3976,7 @@ impl SimHost {
         let mut out = PackedInt32Array::new();
         let Some(w) = self.world() else { return out };
         for (p, k, v) in hf_sim::residue::visible(w) {
-            let left =
-                (v.until - w.tick()).saturating_mul(1000) / v.until.saturating_sub(v.since).max(1);
+            let left = v.left_thousandths(k, w.tick());
             for n in [
                 p.x,
                 p.y,
@@ -3885,7 +4007,8 @@ impl SimHost {
     /// #192), mood cue (0 none, 1 miserable, 2 low, 3 content, 4 cheerful, 5 near breaking),
     /// strongest thought (ThoughtKind + 1 by absolute weight, 0 below 0.25 or no living person).
     /// Poses are 0 idle, 1 walking, 2 working, 3 carrying, 4 sleeping, 5 sitting, 6 fighting,
-    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating.
+    /// 7 struck, 8 falling, 9 lying, 10 talking, 11 eating, 12 drinking, 13 sitting, 14 looking
+    /// about, 15 dazed, 16 warming.
     #[func]
     fn agents(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
@@ -4186,6 +4309,23 @@ impl SimHost {
         out
     }
 
+    /// Job meters for visible dig and build jobs, 3 i64 values each: id, work_total,
+    /// work_left (the designation's own counters; nothing derived). Only in-flight jobs
+    /// whose 8-tile cell the first living community has explored (the discovery overlay's
+    /// rule, as `explored(-1, z)`); done and unseen jobs are omitted, not zeroed. The build
+    /// progress of the structure a build job produces already rides on `structures()`
+    /// (progress*100).
+    #[func]
+    fn job_meters(&self) -> PackedInt64Array {
+        let mut out = PackedInt64Array::new();
+        if let Some(w) = self.world() {
+            for v in job_meter_rows(w) {
+                out.push(v);
+            }
+        }
+        out
+    }
+
     /// What each agent carries, as [id, kind, material] triples: the material (an id into
     /// `material_slugs`) picks the same icon in hand as on the ground (#186).
     #[func]
@@ -4198,6 +4338,20 @@ impl SimHost {
                     out.push(it.kind as i32);
                     out.push(it.material.0 as i32);
                 }
+            }
+        }
+        out
+    }
+
+    /// Open workshop orders, five integers each: designation id, recipe id,
+    /// work_left, work_total (raw work ticks), visible worker id or -1.
+    /// Join to designations() by id for position and material readiness.
+    #[func]
+    fn bench_meters(&self) -> PackedInt64Array {
+        let mut out = PackedInt64Array::new();
+        if let Some(w) = self.world() {
+            for value in bench::rows(w).flatten() {
+                out.push(value);
             }
         }
         out
@@ -4881,6 +5035,121 @@ mod tests {
         assert_eq!(person_pose(&w, &w.agents[0], false, Some(9)), 9);
     }
 
+    #[test]
+    fn hearth_sitters_face_the_hearth() {
+        use hf_sim::mind::Stay;
+        let mut w = World::opening_world(815);
+        let p = w.agents[0].pos;
+        w.agents[0].path.clear();
+        w.agents[0].from = p;
+        w.agents[0].move_ticks = 0;
+        w.agents[0].move_total = 0;
+        w.agents[0].fought_at = 0;
+        w.agents[0].body.wounds.clear();
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::AtHearth,
+        };
+        let mut h = w.structures[0].clone();
+        h.kind = hf_sim::structures::StructureKind::Hearth;
+        h.progress = 1.0;
+        h.pos = p.offset(-3, 1, 0);
+        w.structures.push(h);
+        // Facing east (2) to start, so only the fix can turn them west (1).
+        w.agents[0].facing = 2;
+        let a = w.agents[0].clone();
+        assert_eq!(
+            agent_row(&w, &a, None)[5],
+            1,
+            "a hearth to the west is faced"
+        );
+        // Someone sat for another reason, near the same hearth, is not turned toward it.
+        for why in [
+            Stay::Praying,
+            Stay::Withdrawn,
+            Stay::CatchingBreath,
+            Stay::StudyingThin,
+        ] {
+            w.agents[0].activity = Activity::Staying {
+                ticks_left: 20,
+                why,
+            };
+            let a = w.agents[0].clone();
+            assert_eq!(
+                agent_row(&w, &a, None)[5],
+                2,
+                "{why:?} keeps their own facing"
+            );
+        }
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::KeepingWatch,
+        };
+        w.agents[0].facing = 2;
+        let a = w.agents[0].clone();
+        assert_eq!(
+            agent_row(&w, &a, None)[5],
+            2,
+            "a watcher keeps their facing"
+        );
+    }
+
+    #[test]
+    fn staying_reasons_have_their_poses_without_changing_priority() {
+        use hf_sim::mind::Stay;
+        let mut w = World::opening_world(812);
+        {
+            let a = &mut w.agents[0];
+            a.path.clear();
+            a.from = a.pos;
+            a.move_ticks = 0;
+            a.move_total = 0;
+            a.fought_at = 0;
+            a.body.wounds.clear();
+        }
+        let cases = [
+            (Stay::AtHearth, POSE_SIT),
+            (Stay::Withdrawn, POSE_SIT),
+            (Stay::Praying, POSE_SIT),
+            (Stay::StudyingThin, POSE_SIT),
+            (Stay::CatchingBreath, POSE_SIT),
+            (Stay::AtObservance, POSE_SIT),
+            (Stay::Searching, POSE_LOOK),
+            (Stay::LookingAbout, POSE_LOOK),
+            (Stay::Dazed, POSE_DAZED),
+            (Stay::Sulking, POSE_DAZED),
+            (Stay::Warming, POSE_WARM),
+            (Stay::Parleying, POSE_TALK),
+            (Stay::KeepingWatch, 0),
+            (Stay::Confronting, 0),
+        ];
+        for (why, pose) in cases {
+            w.agents[0].activity = Activity::Staying {
+                ticks_left: 20,
+                why,
+            };
+            assert_eq!(person_pose(&w, &w.agents[0], false, None), pose, "{why:?}");
+        }
+        w.agents[0].activity = Activity::Staying {
+            ticks_left: 20,
+            why: Stay::Warming,
+        };
+        w.agents[0].species = hf_sim::agents::Species::Deer;
+        assert_eq!(
+            person_pose(&w, &w.agents[0], false, None),
+            0,
+            "animals keep idle"
+        );
+        w.agents[0].species = hf_sim::agents::Species::Person;
+        w.agents[0].fought_at = w.meta.tick.max(1);
+        assert_eq!(person_pose(&w, &w.agents[0], false, None), 6);
+        w.agents[0].fought_at = 0;
+        let pos = w.agents[0].pos;
+        w.agents[0].path.push(pos.offset(1, 0, 0));
+        w.agents[0].move_total = 1;
+        assert_eq!(person_pose(&w, &w.agents[0], false, None), 1);
+    }
+
     /// #485: drinking and tending have rows of their own, only for the real activity and
     /// order, with the hands free of the spear and of the builder's bundle.
     #[test]
@@ -4951,6 +5220,138 @@ mod tests {
         assert_eq!(
             row[19], -1,
             "a healer's hands hold neither bundle nor spear"
+        );
+    }
+
+    /// W172 F1: job meters list only visible, in-flight dig and build jobs, carrying the
+    /// designation's own counters; done, unseen and out-of-scope orders are omitted, never
+    /// zeroed, and the export adds no math of its own.
+    #[test]
+    fn job_meters_list_only_visible_in_flight_dig_and_build_jobs() {
+        use hf_sim::work::DesignationKind as K;
+        let mut w = World::opening_world(7);
+        w.designations.clear();
+        let cid = w.communities[0].id;
+        let anchor = w.agents[0].pos;
+        let at = hf_sim::ids::TilePos::new;
+        let seen = at(anchor.x + 16, anchor.y + 16, anchor.z);
+        let seen2 = at(anchor.x + 24, anchor.y + 16, anchor.z);
+        let cell = |p: hf_sim::ids::TilePos| (p.x >> 3, p.y >> 3, p.z);
+        // Deterministic unseen fixture: the first in-bounds tile whose 8-tile cell is neither
+        // explored already nor one of the two cells about to be exposed.
+        let taken = [cell(seen), cell(seen2)];
+        let mut unseen = None;
+        for dx in (8..w.grid.width).step_by(8) {
+            let p = at(anchor.x + dx, anchor.y, anchor.z);
+            let c = cell(p);
+            if w.grid.in_bounds(p) && !w.communities[0].explored.contains(&c) && !taken.contains(&c)
+            {
+                unseen = Some(p);
+                break;
+            }
+        }
+        let unseen = unseen.expect("fixture: an in-bounds cell is neither explored nor taken");
+        w.communities[0].explored.insert(cell(seen));
+        w.communities[0].explored.insert(cell(seen2));
+        let push = |w: &mut World,
+                    kind: K,
+                    pos: hf_sim::ids::TilePos,
+                    left: u32,
+                    total: u32,
+                    done: bool| {
+            let id = w.alloc_designation_id();
+            w.designations.push(hf_sim::work::Designation {
+                id,
+                kind,
+                pos,
+                requirements: Vec::new(),
+                work_left: left,
+                work_total: total,
+                max_workers: 1,
+                priority: 5,
+                created: 0,
+                failures: 0,
+                done,
+                community: Some(cid),
+                owner: None,
+            });
+            id
+        };
+        let mine = push(&mut w, K::Mine, seen, 150, 200, false);
+        let wall = push(
+            &mut w,
+            K::BuildWall(hf_sim::world::Material::WOOD),
+            seen2,
+            40,
+            40,
+            false,
+        );
+        let channel = push(&mut w, K::DigChannel, unseen, 10, 10, false);
+        let floor_done = push(
+            &mut w,
+            K::BuildFloor(hf_sim::world::Material::WOOD),
+            seen,
+            0,
+            10,
+            true,
+        );
+        let haul = push(&mut w, K::Haul, seen, 5, 5, false);
+        let clay = push(&mut w, K::DigEarth, seen, 0, 0, false);
+        let big = push(&mut w, K::Mine, seen2, u32::MAX - 7, u32::MAX, false);
+
+        let rows = job_meter_rows(&w);
+        assert_eq!(
+            rows,
+            vec![
+                mine.0 as i64,
+                200,
+                150,
+                wall.0 as i64,
+                40,
+                40,
+                clay.0 as i64,
+                0,
+                0,
+                big.0 as i64,
+                u32::MAX as i64,
+                u32::MAX as i64 - 7,
+            ],
+            "exactly the visible in-flight dig/build jobs, own counters, designation order"
+        );
+        // Ids are compared in the id column only: a count can legitimately equal an id.
+        let ids: Vec<i64> = rows.chunks(3).map(|c| c[0]).collect();
+        assert!(
+            !ids.contains(&(channel.0 as i64)),
+            "unseen job omitted, not zeroed"
+        );
+        assert!(!ids.contains(&(floor_done.0 as i64)), "done job omitted");
+        assert!(
+            !ids.contains(&(haul.0 as i64)),
+            "a haul order is not a dig or build job"
+        );
+        assert_eq!(job_meter_rows(&w), rows, "pure read: two calls, one answer");
+        w.designations
+            .iter_mut()
+            .find(|d| d.id == mine)
+            .unwrap()
+            .work_left -= 50;
+        assert_eq!(
+            job_meter_rows(&w),
+            vec![
+                mine.0 as i64,
+                200,
+                100,
+                wall.0 as i64,
+                40,
+                40,
+                clay.0 as i64,
+                0,
+                0,
+                big.0 as i64,
+                u32::MAX as i64,
+                u32::MAX as i64 - 7,
+            ],
+            "a counter change moves the meter (here staged by hand); the export adds no math"
         );
     }
 

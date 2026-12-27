@@ -318,7 +318,20 @@ pub fn cohesion_word(c: f32) -> Option<&'static str> {
     }
 }
 
+/// How long a camp left behind is remembered as left (C69, #243, #1927): a hundred days.
+pub const LEFT_CAMP_TICKS: u64 = 100 * crate::time::TICKS_PER_DAY;
+
 impl Community {
+    /// The camps this community left in the last hundred days (not moved back to, and what
+    /// stands there is no part of the camp it lives in now, #1927).
+    pub fn camps_left(&self, tick: u64) -> Vec<TilePos> {
+        self.old_camps
+            .iter()
+            .filter(|(_, t)| tick.saturating_sub(*t) < LEFT_CAMP_TICKS)
+            .map(|(p, _)| *p)
+            .collect()
+    }
+
     pub fn new(id: CommunityId, name: String, home: TilePos, founded: u64) -> Self {
         Community {
             id,

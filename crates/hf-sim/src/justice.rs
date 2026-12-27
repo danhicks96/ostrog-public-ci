@@ -150,6 +150,7 @@ fn note_repute(w: &mut World, who: usize, to: AgentId, d: Domain, amount: f32) {
 
 /// Each day what people hold of others fades, and the faint is let go.
 fn fade_repute(w: &mut World) {
+    // scaffold: forces daily .97 repute fade with .05 deletion threshold.
     for a in w.agents.iter_mut() {
         if a.repute.is_empty() {
             continue;
@@ -171,6 +172,7 @@ pub fn discredit(w: &mut World, who: usize, to: AgentId, d: Domain, amount: f32)
 /// Everyone of `doer`'s community awake within ten tiles, who actually had line of sight to
 /// the deed, saw it (D48, #1247: a miner in the next gallery does not credit the cook).
 fn witnessed(w: &mut World, doer: AgentId, d: Domain, amount: f32, also: Option<AgentId>) {
+    // scaffold: forces ten-tile witness gates for leadership credit.
     let Some(i) = idx(w, doer) else { return };
     let (at, cid) = (w.agents[i].pos, w.agents[i].community);
     if cid.is_none() {
@@ -266,6 +268,10 @@ fn could_see(w: &World, k: usize, at: TilePos) -> bool {
 /// An offence: `offender` did `what` at `at`, to `victim` if anyone. Called where it happens
 /// (systems/strain.rs: a fight, a tantrum).
 pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &str, at: TilePos) {
+    // scaffold: forces nearest eligible finder within 14 launches blame.
+    // scaffold: forces without victim or witness, flat 50% return before searching for finder.
+    // scaffold: forces victim, else nearest awake sighted witness within eight, supplies the accusation.
+    // scaffold: forces non-fight, non-grave events use flat 35% reporting.
     let Some(cid) = w.agents[offender].community else {
         return;
     };
@@ -327,11 +333,12 @@ pub fn offence(w: &mut World, offender: usize, victim: Option<AgentId>, what: &s
 }
 
 /// D48: with no witness, the one who finds a wrong (`finder`, standing at `at`) lays it on
-/// whoever of their community within 14 tiles they like least — not necessarily `truly`, who
-/// really did it. Used by `offence`'s nobody-saw branch and by a household keeper who finds
-/// food short in the chest (#1796). Does not re-check `truly`'s whereabouts: call this only
-/// where the caller has already ruled out a witness, since it never counts the finder as one
-/// (that is `offence`'s `seen` test, which this intentionally skips).
+/// whoever of their community on the offence's own level and within 14 tiles they like least
+/// (#2011) — not necessarily `truly`, who really did it. Used by `offence`'s nobody-saw branch
+/// and by a household keeper who finds food short in the chest (#1796). Does not re-check
+/// `truly`'s whereabouts: call this only where the caller has already ruled out a witness, since
+/// it never counts the finder as one (that is `offence`'s `seen` test, which this intentionally
+/// skips).
 ///
 /// The one blamed is accused as usual (`accuse`), and the finder's opinion of them alone
 /// sours: `relate(blamed, -0.3)` and a `Hardship` memory of them. The finder's opinion of
@@ -345,10 +352,17 @@ pub fn lay_blame(
 ) -> Option<AgentId> {
     let fi = idx(w, finder)?;
     let cid = w.agents[fi].community?;
+    // Only someone on the offence's own level can be blamed (#2011): `dist` charges four a level,
+    // so a member three levels down is inside the reach, and the witness, finder and
+    // missing-food searches all stay on the level.
     let suspects: Vec<usize> = (0..w.agents.len())
         .filter(|&k| {
             let a = &w.agents[k];
-            a.alive && a.community == Some(cid) && a.id != finder && a.pos.dist(at) <= 14
+            a.alive
+                && a.community == Some(cid)
+                && a.id != finder
+                && a.pos.z == at.z
+                && a.pos.dist(at) <= 14
         })
         .collect();
     let &s = suspects.iter().min_by(|&&x, &&y| {
@@ -410,6 +424,7 @@ const MISSING_FOOD_FIND_RANGE: i32 = 3;
 /// `offence` (whose `seen` test would count the finder standing at the chest as a witness and
 /// correctly name the true taker — see `lay_blame`'s doc comment).
 pub fn find_missing_food(w: &mut World) {
+    // scaffold: forces missing-food suspicion expires after ten days, finder within three.
     let tick = w.meta.tick;
     let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
     for cid in cids {
@@ -461,6 +476,7 @@ pub const MAIMING: &str = "maiming";
 
 /// The gravest offences: always taken up, and a conviction is exile, liked or not (#322, #404).
 pub fn grave(what: &str) -> bool {
+    // scaffold: forces deep gate, arson, killing and maiming form a universal grave list.
     what == DEEP_GATE || what == ARSON || what == KILLING || what == MAIMING
 }
 
@@ -604,6 +620,7 @@ pub fn accuse(
 /// Once a day: deference fades and the followed are worked out; at six in the evening the
 /// day's accusations are judged.
 pub fn step(w: &mut World) {
+    // scaffold: forces follow at hour 17 plus 300 ticks, judgement at 18 plus 300, midnight repute and missing food.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY == 17 * TICKS_PER_HOUR + 300 {
         follow(w);
@@ -618,6 +635,8 @@ pub fn step(w: &mut World) {
 }
 
 fn follow(w: &mut World) {
+    // scaffold: forces domain follow threshold 1.0.
+    // scaffold: forces deference multiplied by .95, total at most .01 removed.
     let tick = w.meta.tick;
     for a in w.agents.iter_mut() {
         for x in a.defers.iter_mut() {
@@ -685,6 +704,7 @@ fn follow(w: &mut World) {
 /// Who judges in `cid`: the one followed in the social domain, else the eldest adult; never
 /// the accused.
 fn judge_of(w: &World, cid: CommunityId, not: AgentId) -> Option<usize> {
+    // scaffold: forces social leader judges, else oldest eligible adult, with ID tie resolution.
     let c = w.communities.iter().find(|c| c.id == cid)?;
     if let Some(l) = c.leaders[Domain::Social as usize].filter(|l| *l != not) {
         if let Some(i) = idx(w, l).filter(|&i| w.agents[i].community == Some(cid)) {
@@ -706,6 +726,12 @@ fn judge_of(w: &World, cid: CommunityId, not: AgentId) -> Option<usize> {
 }
 
 fn judge_all(w: &mut World) {
+    // scaffold: forces non-pardon imposes kin hostility toward the accuser even without personal knowledge.
+    // scaffold: forces wrongful judgement imposes fixed resentment and ally response above .3.
+    // scaffold: forces exile is carried out directly, true deep-gate offence also exposes society.
+    // scaffold: forces amends verdict grants .2 and .3 opinion immediately.
+    // scaffold: forces forty-day record, opinion sign and prior count prescribe pardon, amends or exile.
+    // scaffold: forces wait up to 60 days for absent accuser on marked cases.
     let tick = w.meta.tick;
     let cids: Vec<CommunityId> = w.communities.iter().map(|c| c.id).collect();
     for cid in cids {
@@ -850,6 +876,7 @@ fn judge_all(w: &mut World) {
 /// Out of the community and the valley, to the nearest inhabited place beyond it, which holds
 /// it against the valley (siege.rs grudges).
 fn exile(w: &mut World, i: usize) {
+    // scaffold: forces exile sets state and routes to an inhabited destination.
     let tick = w.meta.tick;
     let who = w.agents[i].id;
     let at = w.agents[i].pos;

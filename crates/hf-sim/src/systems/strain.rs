@@ -26,6 +26,9 @@ pub const FINE_ROOM: f32 = 0.2;
 
 /// Thoughts from the events of this tick. Runs after flush, like culture::observe.
 pub fn observe(w: &mut World) {
+    // scaffold: forces nearby loss response uses same level and ten tiles.
+    // scaffold: forces death assigns typed family grief or queues remote notice by kin link.
+    // scaffold: forces exile distress treats kin at full weight and fixes eight days.
     let tick = w.meta.tick;
     let events = w.last_events.clone();
     for e in &events {
@@ -313,6 +316,7 @@ fn slept_rough(w: &mut World, who: AgentId, src: Option<crate::ids::EventId>) {
 /// Those who hold `who` dear: partner, parents, children and siblings, and anyone whose
 /// opinion of them is at least +0.6. Returns (person, their opinion, is kin), by id.
 pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
+    // scaffold: forces loved-by set is kin or opinion at least .6.
     let Some(me) = w.agents.iter().find(|a| a.id == who) else {
         return Vec::new();
     };
@@ -857,14 +861,14 @@ pub fn step(w: &mut World) {
                     left = left.min(TICKS_PER_HOUR as i64);
                 }
                 let left = left.max(TICKS_PER_HOUR as i64) as u32;
-                // OST-550: a daze of grief for someone they have lost is spent at their grave,
-                // if there is one; otherwise it is spent in place.
+                // OST-550: a daze of grief for someone they have lost is spent at their grave, if
+                // they know where that is (#1819); otherwise it is spent in place.
                 let grave = match &cause {
                     Cause::Feeling(
                         crate::mind::feelings::FeelingKind::Grief,
                         Subject::Person(d),
                     ) if w.agents[i].bereaved.iter().any(|b| b.who == *d) => {
-                        w.graves.iter().find(|g| g.dead == *d).map(|g| g.pos)
+                        crate::accounts::knows_grave_of(w, &w.agents[i], *d).map(|g| g.at)
                     }
                     _ => None,
                 };
@@ -1067,6 +1071,7 @@ pub fn fight(
 /// The wound names who struck it and that it was struck in anger (#404): a death or a lost limb
 /// from it is a killing or a maiming (health.rs, `justice::struck_down`).
 fn struck(w: &mut World, y: usize, x: usize, r: &mut impl Rng) {
+    // scaffold: forces unarmed fight wound kind: roll < 0.8 bruise, < 0.95 cut, else break.
     use crate::body::{Part, WoundKind};
     let by = w.agents[y].id;
     let before = w.agents[x].body.wounds.len();

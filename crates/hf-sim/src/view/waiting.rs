@@ -8,11 +8,8 @@
 use crate::agents::Agent;
 use crate::items::ItemPlace;
 use crate::mind::beliefs::Topic;
-use crate::work::{Designation, DesignationKind, ResKey};
+use crate::work::{Designation, DesignationKind, ResKey, SET_ASIDE_AFTER};
 use crate::world_state::World;
-
-/// Failed tries after which `decide` no longer considers an order (systems/decide.rs).
-const SET_ASIDE_AFTER: u32 = 12;
 
 /// "Planned: wall (Aelsin has taken it)", "Planned: felling (nobody can: 2 will not fell a
 /// living tree, 1 is a child)". The block panel's line for an order on a tile.

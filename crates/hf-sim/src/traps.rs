@@ -94,9 +94,7 @@ pub fn set(w: &mut World, i: usize, at: TilePos) {
         by,
         set: tick,
     });
-    w.agents[i]
-        .skills
-        .practise(crate::mind::Skill::Animals, 0.3);
+    w.agents[i].practise(crate::mind::Skill::Animals, 0.3, &mut w.skill_gains);
     w.events.push(
         tick,
         Some(at),
@@ -167,8 +165,13 @@ pub fn step(w: &mut World) {
             if let Some(g) = game {
                 if r.gen_bool(0.6) {
                     let animal = w.agents[g].id;
-                    w.agents[g].alive = false;
-                    w.agents[g].death = Some("snared".into());
+                    // The one death record every other kill leaves (#2020): a `Died` with its
+                    // cause, which is what the carrion marker and the chronicle read, so the
+                    // hare in the snare is not the one death that leaves no trace. It dies where
+                    // the snare is, which is where its meat is laid; `Snared` stays as the
+                    // trapper's side of it.
+                    w.agents[g].pos = t.pos;
+                    crate::systems::life::die(w, animal, "snared".into());
                     w.create_item(ItemKind::RawMeat, 2, ItemPlace::Ground(t.pos), 0.5, "snare");
                     w.events.push(
                         tick,

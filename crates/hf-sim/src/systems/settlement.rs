@@ -156,7 +156,7 @@ pub fn step(w: &mut World) {
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
         !d.done
-            && (d.failures <= 12 || fey_works.contains(&d.id))
+            && (d.failures <= crate::work::SET_ASIDE_AFTER || fey_works.contains(&d.id))
             && !stale_haul
             && !stale_animal
             && !stale_sow
@@ -304,6 +304,95 @@ pub(super) fn reachable_from(
                     .any(|a| a.id == *m && a.alive && nav.reach(a.pos, p))
             })
         })
+}
+
+/// Whether the camp has a hearth of its own that its people can use: one the `holds_at_home`
+/// circle takes in (#1927) and where someone from home can stand, the hearth's own tile or a
+/// tile beside it (`stand_tile`, as the cook order and the ring judge reach). The circle has no
+/// reach term, so a hearth sealed in a rock pocket twelve tiles away counted as the camp's own
+/// and no hearth was ever ordered: seven of ten founders froze beside it (#2098). Judged only
+/// while home itself is on open ground, as the ring is: a home nobody can stand on reaches
+/// nothing, and every hearth would count as lost. With no navigation built there is nothing to
+/// judge by and the circle alone counts, as `reachable_from` does; the helper builds nothing,
+/// so asking it changes nothing about what the rest of the pass finds.
+fn camp_hearth_stands(w: &World, here: &Here) -> bool {
+    let home = here.home;
+    let judge = w
+        .nav
+        .as_ref()
+        .is_some_and(|n| n.component_of(home).is_some());
+    w.structures.iter().any(|s| {
+        s.kind == StructureKind::Hearth
+            && here.holds_at_home(s.pos)
+            && (!judge || crate::work::planner::stand_tile(w, home, s.pos).is_some())
+    })
+}
+
+/// Whether the community's people could walk to a stack on the ground (#2096): from its home,
+/// or from where any living member stands, as `reachable_from` judges, so a home shut in by a
+/// house whose door is not yet hung does not make the food outside it unreachable to the people
+/// standing there. The distance circle (`Here`) has no reach term, so food in a room sealed in
+/// rock a dozen tiles from home was counted as the camp's food in hand: the days of eating read
+/// ten, no hunting or fishing was ordered, and the founders ate down what they could reach and
+/// went hungry beside a larder nobody could open. With no navigation built, or when home or the
+/// stack lies on a tile no region covers, there is nothing to judge by and every such stack
+/// counts. Members' places are read once, and only when a stack is out of reach from home, so
+/// the common pass costs a few region lookups a stack.
+struct Fetch<'a> {
+    w: &'a World,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+    members: std::cell::OnceCell<Vec<TilePos>>,
+}
+
+impl<'a> Fetch<'a> {
+    fn new(w: &'a World, cid: crate::ids::CommunityId, home: TilePos) -> Fetch<'a> {
+        Fetch {
+            w,
+            cid,
+            home,
+            members: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn can(&self, p: TilePos) -> bool {
+        let Some(nav) = self.w.nav.as_ref() else {
+            return true;
+        };
+        // A home or a stack on a tile no navigation region covers (a wall, a tile not yet
+        // walkable) cannot be told apart from a sealed room by comparing regions: nothing to
+        // judge by, so it counts as before.
+        if nav.component_of(self.home).is_none() || nav.component_of(p).is_none() {
+            return true;
+        }
+        if nav.reach(self.home, p) {
+            return true;
+        }
+        self.members
+            .get_or_init(|| {
+                let Some(c) = self.w.communities.iter().find(|c| c.id == self.cid) else {
+                    return Vec::new();
+                };
+                let mine: std::collections::BTreeSet<_> = c.members.iter().collect();
+                self.w
+                    .agents
+                    .iter()
+                    .filter(|a| a.alive && mine.contains(&a.id))
+                    .map(|a| a.pos)
+                    .collect()
+            })
+            .iter()
+            .any(|q| nav.reach(*q, p))
+    }
+
+    /// A stack the community holds that its people could fetch: ground only, the place `Here`
+    /// reads; a carried or kept stack has no tile to judge and is not asked.
+    fn stack(&self, it: &crate::items::Item) -> bool {
+        match it.place {
+            ItemPlace::Ground(p) => self.can(p),
+            _ => true,
+        }
+    }
 }
 
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
@@ -519,7 +608,17 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
         .count() as u32;
     if logs + chops_open * 3 < logs_wanted {
         let needed = ((logs_wanted - logs) / 3 + 1).min(4);
-        let trees = chop_candidates(w, home);
+        let mut trees = chop_candidates(w, home);
+        // No tree within reach and not a log or a billet of firewood in the stores, nor a felling
+        // under way: look past forty tiles for one (#1922). With wood in hand, or a nearer tree,
+        // nobody is sent so far.
+        if trees.is_empty()
+            && logs == 0
+            && chops_open == 0
+            && count_kind(w, &here, ItemKind::Firewood) == 0
+        {
+            trees = far_chop_candidates(w, home);
+        }
         for p in trees.into_iter().take(needed as usize) {
             post(w, DesignationKind::Chop, p, 6);
         }
@@ -527,18 +626,35 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
 
     // 4. Stone: quarry the nearest exposed rock face when hearth/well need blocks.
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
-    let blocks =
-        count_kind(w, &here, ItemKind::StoneBlock) + count_kind(w, &here, ItemKind::RoughStone);
-    let blocks_wanted = wanted_blocks_for_sites(w, cid)
-        + if w
-            .structures
-            .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
-        {
-            0
+    let rough_stone = count_kind(w, &here, ItemKind::RoughStone);
+    let blocks = count_kind(w, &here, ItemKind::StoneBlock) + rough_stone;
+    let hearth_stands = camp_hearth_stands(w, &here);
+    let blocks_wanted = wanted_blocks_for_sites(w, cid) + if hearth_stands { 0 } else { 4 };
+    // The hearth is costed in rough stone, and a requirement is met by its item kind exactly, so
+    // a dressed block never satisfies it (#2101). A camp whose whole stock was dressed stone read
+    // the combined count above as enough, posted no mine, and froze beside a hearth order that
+    // could not be filled. The hearth's own rough stone is wanted as rough stone alone: all four
+    // before an order stands, what its order still lacks once one does.
+    let hearth_rough_wanted = if hearth_stands {
+        0
+    } else {
+        let is_hearth = |d: &Designation| {
+            matches!(
+                d.kind,
+                DesignationKind::BuildStructure(StructureKind::Hearth, _)
+            )
+        };
+        if open_orders(w, cid).any(is_hearth) {
+            open_orders(w, cid)
+                .filter(|d| is_hearth(d))
+                .flat_map(|d| d.missing())
+                .filter(|(k, _)| *k == ItemKind::RoughStone)
+                .map(|(_, n)| n)
+                .sum()
         } else {
             4
-        };
+        }
+    };
     let mines_open = open_orders(w, cid)
         // Only cuts into stone give blocks (#177: an ore face counted too, so a community short
         // of stone could mine a vein for ever and never get a block).
@@ -551,7 +667,10 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let shafts_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::DigStairs)
         .count() as u32;
-    if blocks + mines_open * 2 < blocks_wanted && shafts_open == 0 {
+    if (blocks + mines_open * 2 < blocks_wanted
+        || rough_stone + mines_open * 2 < hearth_rough_wanted)
+        && shafts_open == 0
+    {
         // #405: harder stone found down the mine is cut there, not at a face.
         let face = if crate::delving::stone_level(w, cid).is_some() {
             None
@@ -568,10 +687,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // 5. A hearth near the stockpile once there are blocks or a quarry.
     // Their own hearth (the M4 review: a community that split off counted the old one's,
     // never built one, and thirteen of it froze in a winter).
-    if !w
-        .structures
-        .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds(s.pos))
+    if !hearth_stands
         && !has_designation(w, |k| {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
@@ -592,7 +708,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let beds = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_at_home(s.pos))
         .count() as u32;
     // A home someone has proposed and nobody has yet found a place for (systems/projects.rs).
     let wanted = crate::project::open_of(w, cid, |k| {
@@ -1374,10 +1490,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     building_chain(w, cid, &here, home);
 
     // 7. Food: a field of grain when stored food is low; sow empty field tiles, harvest ripe ones.
+    let fetch = Fetch::new(w, cid, home);
     let food = w
         .items
         .iter()
-        .filter(|it| it.kind.is_food() && here.holds_item(it))
+        .filter(|it| it.kind.is_food() && here.holds_item(it) && fetch.stack(it))
         .map(|it| it.count)
         .sum::<u32>();
     // The field's tiles (C71, D35): grown from a seed near home to the mouths there are, six
@@ -1614,13 +1731,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     crate::livestock::plan(w, home, food < hunt_below);
 
     // 8. Cooking: when a hearth stands and raw food is on hand, cook meals.
-    let hearth = w
-        .structures
-        .iter()
-        .find(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
-        })
-        .map(|s| s.pos);
+    let hearth = hearth_to_cook_at(w, &here);
     let raw = w
         .items
         .iter()
@@ -2069,11 +2180,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 continue;
             }
             let station = rc::recipe(id).station;
-            let at = w
-                .structures
-                .iter()
-                .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-                .map(|s| s.pos);
+            let at = station_to_use(w, station, &here);
             if let Some(at) = at {
                 let mut d = make(w, DesignationKind::Craft(id), at, 6);
                 d.community = Some(cid);
@@ -2737,6 +2844,38 @@ pub(crate) fn upper_storey_reason(
     }
 }
 
+/// The first finished station of a kind that the community holds and someone can stand at
+/// (#2071). The planner took the first in list order, so a bench sealed in stone, or cut off by
+/// water, that stood first took every order for its recipe: no worker could plan it, it was set
+/// aside after its failures, and the next pass posted the same order at the same bench while a
+/// second standing open was never used. Judged from the home, as `plan_for` judges the worker
+/// (`stand_tile`: the station's own tile if a way leads there, else a tile beside it).
+fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| s.kind == kind && s.progress >= 1.0 && here.holds(s.pos))
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
+/// The first finished, lit hearth the community holds that a cook can stand beside (#2073). The
+/// planner took the first in list order, so a hearth cut off where it stood (a pocket closed by
+/// later walls) that came first took every Cook order: no worker could plan it, the orders sat
+/// unworked and counted against the quota of cooks, and a second hearth standing open was never
+/// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
+/// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
+fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+        })
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
 /// A finished upper room can host one workshop when no same-level site exists. Requiring every
 /// floor, wall and roof to be complete keeps a workshop from becoming a shortcut around the
 /// staged construction chain, while the navigation check keeps the project reachable through
@@ -2831,12 +2970,7 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
     }
     for (id, gap) in orders {
         let station = rc::recipe(id).station;
-        let Some(at) = w
-            .structures
-            .iter()
-            .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-            .map(|s| s.pos)
-        else {
+        let Some(at) = station_to_use(w, station, here) else {
             continue;
         };
         let open = w
@@ -2974,7 +3108,10 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     } else {
                         timber += 1;
                     }
-                } else if !w.designations.iter().any(|d| !d.done && d.pos == q) {
+                } else if matches!(t.shape, Shape::Open | Shape::Floor)
+                    && !w.designations.iter().any(|d| !d.done && d.pos == q)
+                {
+                    // A natural ramp or stair in the ring stays a way through (#1946).
                     gaps.push((q, door));
                 }
             }
@@ -3656,12 +3793,15 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
     // Gallery: mine stone neighbours of any open tile at the foot level, nearest first, as far
     // as the stone goes (C71: no set radius), while the stores want stone.
+    // Stone nearer another standing community's home is theirs, not this quarry's (#1943), as
+    // in every other count of what a community holds; the reach is the quarry's own thirty.
+    let here = Here::of(w, cid, home);
     let stone_stock: u32 = w
         .items
         .iter()
         .filter(|it| {
             matches!(it.kind, ItemKind::RoughStone | ItemKind::StoneBlock)
-                && here_holds(w, home, it)
+                && matches!(it.place, ItemPlace::Ground(p) if here.holds_within(p, 30))
         })
         .map(|it| it.count)
         .sum();
@@ -3698,11 +3838,6 @@ fn quarry_at(w: &mut World, home: TilePos, cid: crate::ids::CommunityId, site: T
     }
 }
 
-/// Whether an item lies within reach of `home` (the quarry's stone count, C71).
-fn here_holds(_w: &World, home: TilePos, it: &crate::items::Item) -> bool {
-    matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 30)
-}
-
 fn has_designation(w: &World, f: impl Fn(&DesignationKind) -> bool) -> bool {
     w.designations
         .iter()
@@ -3720,6 +3855,8 @@ fn site_tile(w: &World, p: TilePos) -> bool {
                     | DesignationKind::Chop
                     | DesignationKind::Mine
                     | DesignationKind::Sow
+                    // Nor an Uproot: it clears a plot, as a Sow plants one (#1921).
+                    | DesignationKind::Uproot
                     | DesignationKind::Harvest
                     | DesignationKind::DigEarth
                     | DesignationKind::DigChannel
@@ -3747,6 +3884,9 @@ fn item_kind(w: &World, id: crate::ids::ItemId) -> ItemKind {
 pub struct Here {
     pub(super) home: TilePos,
     others: Vec<TilePos>,
+    /// The camps the community left in the last hundred days (#1927): `holds_at_home` leaves
+    /// out what stands nearer one of them than the camp it lives in now.
+    left: Vec<TilePos>,
 }
 
 impl Here {
@@ -3759,12 +3899,34 @@ impl Here {
                 .filter(|c| c.id != cid && !c.dissolved)
                 .map(|c| c.home)
                 .collect(),
+            left: w
+                .communities
+                .iter()
+                .find(|c| c.id == cid)
+                .map(|c| c.camps_left(w.meta.tick))
+                .unwrap_or_default(),
         }
     }
 
     pub fn holds(&self, p: TilePos) -> bool {
+        self.holds_within(p, 45)
+    }
+
+    /// `holds` for a hearth or a bed, which a camp is counted to have where its people warm
+    /// themselves and sleep: not one that stands nearer a camp the community has left than the
+    /// camp it lives in now. A move goes twenty-five to forty-five tiles, so the old hearth and
+    /// beds still lay within the forty-five `holds` reaches and were counted at the new home,
+    /// which then ordered no hearth and fewer beds (#1927).
+    pub fn holds_at_home(&self, p: TilePos) -> bool {
         let d = p.dist(self.home);
-        d <= 45 && self.others.iter().all(|o| p.dist(*o) >= d)
+        self.holds(p) && self.left.iter().all(|o| p.dist(*o) >= d)
+    }
+
+    /// `holds` over a shorter reach than the usual forty-five (the quarry's stone count keeps
+    /// its thirty, C71, #1943).
+    pub fn holds_within(&self, p: TilePos, reach: i32) -> bool {
+        let d = p.dist(self.home);
+        d <= reach && self.others.iter().all(|o| p.dist(*o) >= d)
     }
 
     pub fn holds_item(&self, it: &crate::items::Item) -> bool {
@@ -3838,27 +4000,40 @@ pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -
 /// (sixteen of them) and a quarter as fast asleep (mind/needs.rs).
 pub const EATING_HOURS_A_DAY: f32 = 18.0;
 
-/// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its
-/// members carry, against `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether
-/// tomorrow's food is secured.
+/// The mouths a community feeds (#415, #2093): its enrolled members who are alive, children
+/// included because children eat, and never fewer than one. `food_days` and the plenty gate for
+/// a brew (`projects::brew`) both price a store against this one count.
+pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
+    w.communities
+        .iter()
+        .find(|c| c.id == cid)
+        .map_or(0, |c| {
+            c.members
+                .iter()
+                .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
+                .count()
+        })
+        .max(1) as f32
+}
+
+/// Days of eating a community holds (#415): the food lying in its ground (`Here`) where its
+/// people could walk to it (`Fetch`, #2096) and what its members carry, against
+/// `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether tomorrow's food is
+/// secured.
 pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return 0.0;
     };
     let here = Here::of(w, cid, c.home);
-    let people = c
-        .members
-        .iter()
-        .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
-        .count()
-        .max(1) as f32;
+    let fetch = Fetch::new(w, cid, c.home);
+    let people = living_mouths(w, cid);
     let hours: f32 = w
         .items
         .iter()
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
             ItemPlace::Carried(id) => c.members.contains(&id),
-            _ => here.holds_item(it),
+            _ => here.holds_item(it) && fetch.stack(it),
         })
         .map(|it| it.count as f32 * it.kind.nutrition_hours())
         .sum();
@@ -4296,6 +4471,42 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .collect();
     }
+    trees.sort_by_key(|p| home.dist(*p));
+    trees
+}
+
+/// How far a settlement with no wood at all will send for a tree (#1922): the sixty tiles the
+/// caverns' fungus trees are sought at (C58), past the forty the planner usually keeps to.
+pub const FAR_FELLING: i32 = 60;
+
+/// The trees a settlement with no wood would fell when none stands within forty tiles (#1922):
+/// mature, with a reachable side and no order on them, past forty and within sixty. Nearest
+/// first. Empty when anything nearer could be felled, so the farther ones are only ever asked
+/// for when `chop_candidates` has nothing; whether anyone goes is theirs to weigh.
+pub fn far_chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
+    if !chop_candidates(w, home).is_empty() {
+        return Vec::new();
+    }
+    let nav = w.nav.as_ref();
+    let mut trees: Vec<TilePos> = w
+        .plants
+        .iter()
+        .filter(|p| {
+            p.alive
+                && p.kind.is_tree()
+                && p.mature()
+                && home.dist(p.pos) > 40
+                && home.dist(p.pos) <= FAR_FELLING
+        })
+        .map(|p| p.pos)
+        .filter(|p| {
+            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+                let q = p.offset(*dx, *dy, 0);
+                w.grid.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
+            })
+        })
+        .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
+        .collect();
     trees.sort_by_key(|p| home.dist(*p));
     trees
 }

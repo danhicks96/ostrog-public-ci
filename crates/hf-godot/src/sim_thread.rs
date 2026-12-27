@@ -31,12 +31,30 @@ pub(crate) type Feed = Vec<(
     String,
 )>;
 
+/// Keep action order across tick batches. As with sounds, bound the display
+/// backlog if the client never drains it. The simulation emits every credit.
+pub(crate) type Gains = std::collections::VecDeque<(u64, hf_sim::mind::skills::SkillGain)>;
+
+pub(crate) fn append_gains(
+    target: &mut Gains,
+    gains: impl IntoIterator<Item = (u64, hf_sim::mind::skills::SkillGain)>,
+) {
+    const MAX_PENDING: usize = 4096;
+    for gain in gains {
+        if target.len() == MAX_PENDING {
+            target.pop_front();
+        }
+        target.push_back(gain);
+    }
+}
+
 /// Everything a tick changes: the session and what the feed, director, sounds and bodies keep
 /// between ticks.
 pub(crate) struct Core {
     pub session: Session,
     pub feed: Feed,
     pub sounds: Vec<(&'static str, TilePos)>,
+    pub gains: Gains,
     pub bodies: Bodies,
     pub director: Director,
     pub published: Option<u32>,
@@ -60,6 +78,14 @@ impl Core {
                 break;
             }
             let tick = s.world.tick();
+            append_gains(
+                &mut self.gains,
+                s.world
+                    .skill_gains
+                    .iter()
+                    .filter(|g| !hf_sim::view::known::is_unfound(&s.world, g.agent))
+                    .map(|g| (tick, *g)),
+            );
             crate::publish(
                 &s.world,
                 &s.chronicle,
@@ -227,6 +253,7 @@ mod tests {
             session,
             feed: Vec::new(),
             sounds: Vec::new(),
+            gains: Gains::new(),
             bodies: Bodies::default(),
             director: Director::default(),
             published: None,
@@ -235,6 +262,43 @@ mod tests {
             want_suggestion: false,
             failed: None,
         })
+    }
+
+    #[test]
+    fn conversation_credits_survive_a_batch_once_per_participant() {
+        use hf_sim::mind::{Activity, Skill};
+        let mut c = core(174);
+        let w = &mut c.session.world;
+        let at = w.agents[0].pos;
+        let tick = w.tick() + 1;
+        let mut expected = Vec::new();
+        for i in 0..2 {
+            let with = w.agents[1 - i].id;
+            let a = &mut w.agents[i];
+            a.pos = at;
+            a.from = at;
+            a.path.clear();
+            a.activity = Activity::Talking {
+                with,
+                ticks_left: 1,
+            };
+            let mut control = a.skills.clone();
+            control.practise(Skill::Social, 0.1);
+            expected.push((
+                a.id,
+                control.get(Skill::Social).xp - a.skills.get(Skill::Social).xp,
+            ));
+        }
+        c.run(3);
+        c.run(17);
+        assert!(c.failed.is_none());
+        let credits: Vec<_> = c
+            .gains
+            .iter()
+            .filter(|(t, g)| *t == tick && g.skill == Skill::Social)
+            .map(|(_, g)| (g.agent, g.xp_gained))
+            .collect();
+        assert_eq!(credits, expected);
     }
 
     /// #603: ticks run on the step thread, in uneven batches handed back and forth, leave the
@@ -260,6 +324,7 @@ mod tests {
                 hf_sim::digest::digest(&d.snapshot.world),
                 hf_sim::digest::digest(&here.session.world)
             );
+            assert_eq!(d.core.gains, here.gains);
             assert_eq!(d.core.feed.len(), here.feed.len(), "the same feed lines");
             t.discard(d.snapshot);
             there = Some(d.core);

@@ -25,9 +25,19 @@ pub fn line_of_sight(grid: &WorldGrid, from: TilePos, to: TilePos) -> bool {
 pub(crate) fn line_of_sight_by(
     from: TilePos,
     to: TilePos,
-    mut blocks_sight: impl FnMut(TilePos) -> bool,
+    blocks_sight: impl FnMut(TilePos) -> bool,
 ) -> bool {
     SIGHT_LINES.with(|c| c.set(c.get() + 1));
+    ray_clear_by(from, to, blocks_sight)
+}
+
+/// The same ray, not counted as a sight line: for what is not a look (light falling on a tile,
+/// #1654), so the cost tests of looking still count only looks.
+pub(crate) fn ray_clear_by(
+    from: TilePos,
+    to: TilePos,
+    mut blocks_sight: impl FnMut(TilePos) -> bool,
+) -> bool {
     if from.z != to.z {
         return false;
     }

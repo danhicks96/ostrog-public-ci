@@ -141,17 +141,25 @@ pub fn step(w: &mut World) {
         // Flee: a person within 6 tiles sends grazers running the other way; the White Hart
         // goes at fourteen (creatures.rs). They run from the nearest, not whoever is first in
         // the list: one further off on the far side must not send them towards a closer one.
+        // #1695: a predator that hunts this species counts too, on the same terms — a deer
+        // that perceives an approaching wolf runs, as it runs from a person. The pairs are the
+        // deliberate ones in agents::hunted_by, not every animal against every other.
         let wary = if species == Species::Hart { 14 } else { 6 };
         let threat = w
             .agents
             .iter()
             .filter(|o| {
-                o.alive && o.species == Species::Person && o.pos.z == me.z && me.dist(o.pos) <= wary
+                o.alive
+                    && (o.species == Species::Person
+                        || crate::agents::hunted_by(o.species, species))
+                    && o.pos.z == me.z
+                    && me.dist(o.pos) <= wary
             })
             .min_by_key(|o| me.dist(o.pos))
-            .map(|o| o.pos);
+            .map(|o| (o.pos, o.species));
         // Crows come down where something has died.
         let carrion = if species == Species::Crow {
+            w.ensure_nav();
             crate::creatures::carrion_near(w, me, 40)
         } else {
             None
@@ -167,7 +175,7 @@ pub fn step(w: &mut World) {
                 (c.y + r.gen_range(-1..=1)).clamp(1, w.grid.height - 2),
                 c.z,
             ))
-        } else if let (Some(t), true) = (threat, species != Species::Wolf) {
+        } else if let (Some((t, _)), true) = (threat, species != Species::Wolf) {
             // Away over the ground as it lies there, which on a slope is not the level it
             // stands on now.
             let dx = (me.x - t.x).signum() * r.gen_range(8..14);
@@ -185,6 +193,12 @@ pub fn step(w: &mut World) {
                 .map(|c| c.home)
                 .collect();
             let edge = me.x < 8 || me.y < 8 || me.x > w.grid.width - 9 || me.y > w.grid.height - 9;
+            // Only the trees it can walk to (#2031, as the grazer's forage, #2021): the pick was
+            // made among trees whatever lay between, and when it fell on one cut off from the
+            // Hart (a gorge, a river, a sealed pocket) the walk failed and the visit was spent,
+            // so with eight or more such trees the step towards the middle below never came.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             let tree = w
                 .plants
                 .iter()
@@ -198,6 +212,7 @@ pub fn step(w: &mut World) {
                         && p.pos.x < w.grid.width - 9
                         && p.pos.y < w.grid.height - 9
                         && homes.iter().all(|h| h.dist(p.pos) > 25)
+                        && nav.reach(me, p.pos)
                 })
                 .nth(r.gen_range(0..8))
                 .map(|p| p.pos);
@@ -225,6 +240,11 @@ pub fn step(w: &mut World) {
             ))
         } else if species == Species::Wolf {
             // The leader takes the pack after a deer now and then, or a hare, else roams.
+            // Only the prey it can walk to (#2030): the nearest of all was the goal, and when it
+            // lay sealed away the walk failed and the turn was spent on it, the hare in the open
+            // never tried.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             let deer = if r.gen_bool(0.3) {
                 w.agents
                     .iter()
@@ -233,6 +253,7 @@ pub fn step(w: &mut World) {
                             && o.species == Species::Deer
                             && o.pos.z == me.z
                             && me.dist(o.pos) <= 24
+                            && nav.reach(me, o.pos)
                     })
                     .min_by_key(|o| me.dist(o.pos))
                     .map(|o| o.pos)
@@ -247,6 +268,7 @@ pub fn step(w: &mut World) {
                             && o.species == Species::Hare
                             && o.pos.z == me.z
                             && me.dist(o.pos) <= 20
+                            && nav.reach(me, o.pos)
                     })
                     .min_by_key(|o| me.dist(o.pos))
                     .map(|o| o.pos)
@@ -270,6 +292,13 @@ pub fn step(w: &mut World) {
             // any grazed kind, a berry bush or reeds it does not bite, it went hungry beside
             // them (#486, FIXLOG 2026-11-02).
             let grazer = crate::size::grazes(species);
+            // Only forage it can walk to (#2021, as `ecology::reachable_browse` judges it for the
+            // incomers, #1712): the nearest of all was offered to the walk and, when no route
+            // led to it (deep water, a wall ring, a sealed pocket), nothing else was tried, and
+            // a hungry grazer chose the same plant at every turn and starved beside browse it
+            // could have reached.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
             w.plants
                 .iter()
                 .filter(|p| {
@@ -282,6 +311,7 @@ pub fn step(w: &mut World) {
                         && p.growth > GRAZED_DOWN + 0.1
                         && p.pos.z == me.z
                         && me.dist(p.pos) <= 12
+                        && nav.reach(me, p.pos)
                 })
                 .min_by_key(|p| me.dist(p.pos) + (p.variant % 3) as i32)
                 .map(|p| p.pos)
@@ -316,18 +346,31 @@ pub fn step(w: &mut World) {
             use crate::view::senses::Channel;
             let seen = trace.looks.entry(w.agents[i].id).or_default();
             seen.0.clear();
-            if let Some(at) = threat.filter(|_| species != Species::Wolf) {
-                seen.note(me, at, Channel::Wildlife, "nearby person", tick);
+            if let Some((at, kind)) = threat.filter(|_| species != Species::Wolf) {
+                let what = if kind == Species::Person {
+                    "nearby person"
+                } else {
+                    "nearby predator"
+                };
+                seen.note(me, at, Channel::Wildlife, what, tick);
             }
             if let Some(at) = carrion {
                 seen.note(me, at, Channel::Wildlife, "carrion", tick);
             }
         }
+        // The goal is the landing of a flight from a person (the crow's carrion and the
+        // wolf's own ends come first, as above).
+        let fled_from = threat.filter(|_| carrion.is_none() && species != Species::Wolf);
         if let Some(g) = goal {
             if w.grid.walkable(g) && w.path_agent_to(i, g) {
                 // A new walk is a new activity (issue 17: the counter never reset for
                 // animals, so every animal read as stuck in diagnostics).
                 w.agents[i].set_activity(Activity::Wandering { to: g });
+            } else if fled_from.is_some_and(|(t, _)| away(w, i, t, 13)) {
+                // The rolled landing was water, rock or cut off, and the animal set no course
+                // and met the same geometry at every later visit (#2068): it goes off as the
+                // beasts that keep from a fire do, straight away, else aslant, else to the
+                // side, as far as it can walk to and nearer if that is water.
             } else if w.agents[i].body.form.is_some() {
                 // No way on foot: a body that can climb or squeeze gets past what is in the
                 // way, or one heavy enough breaks it (#423).
@@ -410,11 +453,15 @@ pub fn step(w: &mut World) {
 
 /// The hare a fox goes after: the nearest within sixteen tiles, once it is hungry again
 /// (ecology.rs).
-fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
+fn fox_quarry(w: &mut World, i: usize) -> Option<TilePos> {
     let me = w.agents[i].pos;
     if !crate::ecology::hungry_hunter(&w.agents[i], w.meta.tick) {
         return None;
     }
+    // Only a hare it can walk to (#2030): the nearest of all was the goal, and a hare sealed in
+    // stone held the fox off every hare it could have caught, turn after turn.
+    w.ensure_nav();
+    let nav = w.nav.as_ref().expect("nav");
     w.agents
         .iter()
         .filter(|o| {
@@ -423,6 +470,7 @@ fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
                 && o.kept.is_none()
                 && o.pos.z == me.z
                 && me.dist(o.pos) <= 16
+                && nav.reach(me, o.pos)
         })
         .min_by_key(|o| (me.dist(o.pos), o.id))
         .map(|o| o.pos)
@@ -431,6 +479,7 @@ fn fox_quarry(w: &World, i: usize) -> Option<TilePos> {
 /// Whether an animal heads for forage this turn: half the time, and always when a grazer is
 /// hungry (#422).
 fn graze_now(r: &mut rand_chacha::ChaCha8Rng, species: Species, hunger: f32) -> bool {
+    // scaffold: forces r.gen_bool(0.5) (graze vs wander; OR override hunger < HUNGRY 0.6).
     let coin = r.gen_bool(0.5);
     coin || (crate::size::grazes(species) && hunger < HUNGRY)
 }
@@ -599,8 +648,8 @@ fn doors_into(w: &World, p: TilePos) -> Vec<TilePos> {
 
 /// A beast that wants someone indoors (#422): the door nearest it among those that lead into
 /// the space of someone under a roof (#1800: not a door of some other building that happens
-/// to stand near them), if it can break that door. Beside it, it breaks it; else it goes to
-/// it. Returns true if it took its turn.
+/// to stand near them), if it can break that door and has a way to it (#2070: else the next
+/// nearest). Beside it, it breaks it; else it goes to it. Returns true if it took its turn.
 pub fn break_in(w: &mut World, i: usize) -> bool {
     let me = w.agents[i].pos;
     let inside: Vec<TilePos> = w
@@ -623,21 +672,22 @@ pub fn break_in(w: &mut World, i: usize) -> bool {
             }
         }
     }
-    let Some(q) = doors
-        .into_iter()
-        .filter(|q| can_break(w, i, *q))
-        .min_by_key(|q| (q.dist(me), *q))
-    else {
-        return false;
-    };
-    if q.dist(me) <= 1 {
-        return try_break(w, i, q);
-    }
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        let to = q.offset(dx, dy, 0);
-        if w.grid.walkable(to) && w.path_agent_to(i, to) {
-            w.agents[i].set_activity(Activity::Wandering { to });
-            return true;
+    // The doors it can break, nearest first, and the first of them it has a way to (#2070): the
+    // nearest alone was taken, and when no tile beside it could be stood on and walked to (its
+    // one dry approach under water) the visit ended, so the open door of the next house was
+    // never tried.
+    let mut breakable: Vec<TilePos> = doors.into_iter().filter(|q| can_break(w, i, *q)).collect();
+    breakable.sort_by_key(|q| (q.dist(me), *q));
+    for q in breakable {
+        if q.dist(me) <= 1 {
+            return try_break(w, i, q);
+        }
+        for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+            let to = q.offset(dx, dy, 0);
+            if w.grid.walkable(to) && w.path_agent_to(i, to) {
+                w.agents[i].set_activity(Activity::Wandering { to });
+                return true;
+            }
         }
     }
     false
@@ -843,6 +893,11 @@ const FED_KEY: u32 = 0x6000_0001;
 /// charge. Company and a willingness to fight drive them off. A beast that has hurt someone
 /// gets a name. Returns true if it decided this animal's turn.
 fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
+    // scaffold: forces r.gen_bool(0.02) (surface Bear charges person within 2 tiles, non-winter).
+    // scaffold: forces r.gen_bool(0.25) (BlindCaveBear charges person within 3 tiles in dark < 0.1).
+    // scaffold: forces r.gen_bool(0.4) (cave Crawler stalks lone person in dark < 0.1 within 12).
+    // scaffold: forces r.gen_bool(0.5) (risen Crawler hunts person out at night 19:00-06:00).
+    // scaffold: forces r.gen_bool(0.3) (winter wolf stalks lone person 18:00-06:00).
     let tick = w.meta.tick;
     let me = w.agents[i].pos;
     let species = w.agents[i].species;
@@ -1005,6 +1060,9 @@ fn predator(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) -> bool {
 }
 
 pub fn strike(w: &mut World, i: usize, j: usize, r: &mut rand_chacha::ChaCha8Rng) {
+    // scaffold: forces FED_KEY 2-day pack rest after deer kill; STRUCK_KEY 3/4/8-day strike cooldown by species.
+    // scaffold: forces r.gen_bool(0.3) (Bear / BlindCaveBear bite breaks bone vs cut).
+    // scaffold: forces r.gen_bool(0.8 if armed else 0.55) (victim stands ground; belief Violence > -0.3).
     use crate::body::{Part, WoundKind};
     use crate::mind::beliefs::Topic;
     let tick = w.meta.tick;
@@ -1251,6 +1309,8 @@ pub fn wild_cap(s: Species) -> Option<usize> {
 }
 
 fn breed_and_age(w: &mut World) {
+    // scaffold: forces r.gen::<f32>() < chance (0.06 base, grazer * Herds lean, Hare 0.15, daily).
+    // scaffold: forces r.gen::<f32>() < 0.15 per day (animal past WILD_CAPS life_years dies of old age).
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let counts = |w: &World, s: Species| {
@@ -1279,7 +1339,7 @@ fn breed_and_age(w: &mut World) {
         } else {
             chance
         };
-        let n = counts(w, species);
+        let mut n = counts(w, species);
         for a in w.agents.iter().filter(|a| a.alive && a.species == species) {
             let mut r = stream(
                 seed,
@@ -1299,6 +1359,9 @@ fn breed_and_age(w: &mut World) {
                 && crate::ecology::fit_to_bear(a, tick)
             {
                 births.push((species, a.pos));
+                // The slot this birth just took: the next parent sees the count move, so the pass
+                // fills the remaining slots and no more, in the same order (#1696).
+                n += 1;
             }
         }
     }
@@ -1319,6 +1382,13 @@ fn breed_and_age(w: &mut World) {
                         cause: cause.into(),
                     },
                 );
+            } else {
+                // Old age stays out of the feed, but the body is still carrion (#1694):
+                // creatures::step only makes carrion from Died/Hunted events, which this
+                // death deliberately never emits, so register the carcass here, on the
+                // actual death, with the same shape and day of decay as the event path.
+                let at = a.pos;
+                w.creatures.carrion.push((at, tick + TICKS_PER_DAY, false));
             }
         }
     }
@@ -1499,14 +1569,18 @@ fn fire_near(w: &World, p: TilePos) -> Option<TilePos> {
     }
     w.lights
         .iter()
-        .filter(|(q, _, fire)| *fire && q.z == p.z)
+        .filter(|(q, r, fire)| *fire && q.z == p.z && crate::underground::glow(w, *q, *r, p) > 0.0)
         .min_by_key(|(q, _, _)| (q.dist(p), *q))
         .map(|(q, _, _)| *q)
 }
 
-/// The nearest plant within `reach` the beast `i` browses that has growth left on it.
-fn forage_near(w: &World, i: usize, reach: i32) -> Option<TilePos> {
+/// The nearest plant within `reach` the beast `i` browses that has growth left on it and that it
+/// can walk to (#2032: the nearest of all was the goal, and a mushroom sealed away from it was
+/// chosen again at every visit while the one in the open went unvisited).
+fn forage_near(w: &mut World, i: usize, reach: i32) -> Option<TilePos> {
     let (me, s) = (w.agents[i].pos, w.agents[i].species);
+    w.ensure_nav();
+    let nav = w.nav.as_ref().expect("nav");
     w.plants
         .iter()
         .filter(|p| {
@@ -1515,6 +1589,7 @@ fn forage_near(w: &World, i: usize, reach: i32) -> Option<TilePos> {
                 && p.growth > GRAZED_DOWN + 0.1
                 && p.pos.z == me.z
                 && p.pos.dist(me) <= reach
+                && nav.reach(me, p.pos)
         })
         .min_by_key(|p| (me.dist(p.pos), p.pos))
         .map(|p| p.pos)
@@ -1539,17 +1614,33 @@ fn slime(w: &mut World, i: usize, r: &mut rand_chacha::ChaCha8Rng) {
         }
         return;
     }
-    let water = (-6..=6)
+    let pools: Vec<TilePos> = (-6..=6)
         .flat_map(|dy| (-6..=6).map(move |dx| (dx, dy)))
         .map(|(dx, dy)| me.offset(dx, dy, 0))
         .filter(|q| w.grid.in_bounds(*q) && w.grid.get(*q).is_water())
-        .min_by_key(|q| (q.dist(me), *q));
+        .collect();
+    let water = pools.iter().copied().min_by_key(|q| (q.dist(me), *q));
     match water {
         Some(q) if q.dist(me) > 1 => {
-            let by = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            // The nearest water that has a bank to creep to that it can reach (#2072): the bank
+            // was looked for only beside the one nearest water tile, so a pool ringed by rock,
+            // or one whose banks lay out of reach, ended the visit with nothing tried, and the
+            // slime never rested by the open pool a few tiles further off.
+            w.ensure_nav();
+            let nav = w.nav.as_ref().expect("nav");
+            let by = pools
                 .iter()
-                .map(|(dx, dy)| q.offset(*dx, *dy, 0))
-                .find(|p| w.grid.walkable(*p) && !w.grid.get(*p).is_water());
+                .filter_map(|q| {
+                    [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                        .iter()
+                        .map(|(dx, dy)| q.offset(*dx, *dy, 0))
+                        .find(|p| {
+                            w.grid.walkable(*p) && !w.grid.get(*p).is_water() && nav.reach(me, *p)
+                        })
+                        .map(|p| (*q, p))
+                })
+                .min_by_key(|(q, _)| (q.dist(me), *q))
+                .map(|(_, p)| p);
             if let Some(p) = by {
                 go(w, i, p);
             }

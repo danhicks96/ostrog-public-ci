@@ -29,14 +29,18 @@ pub struct RiteDue {
 }
 
 /// How long the dead may wait before they are counted unrested: a day.
+// scaffold: forces one day for every death, with no weighing by the mourners of how long to wait
+// against the state of the body.
 pub const RITE_WAIT: u64 = crate::time::TICKS_PER_DAY;
 /// A body nobody can reach (lost on the road, beyond the valley's ways) is mourned at home
 /// after this long.
+// scaffold: forces six hours on everyone, never weighing whether someone may yet get through.
 pub const MOURN_AFTER: u64 = 6 * crate::time::TICKS_PER_HOUR;
 
 /// The rite the community gives: the dead's own if anyone left keeps it, else the one most of
 /// the living keep.
 fn rite_for(w: &World, own: Rite, living: &[usize]) -> Rite {
+    // scaffold: forces fixed choice of rite from available practitioners.
     if living.iter().any(|&i| w.agents[i].rite == own) {
         return own;
     }
@@ -98,16 +102,18 @@ pub fn step(w: &mut World) {
             let from = w.agents[i].pos;
             !away && w.nav.as_ref().is_some_and(|n| n.reach(from, body))
         };
-        // Someone old enough to do the work first, then kin, then the nearest (#1725): an infant
-        // or a small child is credited with a burial only when nobody older can come.
-        let able =
-            |w: &World, i: usize| w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick);
+        // Only somebody able to give the rite can be sent (#1725). A child may still
+        // mourn with the others; if nobody can come, leave the body unrested at the deadline.
+        // scaffold: forces a fixed age for giving the rite, with no weighing of who else there is
+        // or how long the body has lain.
+        let able = |i: usize| w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick);
+        let ready = |i: usize| able(i) && !w.agents[i].activity.is_asleep();
         let best = living
             .iter()
             .copied()
             .filter(|&i| {
                 let a = &w.agents[i];
-                a.rite == rite && !a.activity.is_asleep() && can_reach(w, i)
+                a.rite == rite && ready(i) && can_reach(w, i)
             })
             .min_by_key(|&i| {
                 let a = &w.agents[i];
@@ -120,38 +126,33 @@ pub fn step(w: &mut World) {
                     || a.children.contains(&r.dead)
                     || a.mother == Some(r.dead)
                     || a.father == Some(r.dead);
-                (
-                    u8::from(!able(w, i)),
-                    u8::from(!kin),
-                    a.pos.dist(body),
-                    a.id,
-                )
+                (u8::from(!kin), a.pos.dist(body), a.id)
             });
-        let best_able = best.is_some_and(|b| able(w, b));
         let doer = r
             .doer
             .filter(|_| !away)
             .and_then(|id| living.iter().copied().find(|&i| w.agents[i].id == id))
-            .filter(|&i| !w.agents[i].activity.is_asleep())
-            .filter(|&i| able(w, i) || !best_able)
+            .filter(|&i| ready(i))
             .or(best);
+        r.doer = doer.map(|i| w.agents[i].id);
         let Some(i) = doer else {
-            // Nobody can get there: mourned at home, by the nearest who keeps the rite.
-            let reachable = living.iter().any(|&i| can_reach(w, i));
+            // Nobody able to give it can get there: mourned at home, by one who keeps the rite. A
+            // small child beside the body is no reason to wait; someone able who is asleep is.
+            let reachable = living.iter().any(|&i| able(i) && can_reach(w, i));
             if !reachable && tick.saturating_sub(r.since) >= MOURN_AFTER {
                 let by = living
                     .iter()
                     .copied()
-                    .filter(|&i| w.agents[i].rite == rite)
-                    .min_by_key(|&i| w.agents[i].id)
-                    .unwrap_or(living[0]);
-                lay_to_rest(w, r.dead, r.community, Some(w.agents[by].id), true);
-                continue;
+                    .filter(|&i| ready(i))
+                    .min_by_key(|&i| (u8::from(w.agents[i].rite != rite), w.agents[i].id));
+                if let Some(by) = by {
+                    lay_to_rest(w, r.dead, r.community, Some(w.agents[by].id), true);
+                    continue;
+                }
             }
             keep.push(r);
             continue;
         };
-        r.doer = Some(w.agents[i].id);
         if w.agents[i].pos.z == body.z && w.agents[i].pos.dist(body) <= 1 {
             let by = w.agents[i].id;
             lay_to_rest(w, r.dead, r.community, Some(by), false);
@@ -209,6 +210,7 @@ pub(crate) enum RiteResult {
 }
 
 pub(crate) fn hold_rite(
+    // scaffold: forces burial lean at least .3 gates response.
     w: &mut World,
     dead: AgentId,
     community: crate::ids::CommunityId,
@@ -303,6 +305,7 @@ pub(crate) fn hold_rite(
 /// rite and holds the old ways, and the weather weigh whether it is fitting, plain, or marred;
 /// a marred rite leaves the dead unrested for all that, on record.
 fn outcome(
+    // scaffold: forces ten-tile awake attendance window and six-person cap.
     w: &mut World,
     dead: AgentId,
     by: usize,
@@ -400,6 +403,7 @@ fn outcome(
 /// A living tree was felled at `at` by `by`: anyone nearby who holds that a living tree is
 /// not to be cut (lean -0.4 or less) and could see it is troubled.
 pub fn tree_felled(w: &mut World, by: AgentId, at: TilePos) {
+    // scaffold: forces living-tree taboo response below or at −.4.
     let tick = w.meta.tick;
     let watchers: Vec<usize> = (0..w.agents.len())
         .filter(|&i| {
@@ -434,6 +438,7 @@ pub fn tree_felled(w: &mut World, by: AgentId, at: TilePos) {
 /// kind may live among them (OtherRaces 0.3 or more) are glad of it, those who hold other kinds
 /// are best kept apart (-0.3 or less) are uneasy.
 pub fn joined(w: &mut World, who: AgentId, community: crate::ids::CommunityId, joined: EventId) {
+    // scaffold: forces reaction to a join uses fixed ±.3 bands.
     let tick = w.meta.tick;
     let Some(kind) = w.agents.iter().find(|a| a.id == who).map(|a| a.people) else {
         return;

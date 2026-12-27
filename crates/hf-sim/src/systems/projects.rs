@@ -41,6 +41,7 @@ pub const AT: u64 = TICKS_PER_HOUR * 8 + 17;
 type Rule = fn(&mut World, CommunityId);
 
 pub fn step(w: &mut World) {
+    // scaffold: forces fixed 08:00+17 schedule; 5d / 20d / 30d project intervals.
     if w.meta.tick % TICKS_PER_DAY != AT || !w.meta.autoplan {
         return;
     }
@@ -332,7 +333,8 @@ fn carve(w: &mut World, cid: CommunityId) {
 }
 
 /// Ale or wine for a season: someone who holds that drink eases things, from a store with ten
-/// days' eating a mouth and grain or berries to spare.
+/// days' eating a mouth, every living mouth and not only the grown (#2093), and grain or berries
+/// to spare.
 fn brew(w: &mut World, cid: CommunityId) {
     if open_of(w, cid, |k| *k == ProjectKind::Brew).is_some() {
         return;
@@ -342,7 +344,7 @@ fn brew(w: &mut World, cid: CommunityId) {
     };
     let here = Here::of(w, cid, home);
     let stock = |k: ItemKind| count_kind(w, &here, k);
-    let people = members(w, cid).len().max(1) as f32;
+    let people = crate::systems::settlement::living_mouths(w, cid);
     let food_hours: f32 = [
         ItemKind::Meal,
         ItemKind::RawMeat,
@@ -617,6 +619,7 @@ fn journey(w: &mut World, cid: CommunityId) {
             && (!matches!(c.state, CaravanState::Done | CaravanState::Lost)
                 || tick - c.finished < rest)
     }) {
+        // scaffold: forces daily caravan gate > 0.68 & scout-unknown gate >= 0.5 at 08:00+17.
         return;
     }
     let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {
@@ -832,7 +835,7 @@ fn home(w: &mut World, cid: CommunityId) {
     let places = w
         .structures
         .iter()
-        .filter(|s| s.kind.is_sleeping_place() && here.holds(s.pos))
+        .filter(|s| s.kind.is_sleeping_place() && here.holds_at_home(s.pos))
         .count() as u32
         + w
             .designations
@@ -1288,7 +1291,7 @@ fn lacking(
     let hearth = w
         .structures
         .iter()
-        .any(|s| s.kind == crate::structures::StructureKind::Hearth && here.holds(s.pos));
+        .any(|s| s.kind == crate::structures::StructureKind::Hearth && here.holds_at_home(s.pos));
     let wanted =
         crate::systems::settlement::wanted_blocks_for_sites(w, cid) + if hearth { 0 } else { 4 };
     // Reach is the paths' to judge: without them, nothing is known to be out of reach.

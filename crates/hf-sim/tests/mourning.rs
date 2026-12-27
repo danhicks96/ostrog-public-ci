@@ -137,8 +137,25 @@ fn widow_with_a_grave() -> (World, hf_sim::ids::AgentId, TilePos) {
     for a in w.agents.iter_mut().filter(|a| a.id == dead) {
         a.alive = false;
     }
+    knows_the_grave(&mut w, wid, at, dead);
     w.meta.autoplan = false;
     (w, wid, at)
+}
+
+/// `who` saw `dead` buried at `at`, and so knows whose grave it is (#1819).
+fn knows_the_grave(
+    w: &mut World,
+    who: hf_sim::ids::AgentId,
+    at: TilePos,
+    dead: hf_sim::ids::AgentId,
+) {
+    let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+    a.graves_known.push(hf_sim::accounts::KnownGrave {
+        at,
+        of: Some(dead),
+        how: hf_sim::accounts::KnewBy::SawBurial,
+        teller: None,
+    });
 }
 
 fn keep_secure(w: &mut World, who: hf_sim::ids::AgentId) {
@@ -279,4 +296,25 @@ fn the_first_anniversary_of_a_death_is_felt() {
     w.meta.tick = at(4);
     hf_sim::systems::feel::step(&mut w);
     assert_eq!(reminded(&w, wid), None);
+}
+
+#[test]
+fn a_grave_nearby_brings_the_dead_to_mind_only_when_they_know_whose_it_is() {
+    for known in [true, false] {
+        let (mut w, wid, at) = widow_with_a_grave();
+        let i = w.agents.iter().position(|a| a.id == wid).unwrap();
+        let dead = w.agents[i].bereaved[0].who;
+        w.agents[i].pos = at.offset(-4, 0, 0);
+        w.agents[i].graves_known.clear();
+        if known {
+            knows_the_grave(&mut w, wid, at, dead);
+        }
+        assert!(hf_sim::mind::perception::can_see(
+            &w.grid,
+            w.agents[i].pos,
+            at
+        ));
+        hour_pass(&mut w, 30);
+        assert_eq!(reminded(&w, wid).is_some(), known, "known: {known}");
+    }
 }

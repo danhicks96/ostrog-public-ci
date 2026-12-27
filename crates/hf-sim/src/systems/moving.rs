@@ -238,12 +238,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
     let bands: Vec<TilePos> = w.bands.iter().map(|b| b.camp).collect();
     // Not back to a camp left in the last hundred days (#243: a community moved back to the
     // camp it left twenty days before).
-    let old_camps: Vec<TilePos> = c
-        .old_camps
-        .iter()
-        .filter(|(_, t)| tick.saturating_sub(*t) < 100 * TICKS_PER_DAY)
-        .map(|(p, _)| *p)
-        .collect();
+    let old_camps: Vec<TilePos> = c.camps_left(tick);
     let mut to = None;
     // Water first (#433): of the places found, the first with water a short walk off; only if
     // none has, the first found.
@@ -472,7 +467,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
             if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
                 c.old_camps.push((home, tick));
                 c.old_camps
-                    .retain(|(_, t)| tick.saturating_sub(*t) < 100 * TICKS_PER_DAY);
+                    .retain(|(_, t)| tick.saturating_sub(*t) < crate::society::LEFT_CAMP_TICKS);
                 c.home = dest;
                 c.house_sites.clear();
                 c.suggestions.clear();
