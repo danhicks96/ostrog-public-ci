@@ -1,5 +1,20 @@
 # Fix log
 
+## 2026-12-26 — The grief test keeps the partner in the settlement until the staged loss
+
+- Symptom: with train 62 merged in, `strain::grief_changes_a_week` failed at "grief is a thought".
+- Cause: the test's own staging, not the grief code. It lets a party live a free week and then
+  stages the death of one partner. On its seed that partner now started three fights and was
+  exiled on the sixth day (`justice.rs`: a third fight, before a judge who dislikes them), so the
+  staged death had no one to act on. The rule is main's. Over forty seeds of the same meadow main
+  has 83 fights and 2 exiles in the week and this branch 80 and 3, so the merge does not make
+  people fight more; main loses a partner the same way on seed 1615.
+- Fix: past offences are not counted up during the test, in both weeks alike, next to the
+  watering that already keeps the party from walking off. Quarrels, fights and verdicts still run,
+  and every check on the grief is unchanged.
+- Guard: a new check that the partner is still there before the loss. Without the staged death the
+  test fails on the grief; without the change to the staging it fails on the new check.
+
 ## 2026-12-26 — A cave slime passes over a lit mushroom or pool for a dark one (#1665)
 
 - Symptom: a slime does not set out for lit ground, but it still chose its nearest mushroom or pool
