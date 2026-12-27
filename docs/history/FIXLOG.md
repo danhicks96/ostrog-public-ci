@@ -393,6 +393,10 @@ and one or none now. News of food at the place that is newer than the note clear
   the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
 - Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
   fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
+## 2026-12-25 — A freezing person weighs the flood against the cold instead of lying in bed (W691-S3)
+
+On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Weighing the flood in the choice to go was not enough: `hazards::flee_step` still sent anyone awake within two tiles of the water to clear ground, so someone who reached the fire ran from it and came back, 79 times in a day, and ended it frozen. Now going and staying ask one question, `hazards::flood_outweighs_cold`: whether the water is at the fire's side, or its danger times their own warmth weighs more than the cold. In the same scene they warm for an hour or two, leave when they are warm enough to mind the river, and come back hours later when they are cold again. Guards (`tests/warm_flood.rs`): someone at warmth 0.1 heads for the hearth, is followed for a day and ends it warmer; water at their side moves them however cold; someone warm leaves; the flood weighs less the nearer to freezing and calm water less than a spate; a dead hearth is not worth it; no flood changes nothing.
+
 ## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
 
 - Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
@@ -448,6 +452,25 @@ and one or none now. News of food at the place that is newer than the note clear
   together for the music. No new art; a hands-out frame and a hunched frame are still missing
   (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
+## 2026-12-24 — Plumbing for opportunity interrupts (#440, OST-272 slice 2)
+
+- No behaviour change. `decide::Interrupt` (Fire, Fight, Threat, Arrival, Better) gives a rethink
+  caused by something in sight a name and Why? words; `opportunity` returns only `Arrival` (the
+  OST-275 greeting, same words as before) and `keeps_goal` is the 1.5x hysteresis a later trigger
+  uses so nobody thrashes. The triggers (fire, fight, raider, long leisure) and the once-an-hour
+  spacing are later slices.
+- Test: `interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie` (`tests/autonomy_intent.rs`).
+## 2026-12-23 — The food count of a community no longer scans every agent for every member (performance, no change to the game)
+
+- Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): `food_days` was about 14 percent
+  of all instructions. It looked each member up by scanning the whole roster, and each carried item
+  by scanning the member list, so a community of hundreds cost hundreds of thousands of steps a call.
+- Change: the living and the members are put in ordered sets (BTreeSet, per D7) once per call; the items are summed in the same
+  order, so the float result is bit for bit the same.
+- Result: digests of the same runs (seeds 1, 2, 3 and 7, with and without `--opening`) match the old
+  build; the 1,500-tick 500-person run took about 7 percent fewer instructions (11.54 to 10.71 billion).
+- Tests: the existing tests that read food days (`tests/suggestions.rs`, `fishing.rs`, `fears.rs`) pass unchanged; no
+  new behaviour to guard.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
@@ -1855,6 +1878,14 @@ and one or none now. News of food at the place that is newer than the note clear
 - Fix: a `Fetch` helper asks whether a stack's tile can be reached from home or from where any living member stands (the question `reachable_from` asks of a stockpile site) and `food_days` and step 7 count a ground stack only if it can. Carried food is unchanged. With no navigation built, or when home or the stack lies on a tile no navigation region covers (a wall, a tile not yet walkable), there is nothing to judge by and the stack counts as before; the helper builds nothing, so asking changes nothing about what the rest of the pass finds. The members' places are read once and only when a stack is out of reach from home.
 - Tests (`tests/a_larder_nobody_can_reach_is_not_the_camps_food.rs`, 7; two fail on the old code): a sealed larder is not days of eating; a sealed larder does not stop a hunt. Controls: a larder in the open counts in the days and stops the hunt, a camp with no food orders a hunt, a larder with a member standing in the room counts, a stack on a tile no region covers counts.
 - Not changed: the camps-left term for food, the transit term for loads in hand, and the stone, cookable, firewood and water counts that share the circle (the issue's comments, tracked separately).
+
+## 2026-12-27 — Food spoils faster in summer heat and heat waves (#1734, D402)
+
+`spoil::step` only asked whether it was frost (below 2 C, a third of the rate); every warmer hour, from 2.1 C to a 36 C heat wave, rotted food at the same rate. `spoil::temp_factor` now keeps frost at 0.3, keeps 2 to 24 C at 1.0, and above 24 C (`HEAT_START_C`) multiplies the hourly rate by `1.0 + (temp - 24.0) * 0.08` (`HEAT_SLOPE`), capped at 2.5 (`HEAT_CAP`): 1.24 at a 27 C summer peak, 1.96 at 36 C. The temperature is still the one where the food lies (`w.temp_at`), and the container, roof, rain, story-item and flood-exposure rules are unchanged. The three constants are scaffold feel numbers for the maintainer. Guards in `tests/spoilage.rs`: hot weather rots more than mild while cold still preserves, and the storage protections hold in heat. `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer` stages its scene on the tick before the band's own step (when a chase is read), which only moves when the raider appears; its assertions are unchanged.
+
+What the change does to a whole game, from the PR's matched eight-seed, 100-day opening soak against the base it was written on (pooled; not rerun here): rotted units 12,210 to 13,687 (+12.1 percent), sound food at day 100 4,006 to 3,771 (-5.9 percent), starvation deaths 0 to 1 (seed 8), no ledger drift on any seed. In-soak deaths rise 22 to 41, but 19 of the 41 are one run: on seed 3 deaths go 7 to 22, 20 of them thirst (against 4 ice drownings), none from starvation in either arm.
+
+Seed 3, first divergence, as traced by the review lane's paired run on the base and the ramp (also not rerun here): hour 122, the first difference, open-air food above 24 C rotted slightly more; hour 157.0, a stack of 24 berries lost its first quarter (18 left against 24); hour 157.6, person 110 went to pick berries where on the base they sat at the hearth. The review lane read the first difference as the ramp doing what it says and the later thirst deaths as the changed course of one run from there (two different games), not as a second effect of the rule.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

@@ -664,8 +664,8 @@ pub fn step(w: &mut World) {
         });
         let by = if crying && !pressed {
             "a cry from one of their own"
-        } else if greeting && !pressed && !work_break {
-            "someone dear home from the road"
+        } else if let (Some(why), false, false) = (opportunity(greeting), pressed, work_break) {
+            why.word()
         } else {
             interrupted_by(&w.agents[i], freezing)
         };
@@ -1300,7 +1300,16 @@ pub fn step(w: &mut World) {
             }
         } else {
             let queued = walks.len();
-            commit_later(w, i, next, gate_walk, &mut walks);
+            commit_later(
+                w,
+                i,
+                next,
+                (
+                    gate_walk,
+                    matches!(&goal, Some(Goal::Warm(t)) if by_a_fire(w, *t)),
+                ),
+                &mut walks,
+            );
             if walks.len() == queued && selection.is_some() {
                 intent::committed(w, i);
             }
@@ -1392,6 +1401,48 @@ fn commit_work_break(w: &mut World, i: usize, next: Activity) {
     a.path_blocked = false;
     a.activity_ticks = 0;
     a.switches += 1;
+}
+
+/// Why someone thinks again about what they are doing when nothing in their body forces it (OST-272,
+/// #440): something in sight that outranks the task. Not saved: it is read each tick from what the
+/// person can perceive. The plumbing only: `opportunity` returns `Arrival` (the greeting of OST-275)
+/// and nothing else yet; each further trigger is its own slice (Fire, Fight, Threat, Better).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Interrupt {
+    Fire,
+    Fight,
+    Threat,
+    Arrival,
+    Better,
+}
+
+impl Interrupt {
+    /// The words the Why? lens and the debug log use for "interrupted by ...".
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Fire => "a fire in sight",
+            Self::Fight => "a fight in sight",
+            Self::Threat => "a raider in sight",
+            Self::Arrival => "someone dear home from the road",
+            Self::Better => "something better to do",
+        }
+    }
+}
+
+/// An interrupted person keeps what they were doing unless the best new goal scores at least this
+/// many times what the current one would score now, so nobody thrashes between two near ties.
+pub const INTERRUPT_HYSTERESIS: f32 = 1.5;
+
+/// Whether the current goal stands against `best` after an interrupt (`current` is what it would
+/// score now). A goal worth nothing never holds.
+pub fn keeps_goal(current: f32, best: f32) -> bool {
+    current > 0.0 && best < INTERRUPT_HYSTERESIS * current
+}
+
+/// The opportunity that lets someone thinks again this tick, if any. `greeting` is the OST-275
+/// homecoming test already made by `step`.
+pub fn opportunity(greeting: bool) -> Option<Interrupt> {
+    greeting.then_some(Interrupt::Arrival)
 }
 
 /// What cut into an activity for a rethink (#567): the same tests as `critical` in `step`.
@@ -1502,6 +1553,9 @@ struct Walk {
     to: TilePos,
     /// A walk the #415 gate ordered: not made across wet ground (`wet`).
     gate: bool,
+    /// A walk to get warm: it is not barred by flood ground on the way, only by water over a
+    /// head (W691-S3: the flood is weighed in wanting to go, `flood_reluctance`).
+    warm: bool,
 }
 
 /// `commit`, with the path search left to `finish_walks` (#428, 2026-10-27): the activity is
@@ -1510,7 +1564,13 @@ struct Walk {
 /// grid or where anyone stands, so the searches can run together, across threads, after it.
 /// The one difference from `commit`: one who cannot find the way is seen by those deciding
 /// after them in the same tick as setting off, until `finish_walks` sets them loitering.
-fn commit_later(w: &mut World, i: usize, next: Activity, gate: bool, walks: &mut Vec<Walk>) {
+fn commit_later(
+    w: &mut World,
+    i: usize,
+    next: Activity,
+    (gate, warm): (bool, bool),
+    walks: &mut Vec<Walk>,
+) {
     let target = match &next {
         Activity::Going { to, .. } | Activity::Wandering { to } => Some(*to),
         _ => None,
@@ -1523,6 +1583,7 @@ fn commit_later(w: &mut World, i: usize, next: Activity, gate: bool, walks: &mut
                 from,
                 to,
                 gate,
+                warm,
             });
             let a = &mut w.agents[i];
             a.activity = next;
@@ -1548,7 +1609,16 @@ fn finish_walks(w: &mut World, walks: Vec<Walk>) {
         // ground; they stay where they are instead (seed 1: walking back to camp, eight drowned
         // crossing a spate between them and it).
         let was_found = path.is_some();
-        let path = path.filter(|p| !(walk.gate && p.iter().any(|t| wet(w, *t))));
+        let path = path.filter(|p| {
+            !(walk.gate
+                && p.iter().any(|t| {
+                    if walk.warm {
+                        crate::systems::hazards::under_water(w, *t)
+                    } else {
+                        wet(w, *t)
+                    }
+                }))
+        });
         if crate::debuglog::enabled() {
             let outcome = if path.is_some() {
                 "found"
@@ -1626,6 +1696,36 @@ fn edge_of_camp(w: &World, home: TilePos, me: TilePos, r: i32) -> TilePos {
 /// walk to the hearth and refused each time, until they froze).
 pub fn wet(w: &World, p: TilePos) -> bool {
     crate::systems::hazards::under_water(w, p) || crate::systems::hazards::in_floods_way(w, p)
+}
+
+/// What the danger of flood water by a fire does to wanting to go there (W691-S3): a weighed
+/// reluctance, not a bar. It grows with how dangerous the water is and shrinks as their own
+/// warmth runs out (`hazards::flood_dread`): a comfortable person stays off flood ground, one
+/// near freezing weighs the water against dying of cold and goes. 1 when no flood is near.
+fn flood_reluctance(w: &World, a: &crate::agents::Agent, g: &Goal) -> f32 {
+    let Goal::Warm(t) = g else { return 1.0 };
+    1.0 / (1.0 + crate::systems::hazards::flood_dread(w, a, *t))
+}
+
+/// Whether the flood bars `g`, a place to get warm at `t`. A fire is weighed against the cold by
+/// the same rule that decides whether they would stay by it (`hazards::flood_outweighs_cold`), so
+/// nobody sets out for one they would run from. A roof without a fire is barred as ever.
+fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool {
+    use crate::systems::hazards;
+    if matches!(g, Goal::Warm(_)) && by_a_fire(w, t) {
+        hazards::flood_outweighs_cold(w, a, t)
+    } else {
+        hazards::in_floods_way(w, t)
+    }
+}
+
+/// Whether someone standing at `p` is beside a hearth that gives heat now.
+pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
+    warming_sides(p).into_iter().any(|q| {
+        w.structures.iter().any(|s| {
+            s.pos == q && s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok()
+        })
+    })
 }
 
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
@@ -3014,7 +3114,7 @@ fn choose(
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
-                } else if crate::systems::hazards::in_floods_way(w, *t) {
+                } else if flood_bars(w, a, g, *t) {
                     Some("in the flood's way")
                 } else if a
                     .work_cooldowns
@@ -3192,7 +3292,15 @@ fn choose(
             Goal::Talk(..) => crate::vocation::fit(w, i, crate::vocation::Trade::Speaker),
             _ => 1.0,
         };
-        let raw = base * emotion * held * taught * fear * mood * disposition * vocation;
+        let raw = base
+            * emotion
+            * held
+            * taught
+            * fear
+            * mood
+            * disposition
+            * vocation
+            * flood_reluctance(w, a, &g);
         let offer = deliberation::evaluate(w, i, &g, raw, held, job.get(), expressed);
         let score = offer.score;
         // Nor is the gate's ground under water or flooding (#415, safety first).
@@ -3202,8 +3310,13 @@ fn choose(
             | Goal::Investigate(t, _)
             | Goal::Stock(t)
             | Goal::SleepUnder(t)
-            | Goal::Shade(t)
-            | Goal::Warm(t) => unsafe_ground(w, *t),
+            | Goal::Shade(t) => unsafe_ground(w, *t),
+            // The cold's fire in the flood's way is weighed (`flood_reluctance`); only water
+            // itself bars it.
+            Goal::Warm(t) if by_a_fire(w, *t) => {
+                w.grid.get(*t).is_water() || crate::systems::hazards::under_water(w, *t)
+            }
+            Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
         // Some policies defer planning until after ranking. A stranded cooking
@@ -3610,7 +3723,8 @@ fn choose(
                     && s.hearth_status(&w.grid).is_ok()
             })
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
-            .min_by_key(|(d, _)| *d)
+            // The nearest, but one clear of the flood before one they would not stay by.
+            .min_by_key(|(d, p)| (super::hazards::flood_outweighs_cold(w, a, *p), *d))
             .map(|(_, p)| p)
             .or_else(|| {
                 // If already under cover, do not keep walking to the roof

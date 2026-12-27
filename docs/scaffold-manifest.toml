@@ -1924,3 +1924,12 @@ category = "cutoff"
 off_class = "hard-cutoff-on-score"
 decision_row = "#1783"
 forces = "six stacks of any food before a cellar is dug, whatever would spoil and when"
+
+[[site]]
+id = "A4-HAZ-20"
+file = "systems/hazards.rs"
+function = "flood_dread"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "—"
+forces = "one weight of flood danger against cold on everyone, whatever their nerve or what floods have taught them"
