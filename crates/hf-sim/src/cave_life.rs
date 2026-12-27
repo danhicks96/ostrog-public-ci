@@ -33,6 +33,8 @@ pub fn step(w: &mut World) {
             .iter()
             .chain(new.iter())
             .filter(|q| q.z == p.z && q.dist(*p) <= 6)
+            // Rock between them is no crowd (#1673): only patches the same open ground reaches.
+            .filter(|q| w.nav.as_ref().is_none_or(|n| n.reach(*p, **q)))
             .count();
         if near >= 8 {
             continue;

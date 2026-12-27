@@ -1674,6 +1674,33 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// Appended (#1966): a community's last water barrel is gone and the water it held went with
+    /// it, `amount` drinks of it. Also what is written when a save made before barrels held the
+    /// water has a count and no barrel to hold it.
+    WaterSpilled {
+        community: CommunityId,
+        at: TilePos,
+        amount: u32,
+    },
+    /// Appended (OST-574): someone sent out of the territory came back, distrusted.
+    ExileReturned {
+        agent: AgentId,
+    },
+    /// Appended (#37): a place beaten three times in a year asks a price to let its grudge go.
+    TributeDemanded {
+        site: String,
+        portions: u32,
+    },
+    /// Appended (#37): the valley's leader paid it.
+    TributePaid {
+        site: String,
+        portions: u32,
+    },
+    /// Appended (#37): the valley's leader refused it.
+    TributeRefused {
+        site: String,
+        portions: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1753,7 +1780,11 @@ impl Event {
             }
             Shifted { agent } => vec![*agent],
             Rose { beast, .. } => vec![*beast],
-            Routed { .. } | GrudgeSetAside { .. } => vec![],
+            Routed { .. }
+            | GrudgeSetAside { .. }
+            | TributeDemanded { .. }
+            | TributePaid { .. }
+            | TributeRefused { .. } => vec![],
             SocietyFormed { against, .. } => vec![*against],
             Betrayed { by, to, .. } => vec![*by, *to],
             NewStone { agent, .. } => vec![*agent],
@@ -1898,7 +1929,8 @@ impl Event {
             | Burned { .. }
             | Flooded { .. }
             | Receded
-            | FellToWeather { .. } => vec![],
+            | FellToWeather { .. }
+            | WaterSpilled { .. } => vec![],
             CaravanLost { .. } => vec![],
             TrueDream { agent, .. } => vec![*agent],
             Born {
@@ -1944,6 +1976,7 @@ impl Event {
             RaisedAlarm { by, .. } => vec![*by],
             ValleyFallow { .. } => vec![],
             AimTaken { agent, .. } => vec![*agent],
+            ExileReturned { agent } => vec![*agent],
             WentThroughIce { agent, .. } => vec![*agent],
             CameToFear { agent, of } => match of {
                 crate::mind::fears::FearOf::Person(p) => vec![*agent, *p],
@@ -2093,6 +2126,7 @@ impl Event {
             RaisedAlarm { .. } => "raised_alarm",
             ValleyFallow { .. } => "valley_fallow",
             AimTaken { .. } => "aim_taken",
+            ExileReturned { .. } => "exile_returned",
             WentThroughIce { .. } => "through_ice",
             CameToFear { .. } => "came_to_fear",
             GaveFood { .. } => "gave_food",
@@ -2137,6 +2171,9 @@ impl Event {
             StoodAgainst { .. } => "stood_against",
             Routed { .. } => "routed",
             GrudgeSetAside { .. } => "grudge_set_aside",
+            TributeDemanded { .. } => "tribute_demanded",
+            TributePaid { .. } => "tribute_paid",
+            TributeRefused { .. } => "tribute_refused",
             BrokeTheNews { .. } => "broke_the_news",
             Shifted { .. } => "shifted",
             Rose { .. } => "rose",
@@ -2254,6 +2291,7 @@ impl Event {
             Flooded { .. } => "flooded",
             Receded => "receded",
             FellToWeather { .. } => "fell_to_weather",
+            WaterSpilled { .. } => "water_spilled",
         }
     }
 }

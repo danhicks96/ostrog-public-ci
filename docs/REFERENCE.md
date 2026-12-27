@@ -634,12 +634,16 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Flooded | flooded | Major | The water has risen over {tiles}. |
 | Receded | receded | Notable | The flood has drawn back. |
 | FellToWeather | fell_to_weather | Minor | The {what} fell with the weather. |
+| WaterSpilled | water_spilled | Minor | The stored water is gone ({amount} drinks) with the last barrel. |
 | Broke | broke | Major | {agent} broke down: {kind}. |
 | FurnitureBroken | furniture_broken | Notable | {agent} smashed {article}{what}. / Moreya's bed / the Moreya's bed /  / the  |
 | Fought | fought | Major | {a} and {b} came to blows. |
 | StoodAgainst | stood_against | Major | {by} and {by} / {by}, {by} and {others} / {who} stood against {b} and killed it. / {who} stood against {b} and drove it off. / The defenders / other / others |
 | Routed | routed | Major | The strangers from {site} lost their nerve after {lost} of them were hurt, and ran for home. / {fought} hurt in a fight / The strangers from {site} ran for home after losing {lost} of their number. / The strangers from {site} ran for home after losing {lost} of their number ({join(", ")}). |
 | GrudgeSetAside | grudge_set_aside | Major | {site} has had enough of the region's spears, for now. |
+| TributeDemanded | tribute_demanded | Major | Word came from {site}: {portions} portions of food, or the grudge goes on. |
+| TributePaid | tribute_paid | Major | The territory paid {site} {portions} portions of food to be left alone. |
+| TributeRefused | tribute_refused | Major | The territory refused {site}'s demand. |
 | Shifted | shifted | Major | Under the full moon {agent} went out in a beast's shape. |
 | SpellBegan | spell_began | Major | how.clone() |
 | SpellLifted | spell_lifted | Notable | After {days}, {what} lifted from the region. |
@@ -711,6 +715,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Followed | followed | Notable | The region looked to {agent} {domain}. |
 | Accused | accused | Notable | {by} accused {of} of {what}. |
 | Judged | judged | Notable | {judge} wrongly judged {of} for {what}: {verdict}. / {judge} judged {of} for {what}: {verdict}. |
+| ExileReturned | exile_returned | Major | {agent} came back after being sent out, and is not trusted yet. |
 | Exiled | exiled | Major | {agent} was sent out of the region, and went to {to}. |
 | Feud | feud | Notable | The families of {a} and {b} are in a feud now. |
 | FeudInherited | feud_inherited | Notable | {agent} has taken up {from}'s feud with the family of {against}. |
@@ -963,6 +968,7 @@ Shown as the activity of someone working. `{label}` is the designation label (ne
 | Craft | making {label} |
 | Tend | tending the sick |
 | TakeLimb | taking a limb |
+| Unbind | lifting a curse |
 | BeatOut |  |
 | BuildStructure | building the {kind} |
 | Douse | fighting the fire |
@@ -1007,6 +1013,7 @@ Designation labels (`work/designation.rs` `label`):
 | MendTool | mending a tool |
 | Sweep | sweeping |
 | TakeLimb | taking a limb |
+| Unbind | lifting a curse |
 | TakeUp | a change of clothes |
 
 #### Thoughts (`mind/thoughts.rs`)
@@ -1087,6 +1094,7 @@ Thoughts feed mood and stress. The bridge sends the strongest six as `{label} {w
 | Stench | a stench | -0.1 | 0.25 |
 | WadedCold | waded through cold water | -0.1 | 0.25 |
 | SplashedThrough | splashed through the ford | 0.1 | 0.25 |
+| Maimed | mourns what the wound took | -0.4 | 10.0 |
 
 #### Breaks (`systems/strain.rs`)
 
@@ -1124,10 +1132,10 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:959 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:983 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:1002 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:1047 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:976 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:1000 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:1019 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:1064 | We do not eat {k}, because {who} fell ill of it and went hungry. |
 
 #### The Engine (`engine.rs`)
 
@@ -1397,7 +1405,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4618 strings (click to open)</summary>
+<details><summary>4638 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1446,29 +1454,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:230 | who carried the load |
 | accounts.rs:231 | who minded the animals |
 | accounts.rs:240 | someone |
-| accounts.rs:609 | {}, {phrase} |
-| accounts.rs:912 | someone |
-| accounts.rs:951 | someone |
-| accounts.rs:953 | saw it |
-| accounts.rs:954 | told by {} |
-| accounts.rs:955 | told |
-| accounts.rs:956 | read from a grave |
-| accounts.rs:958 | {} ({how}) |
-| accounts.rs:962 | dug the grave |
-| accounts.rs:963 | saw the burial |
-| accounts.rs:964 | read the marker |
-| accounts.rs:967 | told by {}; first known by one who {first} |
-| accounts.rs:970 | {} lies at {} ({how}) |
-| accounts.rs:987 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:995 | someone |
-| accounts.rs:1005 | {} and {} more |
-| accounts.rs:1009 |  Said: {words} ({by}). |
+| accounts.rs:610 | {}, {phrase} |
+| accounts.rs:913 | someone |
+| accounts.rs:952 | someone |
+| accounts.rs:954 | saw it |
+| accounts.rs:955 | told by {} |
+| accounts.rs:956 | told |
+| accounts.rs:957 | read from a grave |
+| accounts.rs:959 | {} ({how}) |
+| accounts.rs:963 | dug the grave |
+| accounts.rs:964 | saw the burial |
+| accounts.rs:965 | read the marker |
+| accounts.rs:968 | told by {}; first known by one who {first} |
+| accounts.rs:971 | {} lies at {} ({how}) |
+| accounts.rs:988 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:996 | someone |
+| accounts.rs:1006 | {} and {} more |
+| accounts.rs:1010 |  Said: {words} ({by}). |
 | agents.rs:139 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:179 | crate::experience::Experience::is_empty |
 | agents.rs:184 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:632 | fur |
-| agents.rs:633 | feathers |
-| agents.rs:634 | scales |
+| agents.rs:641 | fur |
+| agents.rs:642 | feathers |
+| agents.rs:643 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -1500,36 +1508,36 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | aims.rs:577 | they had fallen out with someone familiar |
 | aims.rs:583 | they were lonely |
 | aims.rs:603 | they had seen a piece of unfamiliar craft |
-| aims.rs:621 | unfinished work nearby had stood for a day |
-| aims.rs:639 | practice had given them a grounding in the work |
-| aims.rs:658 | they wanted to sleep near their partner |
-| aims.rs:666 | they wanted their own place under a roof |
-| aims.rs:683 | there was no hearth at home to gather round |
-| aims.rs:695 | a wall was waiting to be carved |
-| aims.rs:702 | they had begun to contribute regularly |
-| aims.rs:719 | they remembered the camp they left |
-| aims.rs:732 | someone |
-| aims.rs:735 | a bed of their own |
-| aims.rs:736 | to win {} |
-| aims.rs:737 | to get even with {} |
-| aims.rs:738 | to make something fine ({s:?}) |
-| aims.rs:739 | two days of food in store |
-| aims.rs:740 | to make a friend |
-| aims.rs:741 | to look after {} |
-| aims.rs:742 | to make peace with {} |
-| aims.rs:743 | to pass on a craft |
-| aims.rs:744 | to become proficient in {s:?} |
-| aims.rs:745 | to finish work #{} |
-| aims.rs:755 | studying the {} |
-| aims.rs:757 | studying an unfamiliar object |
-| aims.rs:760 | a sleeping place near family at {at} |
-| aims.rs:761 | a place of their own under a roof |
-| aims.rs:762 | a hearth where people can gather |
-| aims.rs:763 | to revisit their former camp at {at} |
-| aims.rs:764 | to carve something beautiful |
-| aims.rs:765 | to earn a role in the community |
-| aquifer.rs:224 | left a cut alone |
-| aquifer.rs:225 | the stone was damp, with water close behind it |
+| aims.rs:625 | unfinished work nearby had stood for a day |
+| aims.rs:643 | practice had given them a grounding in the work |
+| aims.rs:662 | they wanted to sleep near their partner |
+| aims.rs:670 | they wanted their own place under a roof |
+| aims.rs:687 | there was no hearth at home to gather round |
+| aims.rs:699 | a wall was waiting to be carved |
+| aims.rs:706 | they had begun to contribute regularly |
+| aims.rs:723 | they remembered the camp they left |
+| aims.rs:736 | someone |
+| aims.rs:739 | a bed of their own |
+| aims.rs:740 | to win {} |
+| aims.rs:741 | to get even with {} |
+| aims.rs:742 | to make something fine ({s:?}) |
+| aims.rs:743 | two days of food in store |
+| aims.rs:744 | to make a friend |
+| aims.rs:745 | to look after {} |
+| aims.rs:746 | to make peace with {} |
+| aims.rs:747 | to pass on a craft |
+| aims.rs:748 | to become proficient in {s:?} |
+| aims.rs:749 | to finish work #{} |
+| aims.rs:759 | studying the {} |
+| aims.rs:761 | studying an unfamiliar object |
+| aims.rs:764 | a sleeping place near family at {at} |
+| aims.rs:765 | a place of their own under a roof |
+| aims.rs:766 | a hearth where people can gather |
+| aims.rs:767 | to revisit their former camp at {at} |
+| aims.rs:768 | to carve something beautiful |
+| aims.rs:769 | to earn a role in the community |
+| aquifer.rs:240 | left a cut alone |
+| aquifer.rs:241 | the stone was damp, with water close behind it |
 | archives.rs:30 | bound book |
 | archives.rs:31 | clay tablet |
 | archives.rs:32 | memory crystal |
@@ -1587,15 +1595,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | arcs.rs:44 | hunger |
 | arcs.rs:45 | fire |
 | arcs.rs:46 | wounds |
-| arcs.rs:316 | the strangers took from the stores |
-| arcs.rs:318 | the sick cannot work |
-| arcs.rs:319 | nothing grows in the cold |
-| arcs.rs:320 | people are weak from hunger |
-| arcs.rs:321 | the cold gets into everyone |
-| arcs.rs:322 | wounds went bad |
-| arcs.rs:323 | there has been fighting |
-| arcs.rs:325 | the fire caught people |
-| arcs.rs:342 | Hard times, day {days}: {}. |
+| arcs.rs:334 | the strangers took from the stores |
+| arcs.rs:336 | the sick cannot work |
+| arcs.rs:337 | nothing grows in the cold |
+| arcs.rs:338 | people are weak from hunger |
+| arcs.rs:339 | the cold gets into everyone |
+| arcs.rs:340 | wounds went bad |
+| arcs.rs:342 | there has been fighting |
+| arcs.rs:345 | the fire caught people |
+| arcs.rs:362 | Hard times, day {days}: {}. |
 | body.rs:60 | skin |
 | body.rs:61 | to the muscle |
 | body.rs:62 | to the bone |
@@ -1647,8 +1655,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cascade.rs:142 |  and  |
 | cascade.rs:222 | drenched |
 | cascade.rs:272 | roof |
-| cascade.rs:358 | spoiled by the rain |
-| cascade.rs:484 | bitten by vermin |
+| cascade.rs:361 | spoiled by the rain |
+| cascade.rs:491 | bitten by vermin |
 | channels.rs:283 | the water runs {n} paces to the field |
 | channels.rs:306 | the way was built over before the ditch was cut |
 | channels.rs:358 | finished the channel |
@@ -1658,22 +1666,22 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | conditions.rs:51 | the Thirst |
 | conditions.rs:52 | the Stone-sleep |
 | conditions.rs:53 | the true-dream |
-| conditions.rs:228 | their death is carved, and remembered |
-| conditions.rs:309 | {} gave them their rite |
-| conditions.rs:357 | stone-sleep |
-| conditions.rs:366 | the stone that was {name} |
-| conditions.rs:367 | {name}, who touched the underworld's rock in {} |
-| conditions.rs:375 | turned to stone, since they touched the underworld's rock in {} |
-| conditions.rs:478 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
-| conditions.rs:511 | burned by the sun |
-| conditions.rs:578 | torn apart in the night |
-| conditions.rs:581 | they were gone on the night of the full moon |
-| conditions.rs:594 | a sleeper woke weak, with two small wounds |
-| conditions.rs:629 | for sleeping within the thin place's reach |
-| conditions.rs:670 | {} walking, unrested |
-| conditions.rs:671 | the stone that should not be |
-| conditions.rs:690 | they cry out in their sleep of things no one told them |
-| conditions.rs:734 | bitten in the night |
+| conditions.rs:232 | their death is carved, and remembered |
+| conditions.rs:313 | {} gave them their rite |
+| conditions.rs:361 | stone-sleep |
+| conditions.rs:370 | the stone that was {name} |
+| conditions.rs:371 | {name}, who touched the underworld's rock in {} |
+| conditions.rs:379 | turned to stone, since they touched the underworld's rock in {} |
+| conditions.rs:482 | for eating of their own dead, which their people hold abhorrent, by {d}'s will |
+| conditions.rs:515 | burned by the sun |
+| conditions.rs:582 | torn apart in the night |
+| conditions.rs:585 | they were gone on the night of the full moon |
+| conditions.rs:598 | a sleeper woke weak, with two small wounds |
+| conditions.rs:633 | for sleeping within the thin place's reach |
+| conditions.rs:674 | {} walking, unrested |
+| conditions.rs:675 | the stone that should not be |
+| conditions.rs:694 | they cry out in their sleep of things no one told them |
+| conditions.rs:739 | bitten in the night |
 | cooperation.rs:86 | occupied elsewhere |
 | cooperation.rs:87 | more pressing needs |
 | cooperation.rs:88 | another promise to keep |
@@ -1726,16 +1734,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1353 | Shared food with {other} |
 | cooperation.rs:1354 | Received food from {other} |
 | cooperation.rs:1357 | Day {} · {what} |
-| creatures.rs:361 | the White Hart |
-| creatures.rs:389 | trophy |
-| creatures.rs:395 | the White Hart's hide |
-| creatures.rs:397 | {name}'s pelt |
-| creatures.rs:400 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:403 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:404 | person |
-| creatures.rs:404 | people |
-| creatures.rs:407 | taken from {name} by {hname} |
-| creatures.rs:538 | eaten by a beast in the stores |
+| creatures.rs:373 | the White Hart |
+| creatures.rs:401 | trophy |
+| creatures.rs:407 | the White Hart's hide |
+| creatures.rs:409 | {name}'s pelt |
+| creatures.rs:412 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:415 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:416 | person |
+| creatures.rs:416 | people |
+| creatures.rs:419 | taken from {name} by {hname} |
+| creatures.rs:550 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -1961,12 +1969,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | deity.rs:172 | Notices a place grown fat, or one stuck in a long hard stretch, and leans its harvest the other way. Valleys under Aun even out over the years. |
 | deity.rs:176 | Notices whoever is doing well, a place well peopled or long untroubled, and answers with dry storms and fever. The strong are tested; the broken are let be. |
 | deity.rs:180 | Notices a place where nothing has happened for too long, and leans on whatever would be interesting, kind or cruel. |
-| deity.rs:211 | fight |
-| deity.rs:211 | killed |
-| deity.rs:211 | stranger |
-| deity.rs:381 | for the killing of {dead}, by {}'s will |
-| deity.rs:413 | the region |
-| deity.rs:420 | a far place |
+| deity.rs:222 | old age |
+| deity.rs:222 | starvation |
+| deity.rs:222 | thirst |
+| deity.rs:222 | poisoning |
+| deity.rs:222 | froze |
+| deity.rs:223 | fever |
+| deity.rs:227 | drowned |
+| deity.rs:397 | for the killing of {dead}, by {}'s will |
+| deity.rs:429 | the region |
+| deity.rs:436 | a far place |
 | delving.rs:67 | iron and copper for the smelter |
 | delving.rs:68 | tin to make bronze |
 | delving.rs:69 | silver or gold to set a gem in |
@@ -2002,29 +2014,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | engine.rs:31 | no deity {other:?}: choose Aun (steady), Hask (relentless) or Mirre (whimsical) |
 | engrave.rs:253 | the way of {}, as {} did it |
 | engrave.rs:290 | Carved by {} in {when}: {} |
-| expedition.rs:170 | Greywater |
-| expedition.rs:171 | Tollmoor |
-| expedition.rs:172 | Hollin's Rest |
-| expedition.rs:173 | Brackenford |
-| expedition.rs:174 | Saltmere |
-| expedition.rs:175 | Oldstone |
-| expedition.rs:176 | Fennwick |
-| expedition.rs:177 | Thornhallow |
-| expedition.rs:178 | Redcroft |
-| expedition.rs:179 | Mirewell |
-| expedition.rs:327 | forest |
-| expedition.rs:328 | the forest |
-| expedition.rs:333 | lake |
-| expedition.rs:334 | the lake |
-| expedition.rs:436 | robbed on the road |
-| expedition.rs:437 | waylaid |
-| expedition.rs:438 | a fall on bad ground |
-| expedition.rs:439 | lost the way in fog |
-| expedition.rs:440 | was lost on the road |
-| expedition.rs:441 | found wild berries |
-| expedition.rs:442 | gathered |
-| expedition.rs:443 | found the road again |
-| expedition.rs:444 | nothing more was heard |
+| expedition.rs:178 | Greywater |
+| expedition.rs:179 | Tollmoor |
+| expedition.rs:180 | Hollin's Rest |
+| expedition.rs:181 | Brackenford |
+| expedition.rs:182 | Saltmere |
+| expedition.rs:183 | Oldstone |
+| expedition.rs:184 | Fennwick |
+| expedition.rs:185 | Thornhallow |
+| expedition.rs:186 | Redcroft |
+| expedition.rs:187 | Mirewell |
+| expedition.rs:335 | forest |
+| expedition.rs:336 | the forest |
+| expedition.rs:341 | lake |
+| expedition.rs:342 | the lake |
+| expedition.rs:454 | robbed on the road |
+| expedition.rs:455 | waylaid |
+| expedition.rs:456 | a fall on bad ground |
+| expedition.rs:457 | lost the way in fog |
+| expedition.rs:458 | was lost on the road |
+| expedition.rs:459 | found wild berries |
+| expedition.rs:460 | gathered |
+| expedition.rs:461 | found the road again |
+| expedition.rs:462 | nothing more was heard |
 | experience.rs:35 | could not reach |
 | experience.rs:36 | found no food at |
 | experience.rs:37 | could not drink at |
@@ -2032,17 +2044,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:39 | drank at |
 | experience.rs:40 | finished work at |
 | experience.rs:41 | mistook a plant for food at |
-| experience.rs:586 | Day {} · {} {} ({} consecutive) |
-| experience.rs:603 | Day {} · {:?} near {} on {} separate days{} |
-| experience.rs:608 |  or more |
-| experience.rs:614 | water |
-| experience.rs:614 | food |
-| experience.rs:615 | someone |
-| experience.rs:617 | Day {} · used {by}’s advice about {what} |
-| experience.rs:642 | leave the cry alone |
-| experience.rs:643 | check the report |
-| experience.rs:644 | look toward the cry out of curiosity |
-| experience.rs:645 | check whether someone needs help |
+| experience.rs:592 | Day {} · {} {} ({} consecutive) |
+| experience.rs:609 | Day {} · {:?} near {} on {} separate days{} |
+| experience.rs:614 |  or more |
+| experience.rs:620 | water |
+| experience.rs:620 | food |
+| experience.rs:621 | someone |
+| experience.rs:623 | Day {} · used {by}’s advice about {what} |
+| experience.rs:648 | leave the cry alone |
+| experience.rs:649 | check the report |
+| experience.rs:650 | look toward the cry out of curiosity |
+| experience.rs:651 | check whether someone needs help |
 | faith.rs:143 | has seen our hard days and is easing them |
 | faith.rs:144 | thinks we have more than our share |
 | faith.rs:145 | has turned cold to us for the killing |
@@ -2088,8 +2100,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:292 | a marriage between the two families |
 | feuds.rs:350 | nobody of one side is left in the region |
 | feuds.rs:354 | five years without a new grievance, and let go |
-| fish.rs:162 | drowned through the ice |
-| fish.rs:171 | fish |
+| fish.rs:207 | drowned through the ice |
+| fish.rs:216 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -2119,7 +2131,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | floods.rs:95 | fresh |
 | floods.rs:96 | salt |
 | floods.rs:97 | brackish |
-| floods.rs:702 | carried off by the flood |
+| floods.rs:728 | carried off by the flood |
 | heresy.rs:117 | lost the one who led them |
 | heresy.rs:119 | took the keeping |
 | heresy.rs:157 | came back to the keeper |
@@ -2129,19 +2141,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | initiative.rs:438 | short of floorboards, with stone to hand |
 | initiative.rs:445 | short of paving blocks, with a plank to hand |
 | initiative.rs:454 | no thatch to finish the roof, but enough planks for shingles |
-| initiative.rs:540 | after repeated setbacks left the project waiting for supplies |
-| initiative.rs:564 | because carpentry was needed and no free bench was known |
-| initiative.rs:615 | still damp after sleeping rough, to have cover ready for another night |
-| initiative.rs:617 | to strip bark from spare poles for a roof with no hides to hand |
-| initiative.rs:619 | to get out of the rain with no dry place in sight |
-| initiative.rs:633 | after wanting a sleeping place of their own |
-| initiative.rs:658 | after sleeping rough with only enough hides for a tent |
-| initiative.rs:674 | after seeing what the building site still lacked |
-| initiative.rs:692 | to practice making a fine piece |
-| initiative.rs:708 | to give the community a place to gather |
-| initiative.rs:723 | after noticing food going off here |
-| initiative.rs:779 | changed the materials for the {} |
-| initiative.rs:785 | proposed work on {} |
+| initiative.rs:545 | after repeated setbacks left the project waiting for supplies |
+| initiative.rs:569 | because carpentry was needed and no free bench was known |
+| initiative.rs:620 | still damp after sleeping rough, to have cover ready for another night |
+| initiative.rs:622 | to strip bark from spare poles for a roof with no hides to hand |
+| initiative.rs:624 | to get out of the rain with no dry place in sight |
+| initiative.rs:638 | after wanting a sleeping place of their own |
+| initiative.rs:663 | after sleeping rough with only enough hides for a tent |
+| initiative.rs:679 | after seeing what the building site still lacked |
+| initiative.rs:697 | to practice making a fine piece |
+| initiative.rs:713 | to give the community a place to gather |
+| initiative.rs:728 | after noticing food going off here |
+| initiative.rs:784 | changed the materials for the {} |
+| initiative.rs:796 | proposed work on {} |
 | intent.rs:401 |  · {name} |
 | intent.rs:404 |  #{id} |
 | intent.rs:407 | {text} at {} |
@@ -2208,21 +2220,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:39 | in keeping them safe |
 | justice.rs:40 | in the rites and the unseen |
 | justice.rs:41 | in settling what is between people |
-| justice.rs:292 | fight |
-| justice.rs:454 | missing food |
-| justice.rs:467 | let the deep's people up |
-| justice.rs:469 | setting a fire |
-| justice.rs:473 | a killing |
-| justice.rs:475 | maiming |
-| justice.rs:793 | fight |
-| justice.rs:798 | exiled |
-| justice.rs:800 | pardoned |
-| justice.rs:802 | to make amends |
-| justice.rs:822 | to make amends |
-| justice.rs:829 | exiled |
-| justice.rs:858 | pardoned |
-| justice.rs:870 | exiled |
-| justice.rs:897 | the wilds |
+| justice.rs:293 | fight |
+| justice.rs:455 | missing food |
+| justice.rs:468 | let the deep's people up |
+| justice.rs:470 | setting a fire |
+| justice.rs:474 | a killing |
+| justice.rs:476 | maiming |
+| justice.rs:794 | fight |
+| justice.rs:799 | exiled |
+| justice.rs:801 | pardoned |
+| justice.rs:803 | to make amends |
+| justice.rs:823 | to make amends |
+| justice.rs:830 | exiled |
+| justice.rs:859 | pardoned |
+| justice.rs:871 | exiled |
+| justice.rs:898 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | wall of the old camp |
 | left_sites.rs:268 | their own fear |
@@ -2404,15 +2416,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | observances.rs:30 | summer |
 | observances.rs:31 | autumn |
 | observances.rs:32 | winter |
-| observances.rs:236 | nobody led it |
-| observances.rs:238 | nobody came |
+| observances.rs:240 | nobody led it |
+| observances.rs:242 | nobody came |
 | omens.rs:80 | crows coming in over the horizon |
-| omens.rs:136 | a kind season |
-| omens.rs:137 | the host from {site} |
-| omens.rs:138 | the beast come up from the deep |
-| omens.rs:140 | a neighbour gone out in a beast's shape |
-| omens.rs:144 | the way into {cavern} |
-| omens.rs:145 | {name} come back |
+| omens.rs:137 | a kind season |
+| omens.rs:138 | the host from {site} |
+| omens.rs:139 | the beast come up from the deep |
+| omens.rs:141 | a neighbour gone out in a beast's shape |
+| omens.rs:145 | the way into {cavern} |
+| omens.rs:146 | {name} come back |
 | opening.rs:163 | froze |
 | opening.rs:163 | of the cold |
 | opening.rs:164 | starvation |
@@ -2436,24 +2448,24 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | opening.rs:274 | {name}, who had come through the portal alone and lived |
 | opening.rs:285 | something |
 | opening.rs:293 | where {name} had died, alone, {} |
-| opening.rs:626 | {name} is already back with the others |
-| opening.rs:627 | what became of {name} is already known |
-| opening.rs:639 | no sign of {who} here |
-| opening.rs:650 | {who} was alive, and is coming back |
-| opening.rs:657 | something |
-| opening.rs:661 | {who} had died there, of {cause} |
-| opening.rs:842 | coming through the portal |
-| opening.rs:1000 | the herb-woman |
-| opening.rs:1003 | apprenticed to {master} |
-| opening.rs:1012 | the carpenter |
-| opening.rs:1013 | apprenticed to {master} |
-| opening.rs:1022 | the smith |
-| opening.rs:1023 | apprenticed to {master} |
-| opening.rs:1039 | the quarry |
-| opening.rs:1040 | apprenticed to {master} |
-| opening.rs:1044 | the baker |
-| opening.rs:1045 | apprenticed to {master} |
-| opening.rs:1157 | brought through the portal |
+| opening.rs:628 | {name} is already back with the others |
+| opening.rs:629 | what became of {name} is already known |
+| opening.rs:641 | no sign of {who} here |
+| opening.rs:652 | {who} was alive, and is coming back |
+| opening.rs:659 | something |
+| opening.rs:663 | {who} had died there, of {cause} |
+| opening.rs:844 | coming through the portal |
+| opening.rs:1002 | the herb-woman |
+| opening.rs:1005 | apprenticed to {master} |
+| opening.rs:1014 | the carpenter |
+| opening.rs:1015 | apprenticed to {master} |
+| opening.rs:1024 | the smith |
+| opening.rs:1025 | apprenticed to {master} |
+| opening.rs:1041 | the quarry |
+| opening.rs:1042 | apprenticed to {master} |
+| opening.rs:1046 | the baker |
+| opening.rs:1047 | apprenticed to {master} |
+| opening.rs:1159 | brought through the portal |
 | par.rs:60 | hf-sim-{i} |
 | partlog.rs:67 | left  |
 | partlog.rs:68 | right  |
@@ -2700,14 +2712,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | residue.rs:24 | cave slime |
 | residue.rs:25 | animal droppings |
 | residue.rs:26 | water splash |
-| scenario.rs:527 | scenario |
-| scenario.rs:568 | brought by the founders |
-| scenario.rs:949 | scenario |
-| scenario.rs:956 | scenario |
-| scenario.rs:964 | scenario |
-| scenario.rs:983 | scenario |
-| scenario.rs:1003 | scenario |
-| scenario.rs:1173 | scenario |
+| scenario.rs:531 | scenario |
+| scenario.rs:572 | brought by the founders |
+| scenario.rs:953 | scenario |
+| scenario.rs:960 | scenario |
+| scenario.rs:968 | scenario |
+| scenario.rs:987 | scenario |
+| scenario.rs:1007 | scenario |
+| scenario.rs:1177 | scenario |
 | setup.rs:72 | {}, about {:.0} C through the year, wetter than {:.0}% of the land |
 | setup.rs:81 | A river runs by. |
 | setup.rs:84 | Nobody could live here. |
@@ -2742,15 +2754,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | shrines.rs:273 | it fell to ruin, untended |
 | siege.rs:156 | by the besiegers |
 | siege.rs:159 | fighting the besiegers |
-| siege.rs:254 | battered |
-| siege.rs:400 | the wall held |
-| siege.rs:401 | driven off |
-| siege.rs:402 | lost half its number |
-| siege.rs:403 | tired of waiting |
-| siege.rs:478 | a ransom |
-| social.rs:332 | {name}'s family is at feud with theirs |
-| social.rs:334 | they think ill of {name} |
-| social.rs:342 | kept {} to themselves |
+| siege.rs:251 | battered |
+| siege.rs:394 | the wall held |
+| siege.rs:395 | driven off |
+| siege.rs:396 | lost half its number |
+| siege.rs:397 | out of food |
+| siege.rs:398 | tired of waiting |
+| siege.rs:475 | a ransom |
+| social.rs:373 | {name}'s family is at feud with theirs |
+| social.rs:375 | they think ill of {name} |
+| social.rs:383 | kept {} to themselves |
 | society.rs:76 | a cramped site |
 | society.rs:77 | a grown household |
 | society.rs:78 | their cultural preference |
@@ -3050,31 +3063,32 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:492 | a stranger |
-| threat.rs:742 | the last of them went to {} |
-| threat.rs:752 | their family's memory in {} |
-| threat.rs:952 | bled out |
-| threat.rs:958 | fever |
-| threat.rs:1151 | raided |
-| threat.rs:1151 | carried off |
-| threat.rs:1317 | raided |
-| threat.rs:1678 | in a fight with a stranger |
-| threat.rs:1698 | in a fight with a stranger |
-| threat.rs:1887 | here |
-| threat.rs:1891 | east |
-| threat.rs:1892 | north-east |
-| threat.rs:1893 | north |
-| threat.rs:1894 | north-west |
-| threat.rs:1895 | west |
-| threat.rs:1896 | south-west |
-| threat.rs:1897 | south |
-| threat.rs:1898 | south-east |
-| threat.rs:1909 | near |
-| threat.rs:1911 | The strangers from {} are leaving. |
-| threat.rs:1914 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1918 | , told they may eat |
-| threat.rs:1920 | , and have taken {} from the stores |
-| trade.rs:603 | was lost on the road |
+| threat.rs:498 | a stranger |
+| threat.rs:729 | rations for the road |
+| threat.rs:813 | the last of them went to {} |
+| threat.rs:823 | their family's memory in {} |
+| threat.rs:1024 | bled out |
+| threat.rs:1030 | fever |
+| threat.rs:1235 | raided |
+| threat.rs:1235 | carried off |
+| threat.rs:1423 | raided |
+| threat.rs:1784 | in a fight with a stranger |
+| threat.rs:1804 | in a fight with a stranger |
+| threat.rs:2014 | here |
+| threat.rs:2018 | east |
+| threat.rs:2019 | north-east |
+| threat.rs:2020 | north |
+| threat.rs:2021 | north-west |
+| threat.rs:2022 | west |
+| threat.rs:2023 | south-west |
+| threat.rs:2024 | south |
+| threat.rs:2025 | south-east |
+| threat.rs:2036 | near |
+| threat.rs:2038 | The strangers from {} are leaving. |
+| threat.rs:2041 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:2045 | , told they may eat |
+| threat.rs:2047 | , and have taken {} from the stores |
+| trade.rs:607 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
 | traditions.rs:276 | learning it from another teacher |
@@ -3097,10 +3111,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:133 | caught in a snare |
 | traps.rs:174 | snared |
 | traps.rs:175 | snare |
+| tribute.rs:302 | handed to an envoy |
+| tribute.rs:308 | tribute |
 | underground.rs:245 | under the fallen rock |
 | underground.rs:268 | buried under the fallen rock |
-| underground.rs:631 | since they touched the underworld's rock in {} |
-| underground.rs:680 | deep_caverns |
+| underground.rs:655 | since they touched the underworld's rock in {} |
+| underground.rs:704 | deep_caverns |
 | vocation.rs:29 | Mason |
 | vocation.rs:30 | Framer |
 | vocation.rs:31 | Joiner |
@@ -3198,7 +3214,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | vocation.rs:499 |  / {name} · {skill:?} {:.1}/3 · {} of 5 tasks |
 | vocation.rs:508 |  / {} potential · {:?} {:.1}/4 · {} of 8 tasks |
 | water.rs:103 | a stand at {stand} does not reach {source} (#608) |
-| water.rs:536 | the flux from foul water |
+| water.rs:548 | the flux from foul water |
 | wells.rs:137 | found no place by home to dig it |
 | wells.rs:175 | dug {MAX_DEPTH} levels down and found no water |
 | wells.rs:191 | dug {depth} levels down to the hard rock and found it dry |
@@ -3231,7 +3247,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | why.rs:258 | over {} at {:.2} |
 | why.rs:269 | {}: put off until food and shelter are secure |
 | why.rs:271 | {}: put off while the arrival is fresh |
-| world_state.rs:734 | returned |
+| world_state.rs:737 | returned |
 | experience/senses.rs:25 | smelled a meal |
 | experience/senses.rs:26 | noticed a stench |
 | experience/senses.rs:27 | felt water underfoot |
@@ -3323,18 +3339,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | mind/problems.rs:101 | flee |
 | mind/problems.rs:102 | try something else |
 | mind/telling.rs:62 | a warning about {} |
-| mind/thoughts.rs:330 | quarrelled with {name} |
-| mind/thoughts.rs:331 | grieving for {name} |
-| mind/thoughts.rs:332 | saw {name} die |
-| mind/thoughts.rs:333 | saw {name} break down |
-| mind/thoughts.rs:334 | afraid of {name} |
-| mind/thoughts.rs:335 | angry with {name} |
-| mind/thoughts.rs:336 | glad of {name} |
-| mind/thoughts.rs:337 | in awe of {name} |
-| mind/thoughts.rs:338 | ashamed before {name} |
-| mind/thoughts.rs:339 | mourning {name} |
-| mind/thoughts.rs:340 | reminded of {name} |
-| mind/thoughts.rs:341 | missing {name} |
+| mind/thoughts.rs:334 | quarrelled with {name} |
+| mind/thoughts.rs:335 | grieving for {name} |
+| mind/thoughts.rs:336 | saw {name} die |
+| mind/thoughts.rs:337 | saw {name} break down |
+| mind/thoughts.rs:338 | afraid of {name} |
+| mind/thoughts.rs:339 | angry with {name} |
+| mind/thoughts.rs:340 | glad of {name} |
+| mind/thoughts.rs:341 | in awe of {name} |
+| mind/thoughts.rs:342 | ashamed before {name} |
+| mind/thoughts.rs:343 | mourning {name} |
+| mind/thoughts.rs:344 | reminded of {name} |
+| mind/thoughts.rs:345 | missing {name} |
 | mind/traits.rs:28 | industrious |
 | mind/traits.rs:29 | easygoing |
 | mind/traits.rs:30 | sociable |
@@ -3611,7 +3627,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | realm/sites.rs:659 | hunger emptied it |
 | realm/sites.rs:674 | they went back to their kin |
 | realm/sites.rs:795 | rare |
-| realm/sites.rs:857 | suffix |
+| realm/sites.rs:871 | suffix |
 | realm/stories.rs:147 | battle |
 | realm/stories.rs:246 | hunger |
 | realm/stories.rs:248 | sickness |
@@ -3683,9 +3699,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/mod.rs:320 | %{b:02X} |
 | save/mod.rs:323 | ?mode=ro&immutable=1 |
 | save/mod.rs:330 | {}.{i}.hfsave |
-| save/snapshot.rs:80 | crate::policy::DecisionPolicy::is_baseline |
-| save/snapshot.rs:81 | crate::policy::deserialize |
-| save/snapshot.rs:89 | crate::storyteller::Storyteller::is_unread |
+| save/snapshot.rs:82 | crate::policy::DecisionPolicy::is_baseline |
+| save/snapshot.rs:83 | crate::policy::deserialize |
+| save/snapshot.rs:91 | crate::storyteller::Storyteller::is_unread |
 | systems/act.rs:79 | path blocked |
 | systems/act.rs:87 | the shelter was no longer usable |
 | systems/act.rs:102 | did not arrive |
@@ -3715,64 +3731,64 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1368 | recognized a poisonous plant |
 | systems/act.rs:1369 | conversation declined |
 | systems/act.rs:1370 | conversation interrupted |
-| systems/animals.rs:351 | nearby person |
-| systems/animals.rs:353 | nearby predator |
-| systems/animals.rs:358 | carrion |
-| systems/animals.rs:406 | brought down by wolves |
-| systems/animals.rs:413 | brought down by wolves |
-| systems/animals.rs:428 | taken by a wolf |
-| systems/animals.rs:430 | taken by a fox |
-| systems/animals.rs:726 | engulfed by {name} |
-| systems/animals.rs:794 | squeezed through |
-| systems/animals.rs:803 | climbed up |
-| systems/animals.rs:807 | climbed down |
-| systems/animals.rs:819 | squeezed through |
-| systems/animals.rs:1090 | mauled by a bear |
-| systems/animals.rs:1092 | torn by the beast from below |
-| systems/animals.rs:1094 | bitten by the pale crawler |
-| systems/animals.rs:1096 | mauled by the blind bear of the deep |
-| systems/animals.rs:1099 | seized by the cave crocodile |
-| systems/animals.rs:1100 | bitten by a wolf |
-| systems/animals.rs:1210 | after it went for {who} |
-| systems/animals.rs:1221 | Great |
-| systems/animals.rs:1221 | Big |
-| systems/animals.rs:1221 | Broad |
-| systems/animals.rs:1221 | Tall |
-| systems/animals.rs:1221 | Huge |
-| systems/animals.rs:1221 | Old |
-| systems/animals.rs:1224 | Grey |
-| systems/animals.rs:1224 | Black |
-| systems/animals.rs:1224 | Old |
-| systems/animals.rs:1224 | Torn |
-| systems/animals.rs:1224 | Red |
-| systems/animals.rs:1224 | Lame |
-| systems/animals.rs:1224 | Scar |
-| systems/animals.rs:1224 | Long |
-| systems/animals.rs:1224 | White |
-| systems/animals.rs:1224 | Hollow |
-| systems/animals.rs:1228 | paw |
-| systems/animals.rs:1228 | back |
-| systems/animals.rs:1228 | hide |
-| systems/animals.rs:1228 | claw |
-| systems/animals.rs:1228 | maw |
-| systems/animals.rs:1229 | paw |
-| systems/animals.rs:1229 | back |
-| systems/animals.rs:1229 | maw |
-| systems/animals.rs:1229 | claw |
-| systems/animals.rs:1230 | maw |
-| systems/animals.rs:1230 | tail |
-| systems/animals.rs:1230 | scale |
-| systems/animals.rs:1230 | jaw |
-| systems/animals.rs:1231 | jaw |
-| systems/animals.rs:1231 | fang |
-| systems/animals.rs:1231 | tooth |
-| systems/animals.rs:1231 | coat |
-| systems/animals.rs:1231 | ear |
-| systems/animals.rs:1231 | flank |
-| systems/animals.rs:1279 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1350 | old age |
-| systems/animals.rs:1374 | old age |
-| systems/animals.rs:1690 | taken by a centipede |
+| systems/animals.rs:325 | nearby person |
+| systems/animals.rs:327 | nearby predator |
+| systems/animals.rs:332 | carrion |
+| systems/animals.rs:388 | brought down by wolves |
+| systems/animals.rs:395 | brought down by wolves |
+| systems/animals.rs:410 | taken by a wolf |
+| systems/animals.rs:412 | taken by a fox |
+| systems/animals.rs:708 | engulfed by {name} |
+| systems/animals.rs:776 | squeezed through |
+| systems/animals.rs:785 | climbed up |
+| systems/animals.rs:789 | climbed down |
+| systems/animals.rs:801 | squeezed through |
+| systems/animals.rs:1072 | mauled by a bear |
+| systems/animals.rs:1074 | torn by the beast from below |
+| systems/animals.rs:1076 | bitten by the pale crawler |
+| systems/animals.rs:1078 | mauled by the blind bear of the deep |
+| systems/animals.rs:1081 | seized by the cave crocodile |
+| systems/animals.rs:1082 | bitten by a wolf |
+| systems/animals.rs:1192 | after it went for {who} |
+| systems/animals.rs:1203 | Great |
+| systems/animals.rs:1203 | Big |
+| systems/animals.rs:1203 | Broad |
+| systems/animals.rs:1203 | Tall |
+| systems/animals.rs:1203 | Huge |
+| systems/animals.rs:1203 | Old |
+| systems/animals.rs:1206 | Grey |
+| systems/animals.rs:1206 | Black |
+| systems/animals.rs:1206 | Old |
+| systems/animals.rs:1206 | Torn |
+| systems/animals.rs:1206 | Red |
+| systems/animals.rs:1206 | Lame |
+| systems/animals.rs:1206 | Scar |
+| systems/animals.rs:1206 | Long |
+| systems/animals.rs:1206 | White |
+| systems/animals.rs:1206 | Hollow |
+| systems/animals.rs:1210 | paw |
+| systems/animals.rs:1210 | back |
+| systems/animals.rs:1210 | hide |
+| systems/animals.rs:1210 | claw |
+| systems/animals.rs:1210 | maw |
+| systems/animals.rs:1211 | paw |
+| systems/animals.rs:1211 | back |
+| systems/animals.rs:1211 | maw |
+| systems/animals.rs:1211 | claw |
+| systems/animals.rs:1212 | maw |
+| systems/animals.rs:1212 | tail |
+| systems/animals.rs:1212 | scale |
+| systems/animals.rs:1212 | jaw |
+| systems/animals.rs:1213 | jaw |
+| systems/animals.rs:1213 | fang |
+| systems/animals.rs:1213 | tooth |
+| systems/animals.rs:1213 | coat |
+| systems/animals.rs:1213 | ear |
+| systems/animals.rs:1213 | flank |
+| systems/animals.rs:1261 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1332 | old age |
+| systems/animals.rs:1356 | old age |
+| systems/animals.rs:1735 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
@@ -3810,29 +3826,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/crafts.rs:263 | gone |
 | systems/crafts.rs:377 | refused to learn {} from {} |
 | systems/crafts.rs:385 | taught by {} |
-| systems/culture.rs:211 | how their people tell it: {telling} |
-| systems/culture.rs:303 | one who is gone |
-| systems/culture.rs:333 | how {dname} {said} |
-| systems/culture.rs:345 | told by {tname} at the hearth |
-| systems/culture.rs:353 | the tale that {} |
-| systems/culture.rs:375 | how they came to hold that {} |
-| systems/culture.rs:378 | what they remember of the other side of the portal |
-| systems/culture.rs:430 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
-| systems/culture.rs:689 | hold that {} |
-| systems/culture.rs:952 | first |
-| systems/culture.rs:953 | second |
-| systems/culture.rs:954 | third |
-| systems/culture.rs:955 | fourth |
-| systems/culture.rs:956 | fifth |
-| systems/culture.rs:957 | {n}th |
-| systems/culture.rs:978 | starvation |
-| systems/culture.rs:1209 | ale |
-| systems/culture.rs:1211 | berry wine |
-| systems/culture.rs:1214 | drunk |
-| systems/culture.rs:1253 | kept the region fed |
-| systems/culture.rs:1254 | stood against strangers |
-| systems/culture.rs:1255 | saw the dead laid to rest |
-| systems/culture.rs:1256 | stood by the hurt and the lonely |
+| systems/culture.rs:228 | how their people tell it: {telling} |
+| systems/culture.rs:320 | one who is gone |
+| systems/culture.rs:350 | how {dname} {said} |
+| systems/culture.rs:362 | told by {tname} at the hearth |
+| systems/culture.rs:370 | the tale that {} |
+| systems/culture.rs:392 | how they came to hold that {} |
+| systems/culture.rs:395 | what they remember of the other side of the portal |
+| systems/culture.rs:447 | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
+| systems/culture.rs:706 | hold that {} |
+| systems/culture.rs:969 | first |
+| systems/culture.rs:970 | second |
+| systems/culture.rs:971 | third |
+| systems/culture.rs:972 | fourth |
+| systems/culture.rs:973 | fifth |
+| systems/culture.rs:974 | {n}th |
+| systems/culture.rs:995 | starvation |
+| systems/culture.rs:1226 | ale |
+| systems/culture.rs:1228 | berry wine |
+| systems/culture.rs:1231 | drunk |
+| systems/culture.rs:1270 | kept the region fed |
+| systems/culture.rs:1271 | stood against strangers |
+| systems/culture.rs:1272 | saw the dead laid to rest |
+| systems/culture.rs:1273 | stood by the hurt and the lonely |
 | systems/decide.rs:204 | someone |
 | systems/decide.rs:208 | search_for_the_lost |
 | systems/decide.rs:209 | look for the missing on less explored ground near {at} |
@@ -3915,170 +3931,176 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:296 | take food to {} |
 | systems/decide.rs:298 | fetch_treasure |
 | systems/decide.rs:299 | fetch back their treasure at {at} |
-| systems/decide.rs:663 | a cry from one of their own |
-| systems/decide.rs:665 | someone dear home from the road |
-| systems/decide.rs:671 | interrupted by {by} |
-| systems/decide.rs:750 | plan or reservation unavailable |
-| systems/decide.rs:774 | ambition |
-| systems/decide.rs:775 | unfinished intention |
-| systems/decide.rs:776 | anticipated cost |
-| systems/decide.rs:777 | experience |
-| systems/decide.rs:778 | personal strategy |
-| systems/decide.rs:784 | {name} {delta:+.3} |
-| systems/decide.rs:789 | estimated {} min, risk {:.0}% |
-| systems/decide.rs:802 | wanted a change after repeated successes |
-| systems/decide.rs:804 | tried a close alternative |
-| systems/decide.rs:828 | went for {} |
-| systems/decide.rs:830 | remembering good meals of it |
-| systems/decide.rs:832 | though not fond of it |
-| systems/decide.rs:866 | went to greet {name}, back from the road |
-| systems/decide.rs:867 | glad to see them home |
-| systems/decide.rs:896 | sought out {name} |
-| systems/decide.rs:897 | a good friend |
-| systems/decide.rs:923 | went after the strangers |
-| systems/decide.rs:937 | went out to the strangers' camp |
-| systems/decide.rs:980 | someone |
-| systems/decide.rs:987 | set out to look for {name} |
-| systems/decide.rs:988 | word came they were seen that way |
-| systems/decide.rs:1136 | nobody else was doing anything |
-| systems/decide.rs:1138 | they knew how, and believe {} |
-| systems/decide.rs:1141 | they knew how |
-| systems/decide.rs:1158 | went to fight the fire by {} |
-| systems/decide.rs:1195 | went after {bname} |
-| systems/decide.rs:1196 | it has hurt {hurt} people |
-| systems/decide.rs:1389 | interrupted |
-| systems/decide.rs:1389 | needs break |
-| systems/decide.rs:1405 | starving |
-| systems/decide.rs:1407 | parched |
-| systems/decide.rs:1409 | exhausted |
-| systems/decide.rs:1411 | cold in their sleep |
-| systems/decide.rs:1413 | freezing |
-| systems/decide.rs:1415 | a pressing need |
-| systems/decide.rs:1430 | {}h {:02}m from now |
-| systems/decide.rs:1437 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1442 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1447 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1487 | set out to fish on the ice |
-| systems/decide.rs:1488 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1578 | found |
-| systems/decide.rs:1580 | wet_route_rejected |
-| systems/decide.rs:1582 | no_path |
-| systems/decide.rs:1609 | wet_route_rejected |
-| systems/decide.rs:1611 | no path |
-| systems/decide.rs:1781 | the stores are ours |
-| systems/decide.rs:2053 | failed |
-| systems/decide.rs:2053 | no wood source remains |
-| systems/decide.rs:2065 | work busy |
-| systems/decide.rs:2067 | work not planned |
-| systems/decide.rs:2069 | working |
-| systems/decide.rs:2133 | found |
-| systems/decide.rs:2133 | no_path |
-| systems/decide.rs:2138 | no path |
-| systems/decide.rs:2148 | started |
-| systems/decide.rs:2249 | ran toward {name}'s cry |
-| systems/decide.rs:2251 | their child cried out |
-| systems/decide.rs:2253 | someone dear to them cried out |
-| systems/decide.rs:2919 | no way there they know of |
-| systems/decide.rs:2934 | no way there they know of |
-| systems/decide.rs:2963 | no way there they know of |
-| systems/decide.rs:2965 | in the flood's way |
-| systems/decide.rs:2971 | found no way there lately |
-| systems/decide.rs:3187 | recent failed approach |
-| systems/decide.rs:3188 | the ground there is under water |
-| systems/decide.rs:3189 | someone else is already at it |
-| systems/decide.rs:3192 | off work since they broke down |
-| systems/decide.rs:3194 | weighs nothing now |
-| systems/decide.rs:3223 | target |
-| systems/decide.rs:3223 | aim |
-| systems/decide.rs:3223 | belief |
-| systems/decide.rs:3224 | duration_ticks |
-| systems/decide.rs:3224 | risk |
-| systems/decide.rs:3224 | rejected |
-| systems/decide.rs:3225 | base |
-| systems/decide.rs:3225 | emotion |
-| systems/decide.rs:3225 | gate |
-| systems/decide.rs:3225 | learned |
-| systems/decide.rs:3225 | fear |
-| systems/decide.rs:3226 | mood |
-| systems/decide.rs:3226 | temperament |
-| systems/decide.rs:3226 | vocation |
-| systems/decide.rs:3226 | terms |
-| systems/decide.rs:3226 | recall |
-| systems/decide.rs:4867 | hunger |
-| systems/decide.rs:4872 | thirst |
-| systems/decide.rs:4877 | tiredness |
-| systems/decide.rs:4882 | days of food in store |
-| systems/decide.rs:4888 | exposed to rain |
-| systems/decide.rs:4890 | night near with no bed or roof |
-| systems/decide.rs:4896 | arrival urge |
-| systems/decide.rs:4901 | leisure weight |
-| systems/decide.rs:4910 | nothing |
+| systems/decide.rs:666 | a cry from one of their own |
+| systems/decide.rs:674 | interrupted by {by} |
+| systems/decide.rs:753 | plan or reservation unavailable |
+| systems/decide.rs:777 | ambition |
+| systems/decide.rs:778 | unfinished intention |
+| systems/decide.rs:779 | anticipated cost |
+| systems/decide.rs:780 | experience |
+| systems/decide.rs:781 | personal strategy |
+| systems/decide.rs:787 | {name} {delta:+.3} |
+| systems/decide.rs:792 | estimated {} min, risk {:.0}% |
+| systems/decide.rs:805 | wanted a change after repeated successes |
+| systems/decide.rs:807 | tried a close alternative |
+| systems/decide.rs:831 | went for {} |
+| systems/decide.rs:833 | remembering good meals of it |
+| systems/decide.rs:835 | though not fond of it |
+| systems/decide.rs:869 | went to greet {name}, back from the road |
+| systems/decide.rs:870 | glad to see them home |
+| systems/decide.rs:899 | sought out {name} |
+| systems/decide.rs:900 | a good friend |
+| systems/decide.rs:926 | went after the strangers |
+| systems/decide.rs:940 | went out to the strangers' camp |
+| systems/decide.rs:983 | someone |
+| systems/decide.rs:990 | set out to look for {name} |
+| systems/decide.rs:991 | word came they were seen that way |
+| systems/decide.rs:1139 | nobody else was doing anything |
+| systems/decide.rs:1141 | they knew how, and believe {} |
+| systems/decide.rs:1144 | they knew how |
+| systems/decide.rs:1161 | went to fight the fire by {} |
+| systems/decide.rs:1198 | went after {bname} |
+| systems/decide.rs:1199 | it has hurt {hurt} people |
+| systems/decide.rs:1393 | interrupted |
+| systems/decide.rs:1393 | needs break |
+| systems/decide.rs:1423 | a fire in sight |
+| systems/decide.rs:1424 | a fight in sight |
+| systems/decide.rs:1425 | a raider in sight |
+| systems/decide.rs:1426 | someone dear home from the road |
+| systems/decide.rs:1427 | something better to do |
+| systems/decide.rs:1451 | starving |
+| systems/decide.rs:1453 | parched |
+| systems/decide.rs:1455 | exhausted |
+| systems/decide.rs:1457 | cold in their sleep |
+| systems/decide.rs:1459 | freezing |
+| systems/decide.rs:1461 | a pressing need |
+| systems/decide.rs:1476 | {}h {:02}m from now |
+| systems/decide.rs:1483 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1488 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1493 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1533 | set out to fish on the ice |
+| systems/decide.rs:1534 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1624 | found |
+| systems/decide.rs:1626 | wet_route_rejected |
+| systems/decide.rs:1628 | no_path |
+| systems/decide.rs:1655 | wet_route_rejected |
+| systems/decide.rs:1657 | no path |
+| systems/decide.rs:1827 | the stores are ours |
+| systems/decide.rs:2240 | failed |
+| systems/decide.rs:2240 | no wood source remains |
+| systems/decide.rs:2252 | work busy |
+| systems/decide.rs:2254 | work not planned |
+| systems/decide.rs:2256 | working |
+| systems/decide.rs:2320 | found |
+| systems/decide.rs:2320 | no_path |
+| systems/decide.rs:2325 | no path |
+| systems/decide.rs:2335 | started |
+| systems/decide.rs:2437 | ran toward {name}'s cry |
+| systems/decide.rs:2439 | their child cried out |
+| systems/decide.rs:2441 | someone dear to them cried out |
+| systems/decide.rs:3107 | no way there they know of |
+| systems/decide.rs:3122 | no way there they know of |
+| systems/decide.rs:3151 | no way there they know of |
+| systems/decide.rs:3153 | in the flood's way |
+| systems/decide.rs:3159 | found no way there lately |
+| systems/decide.rs:3375 | recent failed approach |
+| systems/decide.rs:3376 | the ground there is under water |
+| systems/decide.rs:3377 | someone else is already at it |
+| systems/decide.rs:3380 | off work since they broke down |
+| systems/decide.rs:3382 | weighs nothing now |
+| systems/decide.rs:3411 | target |
+| systems/decide.rs:3411 | aim |
+| systems/decide.rs:3411 | belief |
+| systems/decide.rs:3412 | duration_ticks |
+| systems/decide.rs:3412 | risk |
+| systems/decide.rs:3412 | rejected |
+| systems/decide.rs:3413 | base |
+| systems/decide.rs:3413 | emotion |
+| systems/decide.rs:3413 | gate |
+| systems/decide.rs:3413 | learned |
+| systems/decide.rs:3413 | fear |
+| systems/decide.rs:3414 | mood |
+| systems/decide.rs:3414 | temperament |
+| systems/decide.rs:3414 | vocation |
+| systems/decide.rs:3414 | terms |
+| systems/decide.rs:3414 | recall |
+| systems/decide.rs:5054 | hunger |
+| systems/decide.rs:5059 | thirst |
+| systems/decide.rs:5064 | tiredness |
+| systems/decide.rs:5069 | days of food in store |
+| systems/decide.rs:5075 | exposed to rain |
+| systems/decide.rs:5077 | night near with no bed or roof |
+| systems/decide.rs:5083 | arrival urge |
+| systems/decide.rs:5088 | leisure weight |
+| systems/decide.rs:5097 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
-| systems/expedition.rs:213 | set out {label} |
-| systems/expedition.rs:291 | nobody came to the gathering; the journey was given up |
-| systems/expedition.rs:295 | returned |
-| systems/expedition.rs:347 | home, day |
-| systems/expedition.rs:347 | day |
-| systems/expedition.rs:358 | {} {}: robbed on the road, lost {} {} |
-| systems/expedition.rs:366 | {} {}: waylaid, but had nothing to take |
-| systems/expedition.rs:375 | {} {}: a fall on bad ground hurt {} |
-| systems/expedition.rs:381 | {} {}: lost the way in fog |
-| systems/expedition.rs:392 | day {}: {} was lost on the road |
-| systems/expedition.rs:431 | {} {}: {} gathered {} {} by the way |
-| systems/expedition.rs:478 | at {}: nothing left to trade |
-| systems/expedition.rs:522 | at {}: traded {} {} for {} |
-| systems/expedition.rs:527 | nothing |
-| systems/expedition.rs:543 | reached {}, a {}: they have {} |
-| systems/expedition.rs:564 | found the road again |
-| systems/expedition.rs:574 | no food and no road; nothing more was heard |
-| systems/expedition.rs:650 | lost on the road |
-| systems/expedition.rs:692 | caravan |
-| systems/expedition.rs:718 | lost |
-| systems/expedition.rs:718 | robbed |
-| systems/expedition.rs:718 | hurt |
-| systems/expedition.rs:749 | the road to {site_name} |
-| systems/feel.rs:361 | born |
-| systems/feel.rs:361 | joined |
-| systems/feel.rs:361 | recovered |
-| systems/feel.rs:361 | returned |
-| systems/feel.rs:361 | came_back |
-| systems/feel.rs:361 | paired |
-| systems/feel.rs:364 | raided |
-| systems/feel.rs:364 | strangers_sighted |
-| systems/feel.rs:364 | besieged |
-| systems/feel.rs:364 | captured |
-| systems/feel.rs:364 | rose |
-| systems/feel.rs:367 | breached |
-| systems/feel.rs:367 | cavern_found |
-| systems/feel.rs:367 | shifted |
+| systems/expedition.rs:214 | set out {label} |
+| systems/expedition.rs:292 | nobody came to the gathering; the journey was given up |
+| systems/expedition.rs:296 | returned |
+| systems/expedition.rs:349 | home, day |
+| systems/expedition.rs:349 | day |
+| systems/expedition.rs:360 | {} {}: robbed on the road, lost {} {} |
+| systems/expedition.rs:368 | {} {}: waylaid, but had nothing to take |
+| systems/expedition.rs:377 | {} {}: a fall on bad ground hurt {} |
+| systems/expedition.rs:383 | {} {}: lost the way in fog |
+| systems/expedition.rs:394 | day {}: {} was lost on the road |
+| systems/expedition.rs:433 | {} {}: {} gathered {} {} by the way |
+| systems/expedition.rs:483 | at {}: nothing left to trade |
+| systems/expedition.rs:527 | at {}: traded {} {} for {} |
+| systems/expedition.rs:532 | nothing |
+| systems/expedition.rs:548 | reached {}, a {}: they have {} |
+| systems/expedition.rs:569 | found the road again |
+| systems/expedition.rs:579 | no food and no road; nothing more was heard |
+| systems/expedition.rs:656 | lost on the road |
+| systems/expedition.rs:698 | caravan |
+| systems/expedition.rs:724 | lost |
+| systems/expedition.rs:724 | robbed |
+| systems/expedition.rs:724 | hurt |
+| systems/expedition.rs:764 | the road to {site_name} |
+| systems/feel.rs:366 | born |
+| systems/feel.rs:366 | joined |
+| systems/feel.rs:366 | recovered |
+| systems/feel.rs:366 | returned |
+| systems/feel.rs:366 | came_back |
+| systems/feel.rs:366 | paired |
+| systems/feel.rs:369 | raided |
+| systems/feel.rs:369 | strangers_sighted |
+| systems/feel.rs:369 | besieged |
+| systems/feel.rs:369 | captured |
+| systems/feel.rs:369 | rose |
+| systems/feel.rs:372 | breached |
+| systems/feel.rs:372 | cavern_found |
+| systems/feel.rs:372 | shifted |
 | systems/fuel.rs:150 | hearth fuel |
 | systems/fuel.rs:182 | lamp fuel |
-| systems/hazards.rs:296 | spread |
-| systems/hazards.rs:319 | spreading to the houses |
-| systems/hazards.rs:447 | roof |
-| systems/hazards.rs:473 | the  |
-| systems/hazards.rs:480 | burned |
-| systems/hazards.rs:528 | from the hearth |
-| systems/hazards.rs:546 | by lightning |
-| systems/hazards.rs:584 | spread |
-| systems/hazards.rs:618 | in the fire |
-| systems/hazards.rs:635 | in the fire |
-| systems/hazards.rs:985 | made for higher ground |
-| systems/hazards.rs:985 | the water was rising |
-| systems/hazards.rs:987 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:988 | they noticed dangerous water |
-| systems/hazards.rs:1111 | drowned in the flood |
-| systems/hazards.rs:1113 | drowned in the flooded workings |
-| systems/hazards.rs:1524 | from the cold |
-| systems/hazards.rs:1532 | froze |
-| systems/hazards.rs:1540 | below ground |
-| systems/hazards.rs:1543 | hearth |
-| systems/hazards.rs:1544 | roofed, no hearth |
-| systems/hazards.rs:1545 | roofed, open side |
-| systems/hazards.rs:1553 | tent/nest |
-| systems/hazards.rs:1555 | open |
+| systems/hazards.rs:297 | spread |
+| systems/hazards.rs:320 | spreading to the houses |
+| systems/hazards.rs:464 | roof |
+| systems/hazards.rs:502 | the  |
+| systems/hazards.rs:509 | burned |
+| systems/hazards.rs:550 | the  |
+| systems/hazards.rs:557 | burned |
+| systems/hazards.rs:597 | from the hearth |
+| systems/hazards.rs:615 | by lightning |
+| systems/hazards.rs:653 | spread |
+| systems/hazards.rs:688 | in the fire |
+| systems/hazards.rs:705 | in the fire |
+| systems/hazards.rs:1059 | made for higher ground |
+| systems/hazards.rs:1059 | the water was rising |
+| systems/hazards.rs:1061 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:1062 | they noticed dangerous water |
+| systems/hazards.rs:1187 | drowned in the flood |
+| systems/hazards.rs:1189 | drowned in the flooded workings |
+| systems/hazards.rs:1635 | from the cold |
+| systems/hazards.rs:1643 | froze |
+| systems/hazards.rs:1651 | below ground |
+| systems/hazards.rs:1654 | hearth |
+| systems/hazards.rs:1655 | roofed, no hearth |
+| systems/hazards.rs:1656 | roofed, open side |
+| systems/hazards.rs:1664 | tent/nest |
+| systems/hazards.rs:1666 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
@@ -4093,19 +4115,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/health.rs:688 | bled out |
 | systems/health.rs:691 | fever |
 | systems/health.rs:754 | taken to save them |
-| systems/health.rs:879 | a made limb |
-| systems/health.rs:881 | a wooden leg |
-| systems/health.rs:883 | a wooden hand |
+| systems/health.rs:881 | a made limb |
+| systems/health.rs:883 | a wooden leg |
+| systems/health.rs:885 | a wooden hand |
 | systems/learn.rs:69 | from watching {dname} |
 | systems/learn.rs:482 | from watching {dname} |
 | systems/life.rs:230 | worn out |
 | systems/life.rs:286 | worn |
 | systems/life.rs:314 | starvation |
 | systems/life.rs:372 | thirst |
-| systems/life.rs:509 | of unknown make |
-| systems/life.rs:512 | was given by {} at a pairing |
-| systems/life.rs:690 | old age |
-| systems/life.rs:826 | none of their own people |
+| systems/life.rs:516 | of unknown make |
+| systems/life.rs:519 | was given by {} at a pairing |
+| systems/life.rs:697 | old age |
+| systems/life.rs:833 | none of their own people |
 | systems/midden.rs:148 | carry spoiled food to the midden |
 | systems/moods.rs:55 | as {master}, {craft}, taught them |
 | systems/moods.rs:58 | smith |
@@ -4114,8 +4136,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/moods.rs:76 | remembering {parent}, who died of {cause} |
 | systems/moods.rs:124 | remembering {name}, who died of {cause} |
 | systems/moods.rs:126 | remembering {name}, who died here |
-| systems/moods.rs:370 | made in a fey mood, {} |
-| systems/moods.rs:372 | a figure of {}, made in a fey mood, {} |
+| systems/moods.rs:384 | made in a fey mood, {} |
+| systems/moods.rs:386 | a figure of {}, made in a fey mood, {} |
 | systems/movement.rs:175 | fell through the floor |
 | systems/movement.rs:252 | slipped going down and fell |
 | systems/movement.rs:339 | fell |
@@ -4166,21 +4188,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:755 | activity |
 | systems/perceive.rs:932 | water |
 | systems/perceive.rs:934 | water |
-| systems/perceive.rs:1250 | old age |
-| systems/perceive.rs:1250 | starvation |
-| systems/perceive.rs:1250 | thirst |
-| systems/perceive.rs:1250 | fever |
-| systems/perceive.rs:1250 | poisoning |
-| systems/perceive.rs:1250 | bled out |
-| systems/perceive.rs:1250 | froze |
-| systems/perceive.rs:1251 | turned to stone |
-| systems/perceive.rs:1435 | cry · low interest |
-| systems/perceive.rs:1436 | cry · curiosity |
-| systems/perceive.rs:1437 | cry · concern |
-| systems/perceive.rs:1438 | cry |
-| systems/perceive.rs:1441 | cry |
-| systems/perceive.rs:1447 | singing |
-| systems/perceive.rs:1449 | workshop |
+| systems/perceive.rs:1266 | old age |
+| systems/perceive.rs:1266 | starvation |
+| systems/perceive.rs:1266 | thirst |
+| systems/perceive.rs:1266 | fever |
+| systems/perceive.rs:1266 | poisoning |
+| systems/perceive.rs:1266 | bled out |
+| systems/perceive.rs:1266 | froze |
+| systems/perceive.rs:1267 | turned to stone |
+| systems/perceive.rs:1451 | cry · low interest |
+| systems/perceive.rs:1452 | cry · curiosity |
+| systems/perceive.rs:1453 | cry · concern |
+| systems/perceive.rs:1454 | cry |
+| systems/perceive.rs:1457 | cry |
+| systems/perceive.rs:1463 | singing |
+| systems/perceive.rs:1465 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
@@ -4255,52 +4277,52 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:218 | {name} could not climb down alone |
 | systems/rites.rs:81 | nobody of their people was left |
 | systems/rites.rs:85 | nobody came to them in a day |
-| systems/rites.rs:352 | the rain put out the fire |
-| systems/rites.rs:354 | nobody came to stand with them |
-| systems/rites.rs:356 | a word was said wrong |
-| systems/rites.rs:372 | marred |
-| systems/rites.rs:379 | fitting |
-| systems/rites.rs:379 | {} stood with them |
-| systems/rites.rs:381 | plain |
-| systems/rites.rs:383 | plain |
-| systems/settlement.rs:707 | , dug down into the ground for want of a rock face |
-| systems/settlement.rs:730 | , and no rock face near to dig into nor ground to dig down |
-| systems/settlement.rs:852 | added to |
-| systems/settlement.rs:864 | marked out |
-| systems/settlement.rs:1900 | gave up on the {} |
-| systems/settlement.rs:1903 | found no place for it on their own ground |
-| systems/settlement.rs:2567 | upper room for {} |
-| systems/settlement.rs:2980 | walls up |
-| systems/settlement.rs:2981 | mended |
-| systems/settlement.rs:2982 | roofed |
-| systems/settlement.rs:2997 | roofed |
-| systems/settlement.rs:3020 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3323 | east |
-| systems/settlement.rs:3324 | west |
-| systems/settlement.rs:3325 | south |
-| systems/settlement.rs:3326 | north |
-| systems/settlement.rs:4839 | a need for another room |
-| systems/settlement.rs:4841 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4908 | We {label}, as our first house was built. |
+| systems/rites.rs:357 | the rain put out the fire |
+| systems/rites.rs:359 | nobody came to stand with them |
+| systems/rites.rs:361 | a word was said wrong |
+| systems/rites.rs:377 | marred |
+| systems/rites.rs:384 | fitting |
+| systems/rites.rs:384 | {} stood with them |
+| systems/rites.rs:386 | plain |
+| systems/rites.rs:388 | plain |
+| systems/settlement.rs:785 | , dug down into the ground for want of a rock face |
+| systems/settlement.rs:808 | , and no rock face near to dig into nor ground to dig down |
+| systems/settlement.rs:930 | added to |
+| systems/settlement.rs:942 | marked out |
+| systems/settlement.rs:1995 | gave up on the {} |
+| systems/settlement.rs:1998 | found no place for it on their own ground |
+| systems/settlement.rs:2662 | upper room for {} |
+| systems/settlement.rs:3080 | walls up |
+| systems/settlement.rs:3081 | mended |
+| systems/settlement.rs:3082 | roofed |
+| systems/settlement.rs:3097 | roofed |
+| systems/settlement.rs:3120 | upper room roofed; a way of building upward was learned |
+| systems/settlement.rs:3437 | east |
+| systems/settlement.rs:3438 | west |
+| systems/settlement.rs:3439 | south |
+| systems/settlement.rs:3440 | north |
+| systems/settlement.rs:4966 | a need for another room |
+| systems/settlement.rs:4968 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:5035 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
 | systems/society.rs:353 | found no way out |
-| systems/society.rs:376 | carried off |
-| systems/society.rs:501 | they hold that other kinds are best kept apart, and most here are {plural} |
-| systems/society.rs:513 | strangers are not taken in |
-| systems/society.rs:531 | there is not enough food to share |
-| systems/society.rs:692 | hunger and bad blood |
-| systems/society.rs:694 | bad blood between the factions |
-| systems/society.rs:813 | {:?} a{} b{} |
-| systems/society.rs:870 | trade |
-| systems/society.rs:872 | nothing |
-| systems/society.rs:883 | trade |
-| systems/society.rs:885 | {back} {} |
-| systems/society.rs:913 | {moved} {} |
-| systems/society.rs:978 | trade |
-| systems/spoil.rs:101 | rotted |
-| systems/spoil.rs:113 | {n} {k} |
+| systems/society.rs:486 | carried off |
+| systems/society.rs:611 | they hold that other kinds are best kept apart, and most here are {plural} |
+| systems/society.rs:623 | strangers are not taken in |
+| systems/society.rs:641 | there is not enough food to share |
+| systems/society.rs:802 | hunger and bad blood |
+| systems/society.rs:804 | bad blood between the factions |
+| systems/society.rs:923 | {:?} a{} b{} |
+| systems/society.rs:980 | trade |
+| systems/society.rs:982 | nothing |
+| systems/society.rs:993 | trade |
+| systems/society.rs:995 | {back} {} |
+| systems/society.rs:1023 | {moved} {} |
+| systems/society.rs:1088 | trade |
+| systems/spoil.rs:128 | rotted |
+| systems/spoil.rs:140 | {n} {k} |
 | systems/strain.rs:495 | hunger |
 | systems/strain.rs:496 | thirst |
 | systems/strain.rs:497 | weariness |
@@ -4328,121 +4350,121 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/weather.rs:160 | the storm passed |
 | systems/weather.rs:161 | the snow stopped |
 | systems/weather.rs:162 | the rain stopped |
-| systems/work.rs:120 | work order gone |
-| systems/work.rs:137 | the lamp cannot be lit |
-| systems/work.rs:176 | the prey is gone |
-| systems/work.rs:185 | the beast wandered off |
-| systems/work.rs:187 | the prey got away |
-| systems/work.rs:202 | cannot reach the prey |
-| systems/work.rs:210 | the site or need has changed |
-| systems/work.rs:235 | the site or need has changed |
-| systems/work.rs:242 | path blocked |
-| systems/work.rs:247 | path blocked |
-| systems/work.rs:257 | found len {} |
-| systems/work.rs:259 | unreachable |
-| systems/work.rs:260 | budget |
-| systems/work.rs:287 | found len {} via {} |
-| systems/work.rs:289 | unreachable |
-| systems/work.rs:290 | budget |
-| systems/work.rs:296 | z{z}:{:?} |
-| systems/work.rs:300 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
-| systems/work.rs:318 | cannot reach |
-| systems/work.rs:328 | item gone |
-| systems/work.rs:336 | item moved |
-| systems/work.rs:349 | the field needs the remaining seed |
-| systems/work.rs:392 | cannot use the midden |
-| systems/work.rs:401 | not at the drop point |
-| systems/work.rs:427 | the picked-up load is gone |
-| systems/work.rs:443 | nothing carried |
-| systems/work.rs:444 | no carried load will do |
-| systems/work.rs:445 | cannot tell which carried load to drop |
-| systems/work.rs:455 | site gone |
-| systems/work.rs:475 | the fire cannot take this fuel |
-| systems/work.rs:488 | no workbench for splitting wood |
-| systems/work.rs:513 | the site takes none of this load |
-| systems/work.rs:528 | delivered |
-| systems/work.rs:562 | the stockpile can no longer take this load |
-| systems/work.rs:625 | the site or need has changed |
-| systems/work.rs:633 | the site or need has changed |
-| systems/work.rs:664 | cannot reach |
-| systems/work.rs:683 | the prey is gone |
-| systems/work.rs:699 | not at the site |
-| systems/work.rs:712 | the tool or workbench is unavailable |
-| systems/work.rs:723 | no workbench for splitting wood |
-| systems/work.rs:729 | the patch no longer needs clearing |
-| systems/work.rs:732 | the patch is no longer available |
-| systems/work.rs:742 | the field or seed has changed |
-| systems/work.rs:770 | the hearth has changed |
-| systems/work.rs:774 | the ingredient is gone |
-| systems/work.rs:789 | the workstation is gone |
-| systems/work.rs:798 | not at the site |
-| systems/work.rs:804 | failed |
-| systems/work.rs:804 | the fire is out |
-| systems/work.rs:809 | materials missing |
-| systems/work.rs:815 | not at the site |
-| systems/work.rs:819 | failed |
-| systems/work.rs:819 | no wood source remains |
-| systems/work.rs:883 | from a slipped axe |
-| systems/work.rs:888 | from falling stone |
-| systems/work.rs:893 | at the building site |
-| systems/work.rs:921 | no smelter for this batch |
-| systems/work.rs:969 | the site or need has changed |
-| systems/work.rs:972 | completed |
-| systems/work.rs:972 | effect applied |
-| systems/work.rs:980 | failed |
-| systems/work.rs:980 | effect rejected |
-| systems/work.rs:994 | building |
-| systems/work.rs:994 | digging |
-| systems/work.rs:1088 | the old region |
-| systems/work.rs:1114 | studying the {what} left at {site} |
-| systems/work.rs:1382 | cannot reach |
-| systems/work.rs:1382 | cannot reach the prey |
-| systems/work.rs:1382 | path blocked |
-| systems/work.rs:1390 | the site or need has changed |
-| systems/work.rs:1401 | failed |
-| systems/work.rs:1444 | from a boar's tusk |
-| systems/work.rs:1445 | from a wolf's bite |
-| systems/work.rs:1446 | from a bear |
-| systems/work.rs:1455 | boar |
-| systems/work.rs:1455 | wolf |
-| systems/work.rs:1455 | bear |
-| systems/work.rs:1477 | tend cycle |
-| systems/work.rs:1477 | poultice |
-| systems/work.rs:1901 | chop |
-| systems/work.rs:1957 | mine |
-| systems/work.rs:1959 | iron ore |
-| systems/work.rs:1968 | mine |
-| systems/work.rs:1970 | copper ore |
-| systems/work.rs:1973 | mine |
-| systems/work.rs:1983 | mine |
-| systems/work.rs:1985 | coal |
-| systems/work.rs:2005 | mine |
-| systems/work.rs:2013 | mine |
-| systems/work.rs:2015 | rough gems |
-| systems/work.rs:2026 | mine |
-| systems/work.rs:2055 | {f} here |
-| systems/work.rs:2074 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:2076 |  around a still pool |
-| systems/work.rs:2079 | a cave |
-| systems/work.rs:2164 | dig |
-| systems/work.rs:2180 | a way down |
-| systems/work.rs:2192 | sown |
-| systems/work.rs:2218 | dig |
-| systems/work.rs:2275 | harvest |
-| systems/work.rs:2383 | beating at a fire |
-| systems/work.rs:2399 | poultice |
-| systems/work.rs:2517 | {n} {} |
-| systems/work.rs:2519 |  and  |
-| systems/work.rs:2597 | craft |
-| systems/work.rs:2606 | craft |
-| systems/work.rs:2633 | set with a {gem_name} |
-| systems/work.rs:2666 | cook |
-| systems/work.rs:2679 | cook |
-| systems/work.rs:2763 | hunted |
-| systems/work.rs:2787 | hunt |
-| systems/work.rs:2795 | hunt |
-| systems/work.rs:2958 | set about putting a lamp where they work below |
-| systems/work.rs:2959 | because it is too dark down there to see the rock |
+| systems/work.rs:129 | work order gone |
+| systems/work.rs:146 | the lamp cannot be lit |
+| systems/work.rs:185 | the prey is gone |
+| systems/work.rs:194 | the beast wandered off |
+| systems/work.rs:196 | the prey got away |
+| systems/work.rs:211 | cannot reach the prey |
+| systems/work.rs:221 | the site or need has changed |
+| systems/work.rs:246 | the site or need has changed |
+| systems/work.rs:253 | path blocked |
+| systems/work.rs:258 | path blocked |
+| systems/work.rs:268 | found len {} |
+| systems/work.rs:270 | unreachable |
+| systems/work.rs:271 | budget |
+| systems/work.rs:298 | found len {} via {} |
+| systems/work.rs:300 | unreachable |
+| systems/work.rs:301 | budget |
+| systems/work.rs:307 | z{z}:{:?} |
+| systems/work.rs:311 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
+| systems/work.rs:329 | cannot reach |
+| systems/work.rs:339 | item gone |
+| systems/work.rs:347 | item moved |
+| systems/work.rs:360 | the field needs the remaining seed |
+| systems/work.rs:403 | cannot use the midden |
+| systems/work.rs:412 | not at the drop point |
+| systems/work.rs:438 | the picked-up load is gone |
+| systems/work.rs:454 | nothing carried |
+| systems/work.rs:455 | no carried load will do |
+| systems/work.rs:456 | cannot tell which carried load to drop |
+| systems/work.rs:466 | site gone |
+| systems/work.rs:486 | the fire cannot take this fuel |
+| systems/work.rs:499 | no workbench for splitting wood |
+| systems/work.rs:524 | the site takes none of this load |
+| systems/work.rs:539 | delivered |
+| systems/work.rs:573 | the stockpile can no longer take this load |
+| systems/work.rs:636 | the site or need has changed |
+| systems/work.rs:646 | the site or need has changed |
+| systems/work.rs:677 | cannot reach |
+| systems/work.rs:696 | the prey is gone |
+| systems/work.rs:712 | not at the site |
+| systems/work.rs:725 | the tool or workbench is unavailable |
+| systems/work.rs:736 | no workbench for splitting wood |
+| systems/work.rs:742 | the patch no longer needs clearing |
+| systems/work.rs:745 | the patch is no longer available |
+| systems/work.rs:755 | the field or seed has changed |
+| systems/work.rs:783 | the hearth has changed |
+| systems/work.rs:787 | the ingredient is gone |
+| systems/work.rs:802 | the workstation is gone |
+| systems/work.rs:811 | not at the site |
+| systems/work.rs:817 | failed |
+| systems/work.rs:817 | the fire is out |
+| systems/work.rs:822 | materials missing |
+| systems/work.rs:828 | not at the site |
+| systems/work.rs:832 | failed |
+| systems/work.rs:832 | no wood source remains |
+| systems/work.rs:896 | from a slipped axe |
+| systems/work.rs:901 | from falling stone |
+| systems/work.rs:906 | at the building site |
+| systems/work.rs:934 | no smelter for this batch |
+| systems/work.rs:982 | the site or need has changed |
+| systems/work.rs:985 | completed |
+| systems/work.rs:985 | effect applied |
+| systems/work.rs:993 | failed |
+| systems/work.rs:993 | effect rejected |
+| systems/work.rs:1007 | building |
+| systems/work.rs:1007 | digging |
+| systems/work.rs:1101 | the old region |
+| systems/work.rs:1127 | studying the {what} left at {site} |
+| systems/work.rs:1397 | cannot reach |
+| systems/work.rs:1397 | cannot reach the prey |
+| systems/work.rs:1397 | path blocked |
+| systems/work.rs:1405 | the site or need has changed |
+| systems/work.rs:1416 | failed |
+| systems/work.rs:1459 | from a boar's tusk |
+| systems/work.rs:1460 | from a wolf's bite |
+| systems/work.rs:1461 | from a bear |
+| systems/work.rs:1470 | boar |
+| systems/work.rs:1470 | wolf |
+| systems/work.rs:1470 | bear |
+| systems/work.rs:1492 | tend cycle |
+| systems/work.rs:1492 | poultice |
+| systems/work.rs:2020 | chop |
+| systems/work.rs:2076 | mine |
+| systems/work.rs:2078 | iron ore |
+| systems/work.rs:2087 | mine |
+| systems/work.rs:2089 | copper ore |
+| systems/work.rs:2092 | mine |
+| systems/work.rs:2102 | mine |
+| systems/work.rs:2104 | coal |
+| systems/work.rs:2124 | mine |
+| systems/work.rs:2132 | mine |
+| systems/work.rs:2134 | rough gems |
+| systems/work.rs:2145 | mine |
+| systems/work.rs:2174 | {f} here |
+| systems/work.rs:2193 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:2195 |  around a still pool |
+| systems/work.rs:2198 | a cave |
+| systems/work.rs:2283 | dig |
+| systems/work.rs:2299 | a way down |
+| systems/work.rs:2311 | sown |
+| systems/work.rs:2337 | dig |
+| systems/work.rs:2394 | harvest |
+| systems/work.rs:2511 | beating at a fire |
+| systems/work.rs:2527 | poultice |
+| systems/work.rs:2657 | {n} {} |
+| systems/work.rs:2659 |  and  |
+| systems/work.rs:2737 | craft |
+| systems/work.rs:2746 | craft |
+| systems/work.rs:2773 | set with a {gem_name} |
+| systems/work.rs:2806 | cook |
+| systems/work.rs:2819 | cook |
+| systems/work.rs:2903 | hunted |
+| systems/work.rs:2927 | hunt |
+| systems/work.rs:2935 | hunt |
+| systems/work.rs:3098 | set about putting a lamp where they work below |
+| systems/work.rs:3099 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
@@ -4993,40 +5015,40 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/director.rs:112 | restless |
 | view/director.rs:113 | something strange |
 | view/director.rs:115 | something happening |
-| view/director.rs:201 | slept |
-| view/director.rs:202 | talked |
-| view/director.rs:202 | built |
-| view/director.rs:202 | mined |
-| view/director.rs:202 | cooked |
-| view/director.rs:202 | crafted |
-| view/director.rs:203 | foraged |
-| view/director.rs:203 | hauled |
-| view/director.rs:204 | caravan_left |
-| view/director.rs:204 | caravan_returned |
-| view/director.rs:204 | caravan_lost |
-| view/director.rs:204 | born |
-| view/director.rs:204 | died |
-| view/director.rs:205 | arrived |
-| view/director.rs:205 | split |
-| view/director.rs:205 | cave_in |
-| view/director.rs:205 | collapse |
-| view/director.rs:205 | fire_started |
-| view/director.rs:205 | burned |
-| view/director.rs:219 | died |
-| view/director.rs:219 | captured |
-| view/director.rs:219 | broke |
-| view/director.rs:219 | exiled |
-| view/director.rs:221 | caravan_left |
-| view/director.rs:221 | fire_started |
-| view/director.rs:221 | burned |
-| view/director.rs:247 | people |
-| view/director.rs:251 | people at work |
-| view/director.rs:257 | settlement |
-| view/director.rs:271 | {} ({} events) |
-| view/director.rs:274 | caravan_left |
-| view/director.rs:274 | caravan_returned |
-| view/director.rs:282 | settlement |
-| view/director.rs:283 | settlement |
+| view/director.rs:249 | slept |
+| view/director.rs:250 | talked |
+| view/director.rs:250 | built |
+| view/director.rs:250 | mined |
+| view/director.rs:250 | cooked |
+| view/director.rs:250 | crafted |
+| view/director.rs:251 | foraged |
+| view/director.rs:251 | hauled |
+| view/director.rs:252 | caravan_left |
+| view/director.rs:252 | caravan_returned |
+| view/director.rs:252 | caravan_lost |
+| view/director.rs:252 | born |
+| view/director.rs:252 | died |
+| view/director.rs:253 | arrived |
+| view/director.rs:253 | split |
+| view/director.rs:253 | cave_in |
+| view/director.rs:253 | collapse |
+| view/director.rs:253 | fire_started |
+| view/director.rs:253 | burned |
+| view/director.rs:267 | died |
+| view/director.rs:267 | captured |
+| view/director.rs:267 | broke |
+| view/director.rs:267 | exiled |
+| view/director.rs:269 | caravan_left |
+| view/director.rs:269 | fire_started |
+| view/director.rs:269 | burned |
+| view/director.rs:295 | people |
+| view/director.rs:299 | people at work |
+| view/director.rs:305 | settlement |
+| view/director.rs:319 | {} ({} events) |
+| view/director.rs:322 | caravan_left |
+| view/director.rs:322 | caravan_returned |
+| view/director.rs:330 | settlement |
+| view/director.rs:331 | settlement |
 | view/experience.rs:201 | pending |
 | view/experience.rs:224 | water depth |
 | view/experience.rs:225 | water current |
@@ -5085,13 +5107,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/fold.rs:28 | custom_lapsed:{}:{label} |
 | view/fold.rs:29 | burned:{what} |
 | view/fold.rs:30 | fell_to_weather:{what} |
-| view/fold.rs:33 | talked:{x}:{y} |
-| view/fold.rs:35 | role_taken:{}:{role} |
-| view/fold.rs:78 | {} (x {}{}) |
-| view/fold.rs:93 | , over {days} day{} |
-| view/fold.rs:93 | s |
-| view/fold.rs:95 | , over {hours} hour{} |
-| view/fold.rs:95 | s |
+| view/fold.rs:31 | water_spilled:{} |
+| view/fold.rs:34 | talked:{x}:{y} |
+| view/fold.rs:36 | role_taken:{}:{role} |
+| view/fold.rs:79 | {} (x {}{}) |
+| view/fold.rs:94 | , over {days} day{} |
+| view/fold.rs:94 | s |
+| view/fold.rs:96 | , over {hours} hour{} |
+| view/fold.rs:96 | s |
 | view/history.rs:36 | Y{} day {} {:02}:{:02} |
 | view/history.rs:82 | Year {} |
 | view/history.rs:184 | All |
@@ -5139,240 +5162,245 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs:202 | made_up |
 | view/history.rs:202 | repaid |
 | view/history.rs:202 | grudge_set_aside |
-| view/history.rs:202 | gave_ring |
-| view/history.rs:202 | recognised |
+| view/history.rs:202 | tribute_demanded |
+| view/history.rs:202 | tribute_paid |
+| view/history.rs:203 | tribute_refused |
+| view/history.rs:203 | gave_ring |
+| view/history.rs:203 | recognised |
 | view/history.rs:203 | recovered |
 | view/history.rs:203 | healed |
-| view/history.rs:203 | tended |
-| view/history.rs:203 | limb_made |
-| view/history.rs:203 | new_clothes |
-| view/history.rs:203 | role |
+| view/history.rs:204 | tended |
+| view/history.rs:204 | limb_made |
+| view/history.rs:204 | new_clothes |
+| view/history.rs:204 | role |
 | view/history.rs:204 | role_left |
 | view/history.rs:204 | chose |
-| view/history.rs:204 | aim_taken |
-| view/history.rs:205 | raided |
-| view/history.rs:206 | attacked |
-| view/history.rs:207 | band_set_out |
-| view/history.rs:208 | strangers_sighted |
-| view/history.rs:209 | starving |
-| view/history.rs:210 | parched |
-| view/history.rs:211 | cave_in |
-| view/history.rs:212 | collapse |
-| view/history.rs:213 | roof_fell |
-| view/history.rs:214 | upper_floor_fell |
-| view/history.rs:215 | refugees |
-| view/history.rs:216 | festered |
-| view/history.rs:217 | vermin_bite |
-| view/history.rs:218 | exhausted |
-| view/history.rs:219 | cursed |
-| view/history.rs:220 | bitten |
-| view/history.rs:221 | raised_alarm |
-| view/history.rs:222 | caravan_lost |
-| view/history.rs:223 | community_ended |
-| view/history.rs:224 | plan_failed |
-| view/history.rs:225 | breached |
-| view/history.rs:226 | restless |
-| view/history.rs:227 | suspected |
-| view/history.rs:228 | widely_suspected |
-| view/history.rs:229 | turned_away |
-| view/history.rs:230 | would_not_stay |
-| view/history.rs:231 | through_ice |
-| view/history.rs:232 | came_to_fear |
-| view/history.rs:233 | besieged |
-| view/history.rs:234 | siege_lifted |
-| view/history.rs:235 | routed |
-| view/history.rs:236 | fought |
-| view/history.rs:237 | wounded |
-| view/history.rs:238 | killing |
-| view/history.rs:239 | broke |
-| view/history.rs:240 | fire_started |
-| view/history.rs:241 | burned |
-| view/history.rs:242 | flooded |
-| view/history.rs:243 | fell_ill |
-| view/history.rs:244 | stores_failed |
-| view/history.rs:245 | taken_below |
-| view/history.rs:246 | stores_raided |
-| view/history.rs:247 | quarrelled |
-| view/history.rs:248 | vermin_drawn |
-| view/history.rs:249 | missing |
-| view/history.rs:250 | ate_dead |
-| view/history.rs:251 | turned_to_stone |
-| view/history.rs:252 | ghost_seen |
-| view/history.rs:253 | possessed |
-| view/history.rs:254 | rotted |
-| view/history.rs:255 | tool_broke |
-| view/history.rs:256 | ailing |
-| view/history.rs:257 | furniture_broken |
-| view/history.rs:258 | stood_against |
-| view/history.rs:259 | betrayed |
-| view/history.rs:260 | water_broke_in |
-| view/history.rs:261 | carried_off |
-| view/history.rs:262 | ran_dry |
-| view/history.rs:263 | high_water |
-| view/history.rs:264 | torn |
-| view/history.rs:265 | accused |
-| view/history.rs:266 | judged |
-| view/history.rs:267 | feud |
-| view/history.rs:268 | feud_inherited |
-| view/history.rs:269 | feud_ended |
-| view/history.rs:270 | maiming |
-| view/history.rs:271 | broke_in |
-| view/history.rs:272 | relic_lost |
-| view/history.rs:273 | shrine_lost |
-| view/history.rs:274 | wall_broken |
-| view/history.rs:275 | limb_taken |
-| view/history.rs:276 | came_back_unsettled |
-| view/history.rs:277 | left_unrested |
-| view/history.rs:278 | weakened |
-| view/history.rs:279 | sickened_weak |
-| view/history.rs:280 | rain_spoiled |
-| view/history.rs:281 | healer_lost |
-| view/history.rs:282 | wound_festered |
-| view/history.rs:283 | beat_out |
-| view/history.rs:284 | fire_out |
-| view/history.rs:285 | doused |
-| view/history.rs:286 | receded |
-| view/history.rs:287 | site_hungry |
-| view/history.rs:288 | took_up_arms |
-| view/history.rs:289 | went_down_after |
-| view/history.rs:290 | came_up_from_below |
-| view/history.rs:291 | custom_formed |
-| view/history.rs:292 | custom_adopted |
-| view/history.rs:293 | custom_lapsed |
-| view/history.rs:294 | identity_formed |
-| view/history.rs:295 | identity_lapsed |
-| view/history.rs:296 | rest_day |
-| view/history.rs:297 | hearth_tale |
-| view/history.rs:298 | observance |
-| view/history.rs:299 | observance_lapsed |
-| view/history.rs:300 | faith_turned |
-| view/history.rs:301 | deity_read |
-| view/history.rs:302 | scoffed |
-| view/history.rs:303 | sign_settled |
-| view/history.rs:304 | faction_formed |
-| view/history.rs:305 | faction_ended |
-| view/history.rs:306 | faction_observance |
-| view/history.rs:307 | society_formed |
-| view/history.rs:308 | society_exposed |
-| view/history.rs:309 | pilgrimage |
-| view/history.rs:310 | rite_outcome |
-| view/history.rs:311 | tale_told |
-| view/history.rs:312 | tale_brought |
-| view/history.rs:313 | band_remembered |
-| view/history.rs:314 | spoken_of |
-| view/history.rs:315 | taught |
-| view/history.rs:316 | learned_by_watching |
-| view/history.rs:317 | studied |
-| view/history.rs:318 | craft_lost |
-| view/history.rs:319 | craft_regained |
-| view/history.rs:320 | keeper_named |
-| view/history.rs:321 | keeper_challenged |
-| view/history.rs:322 | relic_made |
-| view/history.rs:323 | built |
-| view/history.rs:323 | house_stage |
-| view/history.rs:323 | survival_order |
-| view/history.rs:323 | walled |
-| view/history.rs:323 | moved_camp |
-| view/history.rs:323 | propped |
-| view/history.rs:324 | mine_sunk |
-| view/history.rs:324 | sealed |
-| view/history.rs:324 | barred |
-| view/history.rs:324 | engraved |
-| view/history.rs:324 | crafted |
-| view/history.rs:324 | item_named |
-| view/history.rs:325 | craft_tried |
-| view/history.rs:326 | world_created |
-| view/history.rs:326 | lived |
-| view/history.rs:326 | deity_answered |
-| view/history.rs:326 | arc_turn |
-| view/history.rs:326 | arc_eased |
-| view/history.rs:327 | sapling_trampled |
-| view/history.rs:327 | crows_gathered |
-| view/history.rs:327 | hart_sighted |
-| view/history.rs:327 | bear_denned |
-| view/history.rs:328 | bear_woke |
-| view/history.rs:328 | ducks_left |
-| view/history.rs:328 | ducks_returned |
-| view/history.rs:328 | beast_slain |
-| view/history.rs:328 | ruin_wondered |
-| view/history.rs:329 | old_founded |
-| view/history.rs:329 | old_trouble |
-| view/history.rs:329 | old_answered |
-| view/history.rs:329 | setup_chosen |
-| view/history.rs:329 | old_died |
-| view/history.rs:330 | old_ended |
-| view/history.rs:330 | welcomed |
-| view/history.rs:330 | band_left |
-| view/history.rs:330 | ate |
-| view/history.rs:330 | slept |
-| view/history.rs:330 | foraged |
-| view/history.rs:331 | harvested |
-| view/history.rs:331 | hauled |
-| view/history.rs:331 | mined |
-| view/history.rs:331 | cooked |
-| view/history.rs:331 | talked |
-| view/history.rs:331 | discovered |
-| view/history.rs:332 | true_dream |
-| view/history.rs:332 | drenched |
-| view/history.rs:332 | weather |
-| view/history.rs:332 | season_changed |
-| view/history.rs:332 | dreamt |
-| view/history.rs:332 | answered |
-| view/history.rs:333 | traded |
-| view/history.rs:333 | hunted |
-| view/history.rs:333 | bats_stirred |
-| view/history.rs:333 | unbound |
-| view/history.rs:333 | valley_fallow |
-| view/history.rs:333 | gave_food |
-| view/history.rs:334 | from_below |
-| view/history.rs:334 | beast_stirred |
-| view/history.rs:334 | thin_stirred |
-| view/history.rs:334 | shared_dream |
-| view/history.rs:335 | thing_from_home |
-| view/history.rs:335 | echo_seen |
-| view/history.rs:335 | wrong_weather |
-| view/history.rs:335 | thin_studied |
-| view/history.rs:336 | thin_quieted |
-| view/history.rs:336 | news_heard |
-| view/history.rs:336 | burrowed_in |
-| view/history.rs:336 | caravan_formed |
-| view/history.rs:336 | caravan_left |
-| view/history.rs:337 | caravan_returned |
-| view/history.rs:337 | drank_together |
-| view/history.rs:337 | tree_felled |
-| view/history.rs:337 | broke_the_news |
-| view/history.rs:338 | shifted |
-| view/history.rs:338 | rose |
-| view/history.rs:338 | new_stone |
-| view/history.rs:338 | omen |
-| view/history.rs:338 | pond_left |
-| view/history.rs:338 | ran_again |
-| view/history.rs:339 | host_sated |
-| view/history.rs:339 | cavern_found |
-| view/history.rs:339 | gate_opened |
-| view/history.rs:339 | deep_pact |
-| view/history.rs:339 | meeting_seen |
-| view/history.rs:340 | gate_found_open |
-| view/history.rs:340 | grown_below |
-| view/history.rs:340 | spell_began |
-| view/history.rs:340 | spell_lifted |
-| view/history.rs:340 | faring |
-| view/history.rs:341 | fished |
-| view/history.rs:341 | tamed |
-| view/history.rs:341 | snare_set |
-| view/history.rs:341 | snared |
-| view/history.rs:341 | drawn |
-| view/history.rs:341 | frosted |
-| view/history.rs:342 | reached_deep |
-| view/history.rs:342 | deep_chosen |
-| view/history.rs:342 | stir_below |
-| view/history.rs:342 | would_not_cut |
-| view/history.rs:342 | account_told |
-| view/history.rs:343 | grave_read |
-| view/history.rs:343 | thinned |
-| view/history.rs:343 | crept |
-| view/history.rs:343 | struck_water |
-| view/history.rs:343 | fell_to_weather |
+| view/history.rs:205 | aim_taken |
+| view/history.rs:205 | exile_returned |
+| view/history.rs:206 | raided |
+| view/history.rs:207 | attacked |
+| view/history.rs:208 | band_set_out |
+| view/history.rs:209 | strangers_sighted |
+| view/history.rs:210 | starving |
+| view/history.rs:211 | parched |
+| view/history.rs:212 | cave_in |
+| view/history.rs:213 | collapse |
+| view/history.rs:214 | roof_fell |
+| view/history.rs:215 | upper_floor_fell |
+| view/history.rs:216 | refugees |
+| view/history.rs:217 | festered |
+| view/history.rs:218 | vermin_bite |
+| view/history.rs:219 | exhausted |
+| view/history.rs:220 | cursed |
+| view/history.rs:221 | bitten |
+| view/history.rs:222 | raised_alarm |
+| view/history.rs:223 | caravan_lost |
+| view/history.rs:224 | community_ended |
+| view/history.rs:225 | plan_failed |
+| view/history.rs:226 | breached |
+| view/history.rs:227 | restless |
+| view/history.rs:228 | suspected |
+| view/history.rs:229 | widely_suspected |
+| view/history.rs:230 | turned_away |
+| view/history.rs:231 | would_not_stay |
+| view/history.rs:232 | through_ice |
+| view/history.rs:233 | came_to_fear |
+| view/history.rs:234 | besieged |
+| view/history.rs:235 | siege_lifted |
+| view/history.rs:236 | routed |
+| view/history.rs:237 | fought |
+| view/history.rs:238 | wounded |
+| view/history.rs:239 | killing |
+| view/history.rs:240 | broke |
+| view/history.rs:241 | fire_started |
+| view/history.rs:242 | burned |
+| view/history.rs:243 | flooded |
+| view/history.rs:244 | fell_ill |
+| view/history.rs:245 | stores_failed |
+| view/history.rs:246 | taken_below |
+| view/history.rs:247 | stores_raided |
+| view/history.rs:248 | quarrelled |
+| view/history.rs:249 | vermin_drawn |
+| view/history.rs:250 | missing |
+| view/history.rs:251 | ate_dead |
+| view/history.rs:252 | turned_to_stone |
+| view/history.rs:253 | ghost_seen |
+| view/history.rs:254 | possessed |
+| view/history.rs:255 | rotted |
+| view/history.rs:256 | tool_broke |
+| view/history.rs:257 | ailing |
+| view/history.rs:258 | furniture_broken |
+| view/history.rs:259 | stood_against |
+| view/history.rs:260 | betrayed |
+| view/history.rs:261 | water_broke_in |
+| view/history.rs:262 | carried_off |
+| view/history.rs:263 | ran_dry |
+| view/history.rs:264 | high_water |
+| view/history.rs:265 | torn |
+| view/history.rs:266 | accused |
+| view/history.rs:267 | judged |
+| view/history.rs:268 | feud |
+| view/history.rs:269 | feud_inherited |
+| view/history.rs:270 | feud_ended |
+| view/history.rs:271 | maiming |
+| view/history.rs:272 | broke_in |
+| view/history.rs:273 | relic_lost |
+| view/history.rs:274 | shrine_lost |
+| view/history.rs:275 | wall_broken |
+| view/history.rs:276 | limb_taken |
+| view/history.rs:277 | came_back_unsettled |
+| view/history.rs:278 | left_unrested |
+| view/history.rs:279 | weakened |
+| view/history.rs:280 | sickened_weak |
+| view/history.rs:281 | rain_spoiled |
+| view/history.rs:282 | healer_lost |
+| view/history.rs:283 | wound_festered |
+| view/history.rs:284 | beat_out |
+| view/history.rs:285 | fire_out |
+| view/history.rs:286 | doused |
+| view/history.rs:287 | receded |
+| view/history.rs:288 | site_hungry |
+| view/history.rs:289 | took_up_arms |
+| view/history.rs:290 | went_down_after |
+| view/history.rs:291 | came_up_from_below |
+| view/history.rs:292 | custom_formed |
+| view/history.rs:293 | custom_adopted |
+| view/history.rs:294 | custom_lapsed |
+| view/history.rs:295 | identity_formed |
+| view/history.rs:296 | identity_lapsed |
+| view/history.rs:297 | rest_day |
+| view/history.rs:298 | hearth_tale |
+| view/history.rs:299 | observance |
+| view/history.rs:300 | observance_lapsed |
+| view/history.rs:301 | faith_turned |
+| view/history.rs:302 | deity_read |
+| view/history.rs:303 | scoffed |
+| view/history.rs:304 | sign_settled |
+| view/history.rs:305 | faction_formed |
+| view/history.rs:306 | faction_ended |
+| view/history.rs:307 | faction_observance |
+| view/history.rs:308 | society_formed |
+| view/history.rs:309 | society_exposed |
+| view/history.rs:310 | pilgrimage |
+| view/history.rs:311 | rite_outcome |
+| view/history.rs:312 | tale_told |
+| view/history.rs:313 | tale_brought |
+| view/history.rs:314 | band_remembered |
+| view/history.rs:315 | spoken_of |
+| view/history.rs:316 | taught |
+| view/history.rs:317 | learned_by_watching |
+| view/history.rs:318 | studied |
+| view/history.rs:319 | craft_lost |
+| view/history.rs:320 | craft_regained |
+| view/history.rs:321 | keeper_named |
+| view/history.rs:322 | keeper_challenged |
+| view/history.rs:323 | relic_made |
+| view/history.rs:324 | built |
+| view/history.rs:324 | house_stage |
+| view/history.rs:324 | survival_order |
+| view/history.rs:324 | walled |
+| view/history.rs:324 | moved_camp |
+| view/history.rs:324 | propped |
+| view/history.rs:325 | mine_sunk |
+| view/history.rs:325 | sealed |
+| view/history.rs:325 | barred |
+| view/history.rs:325 | engraved |
+| view/history.rs:325 | crafted |
+| view/history.rs:325 | item_named |
+| view/history.rs:326 | craft_tried |
+| view/history.rs:327 | world_created |
+| view/history.rs:327 | lived |
+| view/history.rs:327 | deity_answered |
+| view/history.rs:327 | arc_turn |
+| view/history.rs:327 | arc_eased |
+| view/history.rs:328 | sapling_trampled |
+| view/history.rs:328 | crows_gathered |
+| view/history.rs:328 | hart_sighted |
+| view/history.rs:328 | bear_denned |
+| view/history.rs:329 | bear_woke |
+| view/history.rs:329 | ducks_left |
+| view/history.rs:329 | ducks_returned |
+| view/history.rs:329 | beast_slain |
+| view/history.rs:329 | ruin_wondered |
+| view/history.rs:330 | old_founded |
+| view/history.rs:330 | old_trouble |
+| view/history.rs:330 | old_answered |
+| view/history.rs:330 | setup_chosen |
+| view/history.rs:330 | old_died |
+| view/history.rs:331 | old_ended |
+| view/history.rs:331 | welcomed |
+| view/history.rs:331 | band_left |
+| view/history.rs:331 | ate |
+| view/history.rs:331 | slept |
+| view/history.rs:331 | foraged |
+| view/history.rs:332 | harvested |
+| view/history.rs:332 | hauled |
+| view/history.rs:332 | mined |
+| view/history.rs:332 | cooked |
+| view/history.rs:332 | talked |
+| view/history.rs:332 | discovered |
+| view/history.rs:333 | true_dream |
+| view/history.rs:333 | drenched |
+| view/history.rs:333 | weather |
+| view/history.rs:333 | season_changed |
+| view/history.rs:333 | dreamt |
+| view/history.rs:333 | answered |
+| view/history.rs:334 | traded |
+| view/history.rs:334 | hunted |
+| view/history.rs:334 | bats_stirred |
+| view/history.rs:334 | unbound |
+| view/history.rs:334 | valley_fallow |
+| view/history.rs:334 | gave_food |
+| view/history.rs:335 | from_below |
+| view/history.rs:335 | beast_stirred |
+| view/history.rs:335 | thin_stirred |
+| view/history.rs:335 | shared_dream |
+| view/history.rs:336 | thing_from_home |
+| view/history.rs:336 | echo_seen |
+| view/history.rs:336 | wrong_weather |
+| view/history.rs:336 | thin_studied |
+| view/history.rs:337 | thin_quieted |
+| view/history.rs:337 | news_heard |
+| view/history.rs:337 | burrowed_in |
+| view/history.rs:337 | caravan_formed |
+| view/history.rs:337 | caravan_left |
+| view/history.rs:338 | caravan_returned |
+| view/history.rs:338 | drank_together |
+| view/history.rs:338 | tree_felled |
+| view/history.rs:338 | broke_the_news |
+| view/history.rs:339 | shifted |
+| view/history.rs:339 | rose |
+| view/history.rs:339 | new_stone |
+| view/history.rs:339 | omen |
+| view/history.rs:339 | pond_left |
+| view/history.rs:339 | ran_again |
+| view/history.rs:340 | host_sated |
+| view/history.rs:340 | cavern_found |
+| view/history.rs:340 | gate_opened |
+| view/history.rs:340 | deep_pact |
+| view/history.rs:340 | meeting_seen |
+| view/history.rs:341 | gate_found_open |
+| view/history.rs:341 | grown_below |
+| view/history.rs:341 | spell_began |
+| view/history.rs:341 | spell_lifted |
+| view/history.rs:341 | faring |
+| view/history.rs:342 | fished |
+| view/history.rs:342 | tamed |
+| view/history.rs:342 | snare_set |
+| view/history.rs:342 | snared |
+| view/history.rs:342 | drawn |
+| view/history.rs:342 | frosted |
+| view/history.rs:343 | reached_deep |
+| view/history.rs:343 | deep_chosen |
+| view/history.rs:343 | stir_below |
+| view/history.rs:343 | would_not_cut |
+| view/history.rs:343 | account_told |
+| view/history.rs:344 | grave_read |
+| view/history.rs:344 | thinned |
+| view/history.rs:344 | crept |
+| view/history.rs:344 | struck_water |
+| view/history.rs:344 | fell_to_weather |
+| view/history.rs:345 | water_spilled |
 | view/history.rs:457 |   [url=why:{id}]why?[/url] |
 | view/history.rs:547 | realm_ |
 | view/history.rs:563 | Up to 99 years before the portal |
@@ -5640,85 +5668,85 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/legends.rs:631 |  / [b]Beasts of the deep[/b] /  |
 | view/legends.rs:634 | {}, woke {} /  |
 | view/legends.rs:635 | beast |
-| view/legends.rs:642 |  / The region lies among the {}. /  |
-| view/legends.rs:659 | They live in the caverns under the land. Their first home was {}. |
-| view/legends.rs:662 | Their first home was {}. |
-| view/legends.rs:673 | They have no land of their own. |
-| view/legends.rs:676 | They have no land of their own; households of them live in {}. |
-| view/legends.rs:683 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
-| view/legends.rs:695 | That {}. /  |
-| view/legends.rs:702 | culture |
-| view/legends.rs:705 |  / [b]Cultures[/b] {} /  |
-| view/legends.rs:708 |  / [b]Settlements[/b] {} founded, {alive} still lived in.{} /  |
-| view/legends.rs:710 |  The largest: |
-| view/legends.rs:720 | {}, a {} of {:.0} /  |
-| view/legends.rs:728 |  / [b]Their realms[/b] /  |
-| view/legends.rs:730 | {} /  |
-| view/legends.rs:733 |  / [b]Remembered among them[/b] /  |
-| view/legends.rs:747 | {}, {} /  |
-| view/legends.rs:749 |  / [url=world:0]The world[/url] |
-| view/legends.rs:759 | [b]{}[/b], a {} of the {}. / Founded {} |
-| view/legends.rs:762 | mine |
-| view/legends.rs:766 | ruin |
-| view/legends.rs:772 |  by settlers from {} |
-| view/legends.rs:774 | . /  |
-| view/legends.rs:778 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
-| view/legends.rs:783 | {:.0} live there (at most {:.0}). /  |
-| view/legends.rs:800 | They hold for trade: {}. /  |
-| view/legends.rs:805 | {n} {} |
-| view/legends.rs:810 | A caravan from the region traded {} for {} ({}). /  |
-| view/legends.rs:813 | nothing |
-| view/legends.rs:828 | a neighbour |
-| view/legends.rs:830 | Traded {} {} to {with} for {} {} ({}). /  |
-| view/legends.rs:845 | the seat of |
-| view/legends.rs:847 | part of |
-| view/legends.rs:849 | It is {role} the realm of {}. /  |
-| view/legends.rs:854 |  / [b]What is told of it[/b] /  |
-| view/legends.rs:864 | culture |
-| view/legends.rs:867 |  (a later telling) |
-| view/legends.rs:872 | {who} say: {}{later}, {}. /  |
-| view/legends.rs:886 |  / [b]Born here[/b] ({}) /  |
-| view/legends.rs:888 | {}, {} /  |
-| view/legends.rs:891 | site |
-| view/legends.rs:893 |  / [b]The record[/b] /  |
-| view/legends.rs:894 |  /  |
-| view/legends.rs:895 |  /  |
-| view/legends.rs:898 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:910 | [b]{}[/b], {} of the {}. / Born {} at {} |
-| view/legends.rs:918 | , child of {} |
-| view/legends.rs:920 | . /  |
-| view/legends.rs:922 | Died {} ({cause}), aged {}. /  |
-| view/legends.rs:929 | Last recorded at {}. Present home unknown. /  |
-| view/legends.rs:935 | Lives at {}, aged {}. /  |
-| view/legends.rs:943 |  / [b]Children[/b] /  |
-| view/legends.rs:945 | {} /  |
-| view/legends.rs:948 | figure |
-| view/legends.rs:950 |  / [b]The record[/b] /  |
-| view/legends.rs:951 |  /  |
-| view/legends.rs:952 |  /  |
-| view/legends.rs:955 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:967 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
-| view/legends.rs:974 | It came to an end {}: {cause}. /  |
-| view/legends.rs:975 | Ruled now by {}. /  |
-| view/legends.rs:976 | Nobody rules it now. /  |
-| view/legends.rs:979 | {} to it. /  |
-| view/legends.rs:980 | settlement belongs |
-| view/legends.rs:980 | settlements belong |
-| view/legends.rs:986 | , until {} ({why}) |
-| view/legends.rs:990 | Allied with {} against {}, {}{ended}. /  |
-| view/legends.rs:996 | polity |
-| view/legends.rs:998 |  / [b]The record[/b] /  |
-| view/legends.rs:999 |  /  |
-| view/legends.rs:1000 |  /  |
-| view/legends.rs:1003 |  / {}  [url=world:0]The world[/url] |
-| view/legends.rs:1096 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
-| view/legends.rs:1105 | Ended {}: {cause}. {} battles were fought. /  |
-| view/legends.rs:1110 | Still fought; {} battles so far. /  |
-| view/legends.rs:1112 | war |
-| view/legends.rs:1114 |  / [b]The record[/b] /  |
-| view/legends.rs:1115 |  /  |
-| view/legends.rs:1116 |  /  |
-| view/legends.rs:1118 |  / [url=world:0]The world[/url] |
+| view/legends.rs:644 |  / The region lies among the {}. /  |
+| view/legends.rs:661 | They live in the caverns under the land. Their first home was {}. |
+| view/legends.rs:664 | Their first home was {}. |
+| view/legends.rs:675 | They have no land of their own. |
+| view/legends.rs:678 | They have no land of their own; households of them live in {}. |
+| view/legends.rs:685 | [b]The {}[/b], {} {}. {home} /  / [b]What they hold[/b] /  |
+| view/legends.rs:697 | That {}. /  |
+| view/legends.rs:704 | culture |
+| view/legends.rs:707 |  / [b]Cultures[/b] {} /  |
+| view/legends.rs:710 |  / [b]Settlements[/b] {} founded, {alive} still lived in.{} /  |
+| view/legends.rs:712 |  The largest: |
+| view/legends.rs:722 | {}, a {} of {:.0} /  |
+| view/legends.rs:730 |  / [b]Their realms[/b] /  |
+| view/legends.rs:732 | {} /  |
+| view/legends.rs:735 |  / [b]Remembered among them[/b] /  |
+| view/legends.rs:749 | {}, {} /  |
+| view/legends.rs:751 |  / [url=world:0]The world[/url] |
+| view/legends.rs:761 | [b]{}[/b], a {} of the {}. / Founded {} |
+| view/legends.rs:764 | mine |
+| view/legends.rs:768 | ruin |
+| view/legends.rs:774 |  by settlers from {} |
+| view/legends.rs:776 | . /  |
+| view/legends.rs:780 | Left empty {}: {cause}. At its height {:.0} lived there. /  |
+| view/legends.rs:785 | {:.0} live there (at most {:.0}). /  |
+| view/legends.rs:802 | They hold for trade: {}. /  |
+| view/legends.rs:807 | {n} {} |
+| view/legends.rs:812 | A caravan from the region traded {} for {} ({}). /  |
+| view/legends.rs:815 | nothing |
+| view/legends.rs:830 | a neighbour |
+| view/legends.rs:832 | Traded {} {} to {with} for {} {} ({}). /  |
+| view/legends.rs:847 | the seat of |
+| view/legends.rs:849 | part of |
+| view/legends.rs:851 | It is {role} the realm of {}. /  |
+| view/legends.rs:856 |  / [b]What is told of it[/b] /  |
+| view/legends.rs:866 | culture |
+| view/legends.rs:869 |  (a later telling) |
+| view/legends.rs:874 | {who} say: {}{later}, {}. /  |
+| view/legends.rs:888 |  / [b]Born here[/b] ({}) /  |
+| view/legends.rs:890 | {}, {} /  |
+| view/legends.rs:893 | site |
+| view/legends.rs:895 |  / [b]The record[/b] /  |
+| view/legends.rs:896 |  /  |
+| view/legends.rs:897 |  /  |
+| view/legends.rs:900 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:912 | [b]{}[/b], {} of the {}. / Born {} at {} |
+| view/legends.rs:920 | , child of {} |
+| view/legends.rs:922 | . /  |
+| view/legends.rs:924 | Died {} ({cause}), aged {}. /  |
+| view/legends.rs:931 | Last recorded at {}. Present home unknown. /  |
+| view/legends.rs:937 | Lives at {}, aged {}. /  |
+| view/legends.rs:945 |  / [b]Children[/b] /  |
+| view/legends.rs:947 | {} /  |
+| view/legends.rs:950 | figure |
+| view/legends.rs:952 |  / [b]The record[/b] /  |
+| view/legends.rs:953 |  /  |
+| view/legends.rs:954 |  /  |
+| view/legends.rs:957 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:969 | [b]The realm of {}[/b], of the {}. / Its seat is {}, since {}. /  |
+| view/legends.rs:976 | It came to an end {}: {cause}. /  |
+| view/legends.rs:977 | Ruled now by {}. /  |
+| view/legends.rs:978 | Nobody rules it now. /  |
+| view/legends.rs:981 | {} to it. /  |
+| view/legends.rs:982 | settlement belongs |
+| view/legends.rs:982 | settlements belong |
+| view/legends.rs:988 | , until {} ({why}) |
+| view/legends.rs:992 | Allied with {} against {}, {}{ended}. /  |
+| view/legends.rs:998 | polity |
+| view/legends.rs:1000 |  / [b]The record[/b] /  |
+| view/legends.rs:1001 |  /  |
+| view/legends.rs:1002 |  /  |
+| view/legends.rs:1005 |  / {}  [url=world:0]The world[/url] |
+| view/legends.rs:1098 | [b]The war between {} and {}[/b] / Begun {}: {}. /  |
+| view/legends.rs:1107 | Ended {}: {cause}. {} battles were fought. /  |
+| view/legends.rs:1112 | Still fought; {} battles so far. /  |
+| view/legends.rs:1114 | war |
+| view/legends.rs:1116 |  / [b]The record[/b] /  |
+| view/legends.rs:1117 |  /  |
+| view/legends.rs:1118 |  /  |
+| view/legends.rs:1120 |  / [url=world:0]The world[/url] |
 | view/look.rs:12 | tunic |
 | view/look.rs:13 | dress |
 | view/look.rs:14 | apron |
@@ -5764,29 +5792,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/narrate.rs:159 | portion |
 | view/narrate.rs:159 | portions |
 | view/narrate.rs:168 | community {} |
-| view/narrate.rs:2055 | It was over {}. |
-| view/narrate.rs:2061 | because they were  |
-| view/narrate.rs:2062 | the missing |
-| view/narrate.rs:2063 | They were worried about the people still missing. |
-| view/narrate.rs:2065 | The thought weighing most on them was “{thought}”. |
-| view/narrate.rs:2066 | They broke down {cause}. |
-| view/narrate.rs:2069 | No one could name the cause. |
-| view/narrate.rs:2101 | some {} |
-| view/narrate.rs:2102 | a torch |
-| view/narrate.rs:2103 | a sheaf of grain |
-| view/narrate.rs:2104 | a stone block |
-| view/narrate.rs:2120 | clothes |
-| view/narrate.rs:2121 | a set of clothes |
-| view/narrate.rs:2126 | aeiouAEIOU |
-| view/narrate.rs:2127 | {} {what} |
-| view/narrate.rs:2127 | an |
-| view/narrate.rs:2127 | a |
-| view/narrate.rs:2133 | first |
-| view/narrate.rs:2134 | second |
-| view/narrate.rs:2135 | third |
-| view/narrate.rs:2136 | fourth |
-| view/narrate.rs:2137 | fifth |
-| view/narrate.rs:2138 | {n}th |
+| view/narrate.rs:2069 | It was over {}. |
+| view/narrate.rs:2075 | because they were  |
+| view/narrate.rs:2076 | the missing |
+| view/narrate.rs:2077 | They were worried about the people still missing. |
+| view/narrate.rs:2079 | The thought weighing most on them was “{thought}”. |
+| view/narrate.rs:2080 | They broke down {cause}. |
+| view/narrate.rs:2083 | No one could name the cause. |
+| view/narrate.rs:2115 | some {} |
+| view/narrate.rs:2116 | a torch |
+| view/narrate.rs:2117 | a sheaf of grain |
+| view/narrate.rs:2118 | a stone block |
+| view/narrate.rs:2134 | clothes |
+| view/narrate.rs:2135 | a set of clothes |
+| view/narrate.rs:2140 | aeiouAEIOU |
+| view/narrate.rs:2141 | {} {what} |
+| view/narrate.rs:2141 | an |
+| view/narrate.rs:2141 | a |
+| view/narrate.rs:2147 | first |
+| view/narrate.rs:2148 | second |
+| view/narrate.rs:2149 | third |
+| view/narrate.rs:2150 | fourth |
+| view/narrate.rs:2151 | fifth |
+| view/narrate.rs:2152 | {n}th |
 | view/stories.rs:95 | the tale that  |
 | view/stories.rs:107 | Cause and consequence |
 | view/stories.rs:120 | A skill passes on |
@@ -5914,10 +5942,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | work/planner.rs:424 | there is no rock left to cut here |
 | work/planner.rs:427 | there is no snow left to clear |
 | work/planner.rs:430 | there is nothing to sweep |
-| work/planner.rs:491 | no wall holds the roof |
-| work/planner.rs:497 | the site is under water |
-| work/planner.rs:500 | the site is shut in |
-| work/planner.rs:505 | something already stands there |
+| work/planner.rs:493 | no wall holds the roof |
+| work/planner.rs:499 | the site is under water |
+| work/planner.rs:502 | the site is shut in |
+| work/planner.rs:507 | something already stands there |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |
@@ -9905,84 +9933,86 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 17 | settlement | `settlement::step` | the community planner posts designations (hourly) |
 | 18 | rescue | `rescue::step` | a way dug down to someone cut off below (#439) |
 | 19 | society | `society::step` | roles, newcomers, cohesion, splits, trade (hourly) |
-| 20 | societies | `crate::societies::step` | secret societies, and betrayal (#322) |
-| 21 | social | `crate::social::step` | good turns repaid (#295) |
-| 22 | crafts | `crafts::step` | crafts as personal knowledge: loss, lessons (C70) |
-| 23 | fostering | `crate::fostering::step` | orphans taken in (#341) |
-| 24 | ties | `crate::ties::step` | visits across a divided loyalty (#348) |
-| 25 | expedition | `expedition::step` | caravans form, leave, travel in day-steps, return (hourly) |
-| 26 | journeys | `crate::journeys::step` | away on their own and back, still one of them (#347) |
-| 27 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
-| 28 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
-| 29 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
-| 30 | perceive | `perceive::step` | local perception into knowledge (striped) |
-| 31 | needs | `needs::step` | needs decay by activity |
-| 32 | initiative | `crate::initiative::step` |  |
-| 33 | cooperation | `crate::cooperation::step` |  |
-| 34 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
-| 35 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
-| 36 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
-| 37 | livestock | `crate::livestock::step` | the herd grows (#285) |
-| 38 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
-| 39 | movement | `movement::step` | agents follow their paths, one tile per step cost |
-| 40 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
-| 41 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
-| 42 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
-| 43 | life | `life::step` | pairing, births, aging, death |
-| 44 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
-| 45 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
-| 46 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
-| 47 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
-| 48 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
-| 49 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
-| 50 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
-| 51 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
-| 52 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
-| 53 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
-| 54 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
-| 55 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
-| 56 | culture | `culture::step` | customs form, spread, are observed, fade |
-| 57 | legend | `crate::legend::step` |  |
-| 58 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
-| 59 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
-| 60 | arms | `arms::step` | spears and armour taken up when strangers threaten |
-| 61 | moods | `moods::step` | fey moods taken and passed |
-| 62 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
-| 63 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
-| 64 | underground | `crate::underground::step` | light below, the dark, the burrower |
-| 65 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
-| 66 | thin | `crate::thin::step` | the thin place at the portal stone |
-| 67 | lore | `crate::lore::step` |  |
-| 68 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
-| 69 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
-| 70 | spoil | `spoil::step` | food left lying goes off |
-| 71 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
-| 72 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 73 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
-| 74 | fate | `crate::fate::step` | how each community is faring (#353) |
-| 75 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
-| 76 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 77 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
-| 78 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 79 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 80 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 81 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 82 | feel_observe | `feel::observe` | events felt by those they touch |
-| 83 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 84 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 85 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 86 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 87 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
-| 88 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 89 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 90 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 91 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 92 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 93 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 94 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 95 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 96 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 97 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 20 | exile_return | `society::exiles_return` | an exile may come back, rarely, distrusted (OST-574) |
+| 21 | societies | `crate::societies::step` | secret societies, and betrayal (#322) |
+| 22 | social | `crate::social::step` | good turns repaid (#295) |
+| 23 | crafts | `crafts::step` | crafts as personal knowledge: loss, lessons (C70) |
+| 24 | fostering | `crate::fostering::step` | orphans taken in (#341) |
+| 25 | ties | `crate::ties::step` | visits across a divided loyalty (#348) |
+| 26 | expedition | `expedition::step` | caravans form, leave, travel in day-steps, return (hourly) |
+| 27 | journeys | `crate::journeys::step` | away on their own and back, still one of them (#347) |
+| 28 | tribute | `crate::tribute::step` | envoys with a demand, and the answer carried home |
+| 29 | threats | `crate::threat::step` | hungry places beyond the valley, and the bands they send |
+| 30 | homecoming | `strain::come_home` | those back on the map grieve kin who died meanwhile (OST-227) |
+| 31 | work_sweep | `work::sweep` | execute work plans; lease sweep; designation effects |
+| 32 | perceive | `perceive::step` | local perception into knowledge (striped) |
+| 33 | needs | `needs::step` | needs decay by activity |
+| 34 | initiative | `crate::initiative::step` |  |
+| 35 | cooperation | `crate::cooperation::step` |  |
+| 36 | decide | `decide::step` | idle agents score goals from needs × traits × knowledge and commit |
+| 37 | act | `act::step` | carry out the committed activity (eat, sleep, forage, talk, loiter) |
+| 38 | animals | `animals::step` | wildlife: graze, flee, hunt, breed |
+| 39 | livestock | `crate::livestock::step` | the herd grows (#285) |
+| 40 | traps | `crate::traps::step` | snares take game, or a stranger by the leg (#316) |
+| 41 | movement | `movement::step` | agents follow their paths, one tile per step cost |
+| 42 | paths | `crate::paths::step` | ground walked often wears to a path (#84) |
+| 43 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
+| 44 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
+| 45 | life | `life::step` | pairing, births, aging, death |
+| 46 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
+| 47 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
+| 48 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
+| 49 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
+| 50 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
+| 51 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
+| 52 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
+| 53 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
+| 54 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
+| 55 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
+| 56 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
+| 57 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
+| 58 | culture | `culture::step` | customs form, spread, are observed, fade |
+| 59 | legend | `crate::legend::step` |  |
+| 60 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
+| 61 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
+| 62 | arms | `arms::step` | spears and armour taken up when strangers threaten |
+| 63 | moods | `moods::step` | fey moods taken and passed |
+| 64 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
+| 65 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
+| 66 | underground | `crate::underground::step` | light below, the dark, the burrower |
+| 67 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
+| 68 | thin | `crate::thin::step` | the thin place at the portal stone |
+| 69 | lore | `crate::lore::step` |  |
+| 70 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
+| 71 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
+| 72 | spoil | `spoil::step` | food left lying goes off |
+| 73 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
+| 74 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
+| 75 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 76 | fate | `crate::fate::step` | how each community is faring (#353) |
+| 77 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
+| 78 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
+| 79 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
+| 80 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 81 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 82 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 83 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 84 | feel_observe | `feel::observe` | events felt by those they touch |
+| 85 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 86 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 87 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 88 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 89 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
+| 90 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 91 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 92 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 93 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 94 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 95 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 96 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 97 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 98 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 99 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 

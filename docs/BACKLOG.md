@@ -2142,6 +2142,8 @@ Only an idle person decides freely, and a busy one re-decides only for a critica
 
 **Depends on:** its slices OST-273, OST-274 and others not yet opened publicly.
 
+**Slice 2 (plumbing):** `decide::Interrupt`, `opportunity` and the 1.5x `keeps_goal` hysteresis, no new trigger; branch `fix/opportunity-interrupts-foundation`. Triggers (fire, fight, raider, leisure re-weigh) follow, each its own slice.
+
 **Acceptance:** Scenario tests, one per slice. Probe on seeds 1-8, all three deities: a fire within 18 tiles of an awake adult in sight is responded to (Respond, Flee or confront) within 10 minutes in at least 80% of cases; activity switches per person per day rise by at most 20% (`Agent.switches`).
 
 ### OST-353 · Buildings go up by nobody's decision, with a figurehead's name on them; no one builds for themselves
@@ -4101,6 +4103,8 @@ It keeps the camp's look honest, and the logs and hides go back to the store. Tr
 **Milestone:** Fill in the living world · **State:** Ready · **Developer:** None · **Public PR:** None
 
 The prodigal's return, welcomed or turned away, closes an exile's story; it also tests reputation and loyalty. Tracking issue: [#125](https://github.com/danhicks96/ostrog-public-ci/issues/125).
+
+**Foundation landed:** the daily return (5 percent a year, only if someone still loves them, distrusted on return) is in `systems/society.rs::exiles_return` with `tests/exile_return.rs` (D403). What remains is the judging of a returner by their record (OST-574).
 
 **Acceptance:** Test `crates/hf-sim/tests/justice.rs::an_exile_may_return_and_be_judged`: with forced rolls, an exile returns after 2 years and is taken in when their former partner and two friends still hold them above +0.5, and turned away when nobody does. Done when the test passes.
 

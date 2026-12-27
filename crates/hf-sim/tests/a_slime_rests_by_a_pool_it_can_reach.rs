@@ -14,26 +14,45 @@
 use hf_sim::agents::Species;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::mind::Activity;
+use hf_sim::structures::StructureKind;
 use hf_sim::systems::animals::STRIPE;
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Shape, Tile, TileFlags};
 use hf_sim::World;
 
-/// A flat empty meadow, no people, no animals, no plants, at dawn on day 0.
-fn meadow(seed: u64) -> World {
+/// A flat hall in the rock with no lamp in it, no people, no animals, no plants, at dawn on day
+/// 0. A slime does not set out for lit ground (#1665), and all ground under the sky counts as
+/// lit, so its pools are staged here, not in a meadow.
+fn dark_hall(seed: u64) -> World {
     let mut w = World::generate(seed, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);
     w.plants.clear();
     w.agents.clear();
     w.meta.founding_site = TilePos::new(30, 30, 2);
     w.meta.tick = TICKS_PER_HOUR * 5;
+    for x in 16..=44 {
+        for y in 16..=44 {
+            let p = at(x, y);
+            w.grid
+                .set(p.offset(0, 0, -1), Tile::solid(Material::GRANITE));
+            w.grid.set(p, Tile::AIR);
+            w.grid
+                .set(p.offset(0, 0, 1), Tile::solid(Material::GRANITE));
+        }
+    }
     w.rebuild_caches();
+    hf_sim::underground::rebuild_lights(&mut w);
+    assert!(
+        hf_sim::underground::firelight_at(&w, at(30, 30)) <= 0.1,
+        "the hall is dark"
+    );
     w
 }
 
+/// A tile of the hall.
 fn at(x: i32, y: i32) -> TilePos {
-    TilePos::new(x, y, 2)
+    TilePos::new(x, y, -6)
 }
 
 /// A one-tile pool at `p`.
@@ -50,7 +69,7 @@ fn pool(w: &mut World, p: TilePos) {
 
 /// Granite on the four sides of `p`, two high: the pool has no bank at all.
 fn ring_the_pool(w: &mut World, p: TilePos) {
-    for z in 2..=3 {
+    for z in p.z..=p.z + 1 {
         for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
             w.grid.set(
                 TilePos::new(p.x + dx, p.y + dy, z),
@@ -63,7 +82,7 @@ fn ring_the_pool(w: &mut World, p: TilePos) {
 /// A granite wall three high all round the square of side five about `p`: the pool and its banks
 /// lie inside it, open, and no walk leads in.
 fn wall_the_pool_in(w: &mut World, p: TilePos) {
-    for z in 2..=4 {
+    for z in p.z..=p.z + 2 {
         for dx in -2i32..=2 {
             for dy in -2i32..=2 {
                 if dx.abs() == 2 || dy.abs() == 2 {
@@ -131,7 +150,7 @@ fn beside(goal: TilePos, p: TilePos) -> bool {
 fn the_ringed_pool_has_no_bank_and_the_open_one_has() {
     // The fixture: nothing can stand beside a pool ringed in granite, and a pool in the open has
     // four dry banks.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     pool(&mut w, at(33, 30));
     ring_the_pool(&mut w, at(33, 30));
     pool(&mut w, at(30, 36));
@@ -145,7 +164,7 @@ fn the_ringed_pool_has_no_bank_and_the_open_one_has() {
 #[test]
 fn a_slime_rests_by_the_open_pool_not_the_nearer_one_ringed_in_stone() {
     // The issue's case: a pool ringed in stone three tiles off and an open one six off.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(33, 30));
     ring_the_pool(&mut w, at(33, 30));
@@ -166,7 +185,7 @@ fn a_slime_rests_by_the_open_pool_not_the_nearer_one_ringed_in_stone() {
 fn a_slime_rests_by_the_pool_it_can_reach_not_the_nearer_one_walled_in() {
     // The same shape with the banks open but out of reach: a pool three tiles off inside a wall
     // no walk crosses, and an open one six off.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(34, 30));
     wall_the_pool_in(&mut w, at(34, 30));
@@ -190,7 +209,7 @@ fn a_slime_rests_by_the_pool_it_can_reach_not_the_nearer_one_walled_in() {
 #[test]
 fn a_slime_takes_the_nearest_of_the_pools_it_can_reach() {
     // A ringed pool at three tiles, open ones at five and six: the five.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(33, 30));
     ring_the_pool(&mut w, at(33, 30));
@@ -211,7 +230,7 @@ fn a_slime_takes_the_nearest_of_the_pools_it_can_reach() {
 #[test]
 fn a_slime_with_only_a_ringed_pool_sets_no_course() {
     // Control: with no pool that has a bank there is nowhere to creep to, now as before.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(33, 30));
     ring_the_pool(&mut w, at(33, 30));
@@ -223,7 +242,7 @@ fn a_slime_with_only_a_ringed_pool_sets_no_course() {
 #[test]
 fn a_slime_creeps_to_the_one_open_pool() {
     // Control: one pool in the open six tiles off, every course set is for one of its banks.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(30, 36));
     settle(&mut w);
@@ -238,11 +257,57 @@ fn a_slime_creeps_to_the_one_open_pool() {
 #[test]
 fn a_slime_already_beside_water_rests() {
     // Control: a pool at one tile, an open one five off: it stays where it is.
-    let mut w = meadow(2072);
+    let mut w = dark_hall(2072);
     let id = slime(&mut w, at(30, 30));
     pool(&mut w, at(31, 30));
     pool(&mut w, at(30, 35));
     settle(&mut w);
+    let goals = visits(&mut w, id, 80);
+    assert!(goals.iter().all(|g| g.is_none()), "{goals:?}");
+}
+
+/// A lit lamp at `p`.
+fn lamp(w: &mut World, p: TilePos) {
+    w.place_structure(StructureKind::Lamp, p, Material::STONE_BLOCK, true);
+}
+
+#[test]
+fn a_slime_passes_over_the_nearest_pool_when_it_is_lit_and_rests_by_a_dark_one() {
+    // A slime does not set out for lit ground (#1665). The nearest pool was chosen first and its
+    // light looked at after, so one lamp by it kept the slime from a dark pool two tiles further.
+    let mut w = dark_hall(2072);
+    let id = slime(&mut w, at(30, 30));
+    pool(&mut w, at(34, 30));
+    pool(&mut w, at(30, 36));
+    lamp(&mut w, at(37, 30));
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
+    let light = |p| hf_sim::underground::firelight_at(&w, p);
+    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+        assert!(light(at(34 + dx, 30 + dy)) > 0.1, "the near pool is lit");
+        assert!(light(at(30 + dx, 36 + dy)) <= 0.1, "the far one is dark");
+    }
+    assert!(light(at(30, 30)) <= 0.1, "the slime starts in the dark");
+    let goals = visits(&mut w, id, 80);
+    assert!(
+        goals.iter().flatten().all(|g| beside(*g, at(30, 36))),
+        "every course set was for a bank of the dark pool: {goals:?}"
+    );
+    assert!(
+        goals.iter().flatten().count() >= 10,
+        "the slime crept for it: {goals:?}"
+    );
+}
+
+#[test]
+fn a_slime_with_only_a_lit_pool_sets_no_course() {
+    // Control: with no dark pool to go to it still does not cross into the light.
+    let mut w = dark_hall(2072);
+    let id = slime(&mut w, at(30, 30));
+    pool(&mut w, at(34, 30));
+    lamp(&mut w, at(37, 30));
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
     let goals = visits(&mut w, id, 80);
     assert!(goals.iter().all(|g| g.is_none()), "{goals:?}");
 }

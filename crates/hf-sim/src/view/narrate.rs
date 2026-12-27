@@ -1250,6 +1250,7 @@ pub fn line(w: &World, e: &Event) -> String {
         Flooded { tiles } => format!("The water has risen over {}.", count_tiles(*tiles)),
         Receded => "The flood has drawn back.".to_string(),
         FellToWeather { what, .. } => format!("The {what} fell with the weather."),
+        WaterSpilled { amount, .. } => format!("The stored water is gone ({amount} drinks) with the last barrel."),
         Broke { agent, kind, .. } => {
             format!("{} broke down: {}.", named_as(w, e.tick, *agent), kind)
         }
@@ -1307,6 +1308,15 @@ pub fn line(w: &World, e: &Event) -> String {
         }
         GrudgeSetAside { site } => {
             format!("{site} has had enough of the region's spears, for now.")
+        }
+        TributeDemanded { site, portions } => {
+            format!("Word came from {site}: {portions} portions of food, or the grudge goes on.")
+        }
+        TributePaid { site, portions } => {
+            format!("The territory paid {site} {portions} portions of food to be left alone.")
+        }
+        TributeRefused { site, .. } => {
+            format!("The territory refused {site}'s demand.")
         }
         Shifted { agent } => format!(
             "Under the full moon {} went out in a beast's shape.",
@@ -1751,6 +1761,10 @@ pub fn line(w: &World, e: &Event) -> String {
                 )
             }
         }
+        ExileReturned { agent } => format!(
+            "{} came back after being sent out, and is not trusted yet.",
+            named_as(w, e.tick, *agent)
+        ),
         Exiled { agent, to } => format!(
             "{} was sent out of the region, and went to {to}.",
             named_as(w, e.tick, *agent)

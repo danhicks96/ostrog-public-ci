@@ -286,3 +286,8 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `GaveFood` | `systems/act.rs` | yes | raised |
 | `SurvivalOrder` | `systems/settlement.rs` | no | raised |
 | `FellToWeather` | `left_sites.rs` | no | raised |
+| `WaterSpilled` | `water.rs` | no | raised |
+| `ExileReturned` | `systems/society.rs` | no | raised |
+| `TributeDemanded` | `tribute.rs` | no | raised |
+| `TributePaid` | `tribute.rs` | no | raised |
+| `TributeRefused` | `tribute.rs` | no | raised |

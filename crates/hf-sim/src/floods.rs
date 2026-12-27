@@ -681,6 +681,32 @@ fn spate(w: &mut World) {
     if w.waters.full.is_empty() {
         return;
     }
+    // What was delivered to an unfinished site in the spate's flood goes with it as loose stock
+    // does (#1658): the order needs it brought again and a cancelled one refunds nothing for it.
+    let drowned: Vec<TilePos> = w
+        .designations
+        .iter()
+        .filter(|d| !d.done && w.waters.full.contains(&d.pos) && w.flooded.contains(&d.pos))
+        .map(|d| d.pos)
+        .collect();
+    // What was swept from sites counts in the record too, so goods lost only from a site are not
+    // lost without a word.
+    let mut site_goods = 0u32;
+    let mut site_at: Option<TilePos> = None;
+    for d in w
+        .designations
+        .iter_mut()
+        .filter(|d| drowned.contains(&d.pos) && !d.done)
+    {
+        for r in d.requirements.iter_mut().filter(|r| r.delivered > 0) {
+            site_goods += r.delivered;
+            site_at.get_or_insert(d.pos);
+            r.delivered = 0;
+            r.quality = 0.0;
+            r.material = crate::world::Material::AIR;
+            r.lots.clear();
+        }
+    }
     // Loose things in the spate's flood go with the water.
     let gone: Vec<(crate::ids::ItemId, u32, TilePos)> = w
         .items
@@ -694,10 +720,10 @@ fn spate(w: &mut World) {
             _ => None,
         })
         .collect();
-    let Some(at) = gone.first().map(|g| g.2) else {
+    let Some(at) = gone.first().map(|g| g.2).or(site_at) else {
         return;
     };
-    let mut things = 0;
+    let mut things = site_goods;
     for (id, n, _) in gone {
         if w.consume_item(id, n, "carried off by the flood") {
             things += n;

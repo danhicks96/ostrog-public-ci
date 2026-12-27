@@ -227,6 +227,7 @@ fn a_band_stops_at_its_peoples_graves() {
             welcomed: false,
             pursuits: vec![],
             raiders: vec![],
+            rations: Vec::new(),
             envoys: vec![],
             eaten: 0,
             night: 0,

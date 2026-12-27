@@ -1827,12 +1827,111 @@ decision_row = "#1713"
 forces = "a strict turn order on who comes back, whatever each rival's boldness, grudge, wounds or meetings"
 
 [[site]]
+id = "A4-HAZ-16"
+file = "fish.rs"
+function = "break_chance"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "#168"
+forces = "a three-in-a-hundred chance between two fixed temperatures, whatever the ice's own thickness"
+
+[[site]]
+id = "A4-DEC-24"
+file = "systems/decide.rs"
+function = "choose_band"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1949 / W484"
+forces = "a band member heads for water under a 0.3 thirst bar, to the best of six random draws up to 40 tiles out, unweighed against loyalty or the band's own move"
+
+[[site]]
+id = "A4-DEC-25"
+file = "systems/decide.rs"
+function = "EMPTY_SITE_MEMORY"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1950"
+forces = "three days before anyone looks again at a place found bare, for everyone and every plant"
+
+[[site]]
+id = "A4-HLT-30"
+file = "systems/expedition.rs"
+function = "arrive"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1451"
+forces = "0.05 for a hungry road day and 0.01 for a fed one, whatever the walk and the load cost the body"
+
+[[site]]
+id = "A4-SOC-156"
+file = "systems/life.rs"
+function = "pairing"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "OST-434"
+forces = "twenty days before a new pairing after a partner was sent away, whatever the tie or how just the verdict seemed"
+
+[[site]]
+id = "A4-WAR-35"
+file = "threat.rs"
+function = "RATION_DAYS"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1599"
+forces = "three person-days of rations a member, whatever the road or what the settlement can spare"
+
+[[site]]
+id = "A4-WAR-36"
+file = "threat.rs"
+function = "out_of_food"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1599"
+forces = "a band counts as out of food once half or more are starving, not by each member's own hunger and standing"
+
+[[site]]
+id = "A4-HLT-31"
+file = "conditions.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#413"
+forces = "the hours 6 to 18 stand for when a healer is awake to take up the order"
+
+[[site]]
+id = "A4-ANM-22"
+file = "creatures.rs"
+function = "SCRAPS"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1691"
+forces = "scraps of a kill last six hours, whatever the kill or the weather"
+
+[[site]]
+id = "A4-WRK-46"
+file = "systems/plants.rs"
+function = "step"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#1786"
+forces = "0.6 growth in shade for every crop alike"
+
+[[site]]
+id = "A4-WRK-47"
+file = "systems/settlement.rs"
+function = "CELLAR_FOOD_STACKS"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1783"
+forces = "six stacks of any food before a cellar is dug, whatever would spoil and when"
+
+[[site]]
 id = "A4-HAZ-20"
 file = "systems/hazards.rs"
 function = "flood_dread"
 category = "timer or threshold"
 off_class = "in-switch"
-decision_row = "—"
+decision_row = "D401"
 forces = "one weight of flood danger against cold on everyone, whatever their nerve or what floods have taught them"
 
 [[site]]
@@ -1861,3 +1960,48 @@ category = "timer or threshold"
 off_class = "timer-or-threshold"
 decision_row = "—"
 forces = "the eight-tile look and the two cut points between calm, rising and dangerous water"
+
+[[site]]
+id = "A4-WAR-37"
+file = "tribute.rs"
+function = "speak"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "the price to four portions for each grown member and at most forty, whatever the place needs or the settlement can spare"
+
+[[site]]
+id = "A4-WAR-38"
+file = "tribute.rs"
+function = "arrive_home"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "a paid place to let its grudge lie for two years, whatever it was paid and however deep the grudge"
+
+[[site]]
+id = "A4-WAR-39"
+file = "tribute.rs"
+function = "send_chance"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "fixed weights for the store, hunger, grudge and beatings in whether a place sends an envoy; the temper of its leader, the distance and what it has heard are not weighed"
+
+[[site]]
+id = "A4-WAR-40"
+file = "tribute.rs"
+function = "pay_chance"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "fixed weights for the lean against violence, the stores, the fear and those standing near in whether the demand is paid; an opinion of that place is not weighed"
+
+[[site]]
+id = "A4-WAR-41"
+file = "tribute.rs"
+function = "speak"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "one person to decide alone whether the food is given away"

@@ -302,6 +302,7 @@ fn someone_down_is_carried_off_not_beaten() {
         materials: Default::default(),
         qualities: Default::default(),
         rations: 0,
+        hungry_days: 0,
         lost: 0,
         state: CaravanState::Forming,
         formed: w.meta.tick,
@@ -747,6 +748,7 @@ fn two_to_be_taken() -> (World, [hf_sim::ids::AgentId; 3]) {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,
@@ -827,6 +829,7 @@ fn the_crisis_census_reports_daily_kin_and_departures_to_the_captor() {
             materials: Default::default(),
             qualities: Default::default(),
             rations: 0,
+            hungry_days: 0,
             lost: 0,
             state: hf_sim::expedition::CaravanState::Forming,
             formed: at + 1,
@@ -1473,4 +1476,487 @@ fn a_beaten_town_sets_its_grudge_aside() {
     }
     // Once the forty days are out, the grudge sends a host again.
     assert!(host_after.is_some(), "a host after the forty days");
+}
+
+/// #37 staging: the valley two days in, its people leaning one way, a place with a grudge.
+fn tribute_stage(peaceable: bool) -> (World, u32) {
+    use hf_sim::mind::beliefs::{Source, Topic};
+    let mut w = World::opening_world(3);
+    w.meta.autoplan = true;
+    for _ in 0..2 * TICKS_PER_DAY {
+        w.step();
+    }
+    let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+    let tick = w.meta.tick;
+    let c = hf_sim::threat::target(&w).expect("a community");
+    let (cid, home) = (c.id, c.home);
+    for a in w.agents.iter_mut().filter(|a| a.community == Some(cid)) {
+        let stance = if peaceable { -0.8 } else { 0.8 };
+        a.beliefs
+            .hold(Topic::Violence, stance, 0.9, Source::Person(a.id), tick);
+    }
+    w.drop_item(hf_sim::items::ItemKind::Meal, 400, home);
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .unwrap()
+        .grudge = 5;
+    (w, site)
+}
+
+fn grudge(w: &World, site: u32) -> u32 {
+    w.overworld
+        .sites
+        .iter()
+        .find(|s| s.id == site)
+        .unwrap()
+        .grudge
+}
+
+fn told(w: &World, tick0: u64) -> Vec<EventKind> {
+    w.events
+        .pending
+        .iter()
+        .chain(w.last_events.iter())
+        .filter(|e| e.tick >= tick0)
+        .map(|e| e.kind.clone())
+        .collect()
+}
+
+/// The scene of `tribute_stage` with an envoy just sent, on the first of eight tries whose answer
+/// is `pays`. Paying is a seeded check, not a certainty: this finds a day when the roll falls that
+/// way, by playing a copy to the end.
+fn envoy_whose_answer_is(peaceable: bool, pays: bool) -> (World, u32) {
+    (0..8)
+        .find_map(|k| {
+            let (mut w, site) = tribute_stage(peaceable);
+            for _ in 0..k * TICKS_PER_DAY / 3 {
+                w.step();
+            }
+            hf_sim::tribute::send(&mut w, site);
+            let mut probe = w.clone();
+            let t0 = probe.meta.tick;
+            for _ in 0..8 * TICKS_PER_DAY {
+                probe.step();
+                for e in told(&probe, t0) {
+                    match e {
+                        EventKind::TributePaid { .. } => return pays.then_some((w, site)),
+                        EventKind::TributeRefused { .. } => return (!pays).then_some((w, site)),
+                        _ => {}
+                    }
+                }
+            }
+            None
+        })
+        .unwrap_or_else(|| panic!("in eight tries no answer was: pays {pays}"))
+}
+
+#[test]
+fn a_demand_arrives_on_foot_and_a_payment_is_carried_out() {
+    let (mut w, site) = envoy_whose_answer_is(true, true);
+    let envoy = w.heralds[0].agent;
+    let t0 = w.meta.tick;
+    let (mut asked, mut paid_carried, mut gone) = (None, false, false);
+    for _ in 0..8 * TICKS_PER_DAY {
+        w.step();
+        for k in told(&w, w.meta.tick) {
+            if matches!(k, EventKind::TributeDemanded { .. }) && asked.is_none() {
+                asked = Some(w.meta.tick);
+            }
+        }
+        if !paid_carried {
+            paid_carried = w.items.iter().any(|it| {
+                it.place == hf_sim::items::ItemPlace::Carried(envoy)
+                    && it.kind.is_food()
+                    && it.count >= 4
+            });
+        }
+        if w.heralds.is_empty() {
+            gone = true;
+            break;
+        }
+        assert_eq!(
+            grudge(&w, site),
+            5,
+            "nothing is settled until the envoy is home"
+        );
+    }
+    assert!(gone, "the envoy gets home");
+    assert!(
+        asked.is_some_and(|t| t > t0),
+        "the demand arrived by walking"
+    );
+    assert!(paid_carried, "the food was in the envoy's hands");
+    assert_eq!(grudge(&w, site), 0, "paid: the grudge is let go");
+    assert!(w
+        .agents
+        .iter()
+        .find(|a| a.id == envoy)
+        .is_some_and(|a| !a.alive));
+}
+
+#[test]
+fn a_demand_is_refused_by_a_valley_that_holds_force() {
+    let (mut w, site) = envoy_whose_answer_is(false, false);
+    let envoy = w.heralds[0].agent;
+    let mut fought = false;
+    for _ in 0..8 * TICKS_PER_DAY {
+        w.step();
+        fought |= w
+            .last_events
+            .iter()
+            .any(|e| matches!(&e.kind, EventKind::Fought { a, b } if *a == envoy || *b == envoy));
+        if w.heralds.is_empty() {
+            break;
+        }
+    }
+    assert!(
+        !fought,
+        "settlers who hold that a fist settles things still do not set on a lone envoy"
+    );
+    assert!(w.heralds.is_empty());
+    assert_eq!(grudge(&w, site), 7, "refused: the grudge grows");
+    assert!(!w
+        .items
+        .iter()
+        .any(|it| it.place == hf_sim::items::ItemPlace::Carried(envoy)));
+}
+
+/// Paying is weighed, not certain: someone who holds against violence, with stores far past the
+/// price, still says no some of the time.
+#[test]
+fn a_peaceable_valley_with_full_stores_does_not_always_pay() {
+    let (mut w, site) = envoy_whose_answer_is(true, false);
+    for _ in 0..8 * TICKS_PER_DAY {
+        w.step();
+        if w.heralds.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(grudge(&w, site), 7, "refused: the grudge grows");
+}
+
+#[test]
+fn an_envoy_lost_on_the_road_brings_no_demand() {
+    let (mut w, site) = tribute_stage(true);
+    hf_sim::tribute::send(&mut w, site);
+    let envoy = w.heralds[0].agent;
+    w.agents.iter_mut().find(|a| a.id == envoy).unwrap().alive = false;
+    let t0 = w.meta.tick;
+    for _ in 0..4 * TICKS_PER_DAY {
+        w.step();
+    }
+    assert!(w.heralds.is_empty());
+    assert!(!told(&w, t0).iter().any(|k| matches!(
+        k,
+        EventKind::TributeDemanded { .. }
+            | EventKind::TributePaid { .. }
+            | EventKind::TributeRefused { .. }
+    )));
+}
+
+/// #37 end to end: a place beaten three times in a year, left to the daily roll, sends an
+/// envoy on some day; the demand is answered at the valley and the answer gets home.
+#[test]
+fn three_defeats_can_send_an_envoy_who_comes_home_with_the_answer() {
+    let (mut w, site) = tribute_stage(true);
+    let home = hf_sim::threat::target(&w).unwrap().home;
+    // Whether they pay is a check, so an envoy may be refused: every answer must get home as it
+    // was given, and one of the first eight must be a payment.
+    let mut paid = false;
+    for _ in 0..8 {
+        let mut sent = false;
+        for _ in 0..40 {
+            {
+                let tick = w.meta.tick;
+                let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+                s.grudge = 5;
+                s.grudge_set_aside_until = 0;
+                s.beaten = vec![tick, tick, tick];
+            }
+            for _ in 0..TICKS_PER_DAY {
+                w.step();
+                if !w.heralds.is_empty() {
+                    sent = true;
+                    break;
+                }
+            }
+            if sent {
+                break;
+            }
+        }
+        assert!(sent, "on some day in forty, the roll sends an envoy");
+        w.drop_item(hf_sim::items::ItemKind::Meal, 400, home);
+        let (t0, before) = (w.meta.tick, grudge(&w, site));
+        let mut seen = Vec::new();
+        for _ in 0..8 * TICKS_PER_DAY {
+            w.step();
+            seen.extend(told(&w, w.meta.tick));
+            if w.heralds.is_empty() {
+                break;
+            }
+        }
+        assert!(w.heralds.is_empty(), "the envoy gets home");
+        assert!(seen
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. })));
+        paid = seen
+            .iter()
+            .any(|k| matches!(k, EventKind::TributePaid { .. }));
+        let refused = seen
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeRefused { .. }));
+        assert!(paid != refused, "one answer, not both and not none");
+        let s = w.overworld.sites.iter().find(|s| s.id == site).unwrap();
+        if paid {
+            assert_eq!(s.grudge, 0, "paid: the grudge is let go");
+            // Two years of twenty days each (#37), counted from when the envoy is home.
+            let two_years = 2 * hf_sim::time::TICKS_PER_YEAR;
+            assert!(s.grudge_set_aside_until > t0 + two_years);
+            assert!(s.grudge_set_aside_until <= w.meta.tick + two_years);
+            break;
+        }
+        assert_eq!(s.grudge, before + 2, "refused: the grudge grows");
+    }
+    assert!(
+        paid,
+        "a peaceable leader with full stores pays one of eight"
+    );
+}
+
+/// Review of #1993: an envoy who gives up the errand, with nobody asked, goes home as no answer:
+/// the place's grudge is not raised and no refusal is recorded.
+#[test]
+fn an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was() {
+    let (mut w, site) = tribute_stage(true);
+    hf_sim::tribute::send(&mut w, site);
+    let t0 = w.meta.tick;
+    // Eight days walking and nobody spoken to.
+    w.heralds[0].since = t0.saturating_sub(9 * TICKS_PER_DAY);
+    let mut seen = Vec::new();
+    for _ in 0..8 * TICKS_PER_DAY {
+        w.step();
+        seen.extend(told(&w, t0));
+        if w.heralds.is_empty() {
+            break;
+        }
+    }
+    assert!(w.heralds.is_empty(), "the envoy gets home");
+    assert_eq!(
+        grudge(&w, site),
+        5,
+        "nobody was asked: the grudge is as it was"
+    );
+    assert!(!seen.iter().any(|k| matches!(
+        k,
+        EventKind::TributeDemanded { .. }
+            | EventKind::TributePaid { .. }
+            | EventKind::TributeRefused { .. }
+    )));
+}
+
+/// Review of #1993: a place waiting for an answer to its demand sends no band meanwhile. The
+/// valley sleeps so the envoy waits, and the place's grudge is deep enough to send a host on any
+/// day the daily roll allows it.
+#[test]
+fn a_place_waiting_for_an_answer_sends_no_band() {
+    use hf_sim::mind::Activity;
+    let (mut w, site) = tribute_stage(true);
+    for _ in 0..3 * TICKS_PER_DAY {
+        w.step();
+    }
+    hf_sim::tribute::send(&mut w, site);
+    let envoy = w.heralds[0].agent;
+    let t0 = w.meta.tick;
+    for _ in 0..20 * TICKS_PER_DAY {
+        let tick = w.meta.tick;
+        if w.heralds.is_empty() {
+            // The test has power only if the envoy lasted several rolls of the daily dice.
+            assert!(
+                tick - t0 >= 5 * TICKS_PER_DAY,
+                "the envoy was lost too soon"
+            );
+            break;
+        }
+        w.heralds[0].since = tick;
+        for a in w.agents.iter_mut().filter(|a| a.alive) {
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.needs.rest = 1.0;
+            if a.id != envoy {
+                a.activity = Activity::Sleeping {
+                    bed: None,
+                    until: tick + 1000,
+                };
+            }
+        }
+        {
+            let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+            s.grudge = 9;
+            s.grudge_set_aside_until = 0;
+            s.last_band = 0;
+        }
+        w.step();
+        assert!(
+            !w.bands.iter().any(|b| b.site == site),
+            "a band set out while the envoy was waiting for an answer"
+        );
+    }
+}
+
+/// Review of #1993: an envoy does not bargain with someone asleep; they wait until they wake.
+#[test]
+fn an_envoy_waits_until_the_one_they_came_to_speak_to_is_awake() {
+    use hf_sim::mind::Activity;
+    let (mut w, site) = tribute_stage(true);
+    hf_sim::tribute::send(&mut w, site);
+    let t0 = w.meta.tick;
+    let envoy = w.heralds[0].agent;
+    let mut asked_asleep = false;
+    for _ in 0..TICKS_PER_DAY {
+        let tick = w.meta.tick;
+        for a in w.agents.iter_mut().filter(|a| a.alive && a.id != envoy) {
+            a.needs.hunger = 1.0;
+            a.needs.thirst = 1.0;
+            a.activity = Activity::Sleeping {
+                bed: None,
+                until: tick + 1000,
+            };
+        }
+        w.step();
+        asked_asleep |= told(&w, t0)
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. }));
+    }
+    assert!(!asked_asleep, "the demand was made to someone asleep");
+    for _ in 0..4 * TICKS_PER_DAY {
+        w.step();
+        if told(&w, t0)
+            .iter()
+            .any(|k| matches!(k, EventKind::TributeDemanded { .. }))
+        {
+            return;
+        }
+    }
+    panic!("the demand was never made once they woke");
+}
+
+/// W602: sending a demand is a check with modifiers. A starving place that was beaten hard and
+/// holds a long grudge is far likelier to send than a fed one just beaten the least that counts.
+#[test]
+fn a_starving_place_is_likelier_to_send_a_demand_than_a_fed_one() {
+    let w = World::opening_world(3);
+    let mut base = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .unwrap()
+        .clone();
+    base.beaten = vec![1, 2, 3];
+    base.grudge = 0;
+    base.hungry_days = 0;
+    base.food = base.people as f32 * 12.0;
+    let fed = hf_sim::tribute::send_chance(&base);
+    let mut starving = base.clone();
+    starving.food = -(starving.people as f32);
+    starving.hungry_days = 8;
+    starving.grudge = 8;
+    starving.beaten = vec![1, 2, 3, 4, 5, 6];
+    let hard = hf_sim::tribute::send_chance(&starving);
+    assert!(hard > 2.0 * fed, "starving {hard} against fed {fed}");
+    assert!(fed > 0.0 && hard < 1.0, "never none and never certain");
+    // One input at a time moves it the right way.
+    for (name, tweak) in [
+        ("hunger", {
+            let mut s = base.clone();
+            s.hungry_days = 6;
+            s
+        }),
+        ("grudge", {
+            let mut s = base.clone();
+            s.grudge = 8;
+            s
+        }),
+        ("losses", {
+            let mut s = base.clone();
+            s.beaten = vec![1, 2, 3, 4, 5];
+            s
+        }),
+    ] {
+        assert!(
+            hf_sim::tribute::send_chance(&tweak) > fed,
+            "{name} should raise it"
+        );
+    }
+}
+
+/// W602: paying is a check with modifiers, both ends staged: a frightened leader with full stores
+/// is likelier to pay than a bold one with empty stores; nothing to pay with is no chance; and
+/// the same inputs always give the same chance (no hidden dice in the weighing).
+#[test]
+fn paying_weighs_the_leader_the_stores_and_the_fear() {
+    use hf_sim::tribute::pay_chance;
+    let price = 40;
+    let frightened_full = pay_chance(4 * price, price, -0.8, 0.9, -0.5);
+    let bold_empty = pay_chance(price, price, 0.8, 0.0, 0.5);
+    assert!(frightened_full > 0.7, "{frightened_full}");
+    assert!(bold_empty < 0.2, "{bold_empty}");
+    assert_eq!(pay_chance(price - 1, price, -0.8, 0.9, -0.5), 0.0);
+    assert_eq!(pay_chance(100, 0, -0.8, 0.9, -0.5), 0.0);
+    // One input at a time.
+    let mid = pay_chance(2 * price, price, 0.0, 0.3, 0.0);
+    assert!(pay_chance(2 * price, price, -0.6, 0.3, 0.0) > mid, "lean");
+    assert!(pay_chance(3 * price, price, 0.0, 0.3, 0.0) > mid, "stores");
+    assert!(pay_chance(2 * price, price, 0.0, 0.9, 0.0) > mid, "fear");
+    assert!(pay_chance(2 * price, price, 0.0, 0.3, -0.6) > mid, "others");
+    assert_eq!(mid, pay_chance(2 * price, price, 0.0, 0.3, 0.0));
+}
+
+/// What the leader fears is what the settlement has seen of that place's people. The place's own
+/// grudge is not known to anybody here, so it changes nothing.
+#[test]
+fn the_leader_fears_what_the_settlement_has_seen_and_not_a_hidden_grudge() {
+    use hf_sim::tribute::fear_of;
+    let (mut w, site) = tribute_stage(true);
+    let cid = hf_sim::threat::target(&w).unwrap().id;
+    let set = |w: &mut World, seen: Option<(u32, bool, u64)>| {
+        let tick = w.meta.tick;
+        let c = w.communities.iter_mut().find(|c| c.id == cid).unwrap();
+        c.known_others.retain(|k| k.site != site);
+        if let Some((most, armed, days_ago)) = seen {
+            c.known_others.push(hf_sim::known::KnownOther {
+                site,
+                name: "a place".into(),
+                first_seen: 0,
+                last_seen: tick - days_ago * TICKS_PER_DAY,
+                most,
+                armed,
+                from: hf_sim::expedition::Edge::North,
+            });
+        }
+    };
+    // Late enough that a sighting can be two years old.
+    w.meta.tick += 60 * TICKS_PER_DAY;
+    set(&mut w, None);
+    for g in [0, 5, 10] {
+        w.overworld
+            .sites
+            .iter_mut()
+            .find(|s| s.id == site)
+            .unwrap()
+            .grudge = g;
+        assert_eq!(fear_of(&w, cid, site), 0.0, "nobody has seen them: {g}");
+    }
+    let mut fear = |seen| {
+        set(&mut w, Some(seen));
+        fear_of(&w, cid, site)
+    };
+    let host = fear((100, true, 1));
+    assert!(host > 0.9 && host <= 1.0, "an armed host yesterday: {host}");
+    assert!(fear((1, true, 1)) < host, "one of them is less than a host");
+    assert!(fear((100, false, 1)) < host, "unarmed is less than armed");
+    assert!(fear((100, true, 20)) < host, "a year ago is less than now");
+    assert_eq!(fear((100, true, 41)), 0.0, "two years on, nothing is left");
 }

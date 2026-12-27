@@ -199,9 +199,10 @@ impl RecordGroup {
             | "let_in" | "fostered" | "came_of_age" | "first_word" | "last_one" | "went_away"
             | "came_back" | "came_over" | "laid_to_rest" | "proposed" | "kin_met"
             | "sought_kin" | "rival_made" | "rival_met" | "rival_returned" | "rival_fell"
-            | "made_up" | "repaid" | "grudge_set_aside" | "gave_ring" | "recognised"
-            | "recovered" | "healed" | "tended" | "limb_made" | "new_clothes" | "role"
-            | "role_left" | "chose" | "aim_taken" => RecordGroup::Lives,
+            | "made_up" | "repaid" | "grudge_set_aside" | "tribute_demanded" | "tribute_paid"
+            | "tribute_refused" | "gave_ring" | "recognised" | "recovered" | "healed"
+            | "tended" | "limb_made" | "new_clothes" | "role" | "role_left" | "chose"
+            | "aim_taken" | "exile_returned" => RecordGroup::Lives,
             "raided"
             | "attacked"
             | "band_set_out"
@@ -340,9 +341,8 @@ impl RecordGroup {
             | "gate_found_open" | "grown_below" | "spell_began" | "spell_lifted" | "faring"
             | "fished" | "tamed" | "snare_set" | "snared" | "drawn" | "frosted"
             | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut" | "account_told"
-            | "grave_read" | "thinned" | "crept" | "struck_water" | "fell_to_weather" => {
-                RecordGroup::World
-            }
+            | "grave_read" | "thinned" | "crept" | "struck_water" | "fell_to_weather"
+            | "water_spilled" => RecordGroup::World,
             _ => RecordGroup::World,
         }
     }
