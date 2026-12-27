@@ -113,6 +113,7 @@ fn witnesses(
             a.alive
                 && a.community.is_some()
                 && !a.activity.is_asleep()
+                && crate::mind::perception::has_sight(a)
                 && a.pos.z == p.z
                 && crate::mind::perception::can_see(&w.grid, a.pos, p)
         }) {

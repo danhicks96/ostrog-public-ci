@@ -145,7 +145,10 @@ pub fn sat_by_stone(w: &mut World, i: usize) {
     // they must be able to see the spot (FIXLOG 2026-11-13).
     let witnesses = crate::systems::beliefs::near(w, at, crate::mind::witnessed::WAKING_RADIUS);
     for k in witnesses {
-        if k == i || !crate::mind::perception::can_see(&w.grid, w.agents[k].pos, at) {
+        if k == i
+            || !crate::mind::perception::has_sight(&w.agents[k])
+            || !crate::mind::perception::can_see(&w.grid, w.agents[k].pos, at)
+        {
             continue;
         }
         crate::mind::witnessed::form(
@@ -254,7 +257,10 @@ pub fn balks(w: &mut World, i: usize, pos: TilePos, unheld: &[TilePos]) -> bool 
     // #778: present means able to see the face, not merely within radius (FIXLOG 2026-11-13).
     let witnesses = crate::systems::beliefs::near(w, pos, crate::mind::witnessed::FACE_RADIUS);
     for k in witnesses {
-        if k == i || !crate::mind::perception::can_see(&w.grid, w.agents[k].pos, pos) {
+        if k == i
+            || !crate::mind::perception::has_sight(&w.agents[k])
+            || !crate::mind::perception::can_see(&w.grid, w.agents[k].pos, pos)
+        {
             continue;
         }
         crate::mind::witnessed::form(

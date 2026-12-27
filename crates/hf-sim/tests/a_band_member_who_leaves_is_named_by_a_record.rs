@@ -62,6 +62,7 @@ fn stage(size: usize) -> Stage {
         heard: Vec::new(),
         host: false,
         captives: Vec::new(),
+        rations: Vec::new(),
     });
     Stage { w, members }
 }

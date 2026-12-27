@@ -888,3 +888,24 @@ fn no_grave_is_made_in_the_water_when_there_is_no_dry_ground_in_range() {
         .iter()
         .any(|s| s.kind == hf_sim::structures::StructureKind::Grave));
 }
+
+/// OST-455: a death seen and told truly as a drowning warns the one who holds it of the place.
+#[test]
+fn a_drowning_seen_makes_the_place_feared_as_well_as_the_rumour_does() {
+    let (mut w, ids) = valley(4522, 3);
+    put(&mut w, ids[0], 60, 60);
+    put(&mut w, ids[1], 62, 60);
+    put(&mut w, ids[2], 95, 95);
+    let at = w.agents[idx(&w, ids[0])].pos;
+    hf_sim::systems::life::die(&mut w, ids[0], "drowned through the ice".into());
+    let now = w.meta.tick;
+    for id in [ids[1], ids[2]] {
+        let i = idx(&w, id);
+        w.agents[i].memories.consolidate(now, false, false);
+    }
+    let seer = &w.agents[idx(&w, ids[1])];
+    assert_eq!(seer.accounts[0].said, Said::Drowned);
+    assert!(seer.memories.aversion(at, now, false) > 0.0);
+    let far = &w.agents[idx(&w, ids[2])];
+    assert_eq!(far.memories.aversion(at, now, false), 0.0);
+}

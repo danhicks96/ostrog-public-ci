@@ -827,3 +827,75 @@ fn rain_checks_the_communal_bed_actually_used_at_home() {
         );
     }
 }
+
+/// #1445: the last gate of a material switch counts only stock the settler knows of. #1446: the
+/// switched order keeps its id and its failure record.
+fn wall_order(unseen_plank: bool) -> (World, hf_sim::work::DesignationId) {
+    let mut w = camp(1);
+    let mut d = settlement::make(
+        &mut w,
+        Job::BuildWall(Material::WOOD),
+        HOME.offset(-1, 0, 0),
+        8,
+    );
+    d.created -= 3 * TICKS_PER_HOUR;
+    d.failures = 4;
+    d.community = w.agents[0].community;
+    let id = d.id;
+    w.designations.push(d);
+    stock(&mut w, Item::StoneBlock, 1);
+    if unseen_plank {
+        // A stack of the planks the order wants, in reach, that nobody has seen or been told of.
+        w.drop_item(Item::Plank, 2, STORE.offset(1, 1, 0));
+    }
+    (w, id)
+}
+
+#[test]
+fn a_switch_is_judged_on_stock_the_settler_knows_not_on_what_lies_unseen() {
+    // Old: the gate read world truth, saw planks the settler never perceived and left the order.
+    // The settler knows only of the block: short of planks as far as they can tell, they switch.
+    let (mut w, id) = wall_order(true);
+    initiative::step(&mut w);
+    let d = w.designations.iter().find(|d| d.id == id).unwrap();
+    assert_eq!(d.kind, Job::BuildWall(Material::STONE_BLOCK));
+}
+
+#[test]
+fn a_switched_order_keeps_its_id_and_its_failures() {
+    let (mut w, id) = wall_order(false);
+    initiative::step(&mut w);
+    let d = w
+        .designations
+        .iter()
+        .find(|d| d.pos == HOME.offset(-1, 0, 0))
+        .unwrap();
+    assert_eq!(d.kind, Job::BuildWall(Material::STONE_BLOCK), "switched");
+    assert_eq!(d.id, id, "same order");
+    assert_eq!(d.failures, 4, "its failure record kept");
+}
+
+/// #1920: an order that has failed ten times is still taken up (the guard is at twelve), not
+/// scored to nothing by its own failure count.
+fn takes_the_order(failures: u32) -> bool {
+    let mut w = camp(1);
+    stock(&mut w, Item::Plank, 1);
+    let mut d = settlement::make(
+        &mut w,
+        Job::BuildWall(Material::WOOD),
+        HOME.offset(-1, 0, 0),
+        8,
+    );
+    d.community = w.agents[0].community;
+    d.failures = failures;
+    w.designations.push(d);
+    w.agents[0].activity = Activity::Idle;
+    decide::step(&mut w);
+    matches!(w.agents[0].activity, Activity::Working { .. })
+}
+
+#[test]
+fn an_order_with_ten_failures_is_still_weighed() {
+    assert!(takes_the_order(0), "control: a fresh order is taken");
+    assert!(takes_the_order(10), "ten failures are not zero");
+}

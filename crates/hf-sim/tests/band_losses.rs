@@ -61,6 +61,7 @@ fn stage(seed: u64, size: usize, host: bool, welcomed: bool) -> Stage {
         welcomed,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,
