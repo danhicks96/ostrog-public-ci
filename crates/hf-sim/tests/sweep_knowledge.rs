@@ -22,6 +22,13 @@ fn staged(seed: u64, walled: bool, dirt: f32) -> (World, usize) {
     w.items.clear();
     w.meta.founding_site = TilePos::new(20, 20, 2);
     w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+    // A clear day, on purpose: these tests are about what stands between them and the dirt, not
+    // the weather. Since #1741 the sky shortens sight above ground, and the seed's own can be dull.
+    w.force_weather = Some(hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    });
     w.rebuild_caches();
     let ids = w.found_party(1);
     w.meta.autoplan = false;

@@ -26,6 +26,13 @@ fn memory_changes_choice() {
     // carries a strong sour memory of roots; they must pick the berries. The control picks
     // whichever scores higher without bias, so we only require the biased one to avoid roots.
     let mut w = meadow(51);
+    // A clear day, on purpose: this test is about what they remember of the food, not the sky.
+    // Since #1741 the weather shortens sight, and the unforced seed sky can hide both stacks.
+    w.force_weather = Some(hf_sim::systems::weather::Weather {
+        sky: hf_sim::systems::weather::Sky::Clear,
+        daylight: 1.0,
+        ..Default::default()
+    });
     let roots = TilePos::new(34, 30, 2);
     let berries = TilePos::new(26, 30, 2);
     w.drop_item(ItemKind::Root, 10, roots);
