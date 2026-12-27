@@ -1067,6 +1067,7 @@ fn camp_beyond_sight(gap: i32) -> (World, hf_sim::ids::AgentId) {
         welcomed: false,
         pursuits: vec![],
         raiders: vec![],
+        rations: Vec::new(),
         envoys: vec![],
         eaten: 0,
         night: 0,

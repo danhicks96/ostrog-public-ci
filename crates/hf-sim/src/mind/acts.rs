@@ -62,9 +62,11 @@ pub fn act_of(w: &World, a: &Agent, secured: bool) -> Option<ActKind> {
                 .map(|d| &d.kind);
             return match kind {
                 Some(DesignationKind::Haul) => Some(ActKind::CarryingForStore),
-                Some(DesignationKind::Tend(_) | DesignationKind::TakeLimb(_)) => {
-                    Some(ActKind::Tending)
-                }
+                Some(
+                    DesignationKind::Tend(_)
+                    | DesignationKind::TakeLimb(_)
+                    | DesignationKind::Unbind(_),
+                ) => Some(ActKind::Tending),
                 Some(
                     DesignationKind::BuildWall(_)
                     | DesignationKind::BuildDoor
