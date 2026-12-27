@@ -718,6 +718,9 @@ fn a_lamp_below_beats_the_moon() {
         hf_sim::systems::perceive::sight_radius(&w, &w.agents[in_dark], night),
         unlit,
         "an unlit cavern stays dark at night"
+    );
+}
+
 /// #1741: surface sight follows the weather and the daylight curve, not the night clock.
 fn radius_at(
     w: &mut World,
