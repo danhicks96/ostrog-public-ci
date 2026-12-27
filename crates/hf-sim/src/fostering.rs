@@ -7,6 +7,8 @@ use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::World;
 
 pub fn step(w: &mut World) {
+    // scaffold: forces preset kin hierarchy ranks possible carers.
+    // scaffold: forces orphan care selection at 10 hours plus 99 ticks.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 10 * TICKS_PER_HOUR + 99 {
         return;

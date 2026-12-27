@@ -1,53 +1,64 @@
 # Fix log
 
-
-
 ## 2026-12-25 — A freezing person weighs the flood against the cold instead of lying in bed (W691-S3)
 
-On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Main has the same bars. Now a warm place in a flood's way is weighed: `decide::flood_reluctance` divides its weight by `1 + 3 * hazards::flood_danger * warmth` (scaffold constant), so a comfortable person stays off and a near-frozen one goes, calmer water weighing less; only water over a head still bars it, and its walk is refused only for that. Guards (`tests/warm_flood.rs`): a person at warmth 0.1 heads for the hearth by water in spate (fails on the bar), the flood weighs less the nearer to freezing, calm weighs less than a spate (fail without), no flood changes nothing, not-cold goes nowhere.
+On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Weighing the flood in the choice to go was not enough: `hazards::flee_step` still sent anyone awake within two tiles of the water to clear ground, so someone who reached the fire ran from it and came back, 79 times in a day, and ended it frozen. Now going and staying ask one question, `hazards::flood_outweighs_cold`: whether the water is at the fire's side, or its danger times their own warmth weighs more than the cold. In the same scene they warm for an hour or two, leave when they are warm enough to mind the river, and come back hours later when they are cold again. Guards (`tests/warm_flood.rs`): someone at warmth 0.1 heads for the hearth, is followed for a day and ends it warmer; water at their side moves them however cold; someone warm leaves; the flood weighs less the nearer to freezing and calm water less than a spate; a dead hearth is not worth it; no flood changes nothing.
 
-## 2026-12-25 W691 v3: no ranging for open water when everything is frozen; a search keeps its spot
+## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
 
-Seed 7 (default opening, 90 days) on v2: 24 thirst deaths in two bursts. Flight recorder: the
-camp's hearth was cold and the water iced over, so meltwater at a lit hearth was the only water;
-the water search (score 5.4, above sleeping and eating) had every one of them shuffle between
-two spots three tiles apart for hours, and nobody tended the fire. On main the same people drink
-at the lit hearth. Now (1) while the valley is frozen there is no open water to find by ranging,
-so no search is offered for it (water known of far off still draws them); (2) a search under way
-keeps its spot until they reach it or it is blocked, instead of choosing again from each new
-position. (3) a remembered pond that is iced over is not a place to go either: the two flipped spots
-of seed 7 were the two banks of such a pond, 3 to 4 tiles apart, each offered once the person stood
-at the other. Guards: `tests/water_search_hunger.rs` frozen case and iced-pond case (both fail
-on v2); the keep-the-spot test is a control that also passes on v2.
+- Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
+  for a person only, so the predator that brings a deer down with its pack never activated it.
+- Cause: the flee filter in `systems/animals.rs` admitted `Species::Person` alone.
+- Fix: `agents::hunted_by()` is a deliberate predator→prey table, every edge a kill path the sim
+  models — a wolf takes deer, hart and hare, a fox takes hare. A hunting predator now counts as a
+  threat on the same terms as a person: same level, within the same wary radius (six tiles,
+  fourteen for the White Hart), nearest first. A bear is not in the table — it mauls people, and
+  people were already a threat. The flee sense note names what was seen ("nearby person" /
+  "nearby predator") instead of always "nearby person".
+- Guard tests, all five in `tests/a_deer_runs_from_a_wolf_that_can_reach_it.rs`:
+  `a_deer_runs_from_a_wolf_that_can_reach_it` and `a_hare_runs_from_a_fox` fail on the old code,
+  where neither a wolf nor a fox sent anyone running; `a_deer_stands_when_the_wolf_is_out_of_sight`,
+  `a_deer_still_runs_from_a_person` and `a_fox_does_not_send_a_deer_running` pass on both, holding
+  the line against over-correction — the flee is not every animal at every distance, nor a
+  predator a species does not hunt. The tests hold the subject beside the threat and count its
+  decided goals: a flee is a decision made inside the radius, and a day's travel or a free run's
+  goals are too sparse to read the rule from. Both the deer's wolf and the hare's fox are held
+  at five tiles, not at close range: at two or three tiles the roam's own geometry scores away
+  ≈ 0.85–0.9 with no flee at all, and the guards would pass on the old code.
+## 2026-12-26 — Several births in one pass stop at the species cap (#1696)
 
-## 2026-12-25 W691 v2: a starving person eats before they search for water
+- Symptom: several wildlife births could exceed the species cap in one update. The breeding
+  pass took the species count once, then every eligible parent compared against that same
+  stale number as births were queued, so with one slot left and several parents over the
+  breed roll, the valley ended the pass over the cap.
+- Cause: `breed_and_age` counted the species before the parent loop and never moved the count
+  as births were queued.
+- Fix: the count is mutable and moves with each queued birth, so the pass fills the remaining
+  slots and no more, in the same deterministic order. The per-parent breed roll is seeded by
+  the world seed, the agent id and the day, so stopping at the cap short-circuits only the
+  parents after the last slot and moves no other parent's roll.
+- Guard test: `several_births_in_one_pass_stop_at_the_species_cap` stages twenty-three hares
+  against the cap of twenty-four (one slot) on seed 249, scanned to put ten parents over the
+  roll in a single 04:00 pass. Without the fix all ten queue and the valley ends the pass at
+  thirty-three hares, nine over; with it the pass fills the one slot and stops at twenty-four.
 
-Seed 7 on the water search showed people starving that main did not (12 people and 6.06%
-starving against 23 and 0.04%). Cause confirmed in a scene: parched (thirst 0) and starving
-(hunger 0.18) with a berry bush known six tiles off, the search scored 7.15 against gathering
-food 2.93, so they wandered and starved. The search now carries (1 minus hunger pressure): a
-search with nothing known to find is a gamble, a meal in reach is not. No weight was raised.
-Guards: `tests/water_search_hunger.rs` (the starving-with-food scene fails before and passes
-after; controls: the same hunger with no food known still searches; a searcher leaves their tile;
-a mildly hungry one with food and no water gathers). Not reproduced: the six-hour stationary
-"looking about" at one tile on the VPS seed (needs the real underground case); the VPS should
-rerun seeds 5 to 8 for 90 days.
+## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
 
-## 2026-12-24 — Someone with nowhere to drink goes looking for water (W691)
+- Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.
+- Fix: the agents row gives poses 13 and 16 the facing toward the nearest finished hearth within
+  six tiles on their level, else the sim's facing. Presentation only. Guard test:
+  `hearth_sitters_face_the_hearth`.
 
-- Found while tracing W653: a person whose list of places to drink was empty (all near water salt,
-  failed, or out of reach) was offered nothing to do about thirst. Hunger had a search for food;
-  thirst had none, so they idled, strolled or slept until they died.
-- Change (`systems/decide.rs`, `water_search`): when `drink_choices` is empty and they are awake (or
-  parched past 0.5 and asleep), a seek goal is offered at `THIRST_SEARCH_SHARE` (0.6, scaffold) of
-  drinking's own urgency. It heads first for water they know of beyond their reach, by how sure they
-  are of it (never salt, foul only when parched); with none known it ranges over ground they have not
-  covered, wider the more parched they are, and less keenly toward known salt water. No timer and no
-  flat chance: the urgency is drinking's, so it competes with sleep and idling like any goal.
-- Tests (`tests/water_search.rs`): a parched person with no water anywhere sets out (old code:
-  stays); the farther they range the more parched they are (old code: same); knowing a salt coast
-  turns them away from it; with water in reach they go and drink as before.
+## 2026-12-24 — A person standing still for a reason is drawn as that reason (OST-811 slices OST-812, OST-813, OST-814)
 
+- Symptom: people at the hearth, warming, praying, searching or dazed all stood in the one idle loop.
+- Cause: `person_pose` (`crates/hf-godot/src/lib.rs`) sent every `Staying` reason to pose 0.
+- Fix: poses 13 sit, 14 look about, 15 dazed, 16 warm, from `Stay` (Parleying uses talking; the
+  rest stay 0; movement, fights and fresh wounds still win; rendered animals keep idle). The client
+  draws them from existing frames (`Rules.stay_frame`), and a seated or warming person counts as
+  together for the music. No new art; a hands-out frame and a hunched frame are still missing
+  (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
+  `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
@@ -1173,6 +1184,240 @@ rerun seeds 5 to 8 for 90 days.
 - Fix: the removal is `work::split_off` followed by `give_back`, as in `moods.rs` and `hazards.rs`: the delivered materials are set down on open ground within three tiles of the site, of the material and quality they were brought. Nothing else about the removal changes; an order with nothing delivered gives back nothing.
 - Tests (`tests/an_unplannable_undertaking_gives_back_what_was_delivered.rs`, 6; with the old `retain` back the two that give something back fail, the four controls pass): the log delivered to a support comes back at the site as wood and the ledger books it returned; all four logs of a workbench come back; a ward stone, which takes nothing hauled, is given up and nothing appears; an owner who can reach the site keeps the order and takes it up; a project under the enhanced policy is kept with its log; an order that is not the worker's is not given up.
 - Not shown: the order is still given up and not kept; the other removal sites read (the dugout sweep, the cancelled project, the stale-undertaking clear) return already or hold no material.
+## 2026-12-26 — A beast's goal is chosen among what it can walk to (#2030, #2031, #2032, D362)
+
+- Symptom (staged in a generated meadow through the live `animals::step`, many fresh decision visits). #2030: a hare sealed in granite five tiles off and a second in the open twelve: the fox set no course on any visit; a deer sealed ten tiles off and a hare in the open fifteen: the wolf leader's goal was the deer whenever its roll came and nothing came of the visit. #2031: one tree sealed, the White Hart's pick fell on it one visit in eight and the visit ended with no goal; eight trees sealed, no goal on 48 of 48 visits and the step towards the middle never taken. #2032: a mushroom sealed five tiles off and one in the open twelve off, the hungry cave slime set out for the open one on 0 of 100 visits.
+- Cause: `fox_quarry`, the wolf leader's deer and hare, the Hart's tree and `forage_near` chose by distance and level alone. The goal chain then passed the single choice to `path_agent_to`; when no way led to it the visit ended, the same choice stood at the next visit, and the fallbacks behind it (the next hare, the hare behind the deer, the Hart's step to the middle, the next mushroom) never ran.
+- Fix: each of the five candidate filters also requires `Nav::reach` from the beast's tile (as the grazers' forage does, #2021), after `ensure_nav`. The pick is the nearest, or the Hart's roll of eight, among what can be walked to; a beast with none falls through as one with none in range did. `fox_quarry` and `forage_near` now take the world mutably for `ensure_nav`; their only callers hold it so. Ranges, levels, order, rolls and tie-breaks are unchanged.
+- Tests (`tests/animals_go_after_only_what_they_can_reach.rs`, 15; each of the five filters reverted alone fails its own test or tests and the others pass): the fox, the wolf's deer, the wolf's hare, the Hart (three) and the slime each go for what they can reach and never for what is sealed; controls: the fox and the slime still take the nearer of two reachable ones, the wolf still goes after a reachable deer, a hare behind a wall that can be walked round is still hunted, the Hart still picks among open trees, with nothing reachable the fox and the slime set no course for the sealed one.
+- Not shown: the wolf follower, the predator rule's pick of a person, the bat and the centipede (not part of the issues); no sight term was added.
+
+## 2026-12-26 — A fire is fought only from a place beside it that can be reached (#2062, D363)
+
+- Symptom (staged in a generated meadow through the live session step, one traced person, a fire kept alight ten tiles off in plain view on a tile ringed by deep water): the person who knows beating chose to fight it on 14 decision cycles in 600 ticks and the record said they went to fight it; the person who knows carrying water the same, with the deep ring as the water. Each choice was taken up, found no place beside the flame that they could reach, dropped, and made again.
+- Cause: `Goal::Respond` was the one walking goal that did not pass the reach gate (`unreachable`) in `decide::choose`; its offer asked for water near the fire or for open ground and nothing about the way, and the planner's Douse and BeatOut plans found no stand tile only after the commit. Nothing spaced the retries.
+- Fix: the gate gains a `Respond` arm: beating needs `planner::stand_tile` from the person to the fire; carrying water needs the new `planner::douse_route` (to a tile beside the nearest water within twenty-five tiles, then to one beside the flame), which the Douse plan now calls too, so the offer and the plan ask one question. The refusal reads "no way there they know of" in the trace. Weights, the fleeing rule and the plan are unchanged.
+- Tests (`tests/a_fire_is_fought_only_where_someone_can_stand_beside_it.rs`, 8, each over 600 ticks with the fire kept alight and the person knowing the one technique named; the `Respond` arm taken out fails three, the carrying-water branch put back to the beating test fails one, and the beating branch always true fails one): the island is not fought by beating and not fought with water (never chosen, never said, every refusal the reach one), and a fire in the open is not fought with water when the only water is in a walled yard; controls: a fire in the open is fought by beating and with water (a pond near it), an island with one side open is fought by beating and with water, and water in a walled yard with a gap in the wall is fought with.
+- Not shown: the 40-tick wait after a failed plan and the exemption of `Respond` from the failed-approach hold (a reachable fire whose plan fails for another reason is retried as before).
+## 2026-12-26 — A craft is picked up by watching only from where the work can be seen, under every policy (#2064, D364)
+
+- Symptom (staged through `learn::witnessed` called directly, 400 calls at fresh ticks, each learner's knowledge cleared after every call): a teacher at work, three learners in the open and four on the far side of a granite wall, all within six tiles. Under the first policy 109 of 1,600 chances behind the wall took the craft (125 of 1,200 in the open): the wall made no difference. Under the shipped policy none behind the wall.
+- Cause: the line-of-sight term in `witnessed` was conditional on `policy.cooperation || succession` (policy version three and over, with learning on). The first policy has neither, so it had no sight term. Every later policy was gated by one branch or the other.
+- Fix: the sight line is asked of every learner under every policy. Nothing else was conditional on the policy; reach, level, wakefulness, the chance and the children's rule are as they were, and a learner who cannot see takes no draw.
+- Tests (`tests/a_craft_is_watched_only_from_where_it_can_be_seen.rs`, 5; with the old term restored only the first-policy wall test fails and the other four pass): none behind the wall under the first and under the shipped policy; controls: those in the open still take the craft under both policies, and with the wall removed the same four take it.
+- Not shown: the cooperation lesson (`cooperation::demonstrate`), the children's watching (already sight-gated under succession) and the fire and crisis lessons (#2022).
+## 2026-12-26 — A fallen upper floor teaches those it struck and those who saw it (#2063, D365)
+
+- Symptom (a hand-made `UpperFloorFell` event through the `learn::observe` the step calls): the lesson went to the first living agent in the list within ten tiles. A sleeper sealed in stone five tiles off took the observation and the lesson, the awake person in the open six tiles off took none; a duck alone beside the fall took both; someone two levels off took both; someone nine tiles off took both; of three in the open only the first; a person named in the event's hurt list but second in the list took none.
+- Cause: the arm picked `agents.iter().find(|a| a.alive && a.pos.dist(at) <= 10)`: no species, sleep, sight or level term, and `dist` prices a level at four. The lesson of a fall through the ice, a few lines below, already chooses its people with `perception::witnesses`.
+- Fix: the arm is its own block after the single-person outcomes. Its people are `perception::witnesses(w, at, WITNESS_WITHIN, true)` (awake, grown, on the floor's level, within eight tiles, in sight) and the alive people named in `hurt` (any age, whatever they could see). Each takes the same observation and lesson as before; the outcome is harm when anyone was hurt and no change when no one.
+- Tests (`tests/an_upper_floors_fall_teaches_those_who_saw_it_or_were_hurt_by_it.rs`, 11; with the old arm restored eight fail and three pass; with the hurt names left out, the witnesses left out, children let in and beasts let in, each fails its own tests and the rest pass): sealed sleeper and the one who saw it, harm and no harm, a lone beast, a struck beast, someone two levels off, someone struck who could see nothing, every person who saw it, nine and fourteen tiles off, a child who saw it and a child who was struck.
+- Not shown: people on the ground outside, who are not on the floor's level, learn nothing unless struck; no other lesson in `learn.rs` was changed.
+## 2026-12-26 — A crow is drawn only to carrion it can walk to (#2028, D366)
+
+- Symptom (staged in a flat meadow through the live `animals::step`, one grown crow, sixty fresh decision visits each): with carrion sealed in a granite ring five tiles off and a second pile in the open twelve off, no visit set a course for the open pile; with only the sealed pile the crow set none and stood; with a sealed pile at three tiles and open ones at ten and twenty, the same.
+- Cause: `creatures::carrion_near` took the nearest fresh carrion on the crow's level within forty tiles and no term for whether a walk led to it. The goal (the pile's tile jittered by one) then failed the walkable-and-pathable check, the visit ended, and the pile was picked again at the next visit for as long as it lasted, so the open one was never tried.
+- Fix: the pick keeps only carrion that `nav.reach` finds from where the crow stands, and takes the nearest of those (the caller builds the walking map first). Range, level rule, expiry, jitter and the crow's behaviour at the carrion are unchanged.
+- Tests (`tests/a_crow_is_drawn_only_to_carrion_it_can_reach.rs`, 7): the crow goes for the open pile and not the nearer sealed one; takes the nearest of the piles it can reach (sealed at three, open at ten and twenty); is offered nothing, and roams, when the only pile is sealed; controls: a pile in the open is the goal at every visit, a ring with one wall out is walked into, the forty-tile range holds (forty drawn, forty-one not), and the sealed cell is cut off from the ground round it. With the reach term taken out, the three sealed cases fail and the four controls pass.
+- Not shown: pricing the draw on the smell model or refusing roofed carrion, which the issue offers as another shape; a pile in a roofed place with a way in still draws the crow.
+## 2026-12-26 — A fed cave slime rests by the nearest water that has a bank it can walk to (#2072, D367)
+
+- The slime's rest branch took the one nearest water tile in six tiles and looked for a dry walkable
+  tile beside that tile alone; with none there (a one-tile pool ringed by rock, banks all wall, or
+  banks no walk led to) the visit ended, so a slime whose nearest pool had no bank never moved,
+  however open another pool's bank stood a few tiles off.
+- Change (`systems/animals.rs`, `slime`): the water in range is listed once, and the bank test (a
+  neighbour that is walkable, not water and reachable by `Nav::reach`) sits inside the pick, so the
+  slime goes to a bank of the nearest water that has one. Beside water it still rests; with no water
+  in range it still goes home; with water but no reachable bank it still sets no course.
+- Tests (`tests/a_slime_rests_by_a_pool_it_can_reach.rs`, 7, through the live `animals::step`):
+  with a ringed pool three tiles off and an open one six off, every course set is for the open pool's
+  bank (80 visits, at least ten set); the same with the near pool walled in out of reach; the nearest
+  of two open pools beyond a ringed one; and controls for a ringed pool alone (no course), one open
+  pool (a course to its bank), a slime already beside water (rests) and the fixture itself. With the
+  bank test taken back out of the pick, the three cases with a near unusable pool fail (no course on
+  any visit) and the four controls pass.
+
+## 2026-12-26 — A grazer that runs from a person runs to ground it can reach (#2068, D368)
+
+- The flee branch rolled one landing eight to thirteen tiles straight away from the nearest person
+  and offered only that tile to the walk. When it was deep water or cut off, the walk failed, no
+  course was set, and the same geometry met the animal at every later visit: a deer four tiles from
+  a person with a lake across its whole flee side stood beside them.
+- Change (`systems/animals.rs`, `step`): the rolled landing is tried first as before; when it cannot
+  be walked to, the animal goes off as the beasts that keep from a fire do (`away`, thirteen tiles):
+  straight away, else aslant, else to the side, as far as it can walk to and nearer if that is
+  water, ending further from the person than it stands. A body that can climb or squeeze gets past
+  what is in the way only when there is no such landing. No random draw is added.
+- Tests (`tests/a_grazer_flees_to_a_landing_it_can_reach.rs`, 6, through the live `animals::step`):
+  a lake across the whole flee side, a deer and a hare, every one of 60 visits sets a course to a
+  tile that can be stood on and is further from the person; dry ground for seven tiles and then a
+  lake, the deer runs the dry stretch; and controls for open ground (a landing straight south, eight
+  to thirteen tiles off), a deer shut in stone (no course) and the fixture itself. With the fallback
+  taken out, the deer and hare cases and the dry-stretch case fail (no course on any visit) and the
+  three controls pass.
+
+## 2026-12-26 — A beast that would break in tries the next door when the nearest has no way to it (#2070, D369)
+
+- `break_in` took the one nearest breakable door and looked beside it for a tile to stand on and
+  walk to; when none of the four could be (the doorstep under deep water, banks cut off) the visit
+  ended, so the open door of the next house was never tried while the first stood.
+- Change (`systems/animals.rs`, `break_in`): the breakable doors are sorted by distance (ties by
+  tile) and tried in turn: the beast breaks the door it stands beside, else sets out for the first
+  tile beside a door that it can stand on and walk to, else tries the next. With no door it can
+  reach it takes no turn, as before.
+- Tests (`tests/a_beast_that_would_break_in_tries_the_next_door.rs`, 6): a flooded nearer door and an
+  open further one, the bear goes for a tile beside the further door on every one of ten calls;
+  a flooded nearest, then an open nearer and an open further, the nearer open one; and controls for
+  one open door (a tile beside it), only a flooded door (no turn, the door stands), a bear beside a
+  door (it breaks it) and the fixture itself. With the search taken back out, the two cases with a
+  flooded nearest fail (no turn taken) and the four controls pass.
+
+## 2026-12-26 — A told place is reported as kept only if the listener still holds it (#2066, D370)
+
+- `note_heard` answered "kept" as soon as it had put the record in, and the put itself forgets the
+  oldest thing of a kind over its budget in a full mind: news older than everything the listener
+  holds of its kind is that thing. `experience::tell` then recorded a report of whom the news came
+  from for a belief that was gone.
+- Change (`mind/knowledge.rs`, `note_heard`): the answer is whether the key is in the map after
+  the put and the forgetting.
+- Tests (`tests/news_heard_is_reported_kept_only_when_the_mind_keeps_it.rs`, 9): the issue's
+  full map and a water record stamped at tick 50 (not kept, and says so); over every kind the
+  answer agrees with the map; and, through a real talk with the learning policy on, a full-minded
+  listener told of water seen three hours ago holds no record and keeps no report. Controls: news
+  newer than the oldest place (kept; the oldest place goes), a mind with room, news of a place
+  already known (replaces it), news no newer than what is held (still refused), and the telling
+  of a fresh sighting and of an old one to a mind with room (held, one report each). With the
+  fix taken back out, the first three fail and the six controls pass.
+
+## 2026-12-26 — A craft order is posted at a station a worker can stand at (#2071, D371)
+
+- The planner chose the station for an order by taking the first finished station of the recipe's
+  kind in the structures list. One sealed in stone (or cut off by water) that stood first took
+  every order for the recipe: no worker could plan it, it was set aside after its failures, and the
+  next pass posted the same order at the same bench, while a second bench standing open was never
+  used.
+- Change (`systems/settlement.rs`): a new `station_to_use` takes the first finished station of the
+  kind that the community holds and that `planner::stand_tile` finds a stand for from the home; both
+  sites (the recipe wants loop in `plan_community`, and the orders loop in `building_chain`) use it,
+  and post nothing when none can be reached.
+- Tests (`tests/the_planner_posts_a_craft_order_at_a_station_a_worker_can_reach.rs`, 7): a fixture
+  check (one bench sealed and one open); for the building chain, planks ordered at the open bench
+  when the sealed one is first, nothing ordered when every bench is sealed, and the open-first
+  control; for the wants loop, with eight people, a hide ordered tanned at the open workbench when
+  the sealed one is first, no tanning order when both are sealed, and the open-first control.
+  Reverting either site alone fails two tests.
+## 2026-12-26 — A Cook order is posted at a hearth a cook can stand beside (#2073, D372)
+
+- The cooking step took the first finished, lit hearth in the structures list for its Cook orders
+  (and for the pot posted beside it). A hearth cut off where it stood that came first took every
+  order: no worker could plan it, the orders sat unworked and held the quota of cooks, and a second
+  hearth standing open was never used.
+- Change (`systems/settlement.rs`): a new `hearth_to_cook_at` takes the first finished, lit hearth
+  the community holds that `planner::stand_tile` finds a stand for from the home; the order and the
+  pot use it, and nothing is posted when none can be reached.
+- Not changed: an order already posted at a hearth cut off afterwards still counts against the quota
+  of cooks; a settlement whose only hearth is cut off still gets no replacement hearth.
+- Tests (`tests/the_planner_posts_a_cook_order_at_a_hearth_a_cook_can_reach.rs`, 6): a fixture check
+  (one hearth sealed, one open); Cook orders at the open hearth when the sealed one is first; none
+  when both are sealed; the pot beside the hearth that is cooked at; controls with the first of two
+  open hearths and with one open hearth. Old code: three fail, three controls pass.
+## 2026-12-26 — A person flees a fire to the first stand they can reach (#2067, D373)
+
+- A person within the wary radius of a fire who decided to flee was offered one stand, eight tiles
+  straight away, and only if that tile could be walked to. Deep water or a stone ring on that one
+  tile left no flee goal, and the person stayed beside the fire.
+- Change (`systems/decide.rs`): a new `flee_stand` offers the first walkable, reachable stand of
+  the straight-away tile at eight, six and four tiles and then the two tiles eight off to either
+  side of straight away. The weight, the wary radius and the clamp to the map are unchanged.
+- Not changed: with the eight-tile stand usable the offer is what it was; with none of the five
+  usable nothing is offered.
+- Tests (`tests/a_person_flees_fire_to_a_stand_they_can_reach.rs`, 9): a fixture check; the open
+  eight-tile stand; water and a stone ring at eight giving way to six; eight and six spoilt giving
+  way to four; the left and right diagonals after the straight line; a fire to the north-west with
+  its own sides; and no offer when all five are spoilt. Old code: six fail, three controls pass.
+## 2026-12-26 — A finished building is told only to people (#2033, D374)
+
+- The completion step of a structure told every agent within fourteen tiles what had been built
+  and where. Animals were told too, and nothing reads an animal's knowledge, so they carried
+  write-only records of the settlement's buildings in their saves.
+- Change (`systems/work.rs`): the broadcast runs over people only; the distance and the `Built`
+  event are unchanged.
+- Not changed: whether a person asleep or sealed in a cellar is told (a design question the issue
+  leaves open).
+- Tests (`tests/a_finished_building_is_news_only_to_people.rs`, 5): a fixture check; the builder
+  and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
+  goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
+  controls pass.
+## 2026-12-26 — A raid alarm wakes only the sleepers who can hear it (#2026, D376)
+
+- `threat::alarm` woke every sleeping community member on the raider's level within fifteen tiles
+  of the raider, and the raider's step among the houses at night (`threat::raids`) woke the first
+  sleeper within four tiles on a one-in-four roll. Neither asked whether the sleeper could hear:
+  a sleeper behind a wall, or with both ears lost, woke as one in the open.
+- Change (`systems/perceive.rs`, `threat.rs`): a new `perceive::hears_call` applies the hearing
+  pass's own terms (ear share, same level, `WALL_COST` tiles of reach per solid tile on the line)
+  to a call of a given reach in the open; the alarm uses fifteen tiles and the step four. The
+  footstep wake picks the first sleeper who can hear it, not the first in range.
+- Not changed: the reaches in the open, the roll, the watcher's conditions, and what a woken
+  sleeper does.
+- Not decided: a flat reach rather than a loudness that falls with distance; whether a sleeper's
+  own roof should muffle a call beyond the wall cost; whether a neighbour's shake wakes a deaf
+  sleeper.
+- Tests (`tests/a_raid_alarm_wakes_only_those_who_can_hear_it.rs`, 11): the call is raised and
+  wakes a whole-eared sleeper close by; a whole-eared sleeper fourteen tiles off in the open is
+  woken; one sixteen tiles off stays asleep; one fourteen tiles off behind a wall is not woken; a
+  wall off the line changes nothing; both ears lost is not woken; one ear lost hears three
+  quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
+  not one with no ears, and skips the unhearing sleeper for one who can hear.
+
+## 2026-12-26 — A brew is proposed only on a store for every living mouth (#2093, D377)
+
+- `projects::brew` priced the store against `members()`, the grown who can want things, while
+  `settlement::food_days` prices a store against every living enrolled member, children included.
+  A community of eight grown and four children could be put to brewing on a store `food_days` read
+  as 9.5 days.
+- Change (`systems/settlement.rs`, `systems/projects.rs`): the living enrolled count moves out of
+  `food_days` into `settlement::living_mouths`, and the brew's plenty gate uses it. The food kinds
+  it counts, the ten days, the makings, the drink on hand and who proposes are unchanged.
+- Not changed: the gate still reads only the store held at home, not what members carry; a child
+  is charged a full mouth, as `food_days` charges one.
+- Tests (`tests/the_brew_gate_prices_a_store_against_every_living_mouth.rs`, 5): a store short of
+  ten days for eight grown and four children does not brew (fails on the old count); the same store
+  for twelve grown does not (control); a store of ten days for every mouth brews (control); a dead
+  child is not charged, so a store of ten days for the eleven living brews; a store short for the
+  eleven living does not brew (fails on the old count).
+
+## 2026-12-26 — A bed in sight is weighed with the beds known and the beds of home (#2074, D378)
+
+- The sleep offer (`systems/decide.rs`) drew beds from the sleeper's records, then from the beds of
+  home (within forty tiles of the home), and looked at the beds in sight only `if !bed_found`. A
+  sleeper whose own bed stood beyond forty tiles of home with its record gone was never offered it
+  while any bed of home stood: staged, a founder one tile from their own bed walked 44 tiles to a
+  bed of home.
+- Change: the look at the beds in sight runs whenever the sleep branch does, over the beds not
+  already offered (known beds and beds of home are skipped, so none is offered twice). What it finds
+  goes through the same `consider_bed`, so it competes on score. Its own rules (sight radius, clear
+  line, a way there) and the ground choices (taken only when no bed was found) are unchanged.
+- Tests (`tests/a_visible_bed_beside_the_sleeper_is_weighed_with_the_beds_of_home.rs`, 6): the far
+  bed with its record gone beats a bed of home, at 45, 42, 55 and 70 tiles out (fail on the old code);
+  controls: the record present, no bed of home, a bed behind a wall, a bed beyond any sight radius.
+
+## 2026-12-27 — A wall keeps the way out of whoever stands beside it (#1946, #1929, D382)
+
+- Symptom: on seed 22 a wall completed beside a person whose other three sides were walled; they reached no other tile and died of thirst two days later (#1929). On seed 3 house walls replaced the natural ramps that were the only way down from a pocket, cutting five people off from water (#1946).
+- Cause: `BuildWall` displaced only whoever stood on the target tile and wrote a solid tile unconditionally, and the house ring re-posted any non-wall tile, ramps included.
+- Fix: `wall_would_trap` refuses a wall over a ramp, stair or ladder and while the wall is the only walkable cardinal exit of a living person beside it; the order fails and the house re-posts it later. The ring's gap loop leaves non-open, non-floor tiles alone.
+- Tests (`systems::work::wall_keeps_the_way_out_tests`, 3; two fail on the old code): held off beside a sealed neighbour; not raised over a ramp; control: goes up when the neighbour has another way out.
+- Not shown: a multi-tile pocket cut off by a wall that is not beside anyone (the #1946 case where the severed people are out of the builder's view); the natural seed-3 trajectory.
+
+## 2026-12-27 — A hearth is priced in the rough stone it is built of (#2101, D383)
+
+- Symptom: a winter camp holding twenty dressed blocks and no rough stone posted its hearth order, then nothing for four days; seven of ten founders froze (#2101).
+- Cause: the planner's stone gate added dressed blocks and rough stone together against what its orders wanted, but the hearth is costed in four rough stone and a requirement is met by its item kind exactly, so no dressed block ever filled it and no pass posted the cut that makes rough stone.
+- Fix: the gate also wants the hearth's own stone as rough stone alone (`hearth_rough_wanted`): four while no hearth order stands, what the order still lacks once one does, none once a hearth stands. The combined count for dressed-stone orders is unchanged.
+- Tests (`tests/a_hearth_is_priced_in_the_rough_stone_it_is_built_of.rs`, 6; two fail on the old code): dressed stone only posts a cut; a half-filled hearth order still calls for the rest. Controls: four rough stone, no stone at all, a standing hearth, a filled order.
+- Not shown: the sealed-hearth counterpart of #2098 (a hearth nobody can reach counted as the camp's own) is a separate defect and is not changed here.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 

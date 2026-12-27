@@ -339,6 +339,9 @@ fn trade(realm: &mut Realm, out: &mut Vec<RealmEvent>) {
 /// may marry, when both cultures are easy with other kinds (or they are one people). The one
 /// from `b`'s settlement goes to live at `a`'s.
 fn marriages(realm: &mut Realm, out: &mut Vec<RealmEvent>) {
+    // scaffold: forces single living candidates aged 18–45 selected by seeded ordering and paired reciprocally.
+    // scaffold: forces rejects different layers and blocks different peoples unless both cultural stances permit.
+    // scaffold: forces route must have been active within ten years for cross-culture marriage.
     let year = realm.year;
     let mut r = stream(
         realm.seed,
@@ -565,6 +568,7 @@ fn refugees(
 /// will feed, and the rest scatter. Among another people they live as households of their own.
 /// A row either way; fewer than three is no flight.
 pub fn flee(
+    // scaffold: forces refuge destination requires same layer.
     realm: &mut Realm,
     m: &RealmMap,
     from: u32,

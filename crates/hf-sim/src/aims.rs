@@ -354,6 +354,7 @@ pub fn census(w: &World) -> Census {
 }
 
 pub fn step(w: &mut World) {
+    // scaffold: forces daily aim pass at hour 8 plus 41 ticks.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != AT {
         return;
@@ -420,6 +421,7 @@ pub fn step(w: &mut World) {
 
 /// The first want a person's recorded past gives rise to today, if any (at most one a day).
 fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)> {
+    // scaffold: forces win candidates exclude existing partners.
     let a = &w.agents[i];
     let tick = w.meta.tick;
     // A bed of their own: two or more nights on the ground running.

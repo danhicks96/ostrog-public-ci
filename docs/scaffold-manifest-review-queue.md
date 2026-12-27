@@ -1,0 +1,93 @@
+# W150 review queue: in-switch sites NOT tagged in this slice
+
+These 85 sites from the W158 inventory (pinned ab824a18) could not be auto-tagged at current
+main 3684cd72: the function body changed (possibly converted to weighed logic by the Dec 23-26
+trains), the file was renamed, or the anchor needs manual re-verification. Each must be
+re-checked against current main and either tagged, or confirmed converted and dropped from
+the manifest with a note. NOT counted by the manifest guard.
+
+- `A4-ANM-01` `systems/animals.rs` `step` (`:228`)` — fn step body changed
+- `A4-ANM-02` `systems/animals.rs` `step` (`:350`)` — fn step body changed
+- `A4-ANM-13` `systems/animals.rs` `slime` (`:1533`)` — fn slime body changed
+- `A4-ANM-17` `livestock.rs` `step` (`:149`)` — fn step body changed
+- `A4-ANM-19` `systems/animals.rs` `const WILD_CAPS` (`:1228`)` — fn not found at ab824a18: ['WILD_CAPS']
+- `A4-ANM-21` `systems/animals.rs` `predator / step` (`:881, 907`)` — fn step body changed
+- `A4-WAR-03` `threat.rs` `raids` (`:1309`)` — fn raids body changed
+- `A4-WAR-04` `threat.rs` `resolve_pursuits` (`:1472`)` — fn resolve_pursuits body changed
+- `A4-WAR-08` `siege.rs` `daily` (`:506`)` — fn daily body changed
+- `A4-WAR-16` `threat.rs` `bands_step` (`:970`)` — fn bands_step body changed
+- `A4-WAR-17` `siege.rs` `lifts` (`:363`)` — fn lifts body changed
+- `A4-WAR-20` `siege.rs` `daily` (`:448, 455-485`)` — fn daily body changed
+- `A4-WAR-21` `siege.rs` `daily` (`:486-497`)` — fn daily body changed
+- `A4-WAR-22` `siege.rs` `daily` (`:506`)` — fn daily body changed
+- `A4-WAR-23` `threat.rs / siege.rs` `watch_call_due / set_watch / endure / resolve_pursuits / CONFRONT_REST` — file missing at current main
+- `A4-WAR-33` `threat.rs` `resolve_pursuits` (`:1502`)` — fn resolve_pursuits body changed
+- `A4-NWS-07` `systems/learn.rs` `observe` (`:52`)` — fn observe body changed
+- `A4-NWS-08` `systems/learn.rs` `witnessed` (`:398`)` — fn witnessed body changed
+- `A4-NWS-10` `social.rs / mind/telling.rs` `tell / const BELIEVE` (`:338 / 31`)` — file missing at current main
+- `A4-NWS-14` `accounts.rs / lore.rs` `on_talk / tell` (`:536-548 / 403-409`)` — file missing at current main
+- `A4-HLT-01` `systems/health.rs` `daily` (`:972-981`)` — fn daily body changed
+- `A4-HLT-02` `systems/health.rs` `daily` (`:994`)` — fn daily body changed
+- `A4-HLT-03` `systems/health.rs` `daily` (`:1057, 1076-1085`)` — fn daily body changed
+- `A4-HLT-05` `systems/work.rs` `apply_effect (Hunt)` (`:2685`)` — fn apply_effect body changed
+- `A4-HLT-08` `systems/work.rs` `run (tool accident)` (`:821-832`)` — fn run body changed
+- `A4-HLT-09` `systems/work.rs` `apply_effect (BeatOut)` (`:2255`)` — fn apply_effect body changed
+- `A4-HLT-10` `systems/work.rs` `apply_effect (Hunt) / encounter_risk` (`:1389-1397, 2605-2607`)` — fn apply_effect body changed
+- `A4-HLT-12` `building.rs` `step_roofs` (`:326`)` — fn step_roofs body changed
+- `A4-HLT-17` `systems/life.rs / mind/needs.rs` `thirst / const PARCHED_DAYS` (`:343-347 / 72`)` — file missing at current main
+- `A4-HLT-24` `systems/health.rs / water.rs` `catch / receive_drink` (`:1121-1129 / 494-500`)` — file missing at current main
+- `A4-HLT-26` `systems/health.rs / systems/work.rs` `wound / formed_wound / apply_effect (Tend)` (`:170, 262 / 2286, 2337`)` — file missing at current main
+- `A4-HLT-29` `body.rs / systems/health.rs` `IllnessKind::course / hourly` (`:237-244 / 499+`)` — file missing at current main
+- `A4-SOC-43` `mind/bereavement.rs` `reminders` (`:103-128`)` — fn reminders body changed
+- `A4-SOC-44` `mind/bereavement.rs` `reminders` (`:141-142`)` — fn reminders body changed
+- `A4-SOC-45` `mind/bereavement.rs` `reminders` (`:154`)` — fn reminders body changed
+- `A4-SOC-48` `systems/decide.rs` `step` (`:1068-1071`)` — fn step body changed
+- `A4-SOC-49` `systems/act.rs` `step` (`:194-200`)` — fn step body changed
+- `A4-SOC-51` `systems/rites.rs` `step` (`:80-86`)` — fn step body changed
+- `A4-SOC-52` `systems/rites.rs` `step` (`:101-135`)` — fn step body changed
+- `A4-SOC-53` `systems/rites.rs` `step` (`:138-144`)` — fn step body changed
+- `A4-SOC-54` `systems/rites.rs` `step` (`:152-164`)` — fn step body changed
+- `A4-SOC-64` `accounts.rs` `step` (`:663-665`)` — fn step body changed
+- `A4-SOC-66` `social.rs` `kin_take_sides` (`:152-168`)` — fn kin_take_sides body changed
+- `A4-SOC-80` `social.rs` `KIN_BASE` (`:509`)` — fn not found at ab824a18: ['KIN_BASE']
+- `A4-SOC-87` `systems/decide.rs` `step` (`:1045-1048`)` — fn step body changed
+- `A4-SOC-88` `systems/decide.rs` `GIVE_FED` (`:2433-2439`)` — fn not found at ab824a18: ['GIVE_FED']
+- `A4-SOC-94` `systems/act.rs` `step` (`:581-590`)` — fn step body changed
+- `A4-SOC-96` `systems/act.rs` `step` (`:620-621`)` — fn step body changed
+- `A4-SOC-97` `systems/act.rs` `step` (`:662`)` — fn step body changed
+- `A4-SOC-100` `mind/conscience.rs` `JUDGE_WITHIN` (`:24`)` — fn not found at ab824a18: ['JUDGE_WITHIN']
+- `A4-SOC-111` `justice.rs` `lay_blame` (`:351-372`)` — fn lay_blame body changed
+- `A4-SOC-141` `systems/culture.rs` `DEAD_TALE_REST` (`:1244`)` — fn not found at ab824a18: ['DEAD_TALE_REST']
+- `A4-SOC-143` `systems/childhood.rs` `step` (`:24`)` — fn step body changed
+- `A4-SOC-144` `systems/childhood.rs` `step` (`:126`)` — fn step body changed
+- `A4-SOC-145` `systems/childhood.rs` `step` (`:153`)` — fn step body changed
+- `A4-DEC-01` `systems/decide.rs` `step (leaver skip)` (`:545-554`)` — fn step body changed
+- `A4-DEC-02` `systems/decide.rs` `step (caravan skip)` (`:594-612`)` — fn step body changed
+- `A4-DEC-03` `systems/decide.rs` `step (interrupt set)` (`:564-593`)` — fn step body changed
+- `A4-DEC-04` `systems/decide.rs` `step (work-break gate)` (`:619-625`)` — fn step body changed
+- `A4-WRK-01` `fish.rs` `caught` (`:150`)` — fn caught body changed
+- `A4-WRK-02` `systems/work.rs` `check_mine_roof` (`:1254-1264`)` — fn not found at ab824a18: ['check_mine_roof']
+- `A4-WRK-03` `traps.rs` `step` (`:117-156`)` — fn step body changed
+- `A4-WRK-05` `systems/settlement.rs` `roof_material` (`:2328`)` — fn not found at ab824a18: ['roof_material']
+- `A4-WRK-07` `systems/work.rs` `apply_effect (BeatOut)` (`:2226`)` — fn apply_effect body changed
+- `A4-WRK-08` `systems/work.rs` `apply_effect (Tend)` (`:2333`)` — fn apply_effect body changed
+- `A4-WRK-09` `systems/crafts.rs / systems/work.rs` `try_with_skill / apply_effect (Study)` (`:118-126 / 1053-1060`)` — file missing at current main
+- `A4-WRK-11` `fish.rs` `caught` (`:166`)` — fn caught body changed
+- `A4-WRK-12` `traps.rs` `step` (`:33, 105-112`)` — fn step body changed
+- `A4-WRK-16` `systems/work.rs` `apply_effect (Study)` (`:1069-1072`)` — fn apply_effect body changed
+- `A4-WRK-19` `systems/work.rs` `run (Tend chase)` (`:588`)` — fn run body changed
+- `A4-WRK-21` `systems/settlement.rs` `step / plan_community` (`:136, 917, 1795, 1846, 3956`)` — fn plan_community body changed
+- `A4-WRK-23` `building.rs` `lean_to` (`:141-159`)` — fn not found at ab824a18: ['lean_to']
+- `A4-WRK-24` `wells.rs / delving.rs` `constants / step` (`:wells / delving:210`)` — file missing at current main
+- `A4-WRK-31` `systems/settlement.rs` `plan_community` (`:447`)` — fn plan_community body changed
+- `A4-WRK-32` `systems/settlement.rs` `step` (`:117`)` — fn step body changed
+- `A4-WRK-33` `systems/settlement.rs` `plan_community` (`:1366, 1383, 1393, 1413-1441`)` — fn plan_community body changed
+- `A4-WRK-35` `systems/settlement.rs` `plan_community` (`:1477-1485`)` — fn plan_community body changed
+- `A4-WRK-36` `systems/settlement.rs` `plan_community` (`:472, 1838-2022, 2053-2087`)` — fn plan_community body changed
+- `A4-WRK-38` `systems/work.rs` `run` (`:874, 889`)` — fn run body changed
+- `A4-WRK-39` `systems/work.rs` `apply_effect (Craft)` (`:2409-2421, 2443`)` — fn apply_effect body changed
+- `A4-WRK-42` `work/planner.rs` `plan_for (TakeUp) / stockpile_slot` (`:481 / 1027-1032`)` — fn plan_for body changed
+- `A4-WRK-43` `work/planner.rs / initiative.rs` `ready / propose` (`:353 / 186, 522`)` — file missing at current main
+- `A4-WRK-44` `wells.rs` `constants (MAX_DEPTH, SHORT_WALK, SITE_RADIUS)` (`:wells.rs`)` — fn not found at ab824a18: ['constants']
+- `A4-WRK-45` `systems/settlement.rs / systems/moods.rs / work/planner.rs` `plan_community / materials / plan_for` (`:1832, 2084, 2317 / 138, 147 ` — file missing at current main
+- `A4-HAZ-09` `systems/hazards.rs` `fire_step (burn harm)` (`:562`)` — fn fire_step body changed

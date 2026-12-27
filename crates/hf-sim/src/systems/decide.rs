@@ -1301,7 +1301,10 @@ pub fn step(w: &mut World) {
                 w,
                 i,
                 next,
-                (gate_walk, matches!(goal, Some(Goal::Warm(_)))),
+                (
+                    gate_walk,
+                    matches!(&goal, Some(Goal::Warm(t)) if by_a_fire(w, *t)),
+                ),
                 &mut walks,
             );
             if walks.len() == queued && selection.is_some() {
@@ -1332,6 +1335,7 @@ struct BreakNeeds {
 
 impl BreakNeeds {
     fn permits(self, w: &World, goal: &Goal) -> bool {
+        // scaffold: forces during a work break only EatItem/Forage/Drink may be weighed (Forage only if plant alive && fruit>0.3); every other goal class is filtered before scoring.
         match *goal {
             Goal::EatItem(..) => self.hungry,
             // A remembered bush can already be picked bare. Do not leave a job to
@@ -1648,21 +1652,34 @@ pub fn wet(w: &World, p: TilePos) -> bool {
     crate::systems::hazards::under_water(w, p) || crate::systems::hazards::in_floods_way(w, p)
 }
 
-/// What the danger of flood water by a warm place does to wanting to go there (W691-S3): a
-/// weighed reluctance, not a bar. It grows with how dangerous the water is (`hazards::flood_danger`:
-/// a body risen to a spate, water over a head) and shrinks as their own warmth runs out: a
-/// comfortable person stays off flood ground, one near freezing weighs the water against dying
-/// of cold and goes. Calmer water (a lower stage) weighs less. 1 when no flood is near.
-/// scaffold: the 3.0 is a feel constant (how much more a full spate weighs than their last
-/// warmth), for the maintainer.
+/// What the danger of flood water by a fire does to wanting to go there (W691-S3): a weighed
+/// reluctance, not a bar. It grows with how dangerous the water is and shrinks as their own
+/// warmth runs out (`hazards::flood_dread`): a comfortable person stays off flood ground, one
+/// near freezing weighs the water against dying of cold and goes. 1 when no flood is near.
 fn flood_reluctance(w: &World, a: &crate::agents::Agent, g: &Goal) -> f32 {
     let Goal::Warm(t) = g else { return 1.0 };
-    let danger = crate::systems::hazards::flood_danger(w, *t);
-    if danger <= 0.0 {
-        return 1.0;
+    1.0 / (1.0 + crate::systems::hazards::flood_dread(w, a, *t))
+}
+
+/// Whether the flood bars `g`, a place to get warm at `t`. A fire is weighed against the cold by
+/// the same rule that decides whether they would stay by it (`hazards::flood_outweighs_cold`), so
+/// nobody sets out for one they would run from. A roof without a fire is barred as ever.
+fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool {
+    use crate::systems::hazards;
+    if matches!(g, Goal::Warm(_)) && by_a_fire(w, t) {
+        hazards::flood_outweighs_cold(w, a, t)
+    } else {
+        hazards::in_floods_way(w, t)
     }
-    let dread = 3.0 * danger * a.needs.warmth.clamp(0.0, 1.0);
-    1.0 / (1.0 + dread)
+}
+
+/// Whether someone standing at `p` is beside a hearth that gives heat now.
+pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
+    warming_sides(p).into_iter().any(|q| {
+        w.structures.iter().any(|s| {
+            s.pos == q && s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok()
+        })
+    })
 }
 
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
@@ -1849,6 +1866,7 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
             0.0
         } else if b.welcomed {
             if a.beliefs.lean(Topic::Strangers) > 0.3 {
+                // scaffold: forces hard belief cliffs lean(Strangers)>0.3, lean(Violence)>0.15, lean(Strangers)<-0.1; plus omniscient b.taken > 0 leak.
                 0.5 * a.beliefs.weight(Topic::Violence, 1.0)
             } else {
                 0.0
@@ -2345,6 +2363,7 @@ pub(crate) fn nearby_cover(w: &World, a: &crate::agents::Agent) -> Option<TilePo
 
 /// `days`: the days of food their community holds, if it has one (`settlement::food_days`).
 pub fn secured(w: &World, a: &crate::agents::Agent, days: Option<f32>) -> Secured {
+    // scaffold: forces binary unsecured (hunger<0.5, thirst<0.5, stores<SECURE_DAYS 2.0, dusk-without-bed) collapses all leisure weight to policy.unsecured (0.05).
     let now = w.meta.tick;
     let night = a.rest_time_at(now);
     // A child's stores are their parents' to see to.
@@ -2424,6 +2443,32 @@ fn warming_sides(at: TilePos) -> [TilePos; 4] {
     [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| at.offset(dx, dy, 0))
 }
 
+/// Where a person flees to from a fire (#2067): the first usable stand from a small set, the
+/// straight-away tile at eight, six and four tiles and then the two tiles eight off to either
+/// side of straight away, each on the surface, clamped to the map, walkable and reachable from
+/// where they are. A stand that is deep water or a pocket walled off from them used to cost the
+/// pick the whole flight, as it was the only one offered.
+fn flee_stand(w: &World, nav: &crate::nav::Nav, me: TilePos, away: (i32, i32)) -> Option<TilePos> {
+    let (dx, dy) = away;
+    let left = ((dx - dy).signum(), (dx + dy).signum());
+    let right = ((dx + dy).signum(), (dy - dx).signum());
+    [
+        (dx, dy, 8),
+        (dx, dy, 6),
+        (dx, dy, 4),
+        (left.0, left.1, 8),
+        (right.0, right.1, 8),
+    ]
+    .into_iter()
+    .map(|(ox, oy, n)| {
+        w.grid.surface(
+            (me.x + ox * n).clamp(1, w.grid.width - 2),
+            (me.y + oy * n).clamp(1, w.grid.height - 2),
+        )
+    })
+    .find(|to| w.grid.walkable(*to) && nav.reach(me, *to))
+}
+
 /// Where this person would stand to be warmed by the hearth at `at`: the first side that can be
 /// stood on and walked to from where they are.
 fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) -> Option<TilePos> {
@@ -2437,6 +2482,7 @@ fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) ->
 /// 12 C the cold runs below it, capped at 0.6 — in a killing cold they keep much closer
 /// to the fire.
 fn warm_gate(w: &World, a: &crate::agents::Agent, heat: &mut super::hazards::Heat) -> Option<f32> {
+    // scaffold: forces warm opens on a fixed ladder: warmth>=0.6 never; else gate 0.4 + min(1, cold/12 C)·0.2, capped 0.6.
     if a.needs.warmth >= 0.6 {
         return None;
     }
@@ -2535,6 +2581,7 @@ pub const GIVE_FETCH: i32 = 20;
 /// on. The weight is `(GIVE_HUNGRY - their hunger) * 4 * (0.5 + warmth)`, warmth `i`'s opinion
 /// of them held to 0..1; the hungriest and dearest first.
 fn give_food(w: &World, i: usize) -> Option<(f32, Goal)> {
+    // scaffold: forces kin qualify unconditionally on this relationship test.
     let a = &w.agents[i];
     if a.needs.hunger < GIVE_FED {
         return None;
@@ -2725,6 +2772,22 @@ pub fn takeable(w: &World, i: usize) -> Vec<crate::work::DesignationId> {
 }
 
 fn choose(
+    // scaffold: forces shade only while carrying ThoughtKind::Hot, outdoors, and over>4.0 C above comfort (flat 4 C).
+    // scaffold: forces changing clothes only when clothes_wear<=0.25 && !night && !thirsty && rest_p<0.75 && hunger_p<0.55.
+    // scaffold: forces once-a-day visit_key cooldown per bereaved entry, separate from the visit's 1-hour duration (A4-SOC-48) and the need gate (A4-SOC-47).
+    // scaffold: forces evening hearth gathering only inside the fixed HEARTH_HOURS clock window && hunger_p<0.6 && rest_p<0.85.
+    // scaffold: forces while news is owed, no other Talk goal is weighed (bringing_news skips the whole social pass).
+    // scaffold: forces sleep opens at rest_p>0.92, night && rest_p>0.15, sick (ill>=0.4 && hunger_p<0.5), or "early" (roofless && rest_p>0.6 && temp >= 2.0 flat).
+    // scaffold: forces under the single-target policy the first reachable source in iteration order wins (break at :3228), bypassing weight comparison.
+    // scaffold: forces store-gathering opens only when (short \|\| provision) && !night.
+    // scaffold: forces drink opens at thirst_p > 0.3/survive; walk cap jumps 60→120 tiles at thirst_p>0.7; foul water accepted only past 0.7.
+    // scaffold: forces eat class opens only at hunger_p > 0.25/survive; night multiplier at hunger_p>0.45.
+    // scaffold: forces baby visit limited by kin or .6 friendship cutoff.
+    // scaffold: forces joy, grief and shame already modify talk.
+    // scaffold: forces hunger pressure below .6 and rest below .85 to consider a visit.
+    // scaffold: forces win requires an unpartnered eligible actor.
+    // scaffold: forces watch_post() unconditionally returns Goal::Watch before goal scoring (except threat.rs:414-415 WATCH_REST_BAR).
+    // scaffold: forces a.band.is_some() exits weighted deliberation into hard if/else (Loiter, thirst<0.45, hunger>0.55, rest<0.3, radius<=25).
     w: &World,
     i: usize,
     r: &mut rand_chacha::ChaCha8Rng,
@@ -2827,6 +2890,18 @@ fn choose(
                     None
                 }
             }
+            // A fire is fought from a place beside it, and for water from one beside the water
+            // first, as the planner asks. A flame in plain view with no such place they can
+            // reach (on an island, behind water too deep to cross) was taken up, failed and
+            // taken up again for as long as it burned (#2062, D363).
+            Goal::Respond(at, t) => {
+                let way = if matches!(t, crate::mind::Technique::CarryWater) {
+                    crate::work::planner::douse_route(w, me, *at).is_some()
+                } else {
+                    crate::work::planner::stand_tile(w, me, *at).is_some()
+                };
+                (!way).then_some("no way there they know of")
+            }
             Goal::Search(_, t)
             | Goal::EatItem(_, t)
             | Goal::Forage(t)
@@ -2855,10 +2930,7 @@ fn choose(
             | Goal::StudyThin(t) => {
                 if !(*t == me || nav.reach(me, *t)) {
                     Some("no way there they know of")
-                } else if crate::systems::hazards::in_floods_way(w, *t)
-                    && !matches!(g, Goal::Warm(_))
-                {
-                    // (W691-S3) A warm place in a flood's way is weighed, not barred: see `flood_reluctance`.
+                } else if flood_bars(w, a, g, *t) {
                     Some("in the flood's way")
                 } else if a
                     .work_cooldowns
@@ -3057,9 +3129,10 @@ fn choose(
             | Goal::Shade(t) => unsafe_ground(w, *t),
             // The cold's fire in the flood's way is weighed (`flood_reluctance`); only water
             // itself bars it.
-            Goal::Warm(t) => {
+            Goal::Warm(t) if by_a_fire(w, *t) => {
                 w.grid.get(*t).is_water() || crate::systems::hazards::under_water(w, *t)
             }
+            Goal::Warm(t) => unsafe_ground(w, *t),
             _ => false,
         };
         // Some policies defer planning until after ranking. A stranded cooking
@@ -3328,6 +3401,7 @@ fn choose(
                 break;
             }
         }
+        // scaffold: forces flat distance clamps (Talk 14, provision 14, Tend 25, Mend/Sweep 30, Revisit 40, Avenge 50 tiles) and search/wander need gates (hunger_p>0.4 without known food, camp….
         water.submit(&mut consider);
     }
     // Tomorrow's food (#415): with the stores under two days, those who know where food grows
@@ -3465,7 +3539,8 @@ fn choose(
                     && s.hearth_status(&w.grid).is_ok()
             })
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
-            .min_by_key(|(d, _)| *d)
+            // The nearest, but one clear of the flood before one they would not stay by.
+            .min_by_key(|(d, p)| (super::hazards::flood_outweighs_cold(w, a, *p), *d))
             .map(|(_, p)| p)
             .or_else(|| {
                 // If already under cover, do not keep walking to the roof
@@ -3550,11 +3625,7 @@ fn choose(
                     dx = 1;
                     dy = 0;
                 }
-                let to = w.grid.surface(
-                    (me.x + dx * 8).clamp(1, w.grid.width - 2),
-                    (me.y + dy * 8).clamp(1, w.grid.height - 2),
-                );
-                if w.grid.walkable(to) && nav.reach(me, to) {
+                if let Some(to) = flee_stand(w, nav, me, (dx, dy)) {
                     let fear = if knows_beat || knows_water { 0.8 } else { 1.3 };
                     consider(1.5 * run * fear, Goal::Flee(to));
                 }
@@ -3700,6 +3771,7 @@ fn choose(
             .and_then(|c| w.communities.iter().find(|x| x.id == c))
             .map(|c| sleeping_places.home_beds(c.id, c.home).to_vec())
             .unwrap_or_default();
+        let home_bed_ids: Vec<StructureId> = home_beds.iter().map(|(id, _)| *id).collect();
         let mut beds = Shortlist::new(w.policy.multiple_targets);
         let mut bed_found = false;
         let mut consider_bed = |id, at| {
@@ -3738,10 +3810,13 @@ fn choose(
                 bed_found |= consider_bed(id, at);
             }
         }
-        // Before choosing the ground, use only completed beds in this tick's sight: an
-        // off-stripe look must not strand a sleeper beside an unknown bed, and remote or
-        // unfinished structures are not choices (#469, FIXLOG 2026-10-31 c144 review).
-        if !bed_found {
+        // Completed beds in this tick's sight are choices too, beside the beds known and the
+        // beds of home: an off-stripe look must not strand a sleeper beside an unknown bed, and
+        // remote or unfinished structures are not choices (#469, FIXLOG 2026-10-31 c144
+        // review). The look ran only when nothing else was offered, so a bed beyond the forty
+        // tiles of home whose record had gone was never weighed while any bed of home stood,
+        // however far (#2074). Beds already offered above are not offered again.
+        {
             let sight = crate::systems::perceive::sight_radius(w, a, now);
             let mut local = Vec::new();
             for cell in SleepingPlaces::near(me, sight) {
@@ -3751,7 +3826,14 @@ fn choose(
                         .get(&cell)
                         .into_iter()
                         .flatten()
-                        .copied(),
+                        .copied()
+                        .filter(|(_, id, _)| {
+                            !home_bed_ids.contains(id)
+                                && !a
+                                    .knowledge
+                                    .get(Known::Structure(*id))
+                                    .is_some_and(|b| tag_is_sleeping_place(b.tag))
+                        }),
                 );
             }
             local.sort_by_key(|(order, _, _)| *order);
@@ -3784,6 +3866,7 @@ fn choose(
             let at = crate::cooperation::visit(w, i, o, 20 * TICKS_PER_MINUTE, range)?;
             return nav.reach(me, at).then_some(at);
         }
+        // scaffold: forces BIRTH_VISIT_WINDOW = 2 days, BIRTH_VISIT_RANGE = 30 tiles, once per birth; kin/fondness cutoff itself is A4-SOC-91.
         let adj = TilePos::new(o.pos.x, o.pos.y + 1, o.pos.z);
         Some(if w.grid.walkable(adj) { adj } else { o.pos })
     };
@@ -4061,6 +4144,7 @@ fn choose(
         && rest_p < 0.7
     {
         let touched = a.traits.has(crate::mind::Trait::Curious)
+            // scaffold: forces all community work opens only when pressing<0.75 && hunger_p<0.55, pressing = max(hunger_p, rest_p, social_p·leisure).
             || a.techniques.knows(crate::mind::Technique::ThinLore)
             || w.thin.seen.iter().any(|(x, _)| *x == a.id);
         // OST-509: not a child under the older stage.
@@ -4084,6 +4168,7 @@ fn choose(
     if child {
         if !night {
             if let Some(spot) = super::learn::observation_spot(w, i) {
+                // scaffold: forces revisit / Study / Chore / Investigate each open only under fixed need ceilings (pressing<0.55/0.6, hunger_p<0.5, rest_p<0.7, !hungry && !thirsty).
                 consider(0.45 * dist_discount(spot), Goal::Seek(spot));
             }
         }
@@ -4377,7 +4462,9 @@ fn choose(
                         .any(|d| !d.done && d.kind == crate::work::DesignationKind::Sweep(heart))
                 {
                     continue;
+                    // scaffold: forces the starving weigh only Fish orders; every other designation is skipped.
                 }
+                // scaffold: forces work only in ordinary_hours (!night && !rest_day) unless extra_shift (rest_p<0.45, hunger_p<0.4, !thirsty, roofless/cold/short) and then only a fixed urgent-kind….
                 consider(
                     keen * dist_discount(heart),
                     Goal::Chore(ChoreKind::Sweep(heart), heart),
@@ -4864,6 +4951,8 @@ fn known_person(w: &World, id: AgentId) -> Option<&crate::agents::Agent> {
 /// Recheck the actual pair before giving a friendly approach any special weight.
 /// Ordinary friendship, family contact and nursing don't depend on this gate.
 pub(crate) fn suitable(w: &World, i: usize, other: AgentId) -> bool {
+    // scaffold: forces opinion floors .6 and 0, feud and welcome gates and four-hour company exclusion.
+    // scaffold: forces special approach bars leaving, underage, partnered, grieving, other community, direct/foster/shared parents and children.
     let a = &w.agents[i];
     let Some(o) = known_person(w, other) else {
         return false;

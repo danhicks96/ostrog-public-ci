@@ -537,18 +537,38 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
 
     // 4. Stone: quarry the nearest exposed rock face when hearth/well need blocks.
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
-    let blocks =
-        count_kind(w, &here, ItemKind::StoneBlock) + count_kind(w, &here, ItemKind::RoughStone);
-    let blocks_wanted = wanted_blocks_for_sites(w, cid)
-        + if w
-            .structures
-            .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
-        {
-            0
+    let rough_stone = count_kind(w, &here, ItemKind::RoughStone);
+    let blocks = count_kind(w, &here, ItemKind::StoneBlock) + rough_stone;
+    let hearth_stands = w
+        .structures
+        .iter()
+        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos));
+    let blocks_wanted = wanted_blocks_for_sites(w, cid) + if hearth_stands { 0 } else { 4 };
+    // The hearth is costed in rough stone, and a requirement is met by its item kind exactly, so
+    // a dressed block never satisfies it (#2101). A camp whose whole stock was dressed stone read
+    // the combined count above as enough, posted no mine, and froze beside a hearth order that
+    // could not be filled. The hearth's own rough stone is wanted as rough stone alone: all four
+    // before an order stands, what its order still lacks once one does.
+    let hearth_rough_wanted = if hearth_stands {
+        0
+    } else {
+        let is_hearth = |d: &Designation| {
+            matches!(
+                d.kind,
+                DesignationKind::BuildStructure(StructureKind::Hearth, _)
+            )
+        };
+        if open_orders(w, cid).any(is_hearth) {
+            open_orders(w, cid)
+                .filter(|d| is_hearth(d))
+                .flat_map(|d| d.missing())
+                .filter(|(k, _)| *k == ItemKind::RoughStone)
+                .map(|(_, n)| n)
+                .sum()
         } else {
             4
-        };
+        }
+    };
     let mines_open = open_orders(w, cid)
         // Only cuts into stone give blocks (#177: an ore face counted too, so a community short
         // of stone could mine a vein for ever and never get a block).
@@ -561,7 +581,10 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let shafts_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::DigStairs)
         .count() as u32;
-    if blocks + mines_open * 2 < blocks_wanted && shafts_open == 0 {
+    if (blocks + mines_open * 2 < blocks_wanted
+        || rough_stone + mines_open * 2 < hearth_rough_wanted)
+        && shafts_open == 0
+    {
         // #405: harder stone found down the mine is cut there, not at a face.
         let face = if crate::delving::stone_level(w, cid).is_some() {
             None
@@ -1624,13 +1647,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     crate::livestock::plan(w, home, food < hunt_below);
 
     // 8. Cooking: when a hearth stands and raw food is on hand, cook meals.
-    let hearth = w
-        .structures
-        .iter()
-        .find(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
-        })
-        .map(|s| s.pos);
+    let hearth = hearth_to_cook_at(w, &here);
     let raw = w
         .items
         .iter()
@@ -2079,11 +2096,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 continue;
             }
             let station = rc::recipe(id).station;
-            let at = w
-                .structures
-                .iter()
-                .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-                .map(|s| s.pos);
+            let at = station_to_use(w, station, &here);
             if let Some(at) = at {
                 let mut d = make(w, DesignationKind::Craft(id), at, 6);
                 d.community = Some(cid);
@@ -2747,6 +2760,38 @@ pub(crate) fn upper_storey_reason(
     }
 }
 
+/// The first finished station of a kind that the community holds and someone can stand at
+/// (#2071). The planner took the first in list order, so a bench sealed in stone, or cut off by
+/// water, that stood first took every order for its recipe: no worker could plan it, it was set
+/// aside after its failures, and the next pass posted the same order at the same bench while a
+/// second standing open was never used. Judged from the home, as `plan_for` judges the worker
+/// (`stand_tile`: the station's own tile if a way leads there, else a tile beside it).
+fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| s.kind == kind && s.progress >= 1.0 && here.holds(s.pos))
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
+/// The first finished, lit hearth the community holds that a cook can stand beside (#2073). The
+/// planner took the first in list order, so a hearth cut off where it stood (a pocket closed by
+/// later walls) that came first took every Cook order: no worker could plan it, the orders sat
+/// unworked and counted against the quota of cooks, and a second hearth standing open was never
+/// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
+/// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
+fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
+    w.ensure_nav();
+    w.structures
+        .iter()
+        .filter(|s| {
+            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+        })
+        .map(|s| s.pos)
+        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+}
+
 /// A finished upper room can host one workshop when no same-level site exists. Requiring every
 /// floor, wall and roof to be complete keeps a workshop from becoming a shortcut around the
 /// staged construction chain, while the navigation check keeps the project reachable through
@@ -2841,12 +2886,7 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
     }
     for (id, gap) in orders {
         let station = rc::recipe(id).station;
-        let Some(at) = w
-            .structures
-            .iter()
-            .find(|s| s.kind == station && s.progress >= 1.0 && here.holds(s.pos))
-            .map(|s| s.pos)
-        else {
+        let Some(at) = station_to_use(w, station, here) else {
             continue;
         };
         let open = w
@@ -2984,7 +3024,10 @@ fn roofs_and_stages(w: &mut World, cid: crate::ids::CommunityId) {
                     } else {
                         timber += 1;
                     }
-                } else if !w.designations.iter().any(|d| !d.done && d.pos == q) {
+                } else if matches!(t.shape, Shape::Open | Shape::Floor)
+                    && !w.designations.iter().any(|d| !d.done && d.pos == q)
+                {
+                    // A natural ramp or stair in the ring stays a way through (#1946).
                     gaps.push((q, door));
                 }
             }
@@ -3873,6 +3916,22 @@ pub(crate) fn wanted_blocks_for_sites(w: &World, cid: crate::ids::CommunityId) -
 /// (sixteen of them) and a quarter as fast asleep (mind/needs.rs).
 pub const EATING_HOURS_A_DAY: f32 = 18.0;
 
+/// The mouths a community feeds (#415, #2093): its enrolled members who are alive, children
+/// included because children eat, and never fewer than one. `food_days` and the plenty gate for
+/// a brew (`projects::brew`) both price a store against this one count.
+pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
+    w.communities
+        .iter()
+        .find(|c| c.id == cid)
+        .map_or(0, |c| {
+            c.members
+                .iter()
+                .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
+                .count()
+        })
+        .max(1) as f32
+}
+
 /// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its
 /// members carry, against `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether
 /// tomorrow's food is secured.
@@ -3881,12 +3940,7 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
         return 0.0;
     };
     let here = Here::of(w, cid, c.home);
-    let people = c
-        .members
-        .iter()
-        .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
-        .count()
-        .max(1) as f32;
+    let people = living_mouths(w, cid);
     let hours: f32 = w
         .items
         .iter()

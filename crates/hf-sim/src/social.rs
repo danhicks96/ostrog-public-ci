@@ -94,6 +94,7 @@ pub fn reputation_quartiles(w: &World) -> Option<(f64, f64, f64)> {
 }
 
 pub fn observe(w: &mut World) {
+    // scaffold: forces unasked food fixes opinion gain at .15.
     let tick = w.meta.tick;
     let evs: Vec<EventKind> = w.last_events.iter().map(|e| e.kind.clone()).collect();
     for k in evs {
@@ -192,6 +193,7 @@ fn owe(w: &mut World, who: AgentId, to: AgentId, tick: u64) {
 
 /// `a` tells `b` what they think of the one they feel most strongly about.
 fn gossip(w: &mut World, a: AgentId, b: AgentId) {
+    // scaffold: forces gossip selects strongest absolute opinion at least .4.
     let tick = w.meta.tick;
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
         return;
@@ -219,6 +221,7 @@ fn gossip(w: &mut World, a: AgentId, b: AgentId) {
 /// think of the teller, and thinks the worse of them for it. The suspected are not told, and a
 /// member of the society does not take up talk against another.
 fn tell_suspicion(w: &mut World, a: AgentId, b: AgentId) {
+    // scaffold: forces suspicion requires at least .3.
     let tick = w.meta.tick;
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
         return;
@@ -283,6 +286,8 @@ pub const TOLD_HOW: [crate::mind::Technique; 5] = [
 /// #487: `a` explains to `b` one technique `a` knows well enough and `b` does not, now and then
 /// (a quarter of talks that could carry one), if willing; `b` takes it if they believe `a`.
 fn tell_how(w: &mut World, a: AgentId, b: AgentId) {
+    // scaffold: forces teaching eligibility starts at skill .3.
+    // scaffold: forces if !r.gen_bool(0.25) { return; } (offer to explain known technique).
     use crate::mind::telling::{refused_lately, What, EXPLAIN_SKILL};
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
         return;
@@ -307,6 +312,8 @@ fn tell_how(w: &mut World, a: AgentId, b: AgentId) {
 
 /// One telling from `ai` to `bi` (#487): withheld, refused, misheard or taken, and kept.
 fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
+    // scaffold: forces one-day telling cooldown.
+    // scaffold: forces r.gen::<f32>() < MISHEAR (0.10) (believed technique misheard -> 0.03 skill).
     use crate::mind::telling::{remember, trust, willing, Told, Took, What, BELIEVE};
     let now = w.meta.tick;
     let (a, b) = (w.agents[ai].id, w.agents[bi].id);
@@ -390,6 +397,9 @@ fn tell(w: &mut World, ai: usize, bi: usize, what: crate::mind::telling::What) {
 }
 
 fn make_up(w: &mut World, a: AgentId, b: AgentId, warmth: f32) {
+    // scaffold: forces both receive the same .45 opinion recovery.
+    // scaffold: forces flat 20% reconciliation after those gates.
+    // scaffold: forces reconciliation requires both opinions below −.3, both moods above .3 and positive warmth.
     let tick = w.meta.tick;
     let (Some(ai), Some(bi)) = (idx(w, a), idx(w, b)) else {
         return;
@@ -423,6 +433,8 @@ fn make_up(w: &mut World, a: AgentId, b: AgentId, warmth: f32) {
 /// not the two hunger numbers this used to move, and not across a feud or a camp (carrying it
 /// the rest of the way is a separate piece of work).
 pub fn step(w: &mut World) {
+    // scaffold: forces automatic adjacent repayment from carried food at .6 fed versus below .3, vetoed by feud or opinion below −.3.
+    // scaffold: forces daily social pass at noon plus 41 ticks batches sharing and relationship updates.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR + 41 {
         return;
@@ -520,6 +532,7 @@ pub const KIN_BASE: f32 = 0.3;
 /// Living people away (`overworld.away`, D15) fade day for day too, so coming home after weeks
 /// away does not find every tie untouched. No rng.
 fn fade_ties(w: &mut World) {
+    // scaffold: forces no contact decay before three days.
     let tick = w.meta.tick;
     let all: Vec<&crate::agents::Agent> = w.agents.iter().chain(w.overworld.away.iter()).collect();
     let fading: std::collections::BTreeSet<AgentId> = all
@@ -569,6 +582,7 @@ fn fade_ties(w: &mut World) {
 /// that weighs -0.15 x opinion, easing as 1 / (1 + ten-day periods apart); for a partner or
 /// child it never falls below a third of its start. No rng.
 fn longing(w: &mut World) {
+    // scaffold: forces longing starts after three days, .6 opinion floor outside family, ten-day scale and one-third floor for partner or child.
     use crate::mind::ThoughtKind;
     let tick = w.meta.tick;
     let absent: std::collections::BTreeSet<AgentId> = w
