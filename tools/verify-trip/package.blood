@@ -1,0 +1,7 @@
+Package {
+    name: "proof"
+    version: "0.1.0"
+    entry: "proof.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "verify" }]
+}
