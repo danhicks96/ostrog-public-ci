@@ -1131,8 +1131,11 @@ pub fn flood_danger(w: &World, p: TilePos) -> f32 {
 // scaffold: the 3.0 is a feel constant (how much more a full spate weighs than their last
 // warmth), the same for the bold and the careful, for the maintainer to set.
 pub fn flood_dread(w: &World, a: &Agent, p: TilePos) -> f32 {
-    3.0 * flood_danger(w, p) * a.needs.warmth.clamp(0.0, 1.0)
-        / (1.0 + crate::systems::decide::company_by(w, a))
+    let danger = flood_danger(w, p);
+    3.0 * danger * a.needs.warmth.clamp(0.0, 1.0)
+        / (1.0
+            + crate::systems::decide::company_by(w, a)
+            + 0.5 * crate::systems::decide::word_of_calm(w, a, p, danger))
 }
 
 /// Whether `a` would leave a fire at `p` for the flood by it, or not set out for it: the water is

@@ -1682,6 +1682,22 @@ pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     })
 }
 
+/// What a trusted neighbour who has looked at the water says (W691-S8): someone awake and near, well
+/// thought of, who stands where they can see the warm place's water, and the water is not at its
+/// worst (nobody calls a roaring river calm), puts the cold person's mind at rest a little. Their
+/// word counts by how much they are trusted; a river at full spate is never called calm.
+/// scaffold: the eight-tile look and the half weight are feel choices, for the maintainer.
+pub(crate) fn word_of_calm(w: &World, a: &crate::agents::Agent, at: TilePos, danger: f32) -> f32 {
+    let calm = (1.0 - danger).clamp(0.0, 1.0);
+    w.agents
+        .iter()
+        .filter(|o| o.alive && o.id != a.id && !o.activity.is_asleep() && o.pos.z == a.pos.z)
+        .filter(|o| o.pos.dist(a.pos) <= 6 && o.pos.dist(at) <= 8)
+        .map(|o| a.opinion_of(o.id).clamp(0.0, 1.0))
+        .fold(0.0, f32::max)
+        * calm
+}
+
 /// How much someone near, awake and well thought of makes a risky crossing easier (W691-S6): a
 /// second person turns "if I slip I am gone" into "someone can grab me". Each such person within
 /// reach counts by how well they are thought of (nobody disliked counts), most of the help comes

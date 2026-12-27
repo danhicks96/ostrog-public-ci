@@ -290,3 +290,35 @@ fn a_stranger_or_a_sleeper_does_not() {
     assert!((with_friend(true, false, 0.0) - alone).abs() < 1e-4);
     assert!((with_friend(true, true, 0.8) - alone).abs() < 1e-4);
 }
+
+/// W691-S8: the same friend, awake and near, says more when they stand where they can see the
+/// water than when they stand where they cannot, and only when the water is not at its worst.
+fn friend_at(spot: TilePos, stage: f32) -> f32 {
+    let (mut w, i) = night(0.5, Some(stage));
+    let friend = w
+        .agents
+        .iter()
+        .position(|a| a.id != w.agents[i].id)
+        .unwrap();
+    let fid = w.agents[friend].id;
+    let f = &mut w.agents[friend];
+    f.pos = spot;
+    f.from = spot;
+    f.activity = Activity::Idle;
+    w.agents[i].relationships.entry(fid).or_default().opinion = 0.8;
+    warm(&mut w, i).unwrap().0
+}
+
+#[test]
+fn a_friend_who_has_seen_the_water_calms_the_cold_person_more() {
+    let saw = friend_at(TilePos::new(20, 24, 2), 1.25);
+    let did_not = friend_at(TilePos::new(14, 20, 2), 1.25);
+    assert!(saw > did_not * 1.01, "saw {saw} did not {did_not}");
+}
+
+#[test]
+fn nobody_calls_a_roaring_river_calm() {
+    let saw = friend_at(TilePos::new(20, 24, 2), 3.0);
+    let did_not = friend_at(TilePos::new(14, 20, 2), 3.0);
+    assert!((saw - did_not).abs() < 1e-3, "saw {saw} did not {did_not}");
+}

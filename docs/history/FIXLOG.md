@@ -61,6 +61,10 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
 
 
+## 2026-12-26 — A trusted neighbour who has seen the water puts a cold person's mind at rest (W691-S8, part)
+
+Someone awake and well thought of within six tiles who stands where they can see the warm place's water says it is passable, and the cold person weighs the flood a little less, by how far from full spate it is (nobody calls a roaring river calm). `warm_flood.rs`: the same friend who can see the water weighs more than one who cannot (fails without it); a river at 3.0 is never called calm. The effect is small (about 1.5% on the weight in the staged night). Not built: asking someone to come or to look, the word being passed by talk, and stale news.
+
 ## 2026-12-26 — A friend near and awake makes a risky walk to the hearth weigh less (W691-S6)
 
 Alone, weak and cold at night, almost nobody wades flood water to a fire; with someone awake beside them, most would. The flood's weight (W691-S3) now shrinks by how well thought of the people awake within six tiles are (nobody disliked counts, the first matters most, capped). Guards in `warm_flood.rs`: a friend near raises the warm place's weight over the same person alone; a stranger or a sleeping friend changes nothing; the first fails without the change. Not done: asking for company, being told the water is calm.
