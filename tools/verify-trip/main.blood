@@ -1,0 +1,194 @@
+namespace proof
+
+// One trip, stable subject 7 and article 41. Each slot can be empty (0).
+// Both place slots exist so a mistaken copy, including on restart, is representable.
+@derive(Copy, Eq, Ord, Hash)
+priv struct Row {
+    local: u8 = 0, away: u8 = 0,
+    held: u8 = 0, carried: u8 = 0, ground: u8 = 0,
+    receipt: u8 = 0, credit: u8 = 0,
+}
+
+@derive(Copy, Eq, Ord, Hash)
+priv enum Mode { Running, Stored, Restored }
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct State {
+    live: Row, image: Row, mode: Mode,
+    // Specification history independent of the stored fields.
+    tool: bool, leg: u8, partial: bool = false,
+}
+
+@derive(Copy, Eq, Ord, Hash)
+priv enum Act { Depart, Closed, Admit, Abort, Save, Resume }
+
+@derive(Copy)
+priv struct Trip { fault: u64 }
+
+priv fn start(tool: bool) -> State {
+    let r = if tool { Row { local: 7, held: 41 } } else { Row { local: 7, carried: 41 } }
+    State { live: r, image: Row {}, mode: .Running, tool: tool, leg: 0 }
+}
+
+priv fn enabled(s: State) -> Vec<Act> {
+    if s.mode == Mode.Stored { return [Act.Resume] }
+    [Act.Depart, Act.Closed, Act.Admit, Act.Abort, Act.Save]
+}
+
+priv fn advance(m: Trip, s: State, a: Act) -> State {
+    let n = s
+    if a == Act.Save {
+        n.image = s.live
+        n.live = Row {}
+        n.mode = Mode.Stored
+    } else if a == Act.Resume {
+        n.live = s.image
+        n.image = Row {}
+        n.mode = Mode.Restored
+        if m.fault == 3 { n.live.receipt = 0 }
+    } else if a == Act.Depart && s.live.receipt == 0 && s.live.local == 7 {
+        n.live.away = s.live.local
+        n.live.local = 0
+        n.live.ground = s.live.carried
+        n.live.carried = 0
+        n.live.receipt = 1
+        n.leg = 1
+        n.mode = Mode.Running
+    } else if s.live.receipt == 1 && s.live.away == 7 {
+        if a == Act.Admit {
+            n.live.local = s.live.away
+            if !(m.fault == 1 && s.mode == Mode.Restored) { n.live.away = 0 }
+            n.live.credit = s.live.credit + 1
+            n.live.receipt = 2
+            n.leg = 2
+            // Commit reports success yet leaves the trip in transit.
+            if m.fault == 6 { n.live = s.live }
+            n.mode = Mode.Running
+        } else if a == Act.Abort {
+            n.live.local = s.live.away
+            n.live.away = 0
+            n.live.receipt = 3
+            n.leg = 3
+            n.mode = Mode.Running
+        } else if a == Act.Closed && m.fault == 2 { n.live.away = 0 }
+    } else if a == Act.Admit && s.leg == 2 && m.fault == 4 {
+        n.live.credit = s.live.credit + 1
+    }
+    // Closed admission and replay of either consumed leg must stutter.
+    if m.fault == 5 && a == Act.Depart && s.leg == 0 && s.tool { n.live.ground = 41 }
+    if a == Act.Closed || (a == Act.Depart && s.leg != 0) || ((a == Act.Abort || a == Act.Admit) && s.leg != 1) {
+        if n != s { n.partial = true }
+    }
+    n
+}
+
+priv fn label(a: Act) -> str {
+    match a {
+        Act.Depart => "out", Act.Closed => "closed", Act.Admit => "in",
+        Act.Abort => "abort", Act.Save => "save", Act.Resume => "resume",
+    }
+}
+
+impl verify.Named<Act> for Trip {
+    fn action_name(_m: Self, a: Act) -> str { label(a) }
+}
+
+priv fn active(s: State) -> Row {
+    if s.mode == Mode.Stored { s.image } else { s.live }
+}
+
+priv fn violation(s: State) -> str {
+    let r = active(s)
+    if (s.leg == 2 && r.credit != 1) || (s.leg != 2 && r.credit != 0) { return "credit" }
+    if s.partial { return "non-atomic" }
+    if s.mode == Mode.Stored && s.live != (Row {}) { return "live copy" }
+    if s.mode != Mode.Stored && s.image != (Row {}) { return "image copy" }
+    if r.receipt != s.leg { return "receipt" }
+    if s.leg == 1 {
+        if r.local != 0 || r.away != 7 { return "identity" }
+    } else if r.local != 7 || r.away != 0 { return "identity" }
+    if s.tool {
+        if r.held != 41 || r.carried != 0 || r.ground != 0 { return "equipment" }
+    } else if s.leg == 0 {
+        if r.held != 0 || r.carried != 41 || r.ground != 0 { return "cargo" }
+    } else if r.held != 0 || r.carried != 0 || r.ground != 41 { return "set down" }
+    ""
+}
+
+impl verify.Model<State, Act> for Trip {
+    fn init(_m: Self, mut out: Vec<State>) {
+        out.push(start(true))
+        out.push(start(false))
+    }
+    fn actions(_m: Self, s: State, mut out: Vec<Act>) {
+        for a in enabled(s) { out.push(a) }
+    }
+    fn step(m: Self, s: State, a: Act) -> Option<State> {
+        .Some(advance(m, s, a))
+    }
+    fn check(_m: Self, s: State, mut broken: Vec<verify.FailureId>) {
+        let why = violation(s)
+        if why != "" {
+            broken.push(verify.FailureId.invariant("trip", verify.FailureKind.Custom(why)))
+        }
+    }
+}
+
+priv fn status(s: State, a: Act) -> str {
+    if a == Act.Save || a == Act.Resume { return "ok" }
+    if a == Act.Depart { return if s.leg == 0 { "ok" } else { "replay" } }
+    if s.leg == 1 { return if a == Act.Closed { "denied" } else { "ok" } }
+    if (s.leg == 2 && a == Act.Admit) || (s.leg == 3 && a == Act.Abort) { return "replay" }
+    "invalid"
+}
+
+priv fn describe(s: State) -> str {
+    let r = active(s)
+    let mode = match s.mode { Mode.Running => "L", Mode.Stored => "S", Mode.Restored => "R" }
+    "$mode:${r.receipt}:${r.local}:${r.away}:${r.held}:${r.carried}:${r.ground}:${r.credit}"
+}
+
+priv fn witness(fault: u64, expected: str) -> str {
+    let trip = Trip { fault: fault }
+    let result = verify.spec<Trip, State, Act>(trip).try_explore(.{ name: "bad" })
+    match result.verdict {
+        verify.Proof.Violated { id, witness: verify.Witness.Trace { steps, .. }, .. } => {
+            assert id.kind == verify.FailureKind.Custom(expected.clone())
+            let text = "caught $fault $expected"
+            for a in steps { text.push(" ${label(a)}") }
+            text
+        },
+        _ => "unexpected verdict",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for (fault, kind, path) in [
+        (1u64, "identity", "out save resume in"),
+        (2u64, "non-atomic", "out closed"),
+        (3u64, "receipt", "out save resume"),
+        (4u64, "credit", "out in in"),
+        (5u64, "equipment", "out"),
+        (6u64, "credit", "out in"),
+    ] {
+        let found = witness(fault, kind)
+        assert found == "caught $fault $kind $path"
+        std.sys.Stdio.write_out("$found\n")?
+    }
+    let m = Trip { fault: 0 }
+    let spec = verify.spec<Trip, State, Act>(m)
+    let cut = spec.try_explore(.{ name: "cut", max_states: .Some(4) })
+    assert cut.verdict is verify.Proof.Bounded { .. }
+    assert !cut.space.is_exhausted()
+    std.sys.Stdio.write_out("bounded at 4\n")?
+    let run = spec.try_explore(.{ name: "clean", deadlock: true })
+    assert run.verdict is verify.Proof.Proved { .. }
+    assert run.space.is_exhausted()
+    std.sys.Stdio.write_out("GRAPH ${run.space.states_len()} ${run.space.generated_edges()}\n")?
+    for i: u64 in 0..run.space.states_len() {
+        let .Some(s) = run.space.get_cloned(i) else { continue }
+        for a in enabled(s) {
+            std.sys.Stdio.write_out("EDGE ${describe(s)} ${label(a)} ${status(s, a)} ${describe(advance(m, s, a))}\n")?
+        }
+    }
+}
