@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4616 strings (click to open)</summary>
+<details><summary>4617 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1463,12 +1463,12 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:995 | someone |
 | accounts.rs:1005 | {} and {} more |
 | accounts.rs:1009 |  Said: {words} ({by}). |
-| agents.rs:125 | crate::mind::leisure::Leisure::is_default |
-| agents.rs:165 | crate::experience::Experience::is_empty |
-| agents.rs:170 | crate::cooperation::Cooperation::is_empty |
-| agents.rs:618 | fur |
-| agents.rs:619 | feathers |
-| agents.rs:620 | scales |
+| agents.rs:139 | crate::mind::leisure::Leisure::is_default |
+| agents.rs:179 | crate::experience::Experience::is_empty |
+| agents.rs:184 | crate::cooperation::Cooperation::is_empty |
+| agents.rs:632 | fur |
+| agents.rs:633 | feathers |
+| agents.rs:634 | scales |
 | aims.rs:55 | own_bed |
 | aims.rs:56 | win |
 | aims.rs:57 | get_even |
@@ -3050,30 +3050,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:900 | very thin |
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
-| threat.rs:487 | a stranger |
-| threat.rs:735 | the last of them went to {} |
-| threat.rs:745 | their family's memory in {} |
-| threat.rs:945 | bled out |
-| threat.rs:951 | fever |
-| threat.rs:1144 | raided |
-| threat.rs:1144 | carried off |
-| threat.rs:1310 | raided |
-| threat.rs:1670 | in a fight with a stranger |
-| threat.rs:1690 | in a fight with a stranger |
-| threat.rs:1879 | here |
-| threat.rs:1883 | east |
-| threat.rs:1884 | north-east |
-| threat.rs:1885 | north |
-| threat.rs:1886 | north-west |
-| threat.rs:1887 | west |
-| threat.rs:1888 | south-west |
-| threat.rs:1889 | south |
-| threat.rs:1890 | south-east |
-| threat.rs:1901 | near |
-| threat.rs:1903 | The strangers from {} are leaving. |
-| threat.rs:1906 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1910 | , told they may eat |
-| threat.rs:1912 | , and have taken {} from the stores |
+| threat.rs:492 | a stranger |
+| threat.rs:742 | the last of them went to {} |
+| threat.rs:752 | their family's memory in {} |
+| threat.rs:952 | bled out |
+| threat.rs:958 | fever |
+| threat.rs:1151 | raided |
+| threat.rs:1151 | carried off |
+| threat.rs:1317 | raided |
+| threat.rs:1678 | in a fight with a stranger |
+| threat.rs:1698 | in a fight with a stranger |
+| threat.rs:1887 | here |
+| threat.rs:1891 | east |
+| threat.rs:1892 | north-east |
+| threat.rs:1893 | north |
+| threat.rs:1894 | north-west |
+| threat.rs:1895 | west |
+| threat.rs:1896 | south-west |
+| threat.rs:1897 | south |
+| threat.rs:1898 | south-east |
+| threat.rs:1909 | near |
+| threat.rs:1911 | The strangers from {} are leaving. |
+| threat.rs:1914 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1918 | , told they may eat |
+| threat.rs:1920 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3715,63 +3715,64 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs:1368 | recognized a poisonous plant |
 | systems/act.rs:1369 | conversation declined |
 | systems/act.rs:1370 | conversation interrupted |
-| systems/animals.rs:343 | nearby person |
-| systems/animals.rs:346 | carrion |
-| systems/animals.rs:394 | brought down by wolves |
-| systems/animals.rs:401 | brought down by wolves |
-| systems/animals.rs:416 | taken by a wolf |
-| systems/animals.rs:418 | taken by a fox |
-| systems/animals.rs:714 | engulfed by {name} |
-| systems/animals.rs:782 | squeezed through |
-| systems/animals.rs:791 | climbed up |
-| systems/animals.rs:795 | climbed down |
-| systems/animals.rs:807 | squeezed through |
-| systems/animals.rs:1078 | mauled by a bear |
-| systems/animals.rs:1080 | torn by the beast from below |
-| systems/animals.rs:1082 | bitten by the pale crawler |
-| systems/animals.rs:1084 | mauled by the blind bear of the deep |
-| systems/animals.rs:1087 | seized by the cave crocodile |
-| systems/animals.rs:1088 | bitten by a wolf |
-| systems/animals.rs:1198 | after it went for {who} |
-| systems/animals.rs:1209 | Great |
-| systems/animals.rs:1209 | Big |
-| systems/animals.rs:1209 | Broad |
-| systems/animals.rs:1209 | Tall |
-| systems/animals.rs:1209 | Huge |
-| systems/animals.rs:1209 | Old |
-| systems/animals.rs:1212 | Grey |
-| systems/animals.rs:1212 | Black |
-| systems/animals.rs:1212 | Old |
-| systems/animals.rs:1212 | Torn |
-| systems/animals.rs:1212 | Red |
-| systems/animals.rs:1212 | Lame |
-| systems/animals.rs:1212 | Scar |
-| systems/animals.rs:1212 | Long |
-| systems/animals.rs:1212 | White |
-| systems/animals.rs:1212 | Hollow |
-| systems/animals.rs:1216 | paw |
-| systems/animals.rs:1216 | back |
-| systems/animals.rs:1216 | hide |
-| systems/animals.rs:1216 | claw |
-| systems/animals.rs:1216 | maw |
-| systems/animals.rs:1217 | paw |
-| systems/animals.rs:1217 | back |
-| systems/animals.rs:1217 | maw |
-| systems/animals.rs:1217 | claw |
-| systems/animals.rs:1218 | maw |
-| systems/animals.rs:1218 | tail |
-| systems/animals.rs:1218 | scale |
-| systems/animals.rs:1218 | jaw |
-| systems/animals.rs:1219 | jaw |
-| systems/animals.rs:1219 | fang |
-| systems/animals.rs:1219 | tooth |
-| systems/animals.rs:1219 | coat |
-| systems/animals.rs:1219 | ear |
-| systems/animals.rs:1219 | flank |
-| systems/animals.rs:1267 | a {kind} bigger than any {seen_by} had seen |
-| systems/animals.rs:1338 | old age |
-| systems/animals.rs:1359 | old age |
-| systems/animals.rs:1668 | taken by a centipede |
+| systems/animals.rs:351 | nearby person |
+| systems/animals.rs:353 | nearby predator |
+| systems/animals.rs:358 | carrion |
+| systems/animals.rs:406 | brought down by wolves |
+| systems/animals.rs:413 | brought down by wolves |
+| systems/animals.rs:428 | taken by a wolf |
+| systems/animals.rs:430 | taken by a fox |
+| systems/animals.rs:726 | engulfed by {name} |
+| systems/animals.rs:794 | squeezed through |
+| systems/animals.rs:803 | climbed up |
+| systems/animals.rs:807 | climbed down |
+| systems/animals.rs:819 | squeezed through |
+| systems/animals.rs:1090 | mauled by a bear |
+| systems/animals.rs:1092 | torn by the beast from below |
+| systems/animals.rs:1094 | bitten by the pale crawler |
+| systems/animals.rs:1096 | mauled by the blind bear of the deep |
+| systems/animals.rs:1099 | seized by the cave crocodile |
+| systems/animals.rs:1100 | bitten by a wolf |
+| systems/animals.rs:1210 | after it went for {who} |
+| systems/animals.rs:1221 | Great |
+| systems/animals.rs:1221 | Big |
+| systems/animals.rs:1221 | Broad |
+| systems/animals.rs:1221 | Tall |
+| systems/animals.rs:1221 | Huge |
+| systems/animals.rs:1221 | Old |
+| systems/animals.rs:1224 | Grey |
+| systems/animals.rs:1224 | Black |
+| systems/animals.rs:1224 | Old |
+| systems/animals.rs:1224 | Torn |
+| systems/animals.rs:1224 | Red |
+| systems/animals.rs:1224 | Lame |
+| systems/animals.rs:1224 | Scar |
+| systems/animals.rs:1224 | Long |
+| systems/animals.rs:1224 | White |
+| systems/animals.rs:1224 | Hollow |
+| systems/animals.rs:1228 | paw |
+| systems/animals.rs:1228 | back |
+| systems/animals.rs:1228 | hide |
+| systems/animals.rs:1228 | claw |
+| systems/animals.rs:1228 | maw |
+| systems/animals.rs:1229 | paw |
+| systems/animals.rs:1229 | back |
+| systems/animals.rs:1229 | maw |
+| systems/animals.rs:1229 | claw |
+| systems/animals.rs:1230 | maw |
+| systems/animals.rs:1230 | tail |
+| systems/animals.rs:1230 | scale |
+| systems/animals.rs:1230 | jaw |
+| systems/animals.rs:1231 | jaw |
+| systems/animals.rs:1231 | fang |
+| systems/animals.rs:1231 | tooth |
+| systems/animals.rs:1231 | coat |
+| systems/animals.rs:1231 | ear |
+| systems/animals.rs:1231 | flank |
+| systems/animals.rs:1279 | a {kind} bigger than any {seen_by} had seen |
+| systems/animals.rs:1350 | old age |
+| systems/animals.rs:1374 | old age |
+| systems/animals.rs:1690 | taken by a centipede |
 | systems/arms.rs:137 | of unknown make |
 | systems/arms.rs:197 | brought down game |
 | systems/arms.rs:198 | fed its people through a winter of hunts |
@@ -4003,15 +4004,15 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:3124 | vocation |
 | systems/decide.rs:3124 | terms |
 | systems/decide.rs:3124 | recall |
-| systems/decide.rs:4753 | hunger |
-| systems/decide.rs:4758 | thirst |
-| systems/decide.rs:4763 | tiredness |
-| systems/decide.rs:4768 | days of food in store |
-| systems/decide.rs:4774 | exposed to rain |
-| systems/decide.rs:4776 | night near with no bed or roof |
-| systems/decide.rs:4782 | arrival urge |
-| systems/decide.rs:4787 | leisure weight |
-| systems/decide.rs:4796 | nothing |
+| systems/decide.rs:4764 | hunger |
+| systems/decide.rs:4769 | thirst |
+| systems/decide.rs:4774 | tiredness |
+| systems/decide.rs:4779 | days of food in store |
+| systems/decide.rs:4785 | exposed to rain |
+| systems/decide.rs:4787 | night near with no bed or roof |
+| systems/decide.rs:4793 | arrival urge |
+| systems/decide.rs:4798 | leisure weight |
+| systems/decide.rs:4807 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4165,21 +4166,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:755 | activity |
 | systems/perceive.rs:932 | water |
 | systems/perceive.rs:934 | water |
-| systems/perceive.rs:1228 | old age |
-| systems/perceive.rs:1228 | starvation |
-| systems/perceive.rs:1228 | thirst |
-| systems/perceive.rs:1228 | fever |
-| systems/perceive.rs:1228 | poisoning |
-| systems/perceive.rs:1228 | bled out |
-| systems/perceive.rs:1228 | froze |
-| systems/perceive.rs:1229 | turned to stone |
-| systems/perceive.rs:1413 | cry · low interest |
-| systems/perceive.rs:1414 | cry · curiosity |
-| systems/perceive.rs:1415 | cry · concern |
-| systems/perceive.rs:1416 | cry |
-| systems/perceive.rs:1419 | cry |
-| systems/perceive.rs:1425 | singing |
-| systems/perceive.rs:1427 | workshop |
+| systems/perceive.rs:1250 | old age |
+| systems/perceive.rs:1250 | starvation |
+| systems/perceive.rs:1250 | thirst |
+| systems/perceive.rs:1250 | fever |
+| systems/perceive.rs:1250 | poisoning |
+| systems/perceive.rs:1250 | bled out |
+| systems/perceive.rs:1250 | froze |
+| systems/perceive.rs:1251 | turned to stone |
+| systems/perceive.rs:1435 | cry · low interest |
+| systems/perceive.rs:1436 | cry · curiosity |
+| systems/perceive.rs:1437 | cry · concern |
+| systems/perceive.rs:1438 | cry |
+| systems/perceive.rs:1441 | cry |
+| systems/perceive.rs:1447 | singing |
+| systems/perceive.rs:1449 | workshop |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
 | systems/projects.rs:30 | a smelter |
@@ -4203,51 +4204,51 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/projects.rs:320 | remembers it: {line} |
 | systems/projects.rs:321 | is the last who knows it: {line} |
 | systems/projects.rs:328 | to carve it into a wall |
-| systems/projects.rs:376 | holds that {}{} |
-| systems/projects.rs:385 | to brew from the full store |
-| systems/projects.rs:425 | the carpenter |
-| systems/projects.rs:433 | the smith |
-| systems/projects.rs:440 | the smith |
-| systems/projects.rs:482 | learned the craft from {master}, {craft} |
-| systems/projects.rs:485 | is a good hand at {} |
-| systems/projects.rs:487 | building |
-| systems/projects.rs:489 | making things |
-| systems/projects.rs:505 | to build {} |
-| systems/projects.rs:574 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:583 | to make spears |
-| systems/projects.rs:716 | {why}; {name} has {} to spare |
-| systems/projects.rs:725 | to fetch {} from {name} |
-| systems/projects.rs:743 | thinks {name} will pay for their {} |
-| systems/projects.rs:762 | wants to see what lies at {name} |
-| systems/projects.rs:791 | to lead a party out of the region |
-| systems/projects.rs:877 | slept on the ground, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:879 | caught in the rain, {everyone} of them and {places} places to sleep |
-| systems/projects.rs:894 | , little building stock and more practice mining than building |
-| systems/projects.rs:901 | to build {} |
-| systems/projects.rs:935 | took from the store |
-| systems/projects.rs:939 | strangers from  |
-| systems/projects.rs:940 |  took from the store |
-| systems/projects.rs:982 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:990 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:999 | to dig a shelter for the stores |
-| systems/projects.rs:1033 | took from the store |
-| systems/projects.rs:1037 | strangers from  |
-| systems/projects.rs:1038 |  took from the store |
-| systems/projects.rs:1046 | strangers are a danger |
-| systems/projects.rs:1047 | beyond the region |
-| systems/projects.rs:1082 | holds that {}{}, with strangers from {band} taking from the store |
-| systems/projects.rs:1090 | is a careful one, with strangers from {band} taking from the store |
-| systems/projects.rs:1099 | to raise a wall round the houses |
-| systems/projects.rs:1156 | remembers the shrine they had: {why} |
-| systems/projects.rs:1159 | holds that {}{}, and the observances want a place |
-| systems/projects.rs:1171 | to raise a shrine |
-| systems/projects.rs:1221 | the nearest water is {d} paces from home |
-| systems/projects.rs:1222 | there is no water within a long walk of home |
-| systems/projects.rs:1229 | to dig a well |
-| systems/projects.rs:1261 | the field is dry and water lies {} paces off |
-| systems/projects.rs:1268 | to dig a channel to the field |
-| systems/projects.rs:1318 | the walls want stone and no rock face is within reach |
-| systems/projects.rs:1323 | the building wants timber and no tree stands within reach |
+| systems/projects.rs:377 | holds that {}{} |
+| systems/projects.rs:386 | to brew from the full store |
+| systems/projects.rs:426 | the carpenter |
+| systems/projects.rs:434 | the smith |
+| systems/projects.rs:441 | the smith |
+| systems/projects.rs:483 | learned the craft from {master}, {craft} |
+| systems/projects.rs:486 | is a good hand at {} |
+| systems/projects.rs:488 | building |
+| systems/projects.rs:490 | making things |
+| systems/projects.rs:506 | to build {} |
+| systems/projects.rs:575 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:584 | to make spears |
+| systems/projects.rs:717 | {why}; {name} has {} to spare |
+| systems/projects.rs:726 | to fetch {} from {name} |
+| systems/projects.rs:744 | thinks {name} will pay for their {} |
+| systems/projects.rs:763 | wants to see what lies at {name} |
+| systems/projects.rs:792 | to lead a party out of the region |
+| systems/projects.rs:878 | slept on the ground, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:880 | caught in the rain, {everyone} of them and {places} places to sleep |
+| systems/projects.rs:895 | , little building stock and more practice mining than building |
+| systems/projects.rs:902 | to build {} |
+| systems/projects.rs:936 | took from the store |
+| systems/projects.rs:940 | strangers from  |
+| systems/projects.rs:941 |  took from the store |
+| systems/projects.rs:983 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:991 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:1000 | to dig a shelter for the stores |
+| systems/projects.rs:1034 | took from the store |
+| systems/projects.rs:1038 | strangers from  |
+| systems/projects.rs:1039 |  took from the store |
+| systems/projects.rs:1047 | strangers are a danger |
+| systems/projects.rs:1048 | beyond the region |
+| systems/projects.rs:1083 | holds that {}{}, with strangers from {band} taking from the store |
+| systems/projects.rs:1091 | is a careful one, with strangers from {band} taking from the store |
+| systems/projects.rs:1100 | to raise a wall round the houses |
+| systems/projects.rs:1157 | remembers the shrine they had: {why} |
+| systems/projects.rs:1160 | holds that {}{}, and the observances want a place |
+| systems/projects.rs:1172 | to raise a shrine |
+| systems/projects.rs:1222 | the nearest water is {d} paces from home |
+| systems/projects.rs:1223 | there is no water within a long walk of home |
+| systems/projects.rs:1230 | to dig a well |
+| systems/projects.rs:1262 | the field is dry and water lies {} paces off |
+| systems/projects.rs:1269 | to dig a channel to the field |
+| systems/projects.rs:1319 | the walls want stone and no rock face is within reach |
+| systems/projects.rs:1324 | the building wants timber and no tree stands within reach |
 | systems/rescue.rs:171 | climbed down |
 | systems/rescue.rs:172 | there was no other way home |
 | systems/rescue.rs:217 | lifted {name} down |
@@ -4278,9 +4279,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:3282 | west |
 | systems/settlement.rs:3283 | south |
 | systems/settlement.rs:3284 | north |
-| systems/settlement.rs:4786 | a need for another room |
-| systems/settlement.rs:4788 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4855 | We {label}, as our first house was built. |
+| systems/settlement.rs:4797 | a need for another room |
+| systems/settlement.rs:4799 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4866 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -9798,7 +9799,7 @@ flags << 24` (`SimHost.level_tiles(z)`).
 | 2 | `a.pos.y` | tile y now |
 | 3 | `a.pos.z` | level z now |
 | 4 | `rendered_shape(w, a) as i32` | Species index as drawn (0 a person, then animals; ANIMAL_NAME order); a person in the Beast-hunger's shape is sent as a wolf until dawn (C75); pose selection uses this same shape (#485) |
-| 5 | `a.facing as i32` | facing 0 S, 1 W, 2 E, 3 N (the sheet row) |
+| 5 | `row_facing(w, a) as i32` | facing 0 S, 1 W, 2 E, 3 N (the sheet row); someone staying at the hearth or warming faces the nearest hearth (OST-815) |
 | 6 | `lk.body as i32` | build 0 slim, 1 average, 2 broad (BUILD) |
 | 7 | `lk.skin as i32` | skin swap target (species.rs SKIN_NAMES: six human tones, then the species' own) |
 | 8 | `lk.hair as i32` | hair style 0..9 (file hair_01..hair_10) |

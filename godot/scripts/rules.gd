@@ -305,6 +305,16 @@ static func everyday_frame(pose: int, t: float) -> int:
 		11: return int(t * 4.0) % 3
 	return -1
 
+## OST-813: the frame of a person standing still for a reason (poses 13 to 16), from frames the
+## people sheet already has: sat for 13 and 16, a held glance for 14, the first idle frame for 15.
+## -1 for any other pose. `look` is the idle-loop glance column, `sit` the seated column.
+static func stay_frame(pose: int, t: float, id: int, idle: int, look: int, sit: int) -> int:
+	match pose:
+		13, 16: return sit
+		14: return look if int(t * 0.7 + id * 0.37) % 3 != 0 else idle + 1
+		15: return idle
+	return -1
+
 ## The sleeping person's column at time t (#485): at rest, a breath in every few seconds, and
 ## now and then a stir. `id` staggers sleepers so a room does not breathe in step.
 static func sleep_frame(t: float, id: int) -> int:
@@ -981,7 +991,7 @@ static func melody_target(mourn_left: float) -> float:
 	return 0.0 if mourn_left > 0.0 else 1.0
 
 ## What the people of the valley are doing, for the music (#290 item 3): from the agents rows
-## (species at +4, 0 a person; pose at +15: 6 fought just now, 4 asleep, 10 talking, 11 eating;
+## (species at +4, 0 a person; pose at +15: 6 fought just now, 4 asleep, 10 talking, 11 eating, 13 sitting, 16 warming;
 ## 8 and 9 are the dead lying where they fell, view::bodies, and are not counted),
 ## {"fight": someone fought just now, "gathering": three or more talking or eating,
 ## "asleep": every person is asleep}. No people, nothing.
@@ -1000,7 +1010,7 @@ static func music_activity(a: PackedInt32Array, stride: int) -> Dictionary:
 			fight = true
 		elif pose == 4:
 			asleep += 1
-		elif pose == 10 or pose == 11:
+		elif pose == 10 or pose == 11 or pose == 13 or pose == 16:
 			together += 1
 		elif pose == 2:
 			# At the work, not walking to it: the bridge gates pose 2 on the working
