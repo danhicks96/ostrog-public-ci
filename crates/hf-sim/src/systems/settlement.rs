@@ -4050,15 +4050,14 @@ pub const EATING_HOURS_A_DAY: f32 = 18.0;
 /// included because children eat, and never fewer than one. `food_days` and the plenty gate for
 /// a brew (`projects::brew`) both price a store against this one count.
 pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
+    // Looked up through a set, not by scanning every agent for every member: a community of
+    // hundreds made this the quadratic part of a decision (#1979).
+    let alive: std::collections::BTreeSet<crate::ids::AgentId> =
+        w.agents.iter().filter(|a| a.alive).map(|a| a.id).collect();
     w.communities
         .iter()
         .find(|c| c.id == cid)
-        .map_or(0, |c| {
-            c.members
-                .iter()
-                .filter(|m| w.agents.iter().any(|a| a.id == **m && a.alive))
-                .count()
-        })
+        .map_or(0, |c| c.members.iter().filter(|m| alive.contains(m)).count())
         .max(1) as f32
 }
 
@@ -4078,12 +4077,16 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
     let here = Here::of(w, cid, c.home);
     let fetch = Fetch::new(w, cid, c.home);
     let people = living_mouths(w, cid);
+    // The members as a set: each carried item is looked up in it, not found by scanning the
+    // member list for every item.
+    let members: std::collections::BTreeSet<crate::ids::AgentId> =
+        c.members.iter().copied().collect();
     let hours: f32 = w
         .items
         .iter()
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
-            ItemPlace::Carried(id) => c.members.contains(&id),
+            ItemPlace::Carried(id) => members.contains(&id),
             _ => here.holds_item(it) && fetch.stack(it),
         })
         .map(|it| it.count as f32 * it.kind.nutrition_hours())
