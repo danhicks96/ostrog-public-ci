@@ -10,7 +10,6 @@ use crate::mind::techniques::Learned;
 use crate::rng::{purpose, stream};
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR};
 use crate::world_state::World;
-use rand::Rng;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Practice {
@@ -123,7 +122,17 @@ pub fn step(w: &mut World) {
                         w.meta.seed,
                         &[purpose::AGENT_SOCIAL, 0x2960, w.agents[i].id.0 as u64, tick],
                     );
-                    if knows && !w.agents[i].techniques.knows(t) && rr.gen_bool(0.01) {
+                    if knows
+                        && !w.agents[i].techniques.knows(t)
+                        && crate::check::check(
+                            w,
+                            "childhood.step",
+                            None,
+                            &mut rr,
+                            crate::check::Mode::Bool(0.01),
+                        )
+                        .passed
+                    {
                         w.agents[i].techniques.learn(t, Learned::Watched, 0.1, tick);
                     }
                 }
