@@ -1834,3 +1834,30 @@ category = "timer or threshold"
 off_class = "in-switch"
 decision_row = "—"
 forces = "one weight of flood danger against cold on everyone, whatever their nerve or what floods have taught them"
+
+[[site]]
+id = "W691-04"
+file = "systems/decide.rs"
+function = "word_of_calm"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "the eight-tile look and the half weight of a trusted neighbour's word of calm"
+
+[[site]]
+id = "W691-05"
+file = "systems/decide.rs"
+function = "company_by"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "the six-tile reach and the cap of two people that company eases the dread by"
+
+[[site]]
+id = "W691-06"
+file = "systems/hazards.rs"
+function = "crossing_step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "the eight-tile look and the two cut points between calm, rising and dangerous water"
