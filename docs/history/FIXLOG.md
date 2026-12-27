@@ -1423,6 +1423,14 @@
 - Tests (`tests/a_hearth_nobody_can_reach_is_not_the_camps_own_hearth.rs`, 5; two fail on the old code): a sealed hearth is not the camp's own; a sealed hearth leaves the stone for a new one wanted. Controls: a hearth in the open, a hearth beside home, no hearth at all.
 - Not changed: the bed count, the workbench, pot, loom and other fittings share the same circle and still count unreachable ones (the issue's "family", tracked separately).
 
+## 2026-12-27 — The food ledger counts only food someone can walk to (#2096, D385)
+
+- Symptom: a camp could go hungry beside a sealed larder while every food reader saw plenty. Staged: 240 meals in a rock-sealed room eight tiles from home opened `food_days` at 10.12 against 2.12 for the control with the same reachable food; over three cold days the phantom camp fired no StoresFailed event and posted no hunt or fish order, while the founders ate down the reachable store to nothing (#2096).
+- Cause: `food_days` and step 7's food count summed ground food through `Here::holds_item`, a distance circle with no reach term; the neighbouring `spare_blocks` count already asked the navigation, the food ledger never did.
+- Fix: a `Fetch` helper asks whether a stack's tile can be reached from home or from where any living member stands (the question `reachable_from` asks of a stockpile site) and `food_days` and step 7 count a ground stack only if it can. Carried food is unchanged. With no navigation built, or when home or the stack lies on a tile no navigation region covers (a wall, a tile not yet walkable), there is nothing to judge by and the stack counts as before; the helper builds nothing, so asking changes nothing about what the rest of the pass finds. The members' places are read once and only when a stack is out of reach from home.
+- Tests (`tests/a_larder_nobody_can_reach_is_not_the_camps_food.rs`, 7; two fail on the old code): a sealed larder is not days of eating; a sealed larder does not stop a hunt. Controls: a larder in the open counts in the days and stops the hunt, a camp with no food orders a hunt, a larder with a member standing in the room counts, a stack on a tile no region covers counts.
+- Not changed: the camps-left term for food, the transit term for loads in hand, and the stone, cookable, firewood and water counts that share the circle (the issue's comments, tracked separately).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

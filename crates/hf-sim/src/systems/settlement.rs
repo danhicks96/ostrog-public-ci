@@ -328,6 +328,73 @@ fn camp_hearth_stands(w: &World, here: &Here) -> bool {
     })
 }
 
+/// Whether the community's people could walk to a stack on the ground (#2096): from its home,
+/// or from where any living member stands, as `reachable_from` judges, so a home shut in by a
+/// house whose door is not yet hung does not make the food outside it unreachable to the people
+/// standing there. The distance circle (`Here`) has no reach term, so food in a room sealed in
+/// rock a dozen tiles from home was counted as the camp's food in hand: the days of eating read
+/// ten, no hunting or fishing was ordered, and the founders ate down what they could reach and
+/// went hungry beside a larder nobody could open. With no navigation built, or when home or the
+/// stack lies on a tile no region covers, there is nothing to judge by and every such stack
+/// counts. Members' places are read once, and only when a stack is out of reach from home, so
+/// the common pass costs a few region lookups a stack.
+struct Fetch<'a> {
+    w: &'a World,
+    cid: crate::ids::CommunityId,
+    home: TilePos,
+    members: std::cell::OnceCell<Vec<TilePos>>,
+}
+
+impl<'a> Fetch<'a> {
+    fn new(w: &'a World, cid: crate::ids::CommunityId, home: TilePos) -> Fetch<'a> {
+        Fetch {
+            w,
+            cid,
+            home,
+            members: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn can(&self, p: TilePos) -> bool {
+        let Some(nav) = self.w.nav.as_ref() else {
+            return true;
+        };
+        // A home or a stack on a tile no navigation region covers (a wall, a tile not yet
+        // walkable) cannot be told apart from a sealed room by comparing regions: nothing to
+        // judge by, so it counts as before.
+        if nav.component_of(self.home).is_none() || nav.component_of(p).is_none() {
+            return true;
+        }
+        if nav.reach(self.home, p) {
+            return true;
+        }
+        self.members
+            .get_or_init(|| {
+                let Some(c) = self.w.communities.iter().find(|c| c.id == self.cid) else {
+                    return Vec::new();
+                };
+                let mine: std::collections::BTreeSet<_> = c.members.iter().collect();
+                self.w
+                    .agents
+                    .iter()
+                    .filter(|a| a.alive && mine.contains(&a.id))
+                    .map(|a| a.pos)
+                    .collect()
+            })
+            .iter()
+            .any(|q| nav.reach(*q, p))
+    }
+
+    /// A stack the community holds that its people could fetch: ground only, the place `Here`
+    /// reads; a carried or kept stack has no tile to judge and is not asked.
+    fn stack(&self, it: &crate::items::Item) -> bool {
+        match it.place {
+            ItemPlace::Ground(p) => self.can(p),
+            _ => true,
+        }
+    }
+}
+
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return;
@@ -1423,10 +1490,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     building_chain(w, cid, &here, home);
 
     // 7. Food: a field of grain when stored food is low; sow empty field tiles, harvest ripe ones.
+    let fetch = Fetch::new(w, cid, home);
     let food = w
         .items
         .iter()
-        .filter(|it| it.kind.is_food() && here.holds_item(it))
+        .filter(|it| it.kind.is_food() && here.holds_item(it) && fetch.stack(it))
         .map(|it| it.count)
         .sum::<u32>();
     // The field's tiles (C71, D35): grown from a seed near home to the mouths there are, six
@@ -3948,14 +4016,16 @@ pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
         .max(1) as f32
 }
 
-/// Days of eating a community holds (#415): the food lying in its ground (`Here`) and what its
-/// members carry, against `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether
-/// tomorrow's food is secured.
+/// Days of eating a community holds (#415): the food lying in its ground (`Here`) where its
+/// people could walk to it (`Fetch`, #2096) and what its members carry, against
+/// `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether tomorrow's food is
+/// secured.
 pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return 0.0;
     };
     let here = Here::of(w, cid, c.home);
+    let fetch = Fetch::new(w, cid, c.home);
     let people = living_mouths(w, cid);
     let hours: f32 = w
         .items
@@ -3963,7 +4033,7 @@ pub fn food_days(w: &World, cid: crate::ids::CommunityId) -> f32 {
         .filter(|it| it.kind.is_food())
         .filter(|it| match it.place {
             ItemPlace::Carried(id) => c.members.contains(&id),
-            _ => here.holds_item(it),
+            _ => here.holds_item(it) && fetch.stack(it),
         })
         .map(|it| it.count as f32 * it.kind.nutrition_hours())
         .sum();
