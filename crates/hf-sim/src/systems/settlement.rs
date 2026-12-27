@@ -306,6 +306,28 @@ pub(super) fn reachable_from(
         })
 }
 
+/// Whether the camp has a hearth of its own that its people can use: one the `holds_at_home`
+/// circle takes in (#1927) and where someone from home can stand, the hearth's own tile or a
+/// tile beside it (`stand_tile`, as the cook order and the ring judge reach). The circle has no
+/// reach term, so a hearth sealed in a rock pocket twelve tiles away counted as the camp's own
+/// and no hearth was ever ordered: seven of ten founders froze beside it (#2098). Judged only
+/// while home itself is on open ground, as the ring is: a home nobody can stand on reaches
+/// nothing, and every hearth would count as lost. With no navigation built there is nothing to
+/// judge by and the circle alone counts, as `reachable_from` does; the helper builds nothing,
+/// so asking it changes nothing about what the rest of the pass finds.
+fn camp_hearth_stands(w: &World, here: &Here) -> bool {
+    let home = here.home;
+    let judge = w
+        .nav
+        .as_ref()
+        .is_some_and(|n| n.component_of(home).is_some());
+    w.structures.iter().any(|s| {
+        s.kind == StructureKind::Hearth
+            && here.holds_at_home(s.pos)
+            && (!judge || crate::work::planner::stand_tile(w, home, s.pos).is_some())
+    })
+}
+
 fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
         return;
@@ -539,10 +561,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
     let rough_stone = count_kind(w, &here, ItemKind::RoughStone);
     let blocks = count_kind(w, &here, ItemKind::StoneBlock) + rough_stone;
-    let hearth_stands = w
-        .structures
-        .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos));
+    let hearth_stands = camp_hearth_stands(w, &here);
     let blocks_wanted = wanted_blocks_for_sites(w, cid) + if hearth_stands { 0 } else { 4 };
     // The hearth is costed in rough stone, and a requirement is met by its item kind exactly, so
     // a dressed block never satisfies it (#2101). A camp whose whole stock was dressed stone read
@@ -601,10 +620,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // 5. A hearth near the stockpile once there are blocks or a quarry.
     // Their own hearth (the M4 review: a community that split off counted the old one's,
     // never built one, and thirteen of it froze in a winter).
-    if !w
-        .structures
-        .iter()
-        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
+    if !hearth_stands
         && !has_designation(w, |k| {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
