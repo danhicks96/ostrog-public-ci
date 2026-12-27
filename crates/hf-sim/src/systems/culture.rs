@@ -26,8 +26,25 @@ pub fn observe(w: &mut World) {
         }
     }
     if w.culture_log.len() > 200 {
-        let cut = w.culture_log.len() - 200;
-        w.culture_log.drain(..cut);
+        // The death behind a restless dead's haunting stays while the haunting does, so a
+        // carving can still lay it to rest however many later events have been recorded
+        // (#1664). The log is otherwise bounded as before.
+        let held: std::collections::BTreeSet<EventId> = w
+            .agents
+            .iter()
+            .flat_map(|a| a.conditions.iter())
+            .filter(|c| c.kind == crate::conditions::ConditionKind::Unrested)
+            .map(|c| c.cause)
+            .collect();
+        let mut cut = w.culture_log.len() - 200;
+        w.culture_log.retain(|(id, _, _)| {
+            if cut > 0 && !held.contains(id) {
+                cut -= 1;
+                false
+            } else {
+                true
+            }
+        });
     }
 }
 

@@ -642,19 +642,35 @@ fn talk_of_who_opened_the_way_goes_round_and_another_accuses_them() {
         &e.kind,
         EventKind::Judged { of, wrongly: true, .. } if *of == keeper
     )));
-    // H thinks well of G; they talk, three times.
+    // H thinks well of G and of two others who also suspect the opener (#1953: one teller
+    // repeating themselves is one witness, so it takes independent tellers); each talks to H.
     let hi = w.agents.iter().position(|a| a.id == h).unwrap();
     let t = w.meta.tick;
-    w.agents[hi].relate(g, 0.8, 0.5, t);
+    let now = w.meta.tick;
+    let extra: Vec<_> = w
+        .agents
+        .iter()
+        .filter(|a| a.alive && !a.is_child(now) && ![g, h, opener, keeper].contains(&a.id))
+        .map(|a| a.id)
+        .take(2)
+        .collect();
+    assert_eq!(extra.len(), 2, "two more who could tell H");
+    let tellers = [g, extra[0], extra[1]];
+    for x in &tellers[1..] {
+        hf_sim::societies::suspect(&mut w, *x, opener, 1.0);
+    }
+    for x in &tellers {
+        w.agents[hi].relate(*x, 0.8, 0.5, t);
+    }
     let before = w.agents[hi].opinion_of(opener);
-    for _ in 0..3 {
+    for x in &tellers {
         w.last_events = vec![hf_sim::events::Event {
             id: hf_sim::ids::EventId(0),
             tick: w.meta.tick,
             at: None,
             severity: hf_sim::events::Severity::Minor,
             kind: EventKind::Talked {
-                a: g,
+                a: *x,
                 b: h,
                 warmth: 0.5,
             },

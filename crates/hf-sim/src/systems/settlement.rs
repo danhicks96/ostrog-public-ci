@@ -600,7 +600,18 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     }
 
     // 3. Wood: keep a few logs on hand; fell nearby trees when short.
-    let logs = count_kind(w, &here, ItemKind::Log);
+    // Only logs someone of the settlement could walk to are stock (#1951): a stack lying where
+    // nobody can fetch it is no wood, and must not hold back the felling of trees they can.
+    let logs: u32 = w
+        .items
+        .iter()
+        .filter(|it| {
+            it.kind == ItemKind::Log
+                && here.holds_item(it)
+                && matches!(it.place, ItemPlace::Ground(p) if reachable_from(w, cid, home, p))
+        })
+        .map(|it| it.count)
+        .sum();
     let chain = chain_needs(w, cid, &here);
     let logs_wanted = 6 + wanted_logs_for_sites(w, cid) + chain.logs;
     let chops_open = open_orders(w, cid)
@@ -1394,7 +1405,23 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .or_else(|| crate::houses::layout(&plan, crate::houses::bed_gap(w, cid)).stair)
     });
     if let (Some(origin), Some(stair_top)) = (house, stair) {
-        if house_complete(w, origin) && people >= 6 {
+        // A cellar needs a reason (#1783): the stairs are begun only when the stores already hold
+        // `CELLAR_FOOD_STACKS` stacks of food, or a cellar was begun before (stairs or digging
+        // there), so a finished house with six people and nothing stored digs nothing.
+        let begun = {
+            let floor_layer = stair_top.offset(0, 0, -1);
+            let ground = stair_top.offset(0, 0, -2);
+            w.grid.get(floor_layer).shape != Shape::Wall
+                || w.designations
+                    .iter()
+                    .any(|d| d.pos == floor_layer || d.pos == ground)
+        };
+        let stored = w
+            .items
+            .iter()
+            .filter(|it| it.kind.is_food() && here.holds_item(it))
+            .count();
+        if house_complete(w, origin) && people >= 6 && (begun || stored >= CELLAR_FOOD_STACKS) {
             // Two levels down: through the floor layer, into the rock, so the house floor
             // above the room keeps its support.
             let floor_layer = stair_top.offset(0, 0, -1);
@@ -2232,7 +2259,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 let cut: Vec<TilePos> = w
                     .plants
                     .iter()
-                    .filter(|p| p.alive && of_it(p) && p.pos.dist(home) <= 50)
+                    .filter(|p| p.alive && of_it(p) && p.cuttable() && p.pos.dist(home) <= 50)
                     .map(|p| p.pos)
                     .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
                     .take(2 - open)
@@ -2865,12 +2892,15 @@ fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<Til
 /// unworked and counted against the quota of cooks, and a second hearth standing open was never
 /// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
 /// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
+/// A hearth nearer a camp the community has left is not one of theirs to cook at (#1927).
 fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
     w.ensure_nav();
     w.structures
         .iter()
         .filter(|s| {
-            s.kind == StructureKind::Hearth && here.holds(s.pos) && s.hearth_status(&w.grid).is_ok()
+            s.kind == StructureKind::Hearth
+                && here.holds_at_home(s.pos)
+                && s.hearth_status(&w.grid).is_ok()
         })
         .map(|s| s.pos)
         .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
@@ -3000,7 +3030,9 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
         let reeds: Vec<TilePos> = w
             .plants
             .iter()
-            .filter(|p| p.alive && p.kind == PlantKind::Reed && p.pos.dist(home) <= 50)
+            .filter(|p| {
+                p.alive && p.kind == PlantKind::Reed && p.cuttable() && p.pos.dist(home) <= 50
+            })
             .map(|p| p.pos)
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .take(want as usize)
@@ -3243,6 +3275,20 @@ fn stands_on_the_line(w: &World, q: TilePos) -> bool {
         .iter()
         .any(|s| s.pos == q && s.kind != StructureKind::Stockpile)
         || w.roofs.contains_key(&q)
+        || at_a_house_door(w, q)
+}
+
+/// The tile just outside the door of a roofed building: a wall there would shut the house in
+/// (#1973), so the line goes round it as it goes round a bench.
+fn at_a_house_door(w: &World, q: TilePos) -> bool {
+    [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
+        let d = q.offset(*dx, *dy, 0);
+        w.grid.in_bounds(d)
+            && w.grid.get(d).flags.has(crate::world::TileFlags::DOOR)
+            && [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .iter()
+                .any(|(ex, ey)| w.roofs.contains_key(&d.offset(*ex, *ey, 0)))
+    })
 }
 
 /// Whether the outline tile `q` is the roofed floor of a building whose every way out (a door,
@@ -4016,6 +4062,11 @@ pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
         .max(1) as f32
 }
 
+/// Stacks of food in a community's stores before it digs a cellar to keep them in (#1783).
+// scaffold: six stacks of any food is a fixed threshold; what should make people dig a cellar
+// (food spoiling, nowhere to store it) is a design question on the board (#1783).
+pub const CELLAR_FOOD_STACKS: usize = 6;
+
 /// Days of eating a community holds (#415): the food lying in its ground (`Here`) where its
 /// people could walk to it (`Fetch`, #2096) and what its members carry, against
 /// `EATING_HOURS_A_DAY` a living member. Read by `decide` for whether tomorrow's food is
@@ -4115,6 +4166,7 @@ pub fn make(w: &mut World, kind: DesignationKind, pos: TilePos, priority: u8) ->
         DesignationKind::Tame(_) => (times::HUNT, vec![]),
         DesignationKind::Tend(_) => (times::TEND, vec![]),
         DesignationKind::TakeLimb(_) => (times::TAKE_LIMB, vec![]),
+        DesignationKind::Unbind(_) => (times::UNBIND, vec![]),
         DesignationKind::Douse => (times::DOUSE, vec![]),
         DesignationKind::FetchWater => (times::POUR, vec![]),
         DesignationKind::BeatOut => (times::BEAT, vec![]),
@@ -5011,5 +5063,46 @@ mod upper_storey_reason_tests {
             upper_storey_reason(true, true, true),
             Some(UpperStoreyReason::CulturalPreference)
         );
+    }
+}
+
+#[cfg(test)]
+mod doorstep_tests {
+    use super::stands_on_the_line;
+    use crate::ids::TilePos;
+    use crate::world::gen::GenParams;
+    use crate::world::{Material, TileFlags};
+    use crate::World;
+
+    /// #1973: the tile outside a house's door is on the line, so the ring goes round it and the
+    /// house is not shut in; a bare tile away from any door is not.
+    #[test]
+    fn the_doorstep_of_a_house_stands_on_the_line_and_bare_ground_does_not() {
+        let mut w = World::generate(7313, GenParams::small());
+        w.flatten(0, 0, 40, 40, 1);
+        w.build_house(10, 10, 7, 6, 1, Material::WOOD, Material::SOIL);
+        w.rebuild_caches();
+        let mut steps = Vec::new();
+        for x in 8..19 {
+            for y in 8..18 {
+                let d = TilePos::new(x, y, 2);
+                if w.grid.get(d).flags.has(TileFlags::DOOR) {
+                    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                        let q = d.offset(dx, dy, 0);
+                        if !w.roofs.contains_key(&q) && w.grid.walkable(q) {
+                            steps.push(q);
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            !steps.is_empty(),
+            "the house has a door with a step outside"
+        );
+        for q in &steps {
+            assert!(stands_on_the_line(&w, *q), "the doorstep {q:?}");
+        }
+        assert!(!stands_on_the_line(&w, TilePos::new(30, 30, 2)));
     }
 }

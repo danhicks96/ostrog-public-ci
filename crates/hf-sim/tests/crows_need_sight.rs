@@ -34,6 +34,7 @@ fn band(members: Vec<AgentId>, tick: u64, w: &World) -> Band {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,

@@ -83,7 +83,7 @@ pub(super) fn request(w: &mut World, cid: CommunityId, here: &Here) {
     // dark and empty, never for a charged lamp waiting for a visit.
     if w.structures.iter().any(|s| {
         usable(w, s)
-            && here.holds(s.pos)
+            && here.holds_at_home(s.pos)
             && (s.kind == StructureKind::Hearth
                 || (!s.active && !w.lamp_ticks.contains_key(&s.id) && dark(w, s.pos)))
     }) && !w
@@ -98,7 +98,7 @@ pub(super) fn request(w: &mut World, cid: CommunityId, here: &Here) {
             .iter()
             .find(|s| {
                 s.kind == StructureKind::Workbench
-                    && here.holds(s.pos)
+                    && here.holds_at_home(s.pos)
                     && crate::work::planner::splitting_bench(w, s.pos) == Some(s.id)
             })
             .map(|s| s.pos)
@@ -116,7 +116,7 @@ pub(super) fn request(w: &mut World, cid: CommunityId, here: &Here) {
         .filter(|s| {
             !s.active
                 && usable(w, s)
-                && here.holds(s.pos)
+                && here.holds_at_home(s.pos)
                 && (s.kind == StructureKind::Hearth || dark(w, s.pos))
         })
         .map(|s| {

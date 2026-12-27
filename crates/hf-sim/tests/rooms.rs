@@ -203,6 +203,22 @@ fn the_better_room_wins_at_equal_distance() {
     c.house_sites = vec![bare.offset(-1, -1, 0), fine.offset(-1, -1, 0)];
     c.house_plans = vec![room_round(bare), room_round(fine)];
     w.communities.push(c);
+    // The houses are roofed: a room with no cover left is no room (#1649).
+    for p in room_round(bare)
+        .floor
+        .iter()
+        .chain(room_round(fine).floor.iter())
+    {
+        w.roofs.insert(
+            *p,
+            hf_sim::building::Roof {
+                material: Material::THATCH,
+                quality: 0.7,
+                built: 0,
+                snow: 0.0,
+            },
+        );
+    }
     let (bare_room, fine_room) = (
         room_stats(&w, &w.communities[0].house_plans[0], 1).impressiveness(),
         room_stats(&w, &w.communities[0].house_plans[1], 1).impressiveness(),
@@ -358,6 +374,18 @@ fn a_cramped_night_and_a_fine_night_feel_different() {
             c.house_sites.push(p.floor[0]);
             c.house_plans.push(p.clone());
         }
+    }
+    // The houses are roofed: a room with no cover left is no room (#1649).
+    for p in hut.floor.iter().chain(house.floor.iter()) {
+        w.roofs.insert(
+            *p,
+            hf_sim::building::Roof {
+                material: Material::THATCH,
+                quality: 0.7,
+                built: 0,
+                snow: 0.0,
+            },
+        );
     }
     for p in &hut.floor[..3] {
         w.place_structure(StructureKind::Bed, *p, Material::AIR, false);

@@ -370,6 +370,7 @@ fn a_hungry_band_with_nothing_known_growing_looks_round_its_camp() {
         welcomed: false,
         pursuits: Vec::new(),
         raiders: Vec::new(),
+        rations: Vec::new(),
         envoys: Vec::new(),
         eaten: 0,
         night: 0,

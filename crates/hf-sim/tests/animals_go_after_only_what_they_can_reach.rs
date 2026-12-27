@@ -18,6 +18,7 @@ use hf_sim::agents::Species;
 use hf_sim::ids::{AgentId, TilePos};
 use hf_sim::mind::Activity;
 use hf_sim::plants::{Plant, PlantKind};
+use hf_sim::structures::StructureKind;
 use hf_sim::systems::animals::STRIPE;
 use hf_sim::time::TICKS_PER_HOUR;
 use hf_sim::world::gen::GenParams;
@@ -43,10 +44,10 @@ fn at(x: i32, y: i32) -> TilePos {
 /// Closes the tile `p` in granite on every side and above: a ring three high round it and a
 /// stone ceiling over it, so no walk leads in or out.
 fn seal(w: &mut World, p: TilePos) {
-    for z in 2..=4 {
+    for z in p.z..=p.z + 2 {
         for dx in -1..=1 {
             for dy in -1..=1 {
-                if (dx, dy) != (0, 0) || z >= 3 {
+                if (dx, dy) != (0, 0) || z > p.z {
                     w.grid.set(
                         TilePos::new(p.x + dx, p.y + dy, z),
                         Tile::solid(Material::GRANITE),
@@ -345,6 +346,34 @@ fn a_hart_with_four_trees_open_and_four_sealed_picks_only_the_open_ones() {
 
 // ---- #2032: the cave slime ----
 
+/// A tile of the dark hall the slime lives in.
+fn below(x: i32, y: i32) -> TilePos {
+    TilePos::new(x, y, -6)
+}
+
+/// A flat hall in the rock with no lamp in it. A slime does not set out for lit ground (#1665),
+/// and all ground under the sky counts as lit, so its forage is staged here, not in the meadow.
+fn dark_hall(seed: u64) -> World {
+    let mut w = meadow(seed);
+    for x in 22..=44 {
+        for y in 22..=48 {
+            let p = below(x, y);
+            w.grid
+                .set(p.offset(0, 0, -1), Tile::solid(Material::GRANITE));
+            w.grid.set(p, Tile::AIR);
+            w.grid
+                .set(p.offset(0, 0, 1), Tile::solid(Material::GRANITE));
+        }
+    }
+    w.rebuild_caches();
+    hf_sim::underground::rebuild_lights(&mut w);
+    assert!(
+        hf_sim::underground::firelight_at(&w, below(30, 30)) <= 0.1,
+        "the hall is dark"
+    );
+    w
+}
+
 /// A slime hungry (0.2 against the coded 0.6) at `p`.
 fn hungry_slime(w: &mut World, p: TilePos) -> AgentId {
     let id = beast(w, Species::Slime, p);
@@ -357,30 +386,30 @@ fn hungry_slime(w: &mut World, p: TilePos) -> AgentId {
 fn a_hungry_slime_creeps_to_the_mushroom_it_can_reach_not_the_nearer_one_sealed_away() {
     // The issue's case: a mushroom sealed in stone five tiles off, the other in the open twelve.
     // It moves one turn in two, so about half the visits set out; none used to.
-    let mut w = meadow(2032);
-    let slime = hungry_slime(&mut w, at(30, 30));
-    mushroom(&mut w, at(35, 30));
-    mushroom(&mut w, at(30, 42));
-    seal(&mut w, at(35, 30));
+    let mut w = dark_hall(2032);
+    let slime = hungry_slime(&mut w, below(30, 30));
+    mushroom(&mut w, below(35, 30));
+    mushroom(&mut w, below(30, 42));
+    seal(&mut w, below(35, 30));
     settle(&mut w);
     let goals = visits(&mut w, slime, 100);
-    let went = goals.iter().filter(|g| **g == Some(at(30, 42))).count();
+    let went = goals.iter().filter(|g| **g == Some(below(30, 42))).count();
     assert!(
         went >= 25,
         "it set out for the reachable one on {went} of 100"
     );
     assert!(
-        goals.iter().all(|g| *g != Some(at(35, 30))),
+        goals.iter().all(|g| *g != Some(below(35, 30))),
         "and never for the sealed one"
     );
 }
 
 #[test]
 fn a_hungry_slime_with_only_a_sealed_mushroom_does_not_set_its_course_for_it() {
-    let mut w = meadow(2032);
-    let slime = hungry_slime(&mut w, at(30, 30));
-    mushroom(&mut w, at(35, 30));
-    seal(&mut w, at(35, 30));
+    let mut w = dark_hall(2032);
+    let slime = hungry_slime(&mut w, below(30, 30));
+    mushroom(&mut w, below(35, 30));
+    seal(&mut w, below(35, 30));
     settle(&mut w);
     let goals = visits(&mut w, slime, 100);
     assert!(
@@ -392,16 +421,45 @@ fn a_hungry_slime_with_only_a_sealed_mushroom_does_not_set_its_course_for_it() {
 #[test]
 fn a_hungry_slime_still_creeps_to_the_nearest_of_two_mushrooms_it_can_reach() {
     // The control: nothing is sealed, so the choice is the nearest, as it always was.
-    let mut w = meadow(2032);
-    let slime = hungry_slime(&mut w, at(30, 30));
-    mushroom(&mut w, at(35, 30));
-    mushroom(&mut w, at(30, 42));
+    let mut w = dark_hall(2032);
+    let slime = hungry_slime(&mut w, below(30, 30));
+    mushroom(&mut w, below(35, 30));
+    mushroom(&mut w, below(30, 42));
     settle(&mut w);
     let goals = visits(&mut w, slime, 100);
-    let near = goals.iter().filter(|g| **g == Some(at(35, 30))).count();
+    let near = goals.iter().filter(|g| **g == Some(below(35, 30))).count();
     assert!(near >= 25, "it set out for the near one on {near} of 100");
     assert!(
-        goals.iter().all(|g| *g != Some(at(30, 42))),
+        goals.iter().all(|g| *g != Some(below(30, 42))),
         "and never for the far one while the near one stands"
+    );
+}
+
+#[test]
+fn a_hungry_slime_passes_over_a_lit_mushroom_for_a_dark_one_further_off() {
+    // A slime does not set out for lit ground (#1665). The nearest mushroom was chosen first and
+    // its light looked at after, so a lamp beside it left the slime hungry with food in the dark.
+    let mut w = dark_hall(2032);
+    let slime = hungry_slime(&mut w, below(30, 30));
+    mushroom(&mut w, below(34, 30));
+    mushroom(&mut w, below(30, 37));
+    w.place_structure(
+        StructureKind::Lamp,
+        below(37, 30),
+        Material::STONE_BLOCK,
+        true,
+    );
+    settle(&mut w);
+    hf_sim::underground::rebuild_lights(&mut w);
+    let light = |p| hf_sim::underground::firelight_at(&w, p);
+    assert!(light(below(34, 30)) > 0.1, "the near one is lit");
+    assert!(light(below(30, 37)) <= 0.1, "the far one is in the dark");
+    assert!(light(below(30, 30)) <= 0.1, "and so is the slime");
+    let goals = visits(&mut w, slime, 100);
+    let went = goals.iter().filter(|g| **g == Some(below(30, 37))).count();
+    assert!(went >= 25, "it set out for the dark one on {went} of 100");
+    assert!(
+        goals.iter().all(|g| *g != Some(below(34, 30))),
+        "and never for the lit one"
     );
 }

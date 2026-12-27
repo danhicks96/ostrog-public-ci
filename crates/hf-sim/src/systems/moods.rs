@@ -137,10 +137,24 @@ fn causes(w: &World, i: usize) -> Vec<(EventId, String, String, Option<AgentId>,
 /// what they have seen or been told of, and a work they cannot gather for was dropped at once.)
 fn materials(w: &World, i: usize, home: TilePos, blade: bool) -> Option<(u8, Material, TilePos)> {
     let a = &w.agents[i];
+    // The nearest finished station the artisan can walk up to (#1646), not the first one
+    // listed: the work planner turns away a bench no route reaches, and the mood with it.
     let station = |k: StructureKind| {
+        let can_reach = |p: TilePos| {
+            w.nav.as_ref().is_none_or(|n| {
+                [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+                    .iter()
+                    .any(|(dx, dy)| {
+                        let q = p.offset(*dx, *dy, 0);
+                        w.grid.walkable(q) && n.reach(a.pos, q)
+                    })
+            })
+        };
         w.structures
             .iter()
-            .find(|s| s.kind == k && s.progress >= 1.0 && s.pos.dist(home) <= 45)
+            .filter(|s| s.kind == k && s.progress >= 1.0 && s.pos.dist(home) <= 45)
+            .filter(|s| can_reach(s.pos))
+            .min_by_key(|s| (s.pos.dist(home), s.pos.x, s.pos.y, s.pos.z))
             .map(|s| s.pos)
     };
     let have = |k: ItemKind, m: Material| -> bool {

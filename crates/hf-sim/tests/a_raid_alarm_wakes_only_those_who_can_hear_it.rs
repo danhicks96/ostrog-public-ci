@@ -69,6 +69,7 @@ fn raid(watch: bool) -> Raid {
         welcomed: false,
         pursuits: vec![],
         raiders: vec![],
+        rations: vec![],
         envoys: vec![],
         eaten: 0,
         night: 0,

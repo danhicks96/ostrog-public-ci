@@ -294,22 +294,40 @@ fn places_of(w: &World, t: Trouble) -> Vec<crate::ids::CommunityId> {
         .unwrap_or_default()
 }
 
-/// Someone needing care carries a burn: what the fire did, which a fall or a blow does not.
-fn burned(w: &World) -> bool {
+/// Whether someone in a settlement now hurt has a wound that a person struck, not a fall (#1934).
+fn fought_over(w: &World) -> bool {
+    let hurt = felt_in(w, Trouble::Hurt);
     settled(w).iter().any(|a| {
-        a.body.needs_care()
+        a.community.is_some_and(|c| hurt.contains(&c))
+            && a.body.needs_care()
+            && a.body.wounds.iter().any(|x| x.by.is_some())
+    })
+}
+
+/// Whether someone in a settlement now hurt carries a burn got since the fire now burning began:
+/// what this fire did, not a hearth burn from days back or a fire elsewhere (#1934).
+fn burned(w: &World) -> bool {
+    let hurt = felt_in(w, Trouble::Hurt);
+    let Some(since) = w.fires.iter().map(|f| f.since).min() else {
+        return false;
+    };
+    settled(w).iter().any(|a| {
+        a.community.is_some_and(|c| hurt.contains(&c))
+            && a.body.needs_care()
             && a.body
                 .wounds
                 .iter()
-                .any(|x| x.kind == crate::body::WoundKind::Burn)
+                .any(|x| x.kind == crate::body::WoundKind::Burn && x.since >= since)
     })
 }
 
 /// Did one of the troubles already going plainly feed this one? Only where the source supports
-/// it (#1619): hunger, fever and wounds must be in one settlement's houses, and a fire is
-/// blamed for hurt people only when one of them is burned.
+/// it (#1619, #1934): hunger, fever and wounds must be in one settlement's houses; the stores
+/// were taken from the settlement now hungry; hurt is fighting only when a person's blow
+/// wounded someone there; and a fire is blamed only for a burn it gave.
 fn cause(w: &World, t: Trouble, during: &[Trouble]) -> Option<&'static str> {
-    let raided = w.bands.iter().any(|b| b.taken > 0 && !b.welcomed);
+    let raided = w.bands.iter().any(|b| b.taken > 0 && !b.welcomed)
+        && crate::threat::target(w).is_some_and(|c| felt_in(w, Trouble::Hunger).contains(&c.id));
     let with = |k: Trouble| during.contains(&k) && together(w, t, k);
     match t {
         Trouble::Hunger if during.contains(&Trouble::Strangers) && raided => {
@@ -320,7 +338,9 @@ fn cause(w: &World, t: Trouble, during: &[Trouble]) -> Option<&'static str> {
         Trouble::Fever if with(Trouble::Hunger) => Some("people are weak from hunger"),
         Trouble::Fever if during.contains(&Trouble::Cold) => Some("the cold gets into everyone"),
         Trouble::Fever if with(Trouble::Hurt) => Some("wounds went bad"),
-        Trouble::Hurt if during.contains(&Trouble::Strangers) => Some("there has been fighting"),
+        Trouble::Hurt if during.contains(&Trouble::Strangers) && fought_over(w) => {
+            Some("there has been fighting")
+        }
         Trouble::Hurt if during.contains(&Trouble::Fire) && burned(w) => {
             Some("the fire caught people")
         }

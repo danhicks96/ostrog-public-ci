@@ -364,8 +364,12 @@ pub fn between_sites(w: &mut World) {
             if back == 0 {
                 continue;
             }
-            // Only what is paid for goes: a gives as many as b's goods pay for.
-            let give = ((back as f32 * pb / pa.max(0.05)).round() as u32).clamp(1, na);
+            // Only what is paid for goes: a gives as many as b's goods pay for. An offer that
+            // pays for less than one unit buys nothing, so no unit is forced out for it (#1610).
+            let give = ((back as f32 * pb / pa.max(0.05)).round() as u32).min(na);
+            if give == 0 {
+                continue;
+            }
             let ma = a.store_material.get(&ka).copied().unwrap_or(Material::AIR);
             for (k, other, gave, got, m) in [
                 (i, b.id, (ka, give), (kb, back), mb),

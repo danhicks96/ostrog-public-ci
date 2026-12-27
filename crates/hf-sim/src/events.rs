@@ -1674,6 +1674,14 @@ pub enum EventKind {
         at: TilePos,
         what: String,
     },
+    /// Appended (#1966): a community's last water barrel is gone and the water it held went with
+    /// it, `amount` drinks of it. Also what is written when a save made before barrels held the
+    /// water has a count and no barrel to hold it.
+    WaterSpilled {
+        community: CommunityId,
+        at: TilePos,
+        amount: u32,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1898,7 +1906,8 @@ impl Event {
             | Burned { .. }
             | Flooded { .. }
             | Receded
-            | FellToWeather { .. } => vec![],
+            | FellToWeather { .. }
+            | WaterSpilled { .. } => vec![],
             CaravanLost { .. } => vec![],
             TrueDream { agent, .. } => vec![*agent],
             Born {
@@ -2254,6 +2263,7 @@ impl Event {
             Flooded { .. } => "flooded",
             Receded => "receded",
             FellToWeather { .. } => "fell_to_weather",
+            WaterSpilled { .. } => "water_spilled",
         }
     }
 }

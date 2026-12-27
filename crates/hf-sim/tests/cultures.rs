@@ -128,6 +128,12 @@ fn two_rites_two_thoughts() {
         let mut ev = None;
         let mut marred = false;
         for _ in 0..TICKS_PER_DAY {
+            // The one who keeps another rite stands by and sees it (#1667: one who did not
+            // see it takes no offence).
+            let at = w.agents.iter().find(|a| a.id == ids[0]).unwrap().pos;
+            let o = w.agents.iter().position(|a| a.id == ids[2]).unwrap();
+            w.agents[o].pos = at;
+            w.agents[o].activity = hf_sim::mind::Activity::Idle;
             w.step();
             if let Some(e) = w
                 .last_events
@@ -268,5 +274,58 @@ fn one_who_holds_it_wrong_will_not_fell_a_living_tree() {
     assert!(
         !felled_within(Some(-0.9), 12),
         "nobody who holds it wrong fells it"
+    );
+}
+
+/// #1667: only one who saw the rite, or laid them to rest, takes offence at it; a member asleep
+/// and out of it has seen nothing.
+#[test]
+fn a_sleeper_takes_no_offence_at_a_rite_they_did_not_see() {
+    let mut w = World::generate(4601, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = TICKS_PER_HOUR * 10;
+    w.rebuild_caches();
+    let ids = w.found_party(4);
+    w.meta.autoplan = false;
+    let cid = w.communities[0].id;
+    let tick = w.meta.tick;
+    for (k, id) in ids.iter().enumerate() {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        let a = &mut w.agents[i];
+        a.pos = w.grid.surface(30 + k as i32, 30);
+        a.activity = hf_sim::mind::Activity::Idle;
+        a.rite = if k < 2 { Rite::Bury } else { Rite::Hall };
+        a.beliefs
+            .hold(Topic::Burial, 0.8, 0.9, Source::Culture(0), tick);
+        if k > 0 {
+            a.relate(ids[0], 0.5, 0.5, tick);
+        }
+    }
+    // One of the Hall keepers sleeps, well away from the rite.
+    let far = w.grid.surface(55, 55);
+    let s = w.agents.iter().position(|a| a.id == ids[3]).unwrap();
+    w.agents[s].pos = far;
+    w.agents[s].activity = hf_sim::mind::Activity::Sleeping {
+        bed: None,
+        until: tick + TICKS_PER_DAY,
+    };
+    hf_sim::systems::life::die(&mut w, ids[0], "fever".into());
+    assert!(hf_sim::systems::rites::lay_to_rest(
+        &mut w,
+        ids[0],
+        cid,
+        Some(ids[1]),
+        false
+    ));
+    assert!(
+        has_thought(&w, ids[2], ThoughtKind::RiteBroken).is_some(),
+        "the one who stood by and keeps another rite is troubled"
+    );
+    assert_eq!(
+        has_thought(&w, ids[3], ThoughtKind::RiteBroken),
+        None,
+        "the sleeper far off saw nothing"
     );
 }
