@@ -209,6 +209,33 @@ fn a_pond_the_settlement_cannot_walk_to_is_not_where_the_fishing_goes() {
     assert_ne!(Some(near), hf_sim::fish::surface_spot(&w, home));
 }
 
+/// The settlement's marker built over, with someone of the place outside it, does not end the
+/// fishing: water they can walk to is still fished. With nobody left outside, there is none.
+#[test]
+fn a_home_tile_built_over_does_not_end_the_fishing() {
+    let (mut w, home, _) = pond_world();
+    let far = home.offset(15, 0, 0);
+    open_water(&mut w, far);
+    w.meta.founding_site = home;
+    let who = w.found_party(1)[0];
+    let i = w.agents.iter().position(|a| a.id == who).unwrap();
+    assert!(w
+        .communities
+        .iter()
+        .any(|c| c.home == home && c.members.contains(&who)));
+    w.agents[i].pos = home.offset(0, 1, 0);
+    w.grid.set(home, Tile::solid(Material::WOOD));
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert_eq!(hf_sim::fish::surface_spot(&w, home), Some(far));
+    w.agents[i].alive = false;
+    assert_eq!(
+        hf_sim::fish::surface_spot(&w, home),
+        None,
+        "nobody left who can walk there"
+    );
+}
+
 fn rained_on(container: bool) -> u32 {
     let mut w = World::generate(7, GenParams::small());
     w.flatten(2, 2, 60, 60, 1);

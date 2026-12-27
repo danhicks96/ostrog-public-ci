@@ -114,6 +114,16 @@ pub fn open_spot(w: &World, home: TilePos) -> Option<TilePos> {
 /// `surface_spot`, of the water `ok` allows.
 fn surface_spot_where(w: &World, home: TilePos, ok: impl Fn(TilePos) -> bool) -> Option<TilePos> {
     let g = &w.grid;
+    // The home tile can be built over, or shut in, while its people stand outside: water one of
+    // them can walk to is still theirs to fish, as with the food they can fetch (settlement.rs).
+    let members: Vec<TilePos> = w
+        .communities
+        .iter()
+        .filter(|c| c.home == home)
+        .flat_map(|c| &c.members)
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id && a.alive))
+        .map(|a| a.pos)
+        .collect();
     let mut best: Option<(i32, TilePos)> = None;
     for dy in -40..=40 {
         for dx in -40..=40 {
@@ -126,12 +136,14 @@ fn surface_spot_where(w: &World, home: TilePos, ok: impl Fn(TilePos) -> bool) ->
             if !g.get(p).is_water() || stock(w, p) < 3.0 || !ok(p) {
                 continue;
             }
-            // A bank the settlement can walk to (#1618), as at a cavern's pool.
+            // A bank the settlement can walk to (#1618), from home or from where one of them is.
             let bank = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(a, b)| {
                 let q = p.offset(*a, *b, 0);
                 g.walkable(q)
                     && !g.get(q).is_water()
-                    && w.nav.as_ref().is_none_or(|nav| nav.reach(home, q))
+                    && w.nav.as_ref().is_none_or(|nav| {
+                        nav.reach(home, q) || members.iter().any(|m| nav.reach(*m, q))
+                    })
             });
             if !bank {
                 continue;

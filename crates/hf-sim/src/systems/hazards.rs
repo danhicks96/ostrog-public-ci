@@ -1267,7 +1267,8 @@ fn flee_step(w: &mut World) {
         }
         // Someone chilled through does not leave a fire for the dark because there is water a few
         // steps off. They go when it is at their side, or once they are warm enough to mind it.
-        if !a.activity.is_asleep() && worth_the_flood(w, a) {
+        // A beast does not weigh it: it gets out (#1609).
+        if a.species == Species::Person && !a.activity.is_asleep() && worth_the_flood(w, a) {
             continue;
         }
         // Already on the way to ground clear of it.
