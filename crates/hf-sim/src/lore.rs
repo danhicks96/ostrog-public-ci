@@ -318,6 +318,7 @@ pub fn sensed(w: &World) -> Vec<(u32, Claim)> {
 /// telling. Those who hold that strangers bring harm, or fear what they cannot explain, tell it
 /// darker.
 pub fn on_talk(w: &mut World, i: usize, j: usize) {
+    // scaffold: forces if !r.gen_bool(0.5) { continue; } (pass valley-history tale during talk).
     let tick = w.meta.tick;
     for (t, l) in [(i, j), (j, i)] {
         // An infant or small child hears a tale but does not tell one (D101, OST-870).
@@ -378,6 +379,7 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
 /// strangers bring harm, or are cautious, tell it darker. Returns the version told and whether
 /// it changed.
 pub fn tell(
+    // scaffold: forces r.gen_bool(if dark { 0.45 } else { 0.2 }) (valley-history tale drift).
     w: &mut World,
     t: usize,
     l: usize,

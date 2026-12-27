@@ -167,6 +167,7 @@ pub fn fame(s: &crate::legend::Story, tick: u64) -> f32 {
 /// every band knew every named thing and its tile, and two valleys in four lost all of them
 /// by day 300 (docs/history/FIXLOG.md 2026-10-21 C68).
 pub fn word_of(
+    // scaffold: forces word_of scales (f*few) (good precedent), but fame() has hard 30-day age cutoff.
     w: &World,
     home: TilePos,
     site: u32,
@@ -538,6 +539,14 @@ fn home(w: &World) -> Option<TilePos> {
 
 /// The places beyond the valley eat and grow. A hungry place may send people.
 fn sites_daily(w: &mut World) {
+    // scaffold: forces s.hungry_days >= 2 hard gate before raid check.
+    // scaffold: forces since last_band > 8 * TICKS_PER_DAY (8-day band cooldown).
+    // scaffold: forces w.since_party() >= 4 * TICKS_PER_DAY (4-day post-arrival grace).
+    // scaffold: forces BEATEN_SET_ASIDE = 3 in 1 yr -> GRUDGE_SET_ASIDE_DAYS = 40 truce & zeroes grudge.
+    // scaffold: forces day.is_multiple_of(20) -> grudge -= 1.
+    // scaffold: forces GRUDGE_HOST = 4 hard step from 0% to 25% host dispatch.
+    // scaffold: forces s.hungry_days >= 2 && ... && r.gen_bool(0.35) (dispatch hungry raid band).
+    // scaffold: forces s.grudge >= GRUDGE_HOST && ... && r.gen_bool(0.25) (dispatch punitive host).
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
     let seed = w.meta.seed;

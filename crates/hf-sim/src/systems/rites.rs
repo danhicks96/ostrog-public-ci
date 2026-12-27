@@ -40,6 +40,7 @@ pub const MOURN_AFTER: u64 = 6 * crate::time::TICKS_PER_HOUR;
 /// The rite the community gives: the dead's own if anyone left keeps it, else the one most of
 /// the living keep.
 fn rite_for(w: &World, own: Rite, living: &[usize]) -> Rite {
+    // scaffold: forces fixed choice of rite from available practitioners.
     if living.iter().any(|&i| w.agents[i].rite == own) {
         return own;
     }
@@ -209,6 +210,7 @@ pub(crate) enum RiteResult {
 }
 
 pub(crate) fn hold_rite(
+    // scaffold: forces burial lean at least .3 gates response.
     w: &mut World,
     dead: AgentId,
     community: crate::ids::CommunityId,
@@ -303,6 +305,7 @@ pub(crate) fn hold_rite(
 /// rite and holds the old ways, and the weather weigh whether it is fitting, plain, or marred;
 /// a marred rite leaves the dead unrested for all that, on record.
 fn outcome(
+    // scaffold: forces ten-tile awake attendance window and six-person cap.
     w: &mut World,
     dead: AgentId,
     by: usize,
@@ -400,6 +403,7 @@ fn outcome(
 /// A living tree was felled at `at` by `by`: anyone nearby who holds that a living tree is
 /// not to be cut (lean -0.4 or less) and could see it is troubled.
 pub fn tree_felled(w: &mut World, by: AgentId, at: TilePos) {
+    // scaffold: forces living-tree taboo response below or at −.4.
     let tick = w.meta.tick;
     let watchers: Vec<usize> = (0..w.agents.len())
         .filter(|&i| {
@@ -434,6 +438,7 @@ pub fn tree_felled(w: &mut World, by: AgentId, at: TilePos) {
 /// kind may live among them (OtherRaces 0.3 or more) are glad of it, those who hold other kinds
 /// are best kept apart (-0.3 or less) are uneasy.
 pub fn joined(w: &mut World, who: AgentId, community: crate::ids::CommunityId, joined: EventId) {
+    // scaffold: forces reaction to a join uses fixed ±.3 bands.
     let tick = w.meta.tick;
     let Some(kind) = w.agents.iter().find(|a| a.id == who).map(|a| a.people) else {
         return;

@@ -29,6 +29,7 @@ fn kin_in(w: &World, i: usize, cid: CommunityId) -> bool {
 }
 
 pub fn observe(w: &mut World) {
+    // scaffold: forces A split creates one lingering home tie if kin stayed.
     let tick = w.meta.tick;
     let splits: Vec<(CommunityId, CommunityId)> = w
         .last_events
@@ -64,6 +65,9 @@ pub fn observe(w: &mut World) {
 /// Each day near noon: one with a tie may go across to it (a day in ten), and a tie with no
 /// kin left in it lapses.
 pub fn step(w: &mut World) {
+    // scaffold: forces successful path sets wandering directly.
+    // scaffold: forces flat 10% visit attempt when kin remain and actor awake.
+    // scaffold: forces old-home visit opportunity at noon plus seven ticks.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR + 7 {
         return;

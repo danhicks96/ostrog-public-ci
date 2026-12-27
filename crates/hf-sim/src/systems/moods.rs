@@ -208,6 +208,7 @@ pub const INSPIRED_SPEED: f32 = 1.3;
 /// day; any other dawn starts the count again. On the fifth, one with the skill to use it
 /// (making or building at level 8) is inspired for a day.
 fn inspire(w: &mut World) {
+    // scaffold: forces 05:00+13 schedule; FEY_DAYS = 10; 40d kin-death window; GOOD_DAYS = 5 consecutive dawns -> Inspired.
     let tick = w.meta.tick;
     for a in w.agents.iter_mut() {
         if !a.alive || a.species != crate::agents::Species::Person || !a.of_age(tick) {
@@ -246,6 +247,8 @@ pub fn inspired_factor(a: &crate::agents::Agent, skill: crate::mind::Skill) -> f
 }
 
 pub fn step(w: &mut World) {
+    // scaffold: forces mood>=0.6 && stress<=0.2; INSPIRED_SKILL=8.0; fey skill<3.0 hard cliffs.
+    // scaffold: forces CHANCE = 1/240 daily at 05:00+13, scaled only by Craftsmanship lean.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 5 * crate::time::TICKS_PER_HOUR + 13 {
         return;

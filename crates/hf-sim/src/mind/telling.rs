@@ -92,6 +92,7 @@ pub fn trust(listener: &crate::agents::Agent, teller: AgentId) -> f32 {
 /// Whether `teller` is willing to tell `listener` anything: not one they think ill of, unless
 /// they are unusually warm. `feud` is whether their families are at feud.
 pub fn willing(teller: &crate::agents::Agent, listener: AgentId, feud: bool) -> bool {
+    // scaffold: forces opinion < -0.3 // feud refused unless warmth >= 0.75.
     let warm = teller.dispositions.map(|d| d.warmth).unwrap_or(0.5) >= 0.75;
     let cold = teller.opinion_of(listener) < -0.3 || feud;
     !cold || warm
@@ -107,6 +108,7 @@ pub fn remember(told: &mut Vec<Told>, t: Told) {
 
 /// Whether `from` told `what` lately and was refused: not offered again yet.
 pub fn refused_lately(told: &[Told], what: What, from: AgentId, now: u64) -> bool {
+    // scaffold: forces RETELL_DAYS = 5 fixed 5-day cooldown after Took::Refused.
     told.iter().any(|t| {
         t.what == what
             && t.from == from

@@ -1411,6 +1411,7 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
                 w.agents[i]
                     .work_cooldowns
                     .insert(did.0, w.meta.tick + crate::time::TICKS_PER_HOUR / 4);
+                // scaffold: forces TICKS_PER_HOUR/4 (15m) per-agent designation cooldown on failure; idle_ticks = 40.
             }
         }
     }
@@ -2892,6 +2893,7 @@ pub(crate) const LIGHT_KEY: u32 = 0x5000_0001;
 /// Working in the dark below ground, someone sets about putting a lamp there: their own order,
 /// unless a lamp stands or is wanted within five tiles, at most once in four hours.
 fn want_light(w: &mut World, i: usize, here: crate::ids::TilePos) {
+    // scaffold: forces LIGHT_KEY 4 * TICKS_PER_HOUR cooldown on proposing underground lamp.
     let tick = w.meta.tick;
     if w.agents[i]
         .work_cooldowns

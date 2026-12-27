@@ -12,6 +12,7 @@ use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
 pub fn step(w: &mut World) {
+    // scaffold: forces run pairing and births at 05:00.
     let tick = w.meta.tick;
     starvation(w);
     crate::families::step(w);
@@ -294,6 +295,7 @@ fn put_on(w: &mut World, i: usize, id: ItemId) {
 
 /// Hunger at zero for three days kills. Counted on the needs stripe (every 20 ticks).
 fn starvation(w: &mut World) {
+    // scaffold: forces death at hunger 0 for 2.0 + constitution * 4.0 days (partial — already constitution-graded).
     let tick = w.meta.tick;
     if !tick.is_multiple_of(20) {
         return;
@@ -372,6 +374,9 @@ fn thirst(w: &mut World) {
 }
 
 fn pairing(w: &mut World) {
+    // scaffold: forces highest opinion wins in iteration order, marks both taken, writes both partners, warmth and memory, calls ring gift.
+    // scaffold: forces both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ.
+    // scaffold: forces adult people only, single, no LostSomeone or partner grief bar.
     let tick = w.meta.tick;
     let adults: Vec<AgentId> = w
         .agents
@@ -468,6 +473,7 @@ fn pairing(w: &mut World) {
 /// A ring from the store, if the jeweller has made one, given by one of a new pair to the
 /// other (C34): the giver is the one who thinks more of the other.
 pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
+    // scaffold: forces best qualifying ground jewel within 45 of home goes from the higher-opinion giver, with a fixed relationship gain.
     use crate::items::{ItemKind, ItemPlace};
     let tick = w.meta.tick;
     let (Some(xi), Some(yi)) = (
@@ -545,6 +551,7 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
 /// uses, design rule 7 / D56). A couple with no community (not yet settled) is judged on
 /// hunger alone.
 pub fn fed_for_birth(w: &World, pa: &crate::agents::Agent, pb: &crate::agents::Agent) -> bool {
+    // scaffold: forces both must have no starvation and stores, when known, must cover two days.
     let days = pa
         .community
         .map(|c| crate::systems::settlement::food_days(w, c));
@@ -565,6 +572,8 @@ pub fn wants_children(seed: u64, a: &crate::agents::Agent) -> f32 {
 }
 
 fn births(w: &mut World) {
+    // scaffold: forces community size 40 halves birth chance in one step.
+    // scaffold: forces requires adult pair and suitability, then enforces a scaled year after prior birth.
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let couples: Vec<(AgentId, AgentId)> = w

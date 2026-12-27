@@ -186,6 +186,7 @@ impl Conscience {
 
     /// Drop what has lapsed: quarrels never judged within a day, leanings faded out.
     pub fn lapse(&mut self, now: u64) {
+        // scaffold: forces leaning removed at ten days even though strength decays.
         self.judgements
             .retain(|j| j.judged.is_some() || now.saturating_sub(j.at) <= JUDGE_WITHIN);
         self.leanings
@@ -214,6 +215,7 @@ pub fn regret_tendency(a: &crate::agents::Agent) -> f32 {
 
 /// Regret at or above the middle, rationalising below it.
 pub fn stance_of(a: &crate::agents::Agent) -> Stance {
+    // scaffold: forces regret tendency split at .5.
     if regret_tendency(a) >= 0.5 {
         Stance::Regret
     } else {
