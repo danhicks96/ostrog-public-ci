@@ -288,3 +288,6 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `FellToWeather` | `left_sites.rs` | no | raised |
 | `WaterSpilled` | `water.rs` | no | raised |
 | `ExileReturned` | `systems/society.rs` | no | raised |
+| `TributeDemanded` | `tribute.rs` | no | raised |
+| `TributePaid` | `tribute.rs` | no | raised |
+| `TributeRefused` | `tribute.rs` | no | raised |
