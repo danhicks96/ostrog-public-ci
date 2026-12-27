@@ -1933,3 +1933,48 @@ category = "timer or threshold"
 off_class = "in-switch"
 decision_row = "D401"
 forces = "one weight of flood danger against cold on everyone, whatever their nerve or what floods have taught them"
+
+[[site]]
+id = "A4-WAR-37"
+file = "tribute.rs"
+function = "speak"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "the price to four portions for each grown member and at most forty, whatever the place needs or the settlement can spare"
+
+[[site]]
+id = "A4-WAR-38"
+file = "tribute.rs"
+function = "arrive_home"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "a paid place to let its grudge lie for two years, whatever it was paid and however deep the grudge"
+
+[[site]]
+id = "A4-WAR-39"
+file = "tribute.rs"
+function = "send_chance"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "fixed weights for the store, hunger, grudge and beatings in whether a place sends an envoy; the temper of its leader, the distance and what it has heard are not weighed"
+
+[[site]]
+id = "A4-WAR-40"
+file = "tribute.rs"
+function = "pay_chance"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "fixed weights for the lean against violence, the stores, the fear and those standing near in whether the demand is paid; an opinion of that place is not weighed"
+
+[[site]]
+id = "A4-WAR-41"
+file = "tribute.rs"
+function = "speak"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D406"
+forces = "one person to decide alone whether the food is given away"

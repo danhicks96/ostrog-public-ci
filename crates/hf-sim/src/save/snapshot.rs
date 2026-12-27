@@ -65,6 +65,8 @@ pub struct Snapshot<'a> {
     /// How each band's losses came about (#1613).
     #[serde(default, skip_serializing_if = "no_band_tolls")]
     pub band_tolls: Cow<'a, Vec<crate::threat::Toll>>,
+    #[serde(default, skip_serializing_if = "no_heralds")]
+    pub heralds: Cow<'a, Vec<crate::tribute::Herald>>,
     #[serde(default)]
     pub next_band_id: u32,
     #[serde(default)]
@@ -225,6 +227,7 @@ impl<'a> Snapshot<'a> {
             scorched: Cow::Borrowed(&w.scorched),
             bands: Cow::Borrowed(&w.bands),
             band_tolls: Cow::Borrowed(&w.band_tolls),
+            heralds: Cow::Borrowed(&w.heralds),
             next_band_id: w.next_band_id,
             deity_answers: Cow::Borrowed(&w.deity_answers),
             thin: Cow::Borrowed(&w.thin),
@@ -313,6 +316,7 @@ impl<'a> Snapshot<'a> {
         w.scorched = self.scorched.into_owned();
         w.bands = self.bands.into_owned();
         w.band_tolls = self.band_tolls.into_owned();
+        w.heralds = self.heralds.into_owned();
         w.next_band_id = self.next_band_id;
         w.deity_answers = self.deity_answers.into_owned();
         w.thin = self.thin.into_owned();
@@ -405,5 +409,9 @@ fn no_burned_tiles(n: &u32) -> bool {
 }
 
 fn no_band_tolls(t: &[crate::threat::Toll]) -> bool {
+    t.is_empty()
+}
+
+fn no_heralds(t: &[crate::tribute::Herald]) -> bool {
     t.is_empty()
 }
