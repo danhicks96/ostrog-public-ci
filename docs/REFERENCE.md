@@ -1397,7 +1397,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4617 strings (click to open)</summary>
+<details><summary>4618 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -2032,17 +2032,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:39 | drank at |
 | experience.rs:40 | finished work at |
 | experience.rs:41 | mistook a plant for food at |
-| experience.rs:584 | Day {} · {} {} ({} consecutive) |
-| experience.rs:601 | Day {} · {:?} near {} on {} separate days{} |
-| experience.rs:606 |  or more |
-| experience.rs:612 | water |
-| experience.rs:612 | food |
-| experience.rs:613 | someone |
-| experience.rs:615 | Day {} · used {by}’s advice about {what} |
-| experience.rs:640 | leave the cry alone |
-| experience.rs:641 | check the report |
-| experience.rs:642 | look toward the cry out of curiosity |
-| experience.rs:643 | check whether someone needs help |
+| experience.rs:586 | Day {} · {} {} ({} consecutive) |
+| experience.rs:603 | Day {} · {:?} near {} on {} separate days{} |
+| experience.rs:608 |  or more |
+| experience.rs:614 | water |
+| experience.rs:614 | food |
+| experience.rs:615 | someone |
+| experience.rs:617 | Day {} · used {by}’s advice about {what} |
+| experience.rs:642 | leave the cry alone |
+| experience.rs:643 | check the report |
+| experience.rs:644 | look toward the cry out of curiosity |
+| experience.rs:645 | check whether someone needs help |
 | faith.rs:143 | has seen our hard days and is easing them |
 | faith.rs:144 | thinks we have more than our share |
 | faith.rs:145 | has turned cold to us for the killing |
@@ -3965,54 +3965,54 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:1582 | no_path |
 | systems/decide.rs:1609 | wet_route_rejected |
 | systems/decide.rs:1611 | no path |
-| systems/decide.rs:1750 | the stores are ours |
-| systems/decide.rs:2022 | failed |
-| systems/decide.rs:2022 | no wood source remains |
-| systems/decide.rs:2034 | work busy |
-| systems/decide.rs:2036 | work not planned |
-| systems/decide.rs:2038 | working |
-| systems/decide.rs:2102 | found |
-| systems/decide.rs:2102 | no_path |
-| systems/decide.rs:2107 | no path |
-| systems/decide.rs:2117 | started |
-| systems/decide.rs:2218 | ran toward {name}'s cry |
-| systems/decide.rs:2220 | their child cried out |
-| systems/decide.rs:2222 | someone dear to them cried out |
-| systems/decide.rs:2888 | no way there they know of |
-| systems/decide.rs:2903 | no way there they know of |
-| systems/decide.rs:2932 | no way there they know of |
-| systems/decide.rs:2934 | in the flood's way |
-| systems/decide.rs:2940 | found no way there lately |
-| systems/decide.rs:3156 | recent failed approach |
-| systems/decide.rs:3157 | the ground there is under water |
-| systems/decide.rs:3158 | someone else is already at it |
-| systems/decide.rs:3161 | off work since they broke down |
-| systems/decide.rs:3163 | weighs nothing now |
-| systems/decide.rs:3192 | target |
-| systems/decide.rs:3192 | aim |
-| systems/decide.rs:3192 | belief |
-| systems/decide.rs:3193 | duration_ticks |
-| systems/decide.rs:3193 | risk |
-| systems/decide.rs:3193 | rejected |
-| systems/decide.rs:3194 | base |
-| systems/decide.rs:3194 | emotion |
-| systems/decide.rs:3194 | gate |
-| systems/decide.rs:3194 | learned |
-| systems/decide.rs:3194 | fear |
-| systems/decide.rs:3195 | mood |
-| systems/decide.rs:3195 | temperament |
-| systems/decide.rs:3195 | vocation |
-| systems/decide.rs:3195 | terms |
-| systems/decide.rs:3195 | recall |
-| systems/decide.rs:4836 | hunger |
-| systems/decide.rs:4841 | thirst |
-| systems/decide.rs:4846 | tiredness |
-| systems/decide.rs:4851 | days of food in store |
-| systems/decide.rs:4857 | exposed to rain |
-| systems/decide.rs:4859 | night near with no bed or roof |
-| systems/decide.rs:4865 | arrival urge |
-| systems/decide.rs:4870 | leisure weight |
-| systems/decide.rs:4879 | nothing |
+| systems/decide.rs:1781 | the stores are ours |
+| systems/decide.rs:2053 | failed |
+| systems/decide.rs:2053 | no wood source remains |
+| systems/decide.rs:2065 | work busy |
+| systems/decide.rs:2067 | work not planned |
+| systems/decide.rs:2069 | working |
+| systems/decide.rs:2133 | found |
+| systems/decide.rs:2133 | no_path |
+| systems/decide.rs:2138 | no path |
+| systems/decide.rs:2148 | started |
+| systems/decide.rs:2249 | ran toward {name}'s cry |
+| systems/decide.rs:2251 | their child cried out |
+| systems/decide.rs:2253 | someone dear to them cried out |
+| systems/decide.rs:2919 | no way there they know of |
+| systems/decide.rs:2934 | no way there they know of |
+| systems/decide.rs:2963 | no way there they know of |
+| systems/decide.rs:2965 | in the flood's way |
+| systems/decide.rs:2971 | found no way there lately |
+| systems/decide.rs:3187 | recent failed approach |
+| systems/decide.rs:3188 | the ground there is under water |
+| systems/decide.rs:3189 | someone else is already at it |
+| systems/decide.rs:3192 | off work since they broke down |
+| systems/decide.rs:3194 | weighs nothing now |
+| systems/decide.rs:3223 | target |
+| systems/decide.rs:3223 | aim |
+| systems/decide.rs:3223 | belief |
+| systems/decide.rs:3224 | duration_ticks |
+| systems/decide.rs:3224 | risk |
+| systems/decide.rs:3224 | rejected |
+| systems/decide.rs:3225 | base |
+| systems/decide.rs:3225 | emotion |
+| systems/decide.rs:3225 | gate |
+| systems/decide.rs:3225 | learned |
+| systems/decide.rs:3225 | fear |
+| systems/decide.rs:3226 | mood |
+| systems/decide.rs:3226 | temperament |
+| systems/decide.rs:3226 | vocation |
+| systems/decide.rs:3226 | terms |
+| systems/decide.rs:3226 | recall |
+| systems/decide.rs:4867 | hunger |
+| systems/decide.rs:4872 | thirst |
+| systems/decide.rs:4877 | tiredness |
+| systems/decide.rs:4882 | days of food in store |
+| systems/decide.rs:4888 | exposed to rain |
+| systems/decide.rs:4890 | night near with no bed or roof |
+| systems/decide.rs:4896 | arrival urge |
+| systems/decide.rs:4901 | leisure weight |
+| systems/decide.rs:4910 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4055,30 +4055,30 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:367 | shifted |
 | systems/fuel.rs:150 | hearth fuel |
 | systems/fuel.rs:182 | lamp fuel |
-| systems/hazards.rs:253 | spread |
-| systems/hazards.rs:276 | spreading to the houses |
-| systems/hazards.rs:404 | roof |
-| systems/hazards.rs:430 | the  |
-| systems/hazards.rs:437 | burned |
-| systems/hazards.rs:485 | from the hearth |
-| systems/hazards.rs:503 | by lightning |
-| systems/hazards.rs:541 | spread |
-| systems/hazards.rs:575 | in the fire |
-| systems/hazards.rs:592 | in the fire |
-| systems/hazards.rs:942 | made for higher ground |
-| systems/hazards.rs:942 | the water was rising |
-| systems/hazards.rs:944 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:945 | they noticed dangerous water |
-| systems/hazards.rs:1068 | drowned in the flood |
-| systems/hazards.rs:1070 | drowned in the flooded workings |
-| systems/hazards.rs:1477 | from the cold |
-| systems/hazards.rs:1485 | froze |
-| systems/hazards.rs:1493 | below ground |
-| systems/hazards.rs:1496 | hearth |
-| systems/hazards.rs:1497 | roofed, no hearth |
-| systems/hazards.rs:1498 | roofed, open side |
-| systems/hazards.rs:1506 | tent/nest |
-| systems/hazards.rs:1508 | open |
+| systems/hazards.rs:296 | spread |
+| systems/hazards.rs:319 | spreading to the houses |
+| systems/hazards.rs:447 | roof |
+| systems/hazards.rs:473 | the  |
+| systems/hazards.rs:480 | burned |
+| systems/hazards.rs:528 | from the hearth |
+| systems/hazards.rs:546 | by lightning |
+| systems/hazards.rs:584 | spread |
+| systems/hazards.rs:618 | in the fire |
+| systems/hazards.rs:635 | in the fire |
+| systems/hazards.rs:985 | made for higher ground |
+| systems/hazards.rs:985 | the water was rising |
+| systems/hazards.rs:987 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:988 | they noticed dangerous water |
+| systems/hazards.rs:1111 | drowned in the flood |
+| systems/hazards.rs:1113 | drowned in the flooded workings |
+| systems/hazards.rs:1524 | from the cold |
+| systems/hazards.rs:1532 | froze |
+| systems/hazards.rs:1540 | below ground |
+| systems/hazards.rs:1543 | hearth |
+| systems/hazards.rs:1544 | roofed, no hearth |
+| systems/hazards.rs:1545 | roofed, open side |
+| systems/hazards.rs:1553 | tent/nest |
+| systems/hazards.rs:1555 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
@@ -5454,6 +5454,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/known.rs:110 | a {} |
 | view/known.rs:111 | someone |
 | view/known.rs:113 | water |
+| view/known.rs:114 | how the water looked |
 | view/known_world.rs:12 | a village |
 | view/known_world.rs:13 | a ruin |
 | view/known_world.rs:14 | a mine |
