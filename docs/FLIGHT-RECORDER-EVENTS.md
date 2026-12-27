@@ -287,3 +287,4 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `SurvivalOrder` | `systems/settlement.rs` | no | raised |
 | `FellToWeather` | `left_sites.rs` | no | raised |
 | `WaterSpilled` | `water.rs` | no | raised |
+| `ExileReturned` | `systems/society.rs` | no | raised |

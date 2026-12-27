@@ -1887,6 +1887,23 @@ What the change does to a whole game, from the PR's matched eight-seed, 100-day 
 
 Seed 3, first divergence, as traced by the review lane's paired run on the base and the ramp (also not rerun here): hour 122, the first difference, open-air food above 24 C rotted slightly more; hour 157.0, a stack of 24 berries lost its first quarter (18 left against 24); hour 157.6, person 110 went to pick berries where on the base they sat at the hearth. The review lane read the first difference as the ramp doing what it says and the later thirst deaths as the changed course of one run from there (two different games), not as a second effect of the rule.
 
+Seed 3 again, replayed on the train that carries this change (opening soak, seed 3, 100 days; the tree as it stands against the same tree with only this ramp put back to the old frost-only rule): 26 people alive at day 100 with the ramp, 31 without it, and the same low point of 8 in both. No one died of thirst or of hunger in either game. With the ramp three people died (one of old age on day 56.9, two drowned through the ice on days 58.3 and 59.5); without it, none. Two counts of the soak are not about people: its `died` column also counts animals (103 against 88 over the hundred days). This is one seed on one tree, and it reads as the changed course of one run, as the paired trace above does; the thirst figures above were taken on an older base and are kept as written.
+
+## 2026-12-24 — An exile may come home, rarely, and is not trusted (OST-574, D403)
+
+Everyone sent out of the territory stayed gone for good. Once a day, each exile now has a small
+chance of coming back (about 5 percent a year), and only if someone still in the territory holds
+them dear (opinion above 0.3). They return at the edge nearest the place they were sent, no
+longer exiled, and are told as "came back after being sent out, and is not trusted yet". Return
+is not trust: the territory's opinion of them is set down to a doubtful -0.15 (a little warmer, 0.1,
+for those who loved them), grudges already held are left as they are, and the rest has to be
+earned by meeting them. They are then judged like any stranger at the camp. Someone who left of
+their own accord is not an exile and does not return this way.
+
+Follow-up (OST-602): sending someone out counts them at the nearest inhabited place
+(`justice.rs`), and a return never took them off, so that place stayed one head high. The return
+now takes the head off the same place.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
