@@ -1415,6 +1415,14 @@
 - Tests (`tests/a_hearth_is_priced_in_the_rough_stone_it_is_built_of.rs`, 6; two fail on the old code): dressed stone only posts a cut; a half-filled hearth order still calls for the rest. Controls: four rough stone, no stone at all, a standing hearth, a filled order.
 - Not shown: the sealed-hearth counterpart of #2098 (a hearth nobody can reach counted as the camp's own) is a separate defect and is not changed here.
 
+## 2026-12-27 — A hearth counts as the camp's own only where someone from home can stand at it (#2098, D384)
+
+- Symptom: a camp whose only hearth was sealed in a rock pocket eight tiles away ordered no hearth for a whole winter; seven of ten founders froze beside a fire nobody could walk to (#2098).
+- Cause: the planner counted hearths through `Here::holds_at_home`, a distance circle (and the left-camp rule of D338) with no reach term, so a hearth nobody could reach read as the camp's own and both the hearth order and the stone for it were withheld.
+- Fix: `camp_hearth_stands` counts a hearth only when it is inside the circle and a tile to stand at, its own or one beside it, can be reached from home (`stand_tile`, as the cook order of D372 judges). While home itself is not on open ground, or no navigation is built yet, every hearth in the circle counts, as in the ring check; the helper builds no navigation, so asking it changes nothing about what the rest of the pass finds. Step 4's "hearth stands" term (D383) and step 5's hearth order read the same helper.
+- Tests (`tests/a_hearth_nobody_can_reach_is_not_the_camps_own_hearth.rs`, 5; two fail on the old code): a sealed hearth is not the camp's own; a sealed hearth leaves the stone for a new one wanted. Controls: a hearth in the open, a hearth beside home, no hearth at all.
+- Not changed: the bed count, the workbench, pot, loom and other fittings share the same circle and still count unreachable ones (the issue's "family", tracked separately).
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
