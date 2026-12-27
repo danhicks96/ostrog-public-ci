@@ -23,7 +23,7 @@ fn night(warmth: f32, stage: Option<f32>) -> (World, usize) {
     w.meta.founding_site = ME;
     w.meta.tick = 30 * TICKS_PER_DAY + 2 * TICKS_PER_HOUR;
     w.rebuild_caches();
-    let ids = w.found_party(1);
+    let ids = w.found_party(2);
     w.drop_item(ItemKind::Meal, 60, TilePos::new(22, 18, 2));
     w.weather = hf_sim::systems::weather::current(&w);
     w.weather.temperature_c = -10.0;
@@ -246,4 +246,47 @@ fn a_roof_without_a_fire_is_not_worth_the_flood() {
     };
     assert!(choice(false), "the house is a choice with no flood");
     assert!(!choice(true), "a cold house in the flood's way is a choice");
+}
+
+/// W691-S6: a friend who is awake and near makes the same flood weigh less; a stranger or a
+/// friend asleep or far off does not.
+fn with_friend(near: bool, asleep: bool, opinion: f32) -> f32 {
+    let (mut w, i) = night(0.3, Some(1.3));
+    let friend = w
+        .agents
+        .iter()
+        .position(|a| a.id != w.agents[i].id)
+        .unwrap();
+    let (me, fid) = (w.agents[i].id, w.agents[friend].id);
+    let spot = if near {
+        ME.offset(2, 0, 0)
+    } else {
+        ME.offset(40, 0, 0)
+    };
+    let f = &mut w.agents[friend];
+    f.pos = spot;
+    f.from = spot;
+    f.activity = if asleep {
+        Activity::Sleeping {
+            until: u64::MAX,
+            bed: None,
+        }
+    } else {
+        Activity::Idle
+    };
+    w.agents[i].relationships.entry(fid).or_default().opinion = opinion;
+    let _ = me;
+    warm(&mut w, i).unwrap().0
+}
+
+#[test]
+fn a_friend_who_goes_along_makes_the_flood_weigh_less() {
+    assert!(with_friend(true, false, 0.8) > with_friend(false, false, 0.8) * 1.2);
+}
+
+#[test]
+fn a_stranger_or_a_sleeper_does_not() {
+    let alone = with_friend(false, false, 0.8);
+    assert!((with_friend(true, false, 0.0) - alone).abs() < 1e-4);
+    assert!((with_friend(true, true, 0.8) - alone).abs() < 1e-4);
 }

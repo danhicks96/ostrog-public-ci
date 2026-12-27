@@ -1132,6 +1132,7 @@ pub fn flood_danger(w: &World, p: TilePos) -> f32 {
 // warmth), the same for the bold and the careful, for the maintainer to set.
 pub fn flood_dread(w: &World, a: &Agent, p: TilePos) -> f32 {
     3.0 * flood_danger(w, p) * a.needs.warmth.clamp(0.0, 1.0)
+        / (1.0 + crate::systems::decide::company_by(w, a))
 }
 
 /// Whether `a` would leave a fire at `p` for the flood by it, or not set out for it: the water is

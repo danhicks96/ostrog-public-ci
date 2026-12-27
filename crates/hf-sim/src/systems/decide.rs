@@ -1682,6 +1682,21 @@ pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     })
 }
 
+/// How much someone near, awake and well thought of makes a risky crossing easier (W691-S6): a
+/// second person turns "if I slip I am gone" into "someone can grab me". Each such person within
+/// reach counts by how well they are thought of (nobody disliked counts), most of the help comes
+/// from the first. 0 when alone.
+/// scaffold: the six-tile reach and the cap of 2 are feel choices, for the maintainer.
+pub(crate) fn company_by(w: &World, a: &crate::agents::Agent) -> f32 {
+    w.agents
+        .iter()
+        .filter(|o| o.alive && o.id != a.id && !o.activity.is_asleep() && o.pos.z == a.pos.z)
+        .filter(|o| o.pos.dist(a.pos) <= 6)
+        .map(|o| a.opinion_of(o.id).clamp(0.0, 1.0))
+        .sum::<f32>()
+        .min(2.0)
+}
+
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
 /// the valley's waters is in spate, ground a flood has covered before (the high-water line).
 pub fn unsafe_ground(w: &World, p: TilePos) -> bool {
