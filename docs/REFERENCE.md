@@ -4275,13 +4275,13 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/settlement.rs:2943 | roofed |
 | systems/settlement.rs:2958 | roofed |
 | systems/settlement.rs:2981 | upper room roofed; a way of building upward was learned |
-| systems/settlement.rs:3281 | east |
-| systems/settlement.rs:3282 | west |
-| systems/settlement.rs:3283 | south |
-| systems/settlement.rs:3284 | north |
-| systems/settlement.rs:4797 | a need for another room |
-| systems/settlement.rs:4799 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
-| systems/settlement.rs:4866 | We {label}, as our first house was built. |
+| systems/settlement.rs:3284 | east |
+| systems/settlement.rs:3285 | west |
+| systems/settlement.rs:3286 | south |
+| systems/settlement.rs:3287 | north |
+| systems/settlement.rs:4800 | a need for another room |
+| systems/settlement.rs:4802 | We build upward when another room is needed, as the upper room at {origin} proved for {why}. |
+| systems/settlement.rs:4869 | We {label}, as our first house was built. |
 | systems/society.rs:314 | stay in the region |
 | systems/society.rs:315 | no parent is leaving with them |
 | systems/society.rs:352 | stay in the region |
@@ -4408,41 +4408,41 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs:1454 | bear |
 | systems/work.rs:1476 | tend cycle |
 | systems/work.rs:1476 | poultice |
-| systems/work.rs:1867 | chop |
-| systems/work.rs:1923 | mine |
-| systems/work.rs:1925 | iron ore |
-| systems/work.rs:1934 | mine |
-| systems/work.rs:1936 | copper ore |
-| systems/work.rs:1939 | mine |
-| systems/work.rs:1949 | mine |
-| systems/work.rs:1951 | coal |
-| systems/work.rs:1971 | mine |
-| systems/work.rs:1979 | mine |
-| systems/work.rs:1981 | rough gems |
-| systems/work.rs:1992 | mine |
-| systems/work.rs:2021 | {f} here |
-| systems/work.rs:2040 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:2042 |  around a still pool |
-| systems/work.rs:2045 | a cave |
-| systems/work.rs:2130 | dig |
-| systems/work.rs:2146 | a way down |
-| systems/work.rs:2158 | sown |
-| systems/work.rs:2184 | dig |
-| systems/work.rs:2241 | harvest |
-| systems/work.rs:2349 | beating at a fire |
-| systems/work.rs:2365 | poultice |
-| systems/work.rs:2483 | {n} {} |
-| systems/work.rs:2485 |  and  |
-| systems/work.rs:2563 | craft |
-| systems/work.rs:2572 | craft |
-| systems/work.rs:2599 | set with a {gem_name} |
-| systems/work.rs:2632 | cook |
-| systems/work.rs:2645 | cook |
-| systems/work.rs:2729 | hunted |
-| systems/work.rs:2753 | hunt |
-| systems/work.rs:2761 | hunt |
-| systems/work.rs:2923 | set about putting a lamp where they work below |
-| systems/work.rs:2924 | because it is too dark down there to see the rock |
+| systems/work.rs:1900 | chop |
+| systems/work.rs:1956 | mine |
+| systems/work.rs:1958 | iron ore |
+| systems/work.rs:1967 | mine |
+| systems/work.rs:1969 | copper ore |
+| systems/work.rs:1972 | mine |
+| systems/work.rs:1982 | mine |
+| systems/work.rs:1984 | coal |
+| systems/work.rs:2004 | mine |
+| systems/work.rs:2012 | mine |
+| systems/work.rs:2014 | rough gems |
+| systems/work.rs:2025 | mine |
+| systems/work.rs:2054 | {f} here |
+| systems/work.rs:2073 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:2075 |  around a still pool |
+| systems/work.rs:2078 | a cave |
+| systems/work.rs:2163 | dig |
+| systems/work.rs:2179 | a way down |
+| systems/work.rs:2191 | sown |
+| systems/work.rs:2217 | dig |
+| systems/work.rs:2274 | harvest |
+| systems/work.rs:2382 | beating at a fire |
+| systems/work.rs:2398 | poultice |
+| systems/work.rs:2516 | {n} {} |
+| systems/work.rs:2518 |  and  |
+| systems/work.rs:2596 | craft |
+| systems/work.rs:2605 | craft |
+| systems/work.rs:2632 | set with a {gem_name} |
+| systems/work.rs:2665 | cook |
+| systems/work.rs:2678 | cook |
+| systems/work.rs:2762 | hunted |
+| systems/work.rs:2786 | hunt |
+| systems/work.rs:2794 | hunt |
+| systems/work.rs:2956 | set about putting a lamp where they work below |
+| systems/work.rs:2957 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:23 | heard |
 | systems/decide/deliberation.rs:23 | at |
 | systems/decide/deliberation.rs:23 | pull |
