@@ -2097,8 +2097,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | feuds.rs:292 | a marriage between the two families |
 | feuds.rs:350 | nobody of one side is left in the region |
 | feuds.rs:354 | five years without a new grievance, and let go |
-| fish.rs:195 | drowned through the ice |
-| fish.rs:204 | fish |
+| fish.rs:207 | drowned through the ice |
+| fish.rs:216 | fish |
 | flight_recorder.rs:47 | survey.jsonl |
 | flight_recorder.rs:66 | {v} /  |
 | flight_recorder.rs:68 | summary budget exhausted |
@@ -4088,14 +4088,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/hazards.rs:1019 | they noticed dangerous water |
 | systems/hazards.rs:1144 | drowned in the flood |
 | systems/hazards.rs:1146 | drowned in the flooded workings |
-| systems/hazards.rs:1587 | from the cold |
-| systems/hazards.rs:1595 | froze |
-| systems/hazards.rs:1603 | below ground |
-| systems/hazards.rs:1606 | hearth |
-| systems/hazards.rs:1607 | roofed, no hearth |
-| systems/hazards.rs:1608 | roofed, open side |
-| systems/hazards.rs:1616 | tent/nest |
-| systems/hazards.rs:1618 | open |
+| systems/hazards.rs:1588 | from the cold |
+| systems/hazards.rs:1596 | froze |
+| systems/hazards.rs:1604 | below ground |
+| systems/hazards.rs:1607 | hearth |
+| systems/hazards.rs:1608 | roofed, no hearth |
+| systems/hazards.rs:1609 | roofed, open side |
+| systems/hazards.rs:1617 | tent/nest |
+| systems/hazards.rs:1619 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |

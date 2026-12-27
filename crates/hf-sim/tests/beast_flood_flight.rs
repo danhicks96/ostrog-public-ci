@@ -98,3 +98,38 @@ fn a_beast_beside_rising_water_flees_and_leaves_no_record() {
     let (person_out, person_record) = chose(Species::Person);
     assert!(person_out && person_record, "a person is still recorded");
 }
+
+/// W691-S3 lets a person near freezing stay by a fire with dangerous water two tiles off. That is
+/// a person's weighing: a beast as cold, in the same place, still gets out.
+#[test]
+fn a_freezing_beast_by_a_fire_still_flees_the_flood() {
+    use hf_sim::structures::StructureKind;
+    let sets_out = |species: Species| {
+        let mut w = World::generate(2851, GenParams::small());
+        w.flatten(2, 2, 60, 60, 1);
+        w.meta.autoplan = false;
+        let i = agent_of(&mut w, species);
+        w.agents[i].activity = Activity::Idle;
+        w.agents[i].needs.warmth = 0.1;
+        let p = w.agents[i].pos;
+        w.place_structure(
+            StructureKind::Hearth,
+            p.offset(-1, 0, 0),
+            hf_sim::world::Material::STONE_BLOCK,
+            true,
+        );
+        w.waters.full.insert(p.offset(2, 0, 0));
+        w.rebuild_caches();
+        w.ensure_nav();
+        while w.meta.tick % hf_sim::systems::hazards::FLEE_STEP != 50 {
+            w.meta.tick += 1;
+        }
+        hf_sim::systems::hazards::step(&mut w);
+        matches!(w.agents[i].activity, Activity::Going { .. })
+    };
+    assert!(sets_out(Species::Goat), "the goat gets out");
+    assert!(
+        !sets_out(Species::Person),
+        "a freezing person stays by the fire"
+    );
+}

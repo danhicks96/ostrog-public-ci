@@ -1904,6 +1904,28 @@ Follow-up (OST-602): sending someone out counts them at the nearest inhabited pl
 (`justice.rs`), and a return never took them off, so that place stayed one head high. The return
 now takes the head off the same place.
 
+## 2026-12-27 — A settlement whose home tile is built over still fishes water its people can reach (#1618, D404)
+
+- Symptom: `fish::surface_spot_where` judged a bank by whether the settlement's home tile could reach
+  it, so a home tile built over or shut in ended the fishing for the whole settlement while its
+  people stood outside it with open water in reach.
+- Fix: a bank counts when the home tile can reach it or when any living member of that settlement
+  can, the same view the settlement already takes of food it can fetch. With no one left outside
+  there is still no spot.
+- Test (`tests/cave_water_and_rooms.rs`): `a_home_tile_built_over_does_not_end_the_fishing`, which fails
+  without the change (the spot is lost) and passes with it, and ends with nobody alive outside and
+  no spot. Related cave, pond and fishing suites pass.
+
+## 2026-12-27 — A cold beast by a fire still flees a flood (#1609, D405)
+
+- Symptom: D401 lets someone chilled through stay by a fire with dangerous water two tiles off, and
+  the skip in `hazards::flee_step` read the same for a beast, so a beast as cold in the same place
+  would have stayed too. Nothing in play makes a beast cold today (only people lose warmth), so this
+  is a guard against a later change, not a seen death.
+- Fix: only a person weighs the water against the cold there; a beast gets out as before.
+- Test (`tests/beast_flood_flight.rs`): `a_freezing_beast_by_a_fire_still_flees_the_flood`, which fails
+  without the change and passes with it, next to the check that a freezing person still stays.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
