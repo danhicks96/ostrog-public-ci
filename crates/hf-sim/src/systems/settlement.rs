@@ -4057,7 +4057,9 @@ pub(crate) fn living_mouths(w: &World, cid: crate::ids::CommunityId) -> f32 {
     w.communities
         .iter()
         .find(|c| c.id == cid)
-        .map_or(0, |c| c.members.iter().filter(|m| alive.contains(m)).count())
+        .map_or(0, |c| {
+            c.members.iter().filter(|m| alive.contains(m)).count()
+        })
         .max(1) as f32
 }
 

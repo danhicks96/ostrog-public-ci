@@ -1879,6 +1879,14 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
 - Tests (`tests/a_larder_nobody_can_reach_is_not_the_camps_food.rs`, 7; two fail on the old code): a sealed larder is not days of eating; a sealed larder does not stop a hunt. Controls: a larder in the open counts in the days and stops the hunt, a camp with no food orders a hunt, a larder with a member standing in the room counts, a stack on a tile no region covers counts.
 - Not changed: the camps-left term for food, the transit term for loads in hand, and the stone, cookable, firewood and water counts that share the circle (the issue's comments, tracked separately).
 
+## 2026-12-27 — Food spoils faster in summer heat and heat waves (#1734, D402)
+
+`spoil::step` only asked whether it was frost (below 2 C, a third of the rate); every warmer hour, from 2.1 C to a 36 C heat wave, rotted food at the same rate. `spoil::temp_factor` now keeps frost at 0.3, keeps 2 to 24 C at 1.0, and above 24 C (`HEAT_START_C`) multiplies the hourly rate by `1.0 + (temp - 24.0) * 0.08` (`HEAT_SLOPE`), capped at 2.5 (`HEAT_CAP`): 1.24 at a 27 C summer peak, 1.96 at 36 C. The temperature is still the one where the food lies (`w.temp_at`), and the container, roof, rain, story-item and flood-exposure rules are unchanged. The three constants are scaffold feel numbers for the maintainer. Guards in `tests/spoilage.rs`: hot weather rots more than mild while cold still preserves, and the storage protections hold in heat. `threats::a_hurt_raider_leaves_and_is_never_judged_a_newcomer` stages its scene on the tick before the band's own step (when a chase is read), which only moves when the raider appears; its assertions are unchanged.
+
+What the change does to a whole game, from the PR's matched eight-seed, 100-day opening soak against the base it was written on (pooled; not rerun here): rotted units 12,210 to 13,687 (+12.1 percent), sound food at day 100 4,006 to 3,771 (-5.9 percent), starvation deaths 0 to 1 (seed 8), no ledger drift on any seed. In-soak deaths rise 22 to 41, but 19 of the 41 are one run: on seed 3 deaths go 7 to 22, 20 of them thirst (against 4 ice drownings), none from starvation in either arm.
+
+Seed 3, first divergence, as traced by the review lane's paired run on the base and the ramp (also not rerun here): hour 122, the first difference, open-air food above 24 C rotted slightly more; hour 157.0, a stack of 24 berries lost its first quarter (18 left against 24); hour 157.6, person 110 went to pick berries where on the base they sat at the hearth. The review lane read the first difference as the ramp doing what it says and the later thirst deaths as the changed course of one run from there (two different games), not as a second effect of the rule.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet
