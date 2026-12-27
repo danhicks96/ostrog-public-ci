@@ -287,6 +287,7 @@ pub fn observe(w: &mut World) {
 /// Work must be near enough to follow. Hunger, exhaustion or distrust can
 /// interrupt observation, even within the family.
 fn attention(
+    // scaffold: forces developmental floor for attention to learning.
     child: &crate::agents::Agent,
     teacher: &crate::agents::Agent,
     now: u64,

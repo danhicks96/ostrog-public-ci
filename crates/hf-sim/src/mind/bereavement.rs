@@ -31,6 +31,7 @@ pub const FLOOR: f32 = 0.03;
 
 impl Tie {
     pub fn span_days(self) -> f32 {
+        // scaffold: forces preset span 40 days for partner or child and 20 for parent.
         match self {
             Tie::Partner | Tie::Child => 40.0,
             Tie::Parent => 20.0,
@@ -51,6 +52,7 @@ impl Bereavement {
 /// death is younger than `span / 2 * (1.3 - 0.6 * independence)` days (twenty days at the midpoint
 /// of independence, about fourteen at the most self-reliant), whatever the bond: grave visits ease the bond, and the bar must not lapse with it.
 pub fn forbids_pairing(a: &crate::agents::Agent, now: u64) -> bool {
+    // scaffold: forces partner loss bars pairing until 20 × (1.3 − .6 × independence) days.
     let bar = Tie::Partner.span_days() / 2.0 * (1.3 - 0.6 * a.independence());
     a.bereaved.iter().any(|b| {
         b.tie == Tie::Partner && (now.saturating_sub(b.since) as f32) < bar * TICKS_PER_DAY as f32
@@ -64,6 +66,7 @@ pub fn visit_key(dead: AgentId) -> u32 {
 
 /// A visit to the grave eases the weight of the loss: the bond falls by 5%, to a floor of 0.3.
 pub fn eased_by_visit(list: &mut [Bereavement], dead: AgentId) {
+    // scaffold: forces A visit always reduces bond by 5% down to its floor.
     for b in list.iter_mut().filter(|b| b.who == dead) {
         b.bond = (b.bond * 0.95).max(0.3_f32.min(b.bond));
     }

@@ -62,6 +62,7 @@ pub fn fed(w: &mut World, i: usize) {
 /// a fed one lets the hares be, and a fox lives mostly on mice and beetles, which are not
 /// modelled, so it neither lives on the hares alone nor starves without them.
 pub fn hungry_hunter(a: &crate::agents::Agent, tick: u64) -> bool {
+    // scaffold: forces flat days-without-food cliffs (browsers 9d winter, hunters 10d; fit_to_bear windows; hungry_hunter 1d/2d).
     let days = if a.species == Species::Fox { 2 } else { 1 };
     tick.saturating_sub(a.fed) >= days * TICKS_PER_DAY
 }
@@ -104,6 +105,7 @@ pub fn starving(a: &crate::agents::Agent, tick: u64, season: Season) -> Option<&
 
 /// Whether a starving animal dies today (a seeded roll per animal and day).
 pub fn starves_today(seed: u64, a: &crate::agents::Agent, tick: u64) -> bool {
+    // scaffold: forces r.gen::<f32>() < STARVE_CHANCE (0.3/day once past starving() day cliff).
     let mut r = stream(
         seed,
         &[
@@ -301,6 +303,7 @@ fn open_ground(w: &World, q: TilePos) -> bool {
 /// when the browse they could reach from the edge has grown thick, wolves and foxes when there is game, crows when something
 /// has died. One at a time, at the valley's edge.
 fn incomers(w: &mut World) {
+    // scaffold: forces r.gen_bool(0.2) (scarce species returns at valley edge behind food & count<2 gates).
     let tick = w.meta.tick;
     let day = tick / TICKS_PER_DAY;
     let count = |w: &World, s: Species| {

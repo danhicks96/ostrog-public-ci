@@ -42,6 +42,7 @@ fn exposed(w: &World, p: TilePos) -> bool {
 /// A raider brought down in a fight (`ri`, by `si`) may be kept rather than let go home: by a
 /// community with a roof to keep them under, half the time. Returns true if kept.
 pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> bool {
+    // scaffold: forces !roof // !r.gen_bool(0.5) (community keeps downed raider captive).
     let Some(cid) = w.agents[si].community else {
         return false;
     };
@@ -85,6 +86,9 @@ pub fn keep(w: &mut World, k: usize, si: usize, ri: usize, r: &mut impl Rng) -> 
 /// are carried off if the host may still take one, and else left lying; a host that holds all
 /// the captives it may take goes for nobody and keeps to its camp, guarding them (#402).
 pub fn besiege(w: &mut World, k: usize, since: u64) {
+    // scaffold: forces combat::nerve(w, j) >= 0.3 binary cutoff to strike back vs run_home.
+    // scaffold: forces captives.len() < days.min(2) && rc.gen_bool(0.5) (besieger carries off newly downed settler).
+    // scaffold: forces rc.gen_bool(0.5) (besieger carries off already-downed settler).
     let tick = w.meta.tick;
     let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
     if !(7..19).contains(&hour) {
@@ -107,6 +111,7 @@ pub fn besiege(w: &mut World, k: usize, since: u64) {
         // the host held its two captives, whoever lay downed nearest was struck again every
         // pass. A host with all it may take guards them at its camp instead.
         let can_take = w.bands[k].captives.len() < days.min(2);
+        // scaffold: forces captives.len() < days.min(2) (hard cap: 1 on day 1, 2 max per host).
         if w.bands[k].captives.len() >= 2 {
             if me.dist(camp) > 3
                 && !matches!(w.agents[i].activity, Activity::Going { to, .. } if to.dist(camp) <= 3)
@@ -189,6 +194,7 @@ pub fn batter_days(w: &World, q: TilePos) -> u64 {
 /// (`batter_days`); then the wall is open, and the builders are set to mend it. Stone gives
 /// back rubble of its kind.
 pub fn batter(w: &mut World, k: usize, since: u64) {
+    // scaffold: forces BATTER_DAYS_PER_HARDNESS = 2.5; deterministic noon (12:00) wall breach.
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 12 * TICKS_PER_HOUR {
         return;

@@ -1,0 +1,1926 @@
+# W128 Step 0 scaffold manifest (W150).
+# One entry per // scaffold: comment; the guard test in tests/scaffold_manifest.rs
+# asserts the grep count of // scaffold: comments equals the entry count here.
+# Format per W149 Q2: stable id, file, function, category, decision row, what it forces.
+# No line numbers (they drift).
+
+[[site]]
+id = "A4-ANM-03"
+file = "systems/animals.rs"
+function = "graze_now"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.5) (graze vs wander; OR override hunger < HUNGRY 0.6)"
+
+[[site]]
+id = "A4-ANM-04"
+file = "systems/animals.rs"
+function = "predator"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.3) (winter wolf stalks lone person 18:00-06:00)"
+
+[[site]]
+id = "A4-ANM-05"
+file = "systems/animals.rs"
+function = "predator"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.5) (risen Crawler hunts person out at night 19:00-06:00)"
+
+[[site]]
+id = "A4-ANM-06"
+file = "systems/animals.rs"
+function = "predator"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.4) (cave Crawler stalks lone person in dark < 0.1 within 12)"
+
+[[site]]
+id = "A4-ANM-07"
+file = "systems/animals.rs"
+function = "predator"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.25) (BlindCaveBear charges person within 3 tiles in dark < 0.1)"
+
+[[site]]
+id = "A4-ANM-08"
+file = "systems/animals.rs"
+function = "predator"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.02) (surface Bear charges person within 2 tiles, non-winter)"
+
+[[site]]
+id = "A4-ANM-09"
+file = "systems/animals.rs"
+function = "strike"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.8 if armed else 0.55) (victim stands ground; belief Violence > -0.3)"
+
+[[site]]
+id = "A4-ANM-10"
+file = "systems/animals.rs"
+function = "strike"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.3) (Bear / BlindCaveBear bite breaks bone vs cut)"
+
+[[site]]
+id = "A4-ANM-11"
+file = "systems/animals.rs"
+function = "breed_and_age"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < 0.15 per day (animal past WILD_CAPS life_years dies of old age)"
+
+[[site]]
+id = "A4-ANM-12"
+file = "systems/animals.rs"
+function = "breed_and_age"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < chance (0.06 base, grazer * Herds lean, Hare 0.15, daily)"
+
+[[site]]
+id = "A4-ANM-14"
+file = "ecology.rs"
+function = "starves_today"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < STARVE_CHANCE (0.3/day once past starving() day cliff)"
+
+[[site]]
+id = "A4-ANM-16"
+file = "ecology.rs"
+function = "incomers"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.2) (scarce species returns at valley edge behind food & count<2 gates)"
+
+[[site]]
+id = "A4-ANM-18"
+file = "ecology.rs"
+function = "hungry_hunter"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Flat days-without-food cliffs (browsers 9d winter, hunters 10d; fit_to_bear windows; hungry_hunter 1d/2d)"
+
+[[site]]
+id = "A4-ANM-20"
+file = "systems/animals.rs"
+function = "strike"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "FED_KEY 2-day pack rest after deer kill; STRUCK_KEY 3/4/8-day strike cooldown by species"
+
+[[site]]
+id = "A4-DEC-05"
+file = "systems/decide.rs"
+function = "permits"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "During a work break only EatItem/Forage/Drink may be weighed (Forage only if plant alive && fruit>0.3); every other goal class is filtered before scoring"
+
+[[site]]
+id = "A4-DEC-06"
+file = "systems/decide.rs"
+function = "secured"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D56 / #415"
+forces = "Binary unsecured (hunger<0.5, thirst<0.5, stores<SECURE_DAYS 2.0, dusk-without-bed) collapses all leisure weight to policy.unsecured (0.05)"
+
+[[site]]
+id = "A4-DEC-07"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Eat class opens only at hunger_p > 0.25/survive; night multiplier at hunger_p>0.45"
+
+[[site]]
+id = "A4-DEC-08"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#433 / #453"
+forces = "Drink opens at thirst_p > 0.3/survive; walk cap jumps 60→120 tiles at thirst_p>0.7; foul water accepted only past 0.7"
+
+[[site]]
+id = "A4-DEC-09"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#415"
+forces = "Store-gathering opens only when (short \\|\\| provision) && !night"
+
+[[site]]
+id = "A4-DEC-10"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Under the single-target policy the first reachable source in iteration order wins (break at :3228), bypassing weight comparison"
+
+[[site]]
+id = "A4-DEC-11"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#418 / #469"
+forces = "Sleep opens at rest_p>0.92, night && rest_p>0.15, sick (ill>=0.4 && hunger_p<0.5), or \"early\" (roofless && rest_p>0.6 && temp >= 2.0 flat)"
+
+[[site]]
+id = "A4-DEC-12"
+file = "systems/decide.rs"
+function = "choose"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "OST-228"
+forces = "While news is owed, no other Talk goal is weighed (bringing_news skips the whole social pass)"
+
+[[site]]
+id = "A4-DEC-13"
+file = "systems/decide.rs"
+function = "choose"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Evening hearth gathering only inside the fixed HEARTH_HOURS clock window && hunger_p<0.6 && rest_p<0.85"
+
+[[site]]
+id = "A4-DEC-14"
+file = "systems/decide.rs"
+function = "choose"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1736"
+forces = "BIRTH_VISIT_WINDOW = 2 days, BIRTH_VISIT_RANGE = 30 tiles, once per birth; kin/fondness cutoff itself is A4-SOC-91"
+
+[[site]]
+id = "A4-DEC-15"
+file = "systems/decide.rs"
+function = "choose"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "OST-217"
+forces = "Once-a-day visit_key cooldown per bereaved entry, separate from the visit's 1-hour duration (A4-SOC-48) and the need gate (A4-SOC-47)"
+
+[[site]]
+id = "A4-DEC-16"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#415 / D56"
+forces = "All community work opens only when pressing<0.75 && hunger_p<0.55, pressing = max(hunger_p, rest_p, social_p·leisure)"
+
+[[site]]
+id = "A4-DEC-17"
+file = "systems/decide.rs"
+function = "choose"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#433"
+forces = "Work only in ordinary_hours (!night && !rest_day) unless extra_shift (rest_p<0.45, hunger_p<0.4, !thirsty, roofless/cold/short) and then only a fixed urgent-kind…"
+
+[[site]]
+id = "A4-DEC-18"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "rule 7 / D107"
+forces = "The starving weigh only Fish orders; every other designation is skipped"
+
+[[site]]
+id = "A4-DEC-19"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Changing clothes only when clothes_wear<=0.25 && !night && !thirsty && rest_p<0.75 && hunger_p<0.55"
+
+[[site]]
+id = "A4-DEC-20"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Shade only while carrying ThoughtKind::Hot, outdoors, and over>4.0 C above comfort (flat 4 C)"
+
+[[site]]
+id = "A4-DEC-21"
+file = "systems/decide.rs"
+function = "warm_gate"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#467"
+forces = "Warm opens on a fixed ladder: warmth>=0.6 never; else gate 0.4 + min(1, cold/12 C)·0.2, capped 0.6"
+
+[[site]]
+id = "A4-DEC-22"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Revisit / Study / Chore / Investigate each open only under fixed need ceilings (pressing<0.55/0.6, hunger_p<0.5, rest_p<0.7, !hungry && !thirsty)"
+
+[[site]]
+id = "A4-DEC-23"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#553 / OST-464"
+forces = "Flat distance clamps (Talk 14, provision 14, Tend 25, Mend/Sweep 30, Revisit 40, Avenge 50 tiles) and search/wander need gates (hunger_p>0.4 without known food, camp…"
+
+[[site]]
+id = "A4-HAZ-15"
+file = "systems/hazards.rs"
+function = "attempt_escape"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1805-adj"
+forces = "FLEE_STEP 100, FLOOD_WARY 2, FLOOD_CLEAR 4, FLEE_STAGE=SPATE-0.5, FLEE_RANGE 20; fixed 1h/120t stay-clear; 1d announcement cooldown"
+
+[[site]]
+id = "A4-HLT-04"
+file = "water.rs"
+function = "receive_drink"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < FLUX_CHANCE (0.2) * Sickness lean (NOTE: RNG keyed by agent+day, not per drink)"
+
+[[site]]
+id = "A4-HLT-06"
+file = "systems/movement.rs"
+function = "fall"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < FALL_DEATH[h] ([0, 0, 0.05, 0.25, 0.6, 0.8, 0.95])"
+
+[[site]]
+id = "A4-HLT-07"
+file = "systems/movement.rs"
+function = "fall"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "h >= 2 && r.gen::<f32>() < 0.3 + 0.2*h (break vs bruise)"
+
+[[site]]
+id = "A4-HLT-11"
+file = "systems/strain.rs"
+function = "struck"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "Unarmed fight wound kind: roll < 0.8 bruise, < 0.95 cut, else break"
+
+[[site]]
+id = "A4-HLT-13"
+file = "cascade.rs"
+function = "bite"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(BITE_CHANCE = 0.8) once per night per vermin outbreak (nearest sleeper)"
+
+[[site]]
+id = "A4-HLT-14"
+file = "conditions.rs"
+function = "marked"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.25) per night sleeping in thin-place hollow -> true-dream mark"
+
+[[site]]
+id = "A4-HLT-15"
+file = "conditions.rs"
+function = "bite"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(0.3) && !has(kind) (curse bite passes Beast-hunger or Thirst)"
+
+[[site]]
+id = "A4-HLT-18"
+file = "systems/life.rs"
+function = "starvation"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Death at hunger 0 for 2.0 + constitution * 4.0 days (partial — already constitution-graded)"
+
+[[site]]
+id = "A4-HLT-19"
+file = "systems/hazards.rs"
+function = "drown_step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "BREATH_TICKS = 60 ticks (3 min), x3 if body plan can swim, then death"
+
+[[site]]
+id = "A4-HLT-20"
+file = "systems/hazards.rs"
+function = "cold_step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Frostbite at warmth < 0.1; death if frostbitten, warmth <= 0 & frozen >= 8h (warmth loss itself is well-modified)"
+
+[[site]]
+id = "A4-HLT-21"
+file = "body.rs"
+function = "course"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Fixed hourly severity rates per illness (WoundRot +0.012, Fever +0.006/48h then +0.001, Flux +0.003, Poisoned +0.008/8h then -0.006, WinterCough -0.004, Wasting 0)"
+
+[[site]]
+id = "A4-HLT-22"
+file = "systems/health.rs"
+function = "hourly"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Fixed hourly illness care deltas (right -0.006, rest -0.004, tended -0.005, hunger<0.2 +0.003, WeakLungs halves recovery)"
+
+[[site]]
+id = "A4-HLT-23"
+file = "systems/health.rs"
+function = "beasts"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Fixed wound healing (0.012/h, x2 rest, x1.5 tended bool, x1.4 treated, x0.1 infected), clotting (0.25/0.1), blood loss/regain; beasts flat rates"
+
+[[site]]
+id = "A4-HLT-25"
+file = "systems/health.rs"
+function = "take_limb"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Offered at cliffs ill()>=0.6 & infected limb>=0.4; take_limb always succeeds at fixed -0.15 blood (floor 0.35), -0.45 illness"
+
+[[site]]
+id = "A4-HLT-27"
+file = "conditions.rs"
+function = "true_dreams"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Stone-sleep kills at 40d (thought at 15d); unrested rise at 10d; Thirst every 3d; true-dream every 3 nights; restless cooldown 3d"
+
+[[site]]
+id = "A4-HLT-28"
+file = "systems/health.rs"
+function = "forms"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Non-skeleton bodies: swarm -1/4h, soft -2/h starving & -1/h drying, regrow 6h/1h/24h; FED 0.5 & STARVED 0.02 cliffs"
+
+[[site]]
+id = "A4-NWS-01"
+file = "accounts.rs"
+function = "on_talk"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "W117"
+forces = "if !r.gen_bool(0.5) { continue; } (pass death account during talk)"
+
+[[site]]
+id = "A4-NWS-02"
+file = "accounts.rs"
+function = "on_talk"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(if dark { 0.45 } else { 0.2 }) (dark = Strangers>0.2 // Cautious; death account drift)"
+
+[[site]]
+id = "A4-NWS-03"
+file = "lore.rs"
+function = "on_talk"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "W117"
+forces = "if !r.gen_bool(0.5) { continue; } (pass valley-history tale during talk)"
+
+[[site]]
+id = "A4-NWS-04"
+file = "lore.rs"
+function = "tell"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen_bool(if dark { 0.45 } else { 0.2 }) (valley-history tale drift)"
+
+[[site]]
+id = "A4-NWS-05"
+file = "social.rs"
+function = "tell_how"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "if !r.gen_bool(0.25) { return; } (offer to explain known technique)"
+
+[[site]]
+id = "A4-NWS-06"
+file = "social.rs"
+function = "tell"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "r.gen::<f32>() < MISHEAR (0.10) (believed technique misheard -> 0.03 skill)"
+
+[[site]]
+id = "A4-NWS-11"
+file = "mind/telling.rs"
+function = "willing"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "opinion < -0.3 // feud refused unless warmth >= 0.75"
+
+[[site]]
+id = "A4-NWS-12"
+file = "mind/telling.rs"
+function = "refused_lately"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "RETELL_DAYS = 5 fixed 5-day cooldown after Took::Refused"
+
+[[site]]
+id = "A4-NWS-13"
+file = "accounts.rs"
+function = "news_of"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "NEWS_WITHIN = 10 * TICKS_PER_DAY (comment says 'half a year', value is 10 days)"
+
+[[site]]
+id = "A4-SOC-02"
+file = "systems/life.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Run pairing and births at 05:00"
+
+[[site]]
+id = "A4-SOC-03"
+file = "systems/life.rs"
+function = "pairing"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Adult people only, single, no LostSomeone or partner grief bar"
+
+[[site]]
+id = "A4-SOC-05"
+file = "systems/life.rs"
+function = "pairing"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ"
+
+[[site]]
+id = "A4-SOC-06"
+file = "systems/life.rs"
+function = "pairing"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Highest opinion wins in iteration order, marks both taken, writes both partners, warmth and memory, calls ring gift"
+
+[[site]]
+id = "A4-SOC-07"
+file = "systems/life.rs"
+function = "give_ring"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Best qualifying ground jewel within 45 of home goes from the higher-opinion giver, with a fixed relationship gain"
+
+[[site]]
+id = "A4-SOC-08"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Win requires an unpartnered eligible actor"
+
+[[site]]
+id = "A4-SOC-09"
+file = "systems/decide.rs"
+function = "suitable"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Special approach bars leaving, underage, partnered, grieving, other community, direct/foster/shared parents and children"
+
+[[site]]
+id = "A4-SOC-10"
+file = "systems/decide.rs"
+function = "suitable"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Opinion floors .6 and 0, feud and welcome gates and four-hour company exclusion"
+
+[[site]]
+id = "A4-SOC-101"
+file = "mind/conscience.rs"
+function = "lapse"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Leaning removed at ten days even though strength decays"
+
+[[site]]
+id = "A4-SOC-102"
+file = "mind/conscience.rs"
+function = "stance_of"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Regret tendency split at .5"
+
+[[site]]
+id = "A4-SOC-105"
+file = "justice.rs"
+function = "fade_repute"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Daily .97 repute fade with .05 deletion threshold"
+
+[[site]]
+id = "A4-SOC-106"
+file = "justice.rs"
+function = "witnessed"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Ten-tile witness gates for leadership credit"
+
+[[site]]
+id = "A4-SOC-107"
+file = "justice.rs"
+function = "offence"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Non-fight, non-grave events use flat 35% reporting"
+
+[[site]]
+id = "A4-SOC-108"
+file = "justice.rs"
+function = "offence"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Victim, else nearest awake sighted witness within eight, supplies the accusation"
+
+[[site]]
+id = "A4-SOC-109"
+file = "justice.rs"
+function = "offence"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Without victim or witness, flat 50% return before searching for finder"
+
+[[site]]
+id = "A4-SOC-11"
+file = "aims.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Daily aim pass at hour 8 plus 41 ticks"
+
+[[site]]
+id = "A4-SOC-110"
+file = "justice.rs"
+function = "offence"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Nearest eligible finder within 14 launches blame"
+
+[[site]]
+id = "A4-SOC-113"
+file = "justice.rs"
+function = "find_missing_food"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Missing-food suspicion expires after ten days, finder within three"
+
+[[site]]
+id = "A4-SOC-114"
+file = "justice.rs"
+function = "grave"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Deep gate, arson, killing and maiming form a universal grave list"
+
+[[site]]
+id = "A4-SOC-115"
+file = "justice.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "D48 / D140"
+forces = "Follow at hour 17 plus 300 ticks, judgement at 18 plus 300, midnight repute and missing food"
+
+[[site]]
+id = "A4-SOC-116"
+file = "justice.rs"
+function = "follow"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Deference multiplied by .95, total at most .01 removed"
+
+[[site]]
+id = "A4-SOC-117"
+file = "justice.rs"
+function = "follow"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Domain follow threshold 1.0"
+
+[[site]]
+id = "A4-SOC-118"
+file = "justice.rs"
+function = "judge_of"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Social leader judges, else oldest eligible adult, with ID tie resolution"
+
+[[site]]
+id = "A4-SOC-119"
+file = "justice.rs"
+function = "judge_all"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "D140"
+forces = "Wait up to 60 days for absent accuser on marked cases"
+
+[[site]]
+id = "A4-SOC-12"
+file = "aims.rs"
+function = "form"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Win candidates exclude existing partners"
+
+[[site]]
+id = "A4-SOC-120"
+file = "justice.rs"
+function = "judge_all"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Forty-day record, opinion sign and prior count prescribe pardon, amends or exile"
+
+[[site]]
+id = "A4-SOC-121"
+file = "justice.rs"
+function = "judge_all"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "D140"
+forces = "Amends verdict grants .2 and .3 opinion immediately"
+
+[[site]]
+id = "A4-SOC-122"
+file = "justice.rs"
+function = "judge_all"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Exile is carried out directly, true deep-gate offence also exposes society"
+
+[[site]]
+id = "A4-SOC-123"
+file = "justice.rs"
+function = "judge_all"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Wrongful judgement imposes fixed resentment and ally response above .3"
+
+[[site]]
+id = "A4-SOC-124"
+file = "justice.rs"
+function = "exile"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Exile sets state and routes to an inhabited destination"
+
+[[site]]
+id = "A4-SOC-125"
+file = "feuds.rs"
+function = "grievance"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Grave grievance or two in sixty days with represented sides starts feud"
+
+[[site]]
+id = "A4-SOC-126"
+file = "feuds.rs"
+function = "set_against"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Kin hostility applied at −.15"
+
+[[site]]
+id = "A4-SOC-127"
+file = "feuds.rs"
+function = "judged"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "D140"
+forces = "Two amends verdicts end feud without demonstrated performance"
+
+[[site]]
+id = "A4-SOC-128"
+file = "feuds.rs"
+function = "judged"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Outside social leader has flat 25% to settle after amends"
+
+[[site]]
+id = "A4-SOC-129"
+file = "feuds.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Newborn inherits a feud side with maternal priority"
+
+[[site]]
+id = "A4-SOC-13"
+file = "systems/life.rs"
+function = "fed_for_birth"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Both must have no starvation and stores, when known, must cover two days"
+
+[[site]]
+id = "A4-SOC-130"
+file = "feuds.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Pairing across sides ends feud automatically, other partners join existing sides"
+
+[[site]]
+id = "A4-SOC-131"
+file = "feuds.rs"
+function = "observe"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Daily pass at hour six plus 400 ticks"
+
+[[site]]
+id = "A4-SOC-132"
+file = "feuds.rs"
+function = "daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "No local side or five quiet years ends feud"
+
+[[site]]
+id = "A4-SOC-133"
+file = "feuds.rs"
+function = "daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Eldest present child then eldest side member inherits leadership"
+
+[[site]]
+id = "A4-SOC-134"
+file = "justice.rs"
+function = "judge_all"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Non-pardon imposes kin hostility toward the accuser even without personal knowledge"
+
+[[site]]
+id = "A4-SOC-135"
+file = "agents.rs"
+function = "of_age"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Of-age gate uses 16 for humans and species maturity otherwise"
+
+[[site]]
+id = "A4-SOC-137"
+file = "systems/culture.rs"
+function = "hearth_evening"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Older-child floor in cultural participation"
+
+[[site]]
+id = "A4-SOC-138"
+file = "systems/culture.rs"
+function = "hearth_evening"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Separate older-child and grown gates for telling"
+
+[[site]]
+id = "A4-SOC-139"
+file = "systems/culture.rs"
+function = "tell_custom"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Older-child predicate in hearth transmission"
+
+[[site]]
+id = "A4-SOC-14"
+file = "systems/life.rs"
+function = "births"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Requires adult pair and suitability, then enforces a scaled year after prior birth"
+
+[[site]]
+id = "A4-SOC-140"
+file = "systems/culture.rs"
+function = "propose_customs"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Proposal participation requires of age and memory of the event"
+
+[[site]]
+id = "A4-SOC-142"
+file = "systems/learn.rs"
+function = "attention"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Developmental floor for attention to learning"
+
+[[site]]
+id = "A4-SOC-147"
+file = "conditions.rs"
+function = "starving"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D240"
+forces = "Hunger at most .05, starvation for one day and belief at least −.2 permit eating the dead"
+
+[[site]]
+id = "A4-SOC-149"
+file = "conditions.rs"
+function = "starving"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Selected meal sets hunger to .6"
+
+[[site]]
+id = "A4-SOC-15"
+file = "systems/life.rs"
+function = "births"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Community size 40 halves birth chance in one step"
+
+[[site]]
+id = "A4-SOC-150"
+file = "conditions.rs"
+function = "starving"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Witness stance at most −.4 produces distress and fixed −.4 opinion"
+
+[[site]]
+id = "A4-SOC-151"
+file = "conditions.rs"
+function = "starving"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D240"
+forces = "Eating kin under community abhorrence and divine pressure forces a curse"
+
+[[site]]
+id = "A4-SOC-152"
+file = "deity.rs"
+function = "step"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D201"
+forces = "Cause text containing fight, killed or stranger sets killing watch"
+
+[[site]]
+id = "A4-SOC-153"
+file = "deity.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Deity checks at 04:00 plus 11 ticks after first day"
+
+[[site]]
+id = "A4-SOC-154"
+file = "deity.rs"
+function = "answering"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Response remains gated until three days after existing effect"
+
+[[site]]
+id = "A4-SOC-155"
+file = "deity.rs"
+function = "answer"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Test motive adds six days of cold and wolf hunger on killing and can impose Beast-hunger on recorded living human killer"
+
+[[site]]
+id = "A4-SOC-18"
+file = "families.rs"
+function = "conceive"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Rest then ID chooses carrier"
+
+[[site]]
+id = "A4-SOC-21"
+file = "fostering.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Orphan care selection at 10 hours plus 99 ticks"
+
+[[site]]
+id = "A4-SOC-22"
+file = "fostering.rs"
+function = "step"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Preset kin hierarchy ranks possible carers"
+
+[[site]]
+id = "A4-SOC-24"
+file = "realm/relations.rs"
+function = "marriages"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Route must have been active within ten years for cross-culture marriage"
+
+[[site]]
+id = "A4-SOC-25"
+file = "realm/relations.rs"
+function = "marriages"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D23"
+forces = "Rejects different layers and blocks different peoples unless both cultural stances permit"
+
+[[site]]
+id = "A4-SOC-27"
+file = "realm/relations.rs"
+function = "marriages"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Single living candidates aged 18–45 selected by seeded ordering and paired reciprocally"
+
+[[site]]
+id = "A4-SOC-29"
+file = "realm/relations.rs"
+function = "flee"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D23"
+forces = "Refuge destination requires same layer"
+
+[[site]]
+id = "A4-SOC-32"
+file = "systems/strain.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Exile distress treats kin at full weight and fixes eight days"
+
+[[site]]
+id = "A4-SOC-33"
+file = "systems/strain.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Death assigns typed family grief or queues remote notice by kin link"
+
+[[site]]
+id = "A4-SOC-34"
+file = "systems/strain.rs"
+function = "observe"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Nearby loss response uses same level and ten tiles"
+
+[[site]]
+id = "A4-SOC-36"
+file = "systems/strain.rs"
+function = "loved_by"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Loved-by set is kin or opinion at least .6"
+
+[[site]]
+id = "A4-SOC-37"
+file = "mind/thoughts.rs"
+function = "shape"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "LostSomeone default lasts seven days and can prevent pairing"
+
+[[site]]
+id = "A4-SOC-38"
+file = "mind/thoughts.rs"
+function = "shape"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Mourning thought lasts 1/12 day"
+
+[[site]]
+id = "A4-SOC-39"
+file = "mind/bereavement.rs"
+function = "span_days"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Preset span 40 days for partner or child and 20 for parent"
+
+[[site]]
+id = "A4-SOC-41"
+file = "mind/bereavement.rs"
+function = "forbids_pairing"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Partner loss bars pairing until 20 × (1.3 − .6 × independence) days"
+
+[[site]]
+id = "A4-SOC-42"
+file = "mind/bereavement.rs"
+function = "eased_by_visit"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "A visit always reduces bond by 5% down to its floor"
+
+[[site]]
+id = "A4-SOC-46"
+file = "systems/feel.rs"
+function = "step"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Drops bereavements below .03 absolute weight"
+
+[[site]]
+id = "A4-SOC-47"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Hunger pressure below .6 and rest below .85 to consider a visit"
+
+[[site]]
+id = "A4-SOC-50"
+file = "systems/rites.rs"
+function = "rite_for"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Fixed choice of rite from available practitioners"
+
+[[site]]
+id = "A4-SOC-55"
+file = "systems/rites.rs"
+function = "hold_rite"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Burial lean at least .3 gates response"
+
+[[site]]
+id = "A4-SOC-57"
+file = "systems/rites.rs"
+function = "outcome"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Ten-tile awake attendance window and six-person cap"
+
+[[site]]
+id = "A4-SOC-58"
+file = "systems/rites.rs"
+function = "tree_felled"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Living-tree taboo response below or at −.4"
+
+[[site]]
+id = "A4-SOC-59"
+file = "systems/rites.rs"
+function = "joined"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Reaction to a join uses fixed ±.3 bands"
+
+[[site]]
+id = "A4-SOC-60"
+file = "accounts.rs"
+function = "news_for"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Repeats the news window for target discovery and imposes developmental eligibility"
+
+[[site]]
+id = "A4-SOC-61"
+file = "accounts.rs"
+function = "break_news"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Older-child floor to receive death news"
+
+[[site]]
+id = "A4-SOC-62"
+file = "accounts.rs"
+function = "on_talk"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D101"
+forces = "Older-child floor again in conversation"
+
+[[site]]
+id = "A4-SOC-65"
+file = "social.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Unasked food fixes opinion gain at .15"
+
+[[site]]
+id = "A4-SOC-68"
+file = "social.rs"
+function = "gossip"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Gossip selects strongest absolute opinion at least .4"
+
+[[site]]
+id = "A4-SOC-70"
+file = "social.rs"
+function = "tell_suspicion"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Suspicion requires at least .3"
+
+[[site]]
+id = "A4-SOC-71"
+file = "social.rs"
+function = "tell_how"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Teaching eligibility starts at skill .3"
+
+[[site]]
+id = "A4-SOC-72"
+file = "social.rs"
+function = "tell"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "One-day telling cooldown"
+
+[[site]]
+id = "A4-SOC-73"
+file = "social.rs"
+function = "make_up"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Reconciliation requires both opinions below −.3, both moods above .3 and positive warmth"
+
+[[site]]
+id = "A4-SOC-74"
+file = "social.rs"
+function = "make_up"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Flat 20% reconciliation after those gates"
+
+[[site]]
+id = "A4-SOC-75"
+file = "social.rs"
+function = "make_up"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Both receive the same .45 opinion recovery"
+
+[[site]]
+id = "A4-SOC-76"
+file = "social.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Daily social pass at noon plus 41 ticks batches sharing and relationship updates"
+
+[[site]]
+id = "A4-SOC-77"
+file = "social.rs"
+function = "step"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Automatic adjacent repayment from carried food at .6 fed versus below .3, vetoed by feud or opinion below −.3"
+
+[[site]]
+id = "A4-SOC-78"
+file = "social.rs"
+function = "fade_ties"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "No contact decay before three days"
+
+[[site]]
+id = "A4-SOC-81"
+file = "social.rs"
+function = "longing"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Longing starts after three days, .6 opinion floor outside family, ten-day scale and one-third floor for partner or child"
+
+[[site]]
+id = "A4-SOC-82"
+file = "ties.rs"
+function = "observe"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "A split creates one lingering home tie if kin stayed"
+
+[[site]]
+id = "A4-SOC-83"
+file = "ties.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Old-home visit opportunity at noon plus seven ticks"
+
+[[site]]
+id = "A4-SOC-84"
+file = "ties.rs"
+function = "step"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Flat 10% visit attempt when kin remain and actor awake"
+
+[[site]]
+id = "A4-SOC-85"
+file = "ties.rs"
+function = "step"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "Successful path sets wandering directly"
+
+[[site]]
+id = "A4-SOC-89"
+file = "systems/decide.rs"
+function = "give_food"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Kin qualify unconditionally on this relationship test"
+
+[[site]]
+id = "A4-SOC-90"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Joy, grief and shame already modify talk"
+
+[[site]]
+id = "A4-SOC-91"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Baby visit limited by kin or .6 friendship cutoff"
+
+[[site]]
+id = "A4-SOC-92"
+file = "systems/feel.rs"
+function = "glad_of_birth"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "Birth joy fixed at .6 for kin and .35 for close friends of parents"
+
+[[site]]
+id = "A4-SOC-93"
+file = "systems/feel.rs"
+function = "meet_the_newborn"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Meeting a newborn is special for two days"
+
+[[site]]
+id = "A4-SOC-98"
+file = "cooperation.rs"
+function = "apologise"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Regret older than five days, feud or willingness below .24 suppress apology"
+
+[[site]]
+id = "A4-SOC-99"
+file = "cooperation.rs"
+function = "apologise"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Acceptance requires opinion at least −.3, willingness .22 and no active revenge veto"
+
+[[site]]
+id = "A4-WAR-01"
+file = "threat.rs"
+function = "sites_daily"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "D47"
+forces = "s.grudge >= GRUDGE_HOST && ... && r.gen_bool(0.25) (dispatch punitive host)"
+
+[[site]]
+id = "A4-WAR-02"
+file = "threat.rs"
+function = "sites_daily"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "D47"
+forces = "s.hungry_days >= 2 && ... && r.gen_bool(0.35) (dispatch hungry raid band)"
+
+[[site]]
+id = "A4-WAR-05"
+file = "siege.rs"
+function = "keep"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "D47"
+forces = "!roof // !r.gen_bool(0.5) (community keeps downed raider captive)"
+
+[[site]]
+id = "A4-WAR-06"
+file = "siege.rs"
+function = "besiege"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "D47"
+forces = "rc.gen_bool(0.5) (besieger carries off already-downed settler)"
+
+[[site]]
+id = "A4-WAR-07"
+file = "siege.rs"
+function = "besiege"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "D47 / C77"
+forces = "captives.len() < days.min(2) && rc.gen_bool(0.5) (besieger carries off newly downed settler)"
+
+[[site]]
+id = "A4-WAR-09"
+file = "threat.rs"
+function = "word_of"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "word_of scales (f*few) (good precedent), but fame() has hard 30-day age cutoff"
+
+[[site]]
+id = "A4-WAR-10"
+file = "threat.rs"
+function = "sites_daily"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "D47"
+forces = "GRUDGE_HOST = 4 hard step from 0% to 25% host dispatch"
+
+[[site]]
+id = "A4-WAR-11"
+file = "threat.rs"
+function = "sites_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "D47 / C77"
+forces = "day.is_multiple_of(20) -> grudge -= 1"
+
+[[site]]
+id = "A4-WAR-12"
+file = "threat.rs"
+function = "sites_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "D121 / #36"
+forces = "BEATEN_SET_ASIDE = 3 in 1 yr -> GRUDGE_SET_ASIDE_DAYS = 40 truce & zeroes grudge"
+
+[[site]]
+id = "A4-WAR-13"
+file = "threat.rs"
+function = "sites_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "w.since_party() >= 4 * TICKS_PER_DAY (4-day post-arrival grace)"
+
+[[site]]
+id = "A4-WAR-14"
+file = "threat.rs"
+function = "sites_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "since last_band > 8 * TICKS_PER_DAY (8-day band cooldown)"
+
+[[site]]
+id = "A4-WAR-15"
+file = "threat.rs"
+function = "sites_daily"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "s.hungry_days >= 2 hard gate before raid check"
+
+[[site]]
+id = "A4-WAR-18"
+file = "siege.rs"
+function = "batter"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#274"
+forces = "BATTER_DAYS_PER_HARDNESS = 2.5; deterministic noon (12:00) wall breach"
+
+[[site]]
+id = "A4-WAR-19"
+file = "siege.rs"
+function = "besiege"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "C77"
+forces = "captives.len() < days.min(2) (hard cap: 1 on day 1, 2 max per host)"
+
+[[site]]
+id = "A4-WAR-29"
+file = "systems/decide.rs"
+function = "choose"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "—"
+forces = "a.band.is_some() exits weighted deliberation into hard if/else (Loiter, thirst<0.45, hunger>0.55, rest<0.3, radius<=25)"
+
+[[site]]
+id = "A4-WAR-30"
+file = "systems/decide.rs"
+function = "choose"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "OST-539"
+forces = "watch_post() unconditionally returns Goal::Watch before goal scoring (except threat.rs:414-415 WATCH_REST_BAR)"
+
+[[site]]
+id = "A4-WAR-31"
+file = "systems/decide.rs"
+function = "consider_bands"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "Hard belief cliffs lean(Strangers)>0.3, lean(Violence)>0.15, lean(Strangers)<-0.1; plus omniscient b.taken > 0 leak"
+
+[[site]]
+id = "A4-WAR-32"
+file = "siege.rs"
+function = "besiege"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "combat::nerve(w, j) >= 0.3 binary cutoff to strike back vs run_home"
+
+[[site]]
+id = "A4-WAR-34"
+file = "systems/combat.rs"
+function = "blow"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "Hit (0.65 + 0.15*edge).min(0.95) & armour deflect (0.3*guard).min(0.5) scale only with gear"
+
+[[site]]
+id = "A4-WRK-06"
+file = "systems/projects.rs"
+function = "step"
+category = "flat roll"
+off_class = "flat-decision-roll"
+decision_row = "—"
+forces = "Daily caravan gate > 0.68 & scout-unknown gate >= 0.5 at 08:00+17"
+
+[[site]]
+id = "A4-WRK-10"
+file = "systems/moods.rs"
+function = "step"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "C35"
+forces = "CHANCE = 1/240 daily at 05:00+13, scaled only by Craftsmanship lean"
+
+[[site]]
+id = "A4-WRK-13"
+file = "systems/crafts.rs"
+function = "try_with_skill"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "C70"
+forces = "07:00+13 schedule; 1d wait before try; 2d fail cooldown; 60d memory cutoff; ASK_AGAIN_DAYS = 30"
+
+[[site]]
+id = "A4-WRK-14"
+file = "systems/moods.rs"
+function = "inspire"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "C35 / OST-545"
+forces = "05:00+13 schedule; FEY_DAYS = 10; 40d kin-death window; GOOD_DAYS = 5 consecutive dawns -> Inspired"
+
+[[site]]
+id = "A4-WRK-15"
+file = "systems/projects.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Fixed 08:00+17 schedule; 5d / 20d / 30d project intervals"
+
+[[site]]
+id = "A4-WRK-17"
+file = "systems/work.rs"
+function = "finish_failure"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "TICKS_PER_HOUR/4 (15m) per-agent designation cooldown on failure; idle_ticks = 40"
+
+[[site]]
+id = "A4-WRK-18"
+file = "systems/work.rs"
+function = "want_light"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "LIGHT_KEY 4 * TICKS_PER_HOUR cooldown on proposing underground lamp"
+
+[[site]]
+id = "A4-WRK-20"
+file = "work/planner.rs"
+function = "sighting"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "Animal/patient sighting expires at 15 * TICKS_PER_MINUTE"
+
+[[site]]
+id = "A4-WRK-22"
+file = "initiative.rs"
+function = "propose"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "2h stripe; 2h d.created wait; 4h PROPOSED cooldown; 1d recency cutoffs"
+
+[[site]]
+id = "A4-WRK-34"
+file = "systems/plants.rs"
+function = "crop_for"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#286"
+forces = "(pos.x*7 + pos.y*3).rem_euclid(6) == 0 forces Flax when loom exists & no wild fibre within 50"
+
+[[site]]
+id = "A4-WRK-37"
+file = "systems/moods.rs"
+function = "step"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "OST-545"
+forces = "mood>=0.6 && stress<=0.2; INSPIRED_SKILL=8.0; fey skill<3.0 hard cliffs"
+
+# Drain-tagged sites: tagged on main by the drain in its own fix trains (Dec 23-26),
+# before this manifest existed. Ids A4-DRN-* have no W158 inventory row (the drain found
+# them at conversion time); the A4-SOC-* rows tag the consts behind the cited inventory site.
+
+[[site]]
+id = "A4-DRN-01"
+file = "systems/hazards.rs"
+function = "(module const)"
+category = "cutoff"
+off_class = "in-switch"
+decision_row = "#192"
+forces = "the same four tiles on everyone, whatever the fire's size or the person's nerve, burns or knowledge of fire"
+
+[[site]]
+id = "A4-SOC-51"
+file = "systems/rites.rs"
+function = "(module const)"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "—"
+forces = "one day for every death, with no weighing by the mourners of how long to wait against the state of the body"
+
+[[site]]
+id = "A4-SOC-53"
+file = "systems/rites.rs"
+function = "(module const)"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "—"
+forces = "six hours on everyone, never weighing whether someone may yet get through"
+
+[[site]]
+id = "A4-SOC-52"
+file = "systems/rites.rs"
+function = "step"
+category = "cutoff"
+off_class = "in-switch"
+decision_row = "—"
+forces = "a fixed age for giving the rite, with no weighing of who else there is or how long the body has lain"
+
+[[site]]
+id = "A4-DRN-02"
+file = "accounts.rs"
+function = "can_read"
+category = "cutoff"
+off_class = "in-switch"
+decision_row = "—"
+forces = "a fixed age stands in for being able to read, until reading is something a person has or learns"
+
+[[site]]
+id = "A4-DRN-03"
+file = "taken.rs"
+function = "seeking"
+category = "bypass"
+off_class = "in-switch"
+decision_row = "#1698"
+forces = "them to come back to the stone whenever they are free, for as long as it stays shut, whatever their ties or what they know"
+
+[[site]]
+id = "A4-DRN-04"
+file = "nemesis.rs"
+function = "joins_band"
+category = "hard-coded norm"
+off_class = "in-switch"
+decision_row = "#1713"
+forces = "a strict turn order on who comes back, whatever each rival's boldness, grudge, wounds or meetings"
+
+[[site]]
+id = "A4-HAZ-16"
+file = "fish.rs"
+function = "break_chance"
+category = "flat roll"
+off_class = "flat-fate-roll"
+decision_row = "#168"
+forces = "a three-in-a-hundred chance between two fixed temperatures, whatever the ice's own thickness"
+
+[[site]]
+id = "A4-DEC-24"
+file = "systems/decide.rs"
+function = "choose_band"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1949 / W484"
+forces = "a band member heads for water under a 0.3 thirst bar, to the best of six random draws up to 40 tiles out, unweighed against loyalty or the band's own move"
+
+[[site]]
+id = "A4-DEC-25"
+file = "systems/decide.rs"
+function = "EMPTY_SITE_MEMORY"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1950"
+forces = "three days before anyone looks again at a place found bare, for everyone and every plant"
+
+[[site]]
+id = "A4-HLT-30"
+file = "systems/expedition.rs"
+function = "arrive"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1451"
+forces = "0.05 for a hungry road day and 0.01 for a fed one, whatever the walk and the load cost the body"
+
+[[site]]
+id = "A4-SOC-156"
+file = "systems/life.rs"
+function = "pairing"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "OST-434"
+forces = "twenty days before a new pairing after a partner was sent away, whatever the tie or how just the verdict seemed"
+
+[[site]]
+id = "A4-WAR-35"
+file = "threat.rs"
+function = "RATION_DAYS"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1599"
+forces = "three person-days of rations a member, whatever the road or what the settlement can spare"
+
+[[site]]
+id = "A4-WAR-36"
+file = "threat.rs"
+function = "out_of_food"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1599"
+forces = "a band counts as out of food once half or more are starving, not by each member's own hunger and standing"
+
+[[site]]
+id = "A4-HLT-31"
+file = "conditions.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#413"
+forces = "the hours 6 to 18 stand for when a healer is awake to take up the order"
+
+[[site]]
+id = "A4-ANM-22"
+file = "creatures.rs"
+function = "SCRAPS"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#1691"
+forces = "scraps of a kill last six hours, whatever the kill or the weather"
+
+[[site]]
+id = "A4-WRK-46"
+file = "systems/plants.rs"
+function = "step"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#1786"
+forces = "0.6 growth in shade for every crop alike"
+
+[[site]]
+id = "A4-WRK-47"
+file = "systems/settlement.rs"
+function = "CELLAR_FOOD_STACKS"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#1783"
+forces = "six stacks of any food before a cellar is dug, whatever would spoil and when"

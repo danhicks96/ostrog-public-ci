@@ -352,6 +352,7 @@ pub fn knows_fellow_mourner(w: &World, a: &crate::agents::Agent, o: AgentId) -> 
 /// The account of a death `t` saw within `NEWS_WITHIN` that `l`, kin of the dead, has not
 /// heard (OST-228).
 fn news_of(w: &World, t: usize, l: usize) -> Option<&Account> {
+    // scaffold: forces NEWS_WITHIN = 10 * TICKS_PER_DAY (comment says 'half a year', value is 10 days).
     let now = w.meta.tick;
     let listener = &w.agents[l];
     w.agents[t].accounts.iter().find(|x| {
@@ -384,6 +385,7 @@ fn bringing(a: &crate::agents::Agent, who: AgentId) -> bool {
 /// of it and whom nobody else who saw it is already on the way to tell. Their indices, in
 /// index order; empty for almost everyone, at the cost of a look through their own accounts.
 pub fn news_for(w: &World, i: usize) -> Vec<usize> {
+    // scaffold: forces repeats the news window for target discovery and imposes developmental eligibility.
     let now = w.meta.tick;
     let a = &w.agents[i];
     let mut out = Vec::new();
@@ -433,6 +435,7 @@ pub fn news_for(w: &World, i: usize) -> Vec<usize> {
 /// `t` tells them, surely and as it was seen, before anything else is said or the talk sours.
 /// On record as `BrokeTheNews`. Whether it was told.
 pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
+    // scaffold: forces older-child floor to receive death news.
     let tick = w.meta.tick;
     if !w.agents[l].old_enough_for(crate::agents::Childhood::Older, tick) {
         return false;
@@ -504,6 +507,9 @@ pub fn laid(w: &mut World, by: AgentId, dead: AgentId, death: EventId, in_absenc
 /// Two people talked: each may tell the other a death they have no account of, and it may
 /// change in the telling.
 pub fn on_talk(w: &mut World, i: usize, j: usize) {
+    // scaffold: forces older-child floor again in conversation.
+    // scaffold: forces r.gen_bool(if dark { 0.45 } else { 0.2 }) (dark = Strangers>0.2 // Cautious; death account drift).
+    // scaffold: forces if !r.gen_bool(0.5) { continue; } (pass death account during talk).
     let tick = w.meta.tick;
     for (t, l) in [(i, j), (j, i)] {
         let listener = w.agents[l].id;

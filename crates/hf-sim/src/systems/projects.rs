@@ -41,6 +41,7 @@ pub const AT: u64 = TICKS_PER_HOUR * 8 + 17;
 type Rule = fn(&mut World, CommunityId);
 
 pub fn step(w: &mut World) {
+    // scaffold: forces fixed 08:00+17 schedule; 5d / 20d / 30d project intervals.
     if w.meta.tick % TICKS_PER_DAY != AT || !w.meta.autoplan {
         return;
     }
@@ -618,6 +619,7 @@ fn journey(w: &mut World, cid: CommunityId) {
             && (!matches!(c.state, CaravanState::Done | CaravanState::Lost)
                 || tick - c.finished < rest)
     }) {
+        // scaffold: forces daily caravan gate > 0.68 & scout-unknown gate >= 0.5 at 08:00+17.
         return;
     }
     let Some(home) = w.communities.iter().find(|c| c.id == cid).map(|c| c.home) else {

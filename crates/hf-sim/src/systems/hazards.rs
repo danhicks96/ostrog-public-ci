@@ -1032,6 +1032,7 @@ fn announcement(
 }
 
 fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::mind::ProblemKind) {
+    // scaffold: forces FLEE_STEP 100, FLOOD_WARY 2, FLOOD_CLEAR 4, FLEE_STAGE=SPATE-0.5, FLEE_RANGE 20; fixed 1h/120t stay-clear; 1d announcement cooldown.
     if w.agents[i].problems.pending_any().is_some() {
         finish_reaction(w, i, crate::mind::OutcomeKind::NoChange, false, true);
     }
@@ -1086,6 +1087,7 @@ fn attempt_escape(w: &mut World, i: usize, to: Option<TilePos>, kind: crate::min
 /// #390: someone under water makes for the nearest dry ground they can reach, and drowns if
 /// they are under for longer than they can hold their breath.
 fn drown_step(w: &mut World) {
+    // scaffold: forces BREATH_TICKS = 60 ticks (3 min), x3 if body plan can swim, then death.
     if w.drowning.is_empty() && !w.agents.iter().any(|a| a.alive && under_water(w, a.pos)) {
         return;
     }
@@ -1359,6 +1361,7 @@ impl Heat {
 }
 
 pub fn cold_step(w: &mut World) {
+    // scaffold: forces frostbite at warmth < 0.1; death if frostbitten, warmth <= 0 & frozen >= 8h (warmth loss itself is well-modified).
     let tick = w.meta.tick;
     let mut heat = Heat::default();
     let people: Vec<TilePos> = w
