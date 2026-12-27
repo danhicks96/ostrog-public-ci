@@ -108,6 +108,7 @@ pub fn blow(w: &mut World, y: usize, x: usize, r: &mut impl Rng, why: &str) -> b
         .map(|g| g.1)
         .unwrap_or(0.0);
     if !r.gen_bool((0.65 + 0.15 * edge as f64).min(0.95)) {
+        // scaffold: forces hit (0.65 + 0.15*edge).min(0.95) & armour deflect (0.3*guard).min(0.5) scale only with gear.
         return false;
     }
     if edge > 0.0 {

@@ -668,6 +668,7 @@ impl Agent {
     /// Old enough to take up arms, share drink, be taken by a work or propose one: sixteen for
     /// a human (as before P5), grown for another kind.
     pub fn of_age(&self, now: u64) -> bool {
+        // scaffold: forces of-age gate uses 16 for humans and species maturity otherwise.
         let (adult, _) = self.stage_years();
         let need = if self.people == crate::species::SpeciesId::HUMAN {
             16

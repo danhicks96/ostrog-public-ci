@@ -106,6 +106,7 @@ pub fn tried(w: &mut World, i: usize, t: Technique, spoiled: &str) -> bool {
 }
 
 pub(crate) fn try_with_skill(
+    // scaffold: forces 07:00+13 schedule; 1d wait before try; 2d fail cooldown; 60d memory cutoff; ASK_AGAIN_DAYS = 30.
     w: &mut World,
     i: usize,
     t: Technique,

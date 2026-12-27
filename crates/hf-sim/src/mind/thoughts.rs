@@ -142,6 +142,8 @@ pub enum ThoughtKind {
 impl ThoughtKind {
     /// (weight, days it lasts)
     pub fn shape(self) -> (f32, f32) {
+        // scaffold: forces mourning thought lasts 1/12 day.
+        // scaffold: forces lostSomeone default lasts seven days and can prevent pairing.
         match self {
             ThoughtKind::AteWell => (0.15, 1.0),
             ThoughtKind::Hungry => (-0.25, 0.5),

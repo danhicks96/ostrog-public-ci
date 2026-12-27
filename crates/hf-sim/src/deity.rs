@@ -200,6 +200,8 @@ pub fn lean(w: &World, lever: Lever, scope: Scope) -> f32 {
 
 /// Every tick: notice what happened (cheap). At 04:00: decide.
 pub fn step(w: &mut World) {
+    // scaffold: forces deity checks at 04:00 plus 11 ticks after first day.
+    // scaffold: forces cause text containing fight, killed or stranger sets killing watch.
     let tick = w.meta.tick;
     for e in &w.last_events {
         if e.severity >= Severity::Major {
@@ -300,6 +302,7 @@ fn notice(w: &mut World) -> Vec<(Trigger, Scope)> {
 /// deity does not pile on)? Valley triggers are answered over other scopes too (Hask answers
 /// the valley's plenty over a neighbour's harvest), so for them any scope counts.
 fn answering(w: &World, trigger: Trigger, scope: Scope) -> bool {
+    // scaffold: forces response remains gated until three days after existing effect.
     let now = w.meta.tick;
     let valley = matches!(
         trigger,
@@ -311,6 +314,7 @@ fn answering(w: &World, trigger: Trigger, scope: Scope) -> bool {
 }
 
 fn answer(
+    // scaffold: forces test motive adds six days of cold and wolf hunger on killing and can impose Beast-hunger on recorded living human killer.
     w: &mut World,
     d: &Deity,
     trigger: Trigger,

@@ -838,6 +838,8 @@ pub(crate) fn demonstrate(w: &mut World, teacher: usize, craft: Technique) {
 // Only their most recent quarrel with this person counts. The receipt is tied
 // to that judgement, so rotating the short history cannot award amends twice.
 fn apologise(w: &mut World, i: usize, j: usize) -> bool {
+    // scaffold: forces acceptance requires opinion at least −.3, willingness .22 and no active revenge veto.
+    // scaffold: forces regret older than five days, feud or willingness below .24 suppress apology.
     use crate::mind::conscience::Stance;
     let now = w.meta.tick;
     let (a, b) = (&w.agents[i], &w.agents[j]);
