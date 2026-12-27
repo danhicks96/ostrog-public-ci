@@ -537,18 +537,38 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
 
     // 4. Stone: quarry the nearest exposed rock face when hearth/well need blocks.
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
-    let blocks =
-        count_kind(w, &here, ItemKind::StoneBlock) + count_kind(w, &here, ItemKind::RoughStone);
-    let blocks_wanted = wanted_blocks_for_sites(w, cid)
-        + if w
-            .structures
-            .iter()
-            .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos))
-        {
-            0
+    let rough_stone = count_kind(w, &here, ItemKind::RoughStone);
+    let blocks = count_kind(w, &here, ItemKind::StoneBlock) + rough_stone;
+    let hearth_stands = w
+        .structures
+        .iter()
+        .any(|s| s.kind == StructureKind::Hearth && here.holds_at_home(s.pos));
+    let blocks_wanted = wanted_blocks_for_sites(w, cid) + if hearth_stands { 0 } else { 4 };
+    // The hearth is costed in rough stone, and a requirement is met by its item kind exactly, so
+    // a dressed block never satisfies it (#2101). A camp whose whole stock was dressed stone read
+    // the combined count above as enough, posted no mine, and froze beside a hearth order that
+    // could not be filled. The hearth's own rough stone is wanted as rough stone alone: all four
+    // before an order stands, what its order still lacks once one does.
+    let hearth_rough_wanted = if hearth_stands {
+        0
+    } else {
+        let is_hearth = |d: &Designation| {
+            matches!(
+                d.kind,
+                DesignationKind::BuildStructure(StructureKind::Hearth, _)
+            )
+        };
+        if open_orders(w, cid).any(is_hearth) {
+            open_orders(w, cid)
+                .filter(|d| is_hearth(d))
+                .flat_map(|d| d.missing())
+                .filter(|(k, _)| *k == ItemKind::RoughStone)
+                .map(|(_, n)| n)
+                .sum()
         } else {
             4
-        };
+        }
+    };
     let mines_open = open_orders(w, cid)
         // Only cuts into stone give blocks (#177: an ore face counted too, so a community short
         // of stone could mine a vein for ever and never get a block).
@@ -561,7 +581,10 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     let shafts_open = open_orders(w, cid)
         .filter(|d| d.kind == DesignationKind::DigStairs)
         .count() as u32;
-    if blocks + mines_open * 2 < blocks_wanted && shafts_open == 0 {
+    if (blocks + mines_open * 2 < blocks_wanted
+        || rough_stone + mines_open * 2 < hearth_rough_wanted)
+        && shafts_open == 0
+    {
         // #405: harder stone found down the mine is cut there, not at a face.
         let face = if crate::delving::stone_level(w, cid).is_some() {
             None
