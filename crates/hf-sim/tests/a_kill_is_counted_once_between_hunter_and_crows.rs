@@ -104,8 +104,10 @@ fn a_beast_that_died_on_its_own_leaves_its_whole() {
     );
 
     assert_eq!(w.creatures.carrion.len(), 1);
-    // The whole beast is there for the crows: nobody harvested it.
-    assert_eq!(w.creatures.carrion_left, vec![whole]);
+    // The whole beast is there for the crows: nobody harvested it. The crow within reach feeds
+    // off it in this same step, and each feeding takes one unit off the lot (#1691), so the
+    // stock reads whole less that one meal.
+    assert_eq!(w.creatures.carrion_left, vec![whole - 1]);
     // A crow within reach is drawn to it and fed by it.
     assert_eq!(
         hf_sim::creatures::carrion_near(&w, w.grid.surface(47, 45), 40),
@@ -136,4 +138,114 @@ fn a_snare_takes_its_two_and_leaves_the_rest() {
 
     assert_eq!(w.creatures.carrion.len(), 1);
     assert_eq!(w.creatures.carrion_left, vec![whole - 2]);
+}
+
+#[test]
+fn a_quiet_death_keeps_each_carcass_with_its_own_stock() {
+    // A beast that dies of old age says nothing in the feed and lays its carcass itself (#1694).
+    // Its stock goes down with it, or every later carcass reads the stock of the one before.
+    let (mut w, i) = meadow();
+    for a in w.agents.iter_mut().filter(|a| a.species != Species::Person) {
+        a.alive = false;
+    }
+    let hunter = w.agents[i].id;
+    let old_at = w.grid.surface(46, 45);
+    let kill_at = w.grid.surface(20, 20);
+    let hare = w.spawn_agent(Species::Hare, old_at);
+    let hi = idx(&w, hare);
+    w.agents[hi].born = w.meta.tick as i64 - (hf_sim::time::TICKS_PER_YEAR * 40) as i64;
+    let whole = meat_units(&w, hi);
+    for d in 1..90u64 {
+        w.meta.tick = d * TICKS_PER_DAY + 4 * TICKS_PER_HOUR;
+        w.agents[hi].pos = old_at;
+        hf_sim::systems::animals::step(&mut w);
+        if !w.agents[hi].alive {
+            break;
+        }
+    }
+    assert!(!w.agents[hi].alive, "the old-age roll takes it");
+    w.ensure_nav();
+    leave_a_death(
+        &mut w,
+        kill_at,
+        EventKind::Hunted {
+            agent: hunter,
+            prey: "deer".into(),
+        },
+    );
+    let sites: Vec<TilePos> = w.creatures.carrion.iter().map(|c| c.0).collect();
+    assert_eq!(sites, vec![old_at, kill_at]);
+    assert_eq!(w.creatures.carrion_left, vec![whole, 0]);
+    // The crows go to the hare that lies there whole, and not to the kill that was carried off.
+    assert_eq!(hf_sim::creatures::carrion_near(&w, old_at, 3), Some(old_at));
+    assert_eq!(hf_sim::creatures::carrion_near(&w, kill_at, 3), None);
+}
+
+#[test]
+fn a_crows_pick_the_carcass_clean_and_it_stops_drawing_them() {
+    // #1691 conservation: a feeding is a debit on the finite lot, not a minting. Crows eat a
+    // carcass down to nothing, the stock falls with each meal, and a site picked clean stops
+    // drawing crows -- the same beast is not handed to the crows twice over.
+    let (mut w, _) = meadow();
+    w.meta.tick = 5 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR;
+    let at = w.grid.surface(46, 45);
+    let deer = w.spawn_agent(Species::Deer, at);
+    let di = idx(&w, deer);
+    let whole = meat_units(&w, di);
+    assert!(whole >= 3, "the deer carries enough for more than one meal");
+    // Three crows at the carcass: each hourly round they feed, and the lot falls by one a meal.
+    let p1 = w.grid.surface(47, 45);
+    let p2 = w.grid.surface(45, 46);
+    let p3 = w.grid.surface(46, 44);
+    let c1 = crow(&mut w, p1);
+    let c2 = crow(&mut w, p2);
+    let c3 = crow(&mut w, p3);
+    let (i1, i2, i3) = (idx(&w, c1), idx(&w, c2), idx(&w, c3));
+    w.ensure_nav();
+
+    // The beast dies of itself and lays the whole of it. The first crow round feeds three and
+    // the stock falls to whole - 3.
+    leave_a_death(
+        &mut w,
+        at,
+        EventKind::Died {
+            agent: deer,
+            cause: "old age".into(),
+        },
+    );
+    // The death is laid and its carrion accounted; clear the event list so the manual rounds
+    // below run the crow round without re-processing the Died event into a second carcass.
+    w.last_events.clear();
+    assert_eq!(
+        w.creatures.carrion_left,
+        vec![whole - 3],
+        "three meals came off the lot"
+    );
+    assert_eq!(w.agents[i1].fed, w.meta.tick);
+    assert_eq!(w.agents[i2].fed, w.meta.tick);
+    assert_eq!(w.agents[i3].fed, w.meta.tick);
+
+    // Two more rounds: three more meals each, while the lot lasts.
+    for _ in 0..2 {
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::creatures::step(&mut w);
+    }
+    assert_eq!(
+        w.creatures.carrion_left,
+        vec![whole - 9],
+        "six meals in all, one a crow a round"
+    );
+
+    // Pick it clean: the lot runs out and the crows that remain go hungry.
+    for _ in 0..((whole - 9) / 3 + 1) {
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::creatures::step(&mut w);
+    }
+    assert_eq!(w.creatures.carrion_left, vec![0], "the lot is spent");
+    // A site with nothing left draws no crow, however near.
+    assert_eq!(
+        hf_sim::creatures::carrion_near(&w, w.grid.surface(47, 45), 40),
+        None,
+        "a picked-clean carcass draws no crow"
+    );
 }

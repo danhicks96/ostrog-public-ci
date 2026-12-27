@@ -143,6 +143,18 @@ fn stock_at(w: &World, at: TilePos) -> u32 {
         .unwrap_or(u32::MAX)
 }
 
+/// Lays a carcass at `at` with `left` units of meat on it, lasting `lasts` ticks. The one way
+/// to add a site: it keeps the stock list (#1691) in step with the sites. Sites already there
+/// without an entry (an older save) are written out as whole first, so the new stock lands
+/// beside its own site. A death on its own lasts a day; a harvested kill's scraps last hours.
+pub fn leave_carrion(w: &mut World, at: TilePos, lasts: u64, left: u32) {
+    let until = w.meta.tick + lasts;
+    let sites = w.creatures.carrion.len();
+    w.creatures.carrion_left.resize(sites, u32::MAX);
+    w.creatures.carrion.push((at, until, false));
+    w.creatures.carrion_left.push(left);
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
     // Every tick: deaths leave carrion (#1691: with what is left of it, and for how long).
@@ -171,8 +183,7 @@ pub fn step(w: &mut World) {
         })
         .collect();
     for (p, lasts, left) in deaths {
-        w.creatures.carrion.push((p, tick + lasts, false));
-        w.creatures.carrion_left.push(left);
+        leave_carrion(w, p, lasts, left);
     }
     if !tick.is_multiple_of(TICKS_PER_HOUR) {
         return;
@@ -214,8 +225,11 @@ fn crows_gathered(w: &mut World) {
         // The crows at it eat (ecology.rs, #486): fed crows bear young. Only where there is
         // still something to eat (#1691): a kill harvested to the bone feeds no one, and a
         // site of unknown stock (an older save) feeds as it always did.
-        let edible = stock_at(w, c) > 0;
-        let at: Vec<usize> = if edible {
+        // Each crow that eats takes one unit of meat off the lot (#1691 conservation): the
+        // stock falls with the feeding, and a site picked clean stops drawing crows. A site of
+        // unknown stock (an older save) has no lot to debit, so it feeds as it always did.
+        let mut left = stock_at(w, c);
+        let at: Vec<usize> = if left > 0 {
             (0..w.agents.len())
                 .filter(|&j| {
                     let a = &w.agents[j];
@@ -225,10 +239,21 @@ fn crows_gathered(w: &mut World) {
         } else {
             Vec::new()
         };
+        let mut ate = 0;
         for &j in &at {
+            if left == 0 {
+                break; // the lot is picked clean; the rest go hungry
+            }
             crate::ecology::fed(w, j);
+            ate += 1;
+            if left != u32::MAX {
+                left = left.saturating_sub(1);
+            }
         }
-        let crows = at.len();
+        if left != u32::MAX {
+            w.creatures.carrion_left[k] = left;
+        }
+        let crows = ate;
         if said {
             continue;
         }
