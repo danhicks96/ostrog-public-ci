@@ -3054,29 +3054,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | thin.rs:901 | worn almost through |
 | thin.rs:904 |  For {days} days the air about it has been {how}. |
 | threat.rs:492 | a stranger |
-| threat.rs:766 | the last of them went to {} |
-| threat.rs:776 | their family's memory in {} |
-| threat.rs:976 | bled out |
-| threat.rs:982 | fever |
-| threat.rs:1175 | raided |
-| threat.rs:1175 | carried off |
-| threat.rs:1341 | raided |
-| threat.rs:1702 | in a fight with a stranger |
-| threat.rs:1722 | in a fight with a stranger |
-| threat.rs:1911 | here |
-| threat.rs:1915 | east |
-| threat.rs:1916 | north-east |
-| threat.rs:1917 | north |
-| threat.rs:1918 | north-west |
-| threat.rs:1919 | west |
-| threat.rs:1920 | south-west |
-| threat.rs:1921 | south |
-| threat.rs:1922 | south-east |
-| threat.rs:1933 | near |
-| threat.rs:1935 | The strangers from {} are leaving. |
-| threat.rs:1938 | Strangers from {} are camped to the {dir}, {here} of them |
-| threat.rs:1942 | , told they may eat |
-| threat.rs:1944 | , and have taken {} from the stores |
+| threat.rs:767 | the last of them went to {} |
+| threat.rs:777 | their family's memory in {} |
+| threat.rs:977 | bled out |
+| threat.rs:983 | fever |
+| threat.rs:1176 | raided |
+| threat.rs:1176 | carried off |
+| threat.rs:1342 | raided |
+| threat.rs:1703 | in a fight with a stranger |
+| threat.rs:1723 | in a fight with a stranger |
+| threat.rs:1912 | here |
+| threat.rs:1916 | east |
+| threat.rs:1917 | north-east |
+| threat.rs:1918 | north |
+| threat.rs:1919 | north-west |
+| threat.rs:1920 | west |
+| threat.rs:1921 | south-west |
+| threat.rs:1922 | south |
+| threat.rs:1923 | south-east |
+| threat.rs:1934 | near |
+| threat.rs:1936 | The strangers from {} are leaving. |
+| threat.rs:1939 | Strangers from {} are camped to the {dir}, {here} of them |
+| threat.rs:1943 | , told they may eat |
+| threat.rs:1945 | , and have taken {} from the stores |
 | trade.rs:603 | was lost on the road |
 | traditions.rs:244 | On another evening by the fire, {} told a story. {} people had come back for more. |
 | traditions.rs:274 | watching it as a child |
@@ -3100,8 +3100,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | traps.rs:133 | caught in a snare |
 | traps.rs:174 | snared |
 | traps.rs:175 | snare |
-| tribute.rs:223 | handed to an envoy |
-| tribute.rs:229 | tribute |
+| tribute.rs:302 | handed to an envoy |
+| tribute.rs:308 | tribute |
 | underground.rs:245 | under the fallen rock |
 | underground.rs:268 | buried under the fallen rock |
 | underground.rs:631 | since they touched the underworld's rock in {} |

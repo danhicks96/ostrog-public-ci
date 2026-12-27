@@ -605,11 +605,12 @@ fn sites_daily(w: &mut World) {
             .retain(|&t| tick.saturating_sub(t) < crate::time::TICKS_PER_YEAR);
         if s.beaten.len() >= BEATEN_SET_ASIDE
             && tick >= s.grudge_set_aside_until
-            && stream(seed, &[purpose::THREATS, 0x7B1B, s.id as u64, day]).gen_range(0..3) == 0
+            && stream(seed, &[purpose::THREATS, 0x7B1B, s.id as u64, day]).gen_range(0.0..1.0)
+                < crate::tribute::send_chance(s)
         {
             // Beaten three times, a place may instead send word asking a price to let it go
-            // (#37): the valley's leader answers below, after the loop.
-            // scaffold: one day in three, a fixed roll with nothing to change the odds.
+            // (#37): the valley's leader answers below, after the loop. A check with modifiers
+            // (how badly beaten, how hungry, how long the grudge): see `tribute::send_chance`.
             s.beaten.clear();
             demands.push(s.id);
             asking = true;

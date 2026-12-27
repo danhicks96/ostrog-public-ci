@@ -12,8 +12,9 @@ use crate::ids::TilePos;
 use crate::mind::beliefs::Topic;
 use crate::mind::Activity;
 use crate::threat::{go, idx, target};
-use crate::time::TICKS_PER_DAY;
+use crate::time::{DAYS_PER_YEAR, TICKS_PER_DAY};
 use crate::World;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// The `band` mark an envoy carries: not one of a band, so no camp to keep to.
@@ -22,8 +23,9 @@ pub const HERALD: u32 = u32::MAX;
 /// scaffold: fixed numbers, not weighed by the place's need or the valley's means.
 pub const PER_MEMBER: u32 = 4;
 pub const MOST: u32 = 40;
-/// How long a paid place lets its grudge lie: two years. scaffold.
-pub const SET_ASIDE_DAYS: u64 = 2 * 365;
+/// How long a paid place lets its grudge lie: two years.
+/// scaffold: a fixed span, the same for every place and every price.
+pub const SET_ASIDE_DAYS: u64 = 2 * DAYS_PER_YEAR;
 /// Days an envoy keeps walking before giving the errand up.
 const PATIENCE_DAYS: u64 = 8;
 
@@ -47,6 +49,64 @@ pub struct Herald {
     pub since: u64,
     pub stage: Stage,
     pub edge: TilePos,
+}
+
+/// The chance, for one day, that a place beaten enough sends an envoy rather than letting its
+/// grudge go: a check with modifiers, rolled by the caller from a seeded stream. How badly it was
+/// beaten, how hungry it is and how long it has held the grudge each push it up; a fed place
+/// that was only just beaten leans toward letting it go. Not yet weighed: the leader's temper,
+/// the distance, and what the place has heard of the settlement's stores (the site holds none of
+/// these).
+/// scaffold: the weights below are fixed numbers, and the bounds keep it from certain.
+pub fn send_chance(s: &crate::expedition::Site) -> f32 {
+    let per_head = if s.people == 0 {
+        0.0
+    } else {
+        (s.food / s.people as f32).clamp(0.0, 10.0) / 10.0
+    };
+    let want = 1.0 - per_head;
+    let hunger = (s.hungry_days.min(10) as f32) / 10.0;
+    let grudge = (s.grudge.min(10) as f32) / 10.0;
+    let beaten = (s.beaten.len().saturating_sub(3).min(4) as f32) / 4.0;
+    (0.08 + 0.15 * want + 0.20 * hunger + 0.12 * grudge + 0.12 * beaten).clamp(0.03, 0.9)
+}
+
+/// The chance that the one spoken to pays, from their own lean against violence, how far the
+/// stores go past the price, the fear of another attack ([`fear_of`]), and what the others
+/// standing by lean toward. A check with modifiers, rolled by the caller. Nothing to pay with is
+/// no chance at all.
+/// scaffold: the weights are fixed numbers.
+pub fn pay_chance(held: u32, portions: u32, leader_lean: f32, fear: f32, others_lean: f32) -> f32 {
+    if portions == 0 || held < portions {
+        return 0.0;
+    }
+    let margin = ((held - portions) as f32 / (2 * portions) as f32).clamp(0.0, 1.0);
+    (0.10
+        + 0.25 * (-leader_lean).clamp(-1.0, 1.0)
+        + 0.30 * margin
+        + 0.15 * fear.clamp(0.0, 1.0)
+        + 0.10 * (-others_lean).clamp(-1.0, 1.0))
+    .clamp(0.0, 0.95)
+}
+
+/// How much the settlement has to fear from that place, 0 to 1, by what it has itself seen of
+/// its people (`Community::known_others`): how many came the largest time, against its own grown
+/// members, whether they came armed, and how long since any were seen (nothing left after two
+/// years). Not `Site::grudge`, the place's own count, which nobody here has perceived.
+pub fn fear_of(w: &World, cid: crate::ids::CommunityId, site: u32) -> f32 {
+    let Some(k) = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .and_then(|c| c.known_others.iter().find(|k| k.site == site))
+    else {
+        return 0.0;
+    };
+    let many = (k.most as f32 / grown_of(w, cid).len().max(1) as f32).min(1.0);
+    let arms = if k.armed { 1.0 } else { 0.5 };
+    let days = w.meta.tick.saturating_sub(k.last_seen) / TICKS_PER_DAY;
+    let fresh = 1.0 - (days as f32 / (2 * DAYS_PER_YEAR) as f32).min(1.0);
+    many * arms * fresh
 }
 
 /// The place sets an envoy walking. False if there is no way in or no one to speak to.
@@ -208,10 +268,29 @@ fn speak(w: &mut World, k: usize, i: usize, l: usize, cid: crate::ids::Community
         .map(|it| (it.id, it.kind, it.count))
         .collect();
     let held: u32 = stock.iter().map(|x| x.2).sum();
-    // scaffold: the one spoken to pays if they lean against violence at all and the stores hold
-    // twice the price; otherwise they refuse. Fixed rules, not weighed.
-    let peaceable = w.agents[l].beliefs.lean(Topic::Violence) < 0.0;
-    let pay = peaceable && h.portions > 0 && held >= 2 * h.portions;
+    // Paying is a check with modifiers (`pay_chance`), rolled from a seeded stream. The others
+    // are those standing near.
+    // scaffold: the one spoken to decides alone; nobody else has a say, only an influence.
+    let leader_lean = w.agents[l].beliefs.lean(Topic::Violence);
+    let fear = fear_of(w, cid, h.site);
+    let lp = w.agents[l].pos;
+    let others: Vec<f32> = grown_of(w, cid)
+        .into_iter()
+        .filter(|&m| m != l && w.agents[m].pos.dist(lp) <= 12)
+        .map(|m| w.agents[m].beliefs.lean(Topic::Violence))
+        .collect();
+    let others_lean = if others.is_empty() {
+        0.0
+    } else {
+        others.iter().sum::<f32>() / others.len() as f32
+    };
+    let chance = pay_chance(held, h.portions, leader_lean, fear, others_lean);
+    let roll = crate::rng::stream(
+        w.meta.seed,
+        &[crate::rng::purpose::THREATS, 0x7A1D, h.site as u64, tick],
+    )
+    .gen_range(0.0..1.0);
+    let pay = roll < chance;
     let envoy = w.agents[i].id;
     if pay {
         let mut left = h.portions;

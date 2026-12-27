@@ -1,9 +1,5 @@
 # Fix log
 
-## 2026-12-24 — A place beaten three times may ask a price (#37)
-
-- Part of #37: one time in three, a place beaten three times in a year sends an envoy instead of quietly setting its grudge aside (`tribute.rs`). The envoy walks in from the place's own side to the valley's keeper, else its eldest grown member, who decides from what they hold: they pay if the stores hold twice the demand (four portions for each grown member, at most forty) and they lean against violence; otherwise they refuse. If they pay, the food is put into the envoy's hands and walks out with them; the place hears the answer only when the envoy is home (grudge dropped and set aside two years, or raised by two). An envoy who dies on the road means the demand never arrives or the answer never gets home. Those standing near the answer remember it. New events `TributeDemanded`, `TributePaid`, `TributeRefused` (appended). Guards in `tests/sieges.rs`: arrival on foot and payment carried, refusal, envoy lost, and a staged three-defeats run.
-- Review changes: a place waiting for its envoy's answer sends no band meanwhile (`a_place_waiting_for_an_answer_sends_no_band`); the envoy waits until the one they came to speak to is awake (`an_envoy_waits_until_the_one_they_came_to_speak_to_is_awake`); an envoy who gives up with nobody asked goes home as no answer, so the grudge is not raised and no refusal is recorded (`an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was`, new `Stage::GaveUp`); the player-facing lines say "the territory"; the refusal reads "refused ... demand", not "unanswered". The roll, the price and the pay rule are scaffold.
 ## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
 
 - Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
@@ -59,6 +55,21 @@
   together for the music. No new art; a hands-out frame and a hunched frame are still missing
   (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
+## 2026-12-24 — A place beaten three times may ask a price (#37)
+
+- Part of #37: one time in three, a place beaten three times in a year sends an envoy instead of quietly setting its grudge aside (`tribute.rs`). The envoy walks in from the place's own side to the valley's keeper, else its eldest grown member, who decides from what they hold: they pay if the stores hold twice the demand (four portions for each grown member, at most forty) and they lean against violence; otherwise they refuse. If they pay, the food is put into the envoy's hands and walks out with them; the place hears the answer only when the envoy is home (grudge dropped and set aside two years, or raised by two). An envoy who dies on the road means the demand never arrives or the answer never gets home. Those standing near the answer remember it. New events `TributeDemanded`, `TributePaid`, `TributeRefused` (appended). Guards in `tests/sieges.rs`: arrival on foot and payment carried, refusal, envoy lost, and a staged three-defeats run.
+- Review changes: a place waiting for its envoy's answer sends no band meanwhile (`a_place_waiting_for_an_answer_sends_no_band`); the envoy waits until the one they came to speak to is awake (`an_envoy_waits_until_the_one_they_came_to_speak_to_is_awake`); an envoy who gives up with nobody asked goes home as no answer, so the grudge is not raised and no refusal is recorded (`an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was`, new `Stage::GaveUp`); the player-facing lines say "the territory"; the refusal reads "refused ... demand", not "unanswered". The roll, the price and the pay rule are scaffold.
+
+## 2026-12-24 — Sending and paying a demand are checks with modifiers (W602)
+
+Whether a beaten place sends an envoy was one day in three, and whether the leader paid was "leans peaceable and stores hold twice the price". Both are now seeded checks: sending weighs the hunger, how long the grudge has run and how badly it was beaten; paying weighs the leader's lean, how far the stores go past the price, the fear of another attack and what the others standing by lean toward. The leader still decides; the weights are tagged scaffold. Guards: `a_starving_place_is_likelier_to_send_a_demand_than_a_fed_one`, `paying_weighs_the_leader_the_stores_and_the_fear`.
+
+Put on Train 67, with three corrections:
+
+- The fear of another attack was read from the place's own grudge, which nobody in the settlement can know. It now comes from what the settlement has seen of that place's people: how many came at most, whether armed, and how long ago (`tribute::fear_of`). Guard: `the_leader_fears_what_the_settlement_has_seen_and_not_a_hidden_grudge`.
+- A paid place was to let its grudge lie for two years, but the span was written as 730 days. A year has 20 days, so that was more than 36 years. It is now two years, 40 days.
+- `three_defeats_can_send_an_envoy_who_comes_home_with_the_answer` played one scene and asked for a payment, which a check can't promise. It now follows up to eight envoys: each answer must get home and move the grudge as it should, a payment must be among them, and the two years are checked. The payment and refusal scenes look for a day when the roll falls that way.
+
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
