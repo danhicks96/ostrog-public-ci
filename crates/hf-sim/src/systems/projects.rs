@@ -332,7 +332,8 @@ fn carve(w: &mut World, cid: CommunityId) {
 }
 
 /// Ale or wine for a season: someone who holds that drink eases things, from a store with ten
-/// days' eating a mouth and grain or berries to spare.
+/// days' eating a mouth, every living mouth and not only the grown (#2093), and grain or berries
+/// to spare.
 fn brew(w: &mut World, cid: CommunityId) {
     if open_of(w, cid, |k| *k == ProjectKind::Brew).is_some() {
         return;
@@ -342,7 +343,7 @@ fn brew(w: &mut World, cid: CommunityId) {
     };
     let here = Here::of(w, cid, home);
     let stock = |k: ItemKind| count_kind(w, &here, k);
-    let people = members(w, cid).len().max(1) as f32;
+    let people = crate::systems::settlement::living_mouths(w, cid);
     let food_hours: f32 = [
         ItemKind::Meal,
         ItemKind::RawMeat,
