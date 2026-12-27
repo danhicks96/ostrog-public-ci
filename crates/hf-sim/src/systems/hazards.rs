@@ -115,8 +115,51 @@ pub fn step(w: &mut World) {
         w.clear_stale_undertakings();
     }
     if tick % TICKS_PER_HOUR == 300 {
+        // What they see is the water as it stood before this hour's flood step.
+        crossing_step(w);
         flood_step(w);
         cold_step(w);
+    }
+}
+
+/// How far someone can see the water by a hearth they know and note it (W691-S10, records only):
+/// nothing weighs it here.
+/// scaffold: the eight-tile look and the two cut points between calm, rising and dangerous.
+const LOOK: i32 = 8;
+
+/// Hourly: an awake person within sight of a hearth they know, while any flood is about, keeps
+/// how the water by it looked and when.
+fn crossing_step(w: &mut World) {
+    use crate::mind::knowledge::{Known, CROSSING_CALM, CROSSING_DANGEROUS, CROSSING_RISING};
+    if w.flooded.is_empty() && w.waters.full.is_empty() && w.waters.bodies.is_empty() {
+        return;
+    }
+    let now = w.meta.tick;
+    let hearths: Vec<(crate::ids::StructureId, TilePos)> = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == crate::structures::StructureKind::Hearth)
+        .map(|s| (s.id, s.pos))
+        .collect();
+    for (id, at) in hearths {
+        let danger = flood_danger(w, at);
+        let tag = if danger < 0.3 {
+            CROSSING_CALM
+        } else if danger < 0.7 {
+            CROSSING_RISING
+        } else {
+            CROSSING_DANGEROUS
+        };
+        for a in w.agents.iter_mut() {
+            if a.alive
+                && !a.activity.is_asleep()
+                && a.pos.z == at.z
+                && a.pos.dist(at) <= LOOK
+                && a.knowledge.get(Known::Structure(id)).is_some()
+            {
+                a.knowledge.note(Known::Crossing(at), at, now, tag);
+            }
+        }
     }
 }
 

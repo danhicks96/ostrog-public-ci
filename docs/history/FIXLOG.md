@@ -61,6 +61,10 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
 
 
+## 2026-12-26 — A person keeps how the water looked by a hearth they know, and when (W691-S10, records only)
+
+New `Known::Crossing(place)`, appended last in the list so saves from before load as they were (the old kinds keep their encoding, guarded); its tag says how the water looked (calm, rising, dangerous) and the stamp when. An awake person within eight tiles of a hearth they know keeps it each hour while any flood is about. Nothing weighs it in this change, so no choice changes, but each such person now holds one more place entry (the place budget is shared). The belief goes stale in six hours. This changes the save format: the Reviewer and the drain may object. Guards: `crossing_record.rs` (kept when seen and aged, nothing for a sleeper or one far off, old encoding kept).
+
 ## 2026-12-26 — A trusted neighbour who has seen the water puts a cold person's mind at rest (W691-S8, part)
 
 Someone awake and well thought of within six tiles who stands where they can see the warm place's water says it is passable, and the cold person weighs the flood a little less, by how far from full spate it is (nobody calls a roaring river calm). `warm_flood.rs`: the same friend who can see the water weighs more than one who cannot (fails without it); a river at 3.0 is never called calm. The effect is small (about 1.5% on the weight in the staged night). Not built: asking someone to come or to look, the word being passed by talk, and stale news.

@@ -17,7 +17,15 @@ pub enum Known {
     Agent(AgentId),
     /// Water accessible at this tile.
     Water(TilePos),
+    /// How the water looked by a place they know, and when (W691-S10): the tag is how bad it
+    /// looked (`CROSSING_*`), the stamp when it was seen. Appended last so old saves load.
+    Crossing(TilePos),
 }
+
+/// What the water by a known place looked like: passable, rising, dangerous.
+pub const CROSSING_CALM: u16 = 0;
+pub const CROSSING_RISING: u16 = 1;
+pub const CROSSING_DANGEROUS: u16 = 2;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Belief {
@@ -62,7 +70,7 @@ fn budget(k: &Known) -> usize {
     match k {
         Known::Item(_) => 0,
         Known::Agent(_) => 1,
-        Known::FoodPlant(_) | Known::Structure(_) | Known::Water(_) => 2,
+        Known::FoodPlant(_) | Known::Structure(_) | Known::Water(_) | Known::Crossing(_) => 2,
     }
 }
 

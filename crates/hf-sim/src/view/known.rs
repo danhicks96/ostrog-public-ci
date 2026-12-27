@@ -111,6 +111,7 @@ pub fn describe(w: &World, k: &crate::mind::knowledge::Known) -> String {
             None => "someone".into(),
         },
         Known::Water(_) => "water".into(),
+        Known::Crossing(_) => "how the water looked".into(),
     }
 }
 
