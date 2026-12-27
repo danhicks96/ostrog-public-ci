@@ -4,7 +4,7 @@ use hf_sim::events::EventKind;
 use hf_sim::ids::TilePos;
 use hf_sim::items::{ItemKind, ItemPlace};
 use hf_sim::systems::settlement::food_days;
-use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::time::TICKS_PER_DAY;
 use hf_sim::work::DesignationKind;
 use hf_sim::World;
 
@@ -306,7 +306,10 @@ fn fish_orders_posted(
         if let Some(c) = cold {
             hold_weather(w, if c { -8.0 } else { 15.0 }, c);
         }
-        if let (Some(f), true) = (food, t % TICKS_PER_HOUR == 0) {
+        // Kept at `f` days of eating for the headcount of the moment: newcomers who join
+        // mid-hour must not turn "two days in hand" into one for the planner's pass (W852-J
+        // changed who joins when; the larder was sized once an hour for the earlier headcount).
+        if let (Some(f), true) = (food, t % 100 == 0) {
             reset_larder_to(w, f);
         }
         w.step();

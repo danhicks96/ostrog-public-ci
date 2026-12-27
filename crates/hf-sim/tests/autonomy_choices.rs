@@ -487,6 +487,17 @@ fn a_provisioning_trip_still_supplies_the_store_when_hunger_changes() {
     w.agents[0].community = Some(cid);
     w.agents[0].born = -(30 * TICKS_PER_YEAR as i64);
     w.policy.intentions = true;
+    // A finished store in the community's reach: haulers are ordered, so the pick is left for
+    // them (W852-J: with none, a pick is carried).
+    w.place_structure(
+        hf_sim::structures::StructureKind::Stockpile,
+        at(31),
+        hf_sim::world::Material::AIR,
+        false,
+    );
+    for s in w.structures.iter_mut().filter(|s| s.pos == at(31)) {
+        s.progress = 1.0;
+    }
     bush(&mut w, at(32), 0.5);
     let cycle = choose(&mut w);
     assert!(

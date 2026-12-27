@@ -87,7 +87,8 @@ pub fn step(w: &mut World) {
                 return false;
             }
         }
-        // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        // The source vanishes on pickup. A midden trip still owns the lot in hand, and so does a
+        // trip to the store with what they picked (bring.rs).
         // A haul no worker holds, whose source holds nothing but rubbish at the midden, is let
         // go the same way, at the current midden or a former one (#1908); a source with anything
         // else on it is kept, as is a haul someone holds.
@@ -97,7 +98,8 @@ pub fn step(w: &mut World) {
                     && w.reservations
                         .holder(crate::work::ResKey::Designation(d.id))
                         .is_none()))
-            && !super::midden::carrying(w, d);
+            && !super::midden::carrying(w, d)
+            && !super::bring::carrying(w, d);
         // An interrupted repair cannot be inherited by the next keeper.
         if let DesignationKind::MendTool(id) = d.kind {
             if !w

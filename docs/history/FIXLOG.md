@@ -1431,6 +1431,14 @@
 - Tests (`tests/a_larder_nobody_can_reach_is_not_the_camps_food.rs`, 7; two fail on the old code): a sealed larder is not days of eating; a sealed larder does not stop a hunt. Controls: a larder in the open counts in the days and stops the hunt, a camp with no food orders a hunt, a larder with a member standing in the room counts, a stack on a tile no region covers counts.
 - Not changed: the camps-left term for food, the transit term for loads in hand, and the stone, cookable, firewood and water counts that share the circle (the issue's comments, tracked separately).
 
+## 2026-12-27 — A pick nobody will fetch is carried, and rotten food fouls water by how much of it there is
+
+- Symptom: people fell ill from water with a few rotten berries on its bank. On seeds 14 and 15 nearly every fouling came from small berry stacks, the usual one of three berries.
+- Cause: (1) someone gathering for the store set the pick down at the bush for the haulers, though haulers are ordered only within the community's reach of a finished stockpile, so many picks lay there and rotted. (2) Any rotten stack touching water fouled it for a whole day, whatever its size, and every fouled tile gave the same chance of the flux.
+- Fix: a pick is set down only where haulers will come for it (`act::haulers_reach`), and is carried otherwise. Someone holding food may take it to the store, weighed with their other chores by how much of what they can carry it is, over all its stacks (`systems/bring.rs`); the hourly planner leaves such a trip alone. Rotten food fouls a tile by its units for each tile of the water it lies in, a cave pool's tiles counted from tile to tile, and the chance of the flux follows how foul the tile is (`water_quality::strength`). A body still fouls whole.
+- Tests: `tests/forage_carry.rs`, `tests/bring_home.rs` and `tests/foul_amount.rs` are new. The rot in `foul_barrier`, `foul_sickens`, `foul_water` and `water_refusal` is now a full stack of 25, since one piece no longer fouls a pond; `autonomy_choices` and `normal_person` get a finished store in reach, and `fishing` sizes its larder by the headcount of the moment. Their assertions are unchanged.
+- Not changed: people still see, smell and avoid lightly fouled water as if it were wholly foul, and a unit of rotten meat counts the same as a berry.
+
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
 - Symptom (#1761, staged at seed 48623): one step into shallow water over a mud bed set clean feet

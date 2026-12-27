@@ -44,6 +44,8 @@ pub enum Purpose {
     DiscardFood,
     /// Appended (OST-387): back for one's own treasure.
     Fetch,
+    /// Appended (W852-J): take what one picked and holds to the store.
+    BringFood,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {
@@ -65,6 +67,7 @@ impl Target {
                 | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::DiscardFood
+                | Purpose::BringFood
                 | Purpose::Study
                 | Purpose::Tend
                 | Purpose::Stock
@@ -85,6 +88,7 @@ impl Target {
                 | Purpose::Mend
                 | Purpose::Sweep
                 | Purpose::DiscardFood
+                | Purpose::BringFood
                 | Purpose::Tend
                 | Purpose::Talk
                 | Purpose::Stock
@@ -460,6 +464,7 @@ pub(crate) fn reconcile(w: &mut World, i: usize) {
             | P::Mend
             | P::Sweep
             | P::DiscardFood
+            | P::BringFood
             | P::Study
             | P::Avenge
             | P::Respond => true,
