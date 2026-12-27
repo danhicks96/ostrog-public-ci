@@ -452,6 +452,14 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   together for the music. No new art; a hands-out frame and a hunched frame are still missing
   (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
+## 2026-12-24 — Plumbing for opportunity interrupts (#440, OST-272 slice 2)
+
+- No behaviour change. `decide::Interrupt` (Fire, Fight, Threat, Arrival, Better) gives a rethink
+  caused by something in sight a name and Why? words; `opportunity` returns only `Arrival` (the
+  OST-275 greeting, same words as before) and `keeps_goal` is the 1.5x hysteresis a later trigger
+  uses so nobody thrashes. The triggers (fire, fight, raider, long leisure) and the once-an-hour
+  spacing are later slices.
+- Test: `interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie` (`tests/autonomy_intent.rs`).
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): about a third of all instructions
