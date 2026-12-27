@@ -10,7 +10,7 @@ use rooms::{Rooms, Shelter};
 
 use rand::Rng;
 
-use crate::agents::Species;
+use crate::agents::{Agent, Species};
 use crate::body::{Part, WoundKind};
 use crate::events::{EventKind, Severity};
 use crate::ids::TilePos;
@@ -1174,6 +1174,70 @@ fn flood_near(w: &World, p: TilePos, r: i32) -> bool {
     false
 }
 
+/// How dangerous the flood water near `p` is, 0 for none to 1 for water over a head (W691-S3):
+/// the worst of the water within `FLOOD_WARY` tiles, a body in spate by how far it has risen.
+/// Someone choosing between a fire and the flood weighs this, not a bar.
+pub fn flood_danger(w: &World, p: TilePos) -> f32 {
+    if w.flooded.is_empty() && w.waters.full.is_empty() {
+        return 0.0;
+    }
+    let wa = &w.waters;
+    let mut worst = 0.0f32;
+    for dz in -1..=1 {
+        for dy in -FLOOD_WARY..=FLOOD_WARY {
+            for dx in -FLOOD_WARY..=FLOOD_WARY {
+                let q = p.offset(dx, dy, dz);
+                if wa.full.contains(&q) {
+                    return 1.0;
+                }
+                if let Some(b) = wa.flood_of.get(&q).and_then(|b| wa.bodies.get(*b as usize)) {
+                    if b.stage >= FLEE_STAGE {
+                        worst = worst.max((b.stage / crate::floods::SPATE).min(1.0));
+                    }
+                }
+            }
+        }
+    }
+    worst
+}
+
+/// How much `a` dreads the flood water near `p`, against their own cold (W691-S3): nothing with no
+/// flood near, more the more dangerous the water and the warmer they are. At 1 the water and the
+/// cold weigh the same.
+// scaffold: the 3.0 is a feel constant (how much more a full spate weighs than their last
+// warmth), the same for the bold and the careful, for the maintainer to set.
+pub fn flood_dread(w: &World, a: &Agent, p: TilePos) -> f32 {
+    3.0 * flood_danger(w, p) * a.needs.warmth.clamp(0.0, 1.0)
+}
+
+/// Whether `a` would leave a fire at `p` for the flood by it, or not set out for it: the water is
+/// at its side, or weighs more than the cold they are in. One rule for going and for staying, so
+/// nobody walks to a fire only to run from it.
+pub fn flood_outweighs_cold(w: &World, a: &Agent, p: TilePos) -> bool {
+    in_floods_way(w, p) && (flood_near(w, p, 1) || flood_dread(w, a, p) > 1.0)
+}
+
+/// Whether `a`, awake, is warming at a fire, or on the way to one, that is worth the flood.
+fn worth_the_flood(w: &World, a: &Agent) -> bool {
+    use crate::mind::{Activity, Stay};
+    let at = match &a.activity {
+        Activity::Going { to, then }
+            if matches!(
+                then.as_ref(),
+                Activity::Staying {
+                    why: Stay::Warming,
+                    ..
+                }
+            ) =>
+        {
+            *to
+        }
+        Activity::Going { .. } => return false,
+        _ => a.pos,
+    };
+    crate::systems::decide::by_a_fire(w, at) && !flood_outweighs_cold(w, a, at)
+}
+
 /// Whether `p` is in a dangerous flood's way (#418): nobody chooses to go there (decide.rs).
 pub fn in_floods_way(w: &World, p: TilePos) -> bool {
     !(w.flooded.is_empty() && w.waters.full.is_empty()) && flood_near(w, p, FLOOD_WARY)
@@ -1199,6 +1263,11 @@ fn flee_step(w: &mut World) {
             FLOOD_WARY
         };
         if !flood_near(w, a.pos, r) {
+            continue;
+        }
+        // Someone chilled through does not leave a fire for the dark because there is water a few
+        // steps off. They go when it is at their side, or once they are warm enough to mind it.
+        if !a.activity.is_asleep() && worth_the_flood(w, a) {
             continue;
         }
         // Already on the way to ground clear of it.

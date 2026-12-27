@@ -393,6 +393,10 @@ and one or none now. News of food at the place that is newer than the note clear
   the stock is debited and `taken` is not touched. Seeded worlds that send a band move.
 - Tests (`tests/band_rations.rs`): `a_fed_town_sends_its_host_with_rations_taken_from_its_stock`
   fails on the old code; `a_town_never_rations_more_than_it_has` is the bound.
+## 2026-12-25 — A freezing person weighs the flood against the cold instead of lying in bed (W691-S3)
+
+On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Weighing the flood in the choice to go was not enough: `hazards::flee_step` still sent anyone awake within two tiles of the water to clear ground, so someone who reached the fire ran from it and came back, 79 times in a day, and ended it frozen. Now going and staying ask one question, `hazards::flood_outweighs_cold`: whether the water is at the fire's side, or its danger times their own warmth weighs more than the cold. In the same scene they warm for an hour or two, leave when they are warm enough to mind the river, and come back hours later when they are cold again. Guards (`tests/warm_flood.rs`): someone at warmth 0.1 heads for the hearth, is followed for a day and ends it warmer; water at their side moves them however cold; someone warm leaves; the flood weighs less the nearer to freezing and calm water less than a spate; a dead hearth is not worth it; no flood changes nothing.
+
 ## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
 
 - Symptom: a surface grazer stood while a wolf closed to seize range. The flee response fired
