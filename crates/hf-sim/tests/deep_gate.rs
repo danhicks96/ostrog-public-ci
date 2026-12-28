@@ -1123,4 +1123,61 @@ fn a_party_more_bonded_to_the_child_waits_longer_at_a_walled_in_way() {
     let warm = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
     assert!(warm > cool, "warm {warm} vs cool {cool}");
     assert!(warm <= 8 * TICKS_PER_HOUR && cool >= 2 * TICKS_PER_HOUR);
+/// SWP-1 (from the helper's picture): who comes up to seek their family is weighed by what they
+/// remember, whether they have any kin to find, a life of their own below, and the years; the
+/// flat one in sixty is only the base.
+#[test]
+fn a_grown_child_seeks_by_what_they_remember_and_whom_they_have() {
+    let (w, mother, child, _keeper, _opener) = grown_below();
+    let plain = hf_sim::taken::seek_chance(&w, 0);
+    assert!(plain > 0.0);
+    // Nobody left to find: the mother dead, the wish almost goes.
+    let mut alone = w.clone();
+    let mi = alone.agents.iter().position(|a| a.id == mother).unwrap();
+    alone.agents[mi].alive = false;
+    assert!(
+        hf_sim::taken::seek_chance(&alone, 0) < plain * 0.5,
+        "no kin to find: {} against {plain}",
+        hf_sim::taken::seek_chance(&alone, 0)
+    );
+    // Taken at two years old, they remember nothing to go by.
+    let mut young = w.clone();
+    young.gone_below[0].taken = young.gone_below[0].taken.max(1);
+    let born = young
+        .overworld
+        .away
+        .iter()
+        .find(|a| a.id == child)
+        .map(|a| a.born.max(0) as u64)
+        .unwrap();
+    young.gone_below[0].taken = born + 2 * hf_sim::time::TICKS_PER_YEAR;
+    let mut old = w.clone();
+    old.gone_below[0].taken = born + 7 * hf_sim::time::TICKS_PER_YEAR;
+    assert!(
+        hf_sim::taken::seek_chance(&young, 0) < hf_sim::taken::seek_chance(&old, 0),
+        "the one who remembers more seeks more"
+    );
+    // A child of their own below holds them.
+    let mut rooted = w.clone();
+    if let Some(a) = rooted.overworld.away.iter_mut().find(|a| a.id == child) {
+        a.children.push(hf_sim::ids::AgentId(999_999));
+    }
+    assert!(hf_sim::taken::seek_chance(&rooted, 0) < plain);
+}
+
+/// SWP-1: a seeker with kin in sight is not turned back at the end of two days.
+#[test]
+fn a_seeker_with_kin_in_sight_keeps_looking_past_two_days() {
+    let (mut w, mother, child, _keeper, _opener) = grown_below();
+    hf_sim::taken::come_up(&mut w, 0);
+    let ci = w.agents.iter().position(|a| a.id == child).unwrap();
+    let mi = w.agents.iter().position(|a| a.id == mother).unwrap();
+    w.agents[mi].pos = w.agents[ci].pos.offset(10, 0, 0);
+    let end = w.gone_below[0].back_at;
+    w.meta.tick = end - hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::taken::step(&mut w);
+    assert!(
+        w.gone_below[0].back_at > end,
+        "a sight of kin keeps them looking"
+    );
 }

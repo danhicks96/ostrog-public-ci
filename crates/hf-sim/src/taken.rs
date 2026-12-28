@@ -581,10 +581,46 @@ pub fn among_them(w: &mut World, site: &str, at: TilePos) {
     }
 }
 
-/// Chance a day that one grown below comes up to seek their family.
+/// The plain chance a day that one grown below comes up to seek their family, before what they
+/// remember, whom they have, and how long it has been weigh it (`seek_chance`).
+// scaffold: the base chance a day (one in sixty), the years a child must have been old enough to
+// remember (six), how much a life of their own below holds them (a child of theirs below halves it,
+// the dead past hope cuts it to a tenth) and how fast the years wear the wish (three in a hundred a
+// year, to a third) are first guesses, and the days a seeker keeps looking.
 pub const SEEKS_A_DAY: f64 = 1.0 / 60.0;
-/// Days a seeker looks before turning back.
+/// Days a seeker looks before turning back, unless they have kin in sight (then a day more).
 const SEEKS_FOR: u64 = 2 * TICKS_PER_DAY;
+/// How near kin must be to be seen, which keeps a seeker looking (tiles).
+const KIN_IN_SIGHT: i32 = 15;
+
+/// The chance a day that the grown child of `gone_below[k]` comes up to seek their family,
+/// from what they remember (taken old enough to know a face and a place), whether they have any
+/// living kin to find, a life of their own below (a child of theirs holds them), and the years
+/// since, which wear the wish down.
+pub fn seek_chance(w: &World, k: usize) -> f64 {
+    let rec = &w.gone_below[k];
+    let Some(me) = w
+        .overworld
+        .away
+        .iter()
+        .chain(w.agents.iter())
+        .find(|a| a.id == rec.child)
+    else {
+        return 0.0;
+    };
+    let age_taken =
+        rec.taken.saturating_sub(me.born.max(0) as u64) as f64 / crate::time::TICKS_PER_YEAR as f64;
+    let remembers = (age_taken / 6.0).clamp(0.3, 1.0);
+    let kin = if kin_of(w, rec.child, rec.community).is_empty() {
+        0.1
+    } else {
+        1.0
+    };
+    let rooted = if me.children.is_empty() { 1.0 } else { 0.5 };
+    let years = w.meta.tick.saturating_sub(rec.taken) as f64 / crate::time::TICKS_PER_YEAR as f64;
+    let wear = (1.0 - 0.03 * years).max(1.0 / 3.0);
+    SEEKS_A_DAY * remembers * kin * rooted * wear
+}
 
 /// Once a day: anyone taken below, grown and not seen since, may come up to seek their family.
 fn seek(w: &mut World) {
@@ -612,7 +648,7 @@ fn seek(w: &mut World) {
             "taken.seek",
             None,
             &mut r,
-            crate::check::Mode::Bool(SEEKS_A_DAY),
+            crate::check::Mode::Bool(seek_chance(w, k)),
         )
         .passed
         {
@@ -788,6 +824,22 @@ fn seeking(w: &mut World, k: usize) {
             (a.pos.z == at.z && a.pos.dist(at) <= 3).then_some((id, parent))
         })
         .min_by_key(|(id, parent)| (!*parent, *id));
+    // A sight of kin keeps them going a day more: hope with a sign outlasts hunger and weariness.
+    if met.is_none()
+        && tick < rec.back_at
+        && tick + TICKS_PER_DAY > rec.back_at
+        && kin_of(w, rec.child, rec.community)
+            .into_iter()
+            .any(|(id, _)| {
+                w.agents
+                    .iter()
+                    .find(|a| a.id == id)
+                    .is_some_and(|a| a.pos.z == at.z && a.pos.dist(at) <= KIN_IN_SIGHT)
+            })
+    {
+        w.gone_below[k].back_at = tick + TICKS_PER_DAY;
+    }
+    let rec = w.gone_below[k].clone();
     if met.is_none() && tick < rec.back_at {
         if w.agents[i].path.is_empty() || tick.is_multiple_of(200) {
             head_for_kin(w, k);

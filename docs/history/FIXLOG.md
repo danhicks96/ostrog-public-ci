@@ -353,6 +353,20 @@ glad day behind them, and the partner is picked by the same mean the scene then 
 - Not solved: a ramp on the outline stays a way in, so such a ring never counts as closed.
 ## 2026-12-28 — Kin of somebody carried off may disagree whether to hope, and talk of it (W1342, on W715 + W765 + W1029)
 `accounts::hope_of` gives each person's hope that a carried-off one lives, from their own account: it fades with the days without word, a little less for one who saw it than one who was told, more for the cheerful and for love, less for the worn. `accounts::disagree_on_hope` runs when two talk (act.rs, beside `on_talk`): if both care for the same captive (liking or kin) and their hopes lie a quarter apart or more, the talk ends weighed, not rolled: fondness and warmth against stubbornness and tiredness. Closer: each thinks better of the other and the less hopeful is eased. Otherwise a sore place. A Minor Chronicle line either way; once a day for each about the same person; two who agree, a stranger, and a captive back home are untouched. Hand-set, `scaffold`. Not built (named rest): the rite without a body, and the hoper staying away from it. Hope is read in the talk but does not yet change the daily hope or dread draw of W765-F. Guards in `tests/hope_disagree.rs` (4).
+## 2026-12-28 — A taken child seeks their family by memory, kin, a life of their own and the years (SWP-1)
+
+- Symptom: every grown child taken below came up to seek their family on a flat one day in sixty,
+  whoever they were, and a seeker turned back after exactly two days. Plain scene (helper): who
+  goes depends on what they remember, whether there is kin to find, a life of their own where
+  they are, treatment and the years; a sight of kin keeps a seeker going.
+- Fix: `taken::seek_chance` weighs the base chance by memory (taken at six or older remembers),
+  living kin (none cuts it to a tenth), a child of their own (halves it) and the years (wears it
+  to a third). A seeker with kin in sight (fifteen tiles) is given a day more. Numbers scaffold
+  (`SWP-1-01`).
+- Guard: `deep_gate.rs::a_grown_child_seeks_by_what_they_remember_and_whom_they_have` and
+  `a_seeker_with_kin_in_sight_keeps_looking_past_two_days`.
+- Not done: treatment where they are, a trigger (a loss, a rumour), hunger and weariness ending
+  the search, the flat chances of the meeting (`taken.meeting`: 0.9 less 0.02 a year, 0.4, 0.7).
 
 ## 2026-12-26 — The grief test keeps the partner in the settlement until the staged loss
 
