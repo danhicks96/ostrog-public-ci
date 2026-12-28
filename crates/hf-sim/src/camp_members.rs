@@ -29,6 +29,9 @@ pub struct Member {
     /// 0 (cautious) to 1 (bold).
     pub temper: f32,
     pub want: Want,
+    /// Who they married from among those carried off to them (W1373-K). Not written while none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spouse: Option<crate::ids::AgentId>,
 }
 
 // scaffold: forces how many members a far camp is given: at most twelve however large it is, because the true answer is places with people of their own.
@@ -65,6 +68,7 @@ pub fn ensure(w: &mut World, si: usize) -> usize {
             parent,
             temper: r.gen::<f32>(),
             want,
+            spouse: None,
         });
     }
     let n = made.len();

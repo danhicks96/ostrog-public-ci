@@ -1742,6 +1742,11 @@ pub enum EventKind {
         agent: AgentId,
         site: String,
     },
+    /// Appended (W1373-K): someone held long enough married a member of the place that holds them.
+    MarriedIn {
+        agent: AgentId,
+        site: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1848,6 +1853,7 @@ impl Event {
             | Ransomed { agent, .. }
             | TookIn { agent }
             | BecameTheirOwn { agent, .. }
+            | MarriedIn { agent, .. }
             | Returned { agent, .. } => vec![*agent],
             Followed { agent, .. } | Exiled { agent, .. } => vec![*agent],
             Accused { by, of, .. } => vec![*of, *by],
@@ -2252,6 +2258,7 @@ impl Event {
             Ransomed { .. } => "ransomed",
             TookIn { .. } => "took_in",
             BecameTheirOwn { .. } => "became_their_own",
+            MarriedIn { .. } => "married_in",
             Returned { .. } => "returned",
             Followed { .. } => "followed",
             Accused { .. } => "accused",

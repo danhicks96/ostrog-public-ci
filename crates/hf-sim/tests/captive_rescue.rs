@@ -1751,3 +1751,71 @@ fn nobody_comes_home_changed_by_more_than_the_cap_however_long_they_were_held() 
     assert!(r.0 > 0.0, "control: they did change: {r:?}");
     assert!(r.0.abs() <= cap && r.1.abs() <= cap && r.2.abs() <= cap && r.3.abs() <= cap);
 }
+
+/// W1373-K: of `runs` mornings, how many times the captive marries in.
+fn marries(tweak: impl Fn(&mut World, AgentId, u32), runs: u64) -> u32 {
+    let s = scene();
+    let mut n = 0;
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        w.meta.seed = 7000 + k;
+        tweak(&mut w, s.captive, s.site);
+        w.meta.tick = 30 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        hf_sim::systems::captive_rescue::married_in_daily(&mut w);
+        let site = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
+        if site.members.iter().any(|m| m.spouse == Some(s.captive)) {
+            n += 1;
+        }
+    }
+    n
+}
+
+fn wed_scene(w: &mut World, c: AgentId, site: u32, weeks: u64, partner_home: bool) {
+    held_for(w, c, site, weeks, 0.4);
+    if !partner_home {
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == c) {
+            a.partner = None;
+        }
+    }
+}
+
+#[test]
+fn somebody_held_long_marries_in_more_than_somebody_held_a_few_days() {
+    let long = marries(|w, c, s| wed_scene(w, c, s, 30, false), 3000);
+    let brief = marries(|w, c, s| wed_scene(w, c, s, 0, false), 3000);
+    assert!(long > 20, "control: some do ({long})");
+    assert!(
+        long as f32 > brief as f32 * 1.5,
+        "long {long} vs brief {brief}"
+    );
+}
+
+#[test]
+fn a_husband_or_wife_at_home_holds_somebody_back_from_marrying_in() {
+    let free = marries(|w, c, s| wed_scene(w, c, s, 30, false), 3000);
+    let wed = marries(|w, c, s| wed_scene(w, c, s, 30, true), 3000);
+    assert!(
+        free as f32 > wed as f32 * 1.5,
+        "no partner {free} vs partner at home {wed}"
+    );
+}
+
+#[test]
+fn a_camp_with_hands_to_spare_takes_in_a_spouse_less_than_a_short_handed_one() {
+    let at = |people: u32| {
+        marries(
+            move |w, c, s| {
+                wed_scene(w, c, s, 30, false);
+                w.overworld
+                    .sites
+                    .iter_mut()
+                    .find(|x| x.id == s)
+                    .unwrap()
+                    .people = people;
+            },
+            3000,
+        )
+    };
+    let (few, many) = (at(3), at(40));
+    assert!(few as f32 > many as f32 * 1.5, "few {few} vs many {many}");
+}

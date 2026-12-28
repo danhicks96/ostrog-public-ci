@@ -76,6 +76,7 @@ fn the_eldest_leads_and_the_bolder_where_they_are_as_old() {
         parent: None,
         temper,
         want: Want::Food,
+        spouse: None,
     };
     let ms = [m(40, 0.2), m(55, 0.1), m(55, 0.9), m(20, 1.0)];
     assert_eq!(leader(&ms).unwrap().temper, 0.9);

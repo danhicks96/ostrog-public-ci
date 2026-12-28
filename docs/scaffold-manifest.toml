@@ -2422,3 +2422,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "a far camp's members are made the first time anyone needs them (a captive held, a trade envoy, a band leader), from the place's seed, and not before"
+
+[[site]]
+id = "W1373K-WED-01"
+file = "captive_rescue.rs"
+function = "married_in_daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "how a held grown person weighs marrying into the camp: a husband or wife at home counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and a tenth a morning scales it into a day's weight"

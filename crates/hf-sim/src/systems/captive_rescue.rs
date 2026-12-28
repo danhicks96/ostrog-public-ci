@@ -1238,3 +1238,97 @@ pub fn ask_at(
         }
     }
 }
+
+/// W1373-K: a grown person held long enough may marry an unwed member of the camp. They weigh
+/// the weeks held, a husband or wife at home, kin held with them, how bold they are; the camp
+/// weighs its want of hands and the member's own temper. They are then no longer held.
+pub fn married_in_daily(w: &mut World) {
+    let tick = w.meta.tick;
+    let seed = w.meta.seed;
+    let held: Vec<(usize, AgentId, u64)> = w
+        .overworld
+        .sites
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| s.captives.iter().map(move |(a, t)| (i, *a, *t)))
+        .collect();
+    for (si, id, since) in held {
+        let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
+            continue;
+        };
+        if a.is_child(tick) {
+            continue;
+        }
+        let at_home = a.partner.is_some_and(|p| {
+            !w.overworld
+                .sites
+                .iter()
+                .any(|s| s.captives.iter().any(|(x, _)| *x == p))
+        });
+        let kin_held = a
+            .children
+            .iter()
+            .filter(|k| w.overworld.sites[si].captives.iter().any(|(x, _)| x == *k))
+            .count() as f32;
+        let bold = if a.traits.has(Trait::Cautious) {
+            0.6
+        } else {
+            1.0
+        };
+        let weeks = tick.saturating_sub(since) as f32 / (7 * TICKS_PER_DAY) as f32;
+        let time = weeks / (1.0 + weeks);
+        let fit = a.needs.hunger * a.needs.rest;
+        crate::camp_members::ensure(w, si);
+        let s = &w.overworld.sites[si];
+        let Some(mi) = s.members.iter().position(|m| {
+            m.spouse.is_none() && m.age >= 16 && m.parent.is_none_or(|_| m.age >= 18)
+        }) else {
+            continue;
+        };
+        let m = &s.members[mi];
+        // scaffold: forces how a held person weighs marrying in: a husband or wife at home counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and one fixed factor of a tenth a morning scales it into a day's weight.
+        let loyal = if at_home { 0.2 } else { 1.0 };
+        let want = 1.0 / (1.0 + s.people as f32 / 10.0);
+        let kind = 1.0 - m.temper * 0.5;
+        let weight =
+            time * loyal * (1.0 + 0.5 * kin_held) * want * kind * bold * (1.0 - fit * 0.5) * 0.1;
+        let mut r = stream(
+            seed,
+            &[
+                purpose::AGENT_SOCIAL,
+                0x7E75,
+                id.0 as u64,
+                tick / TICKS_PER_DAY,
+            ],
+        );
+        if !crate::check::check(
+            w,
+            "captive_rescue.married_in",
+            None,
+            &mut r,
+            crate::check::Mode::Float32(weight.clamp(0.0, 1.0)),
+        )
+        .passed
+        {
+            continue;
+        }
+        let name = w.overworld.sites[si].name.clone();
+        w.overworld.sites[si].members[mi].spouse = Some(id);
+        for st in w.overworld.sites.iter_mut() {
+            st.captives.retain(|(x, _)| *x != id);
+        }
+        for b in w.bands.iter_mut() {
+            b.captives.retain(|x| *x != id);
+        }
+        w.overworld.sites[si].people += 1;
+        w.events.push(
+            tick,
+            None,
+            Severity::Major,
+            EventKind::MarriedIn {
+                agent: id,
+                site: name,
+            },
+        );
+    }
+}
