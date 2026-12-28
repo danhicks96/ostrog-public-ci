@@ -25,10 +25,42 @@ use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-/// How long the party waits at the way down for the last of them.
-const GATHERING: u64 = 6 * TICKS_PER_HOUR;
-/// Never more than four go down.
-const PARTY: usize = 4;
+/// The most that ever go down: the weights below set how many, this is only the body's limit
+/// of how many a way down takes at once (W1410, scaffold; was a flat four).
+const PARTY: usize = 8;
+/// The grace the party gives the last of them beyond the time they need, and the longest and
+/// shortest it waits at the way down (W1410, scaffold; was a flat six hours).
+const GRACE: u64 = TICKS_PER_HOUR;
+const WAIT_MIN: u64 = TICKS_PER_HOUR;
+const WAIT_MAX: u64 = 8 * TICKS_PER_HOUR;
+/// How long they wait at a way that is walled in before they give it up: unchanged, still a flat
+/// six hours (a separate row; W1410 left it).
+const SEALED_WAIT: u64 = 6 * TICKS_PER_HOUR;
+
+/// Whether the party still waits at the way down (W1410): not past the longest, and not before
+/// the shortest; between, only while some straggler still out would arrive within the time that
+/// is left (plus a grace), a person walking at the walking pace. Nobody waits for ever for one who
+/// would come too late, nor leaves before those close at hand can come.
+pub fn waits_on(w: &World, party: &[AgentId], stand: TilePos, elapsed: u64) -> bool {
+    if elapsed >= WAIT_MAX {
+        return false;
+    }
+    if elapsed < WAIT_MIN {
+        return true;
+    }
+    let left = WAIT_MAX - elapsed;
+    party
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id && a.alive))
+        .filter(|a| a.pos.dist(stand) > 2)
+        .any(|a| a.pos.dist(stand) as u64 * crate::time::WALK_TICKS_PER_TILE as u64 <= left + GRACE)
+}
+
+/// How many go, from the parents and those who care (W1410): two at the least, and more as the
+/// people who care and are able are more. scaffold: a share of one in five of the able, over two.
+pub fn party_size(able: usize) -> usize {
+    (2 + able / 5).min(PARTY)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Stage {
@@ -181,8 +213,12 @@ pub fn gone(w: &mut World, tk: &crate::societies::Taking) {
         .map(|a| (close(a), a.id))
         .collect();
     friends.sort_by(|x, y| y.0.total_cmp(&x.0).then(x.1.cmp(&y.1)));
-    party.truncate(PARTY);
-    let room = PARTY - party.len();
+    // The parents go first; those who care join by how close they are, up to what the people
+    // able to go make of it (W1410).
+    let able_n = w.agents.iter().filter(|a| able(a)).count();
+    let size = party_size(able_n).max(party.len().min(PARTY));
+    party.truncate(size);
+    let room = size - party.len();
     party.extend(friends.into_iter().take(room).map(|f| f.1));
     for id in &party {
         if let Some(i) = w.agents.iter().position(|a| a.id == *id) {
@@ -248,13 +284,13 @@ fn gather(w: &mut World, k: usize) {
             }
         }
     }
-    if !all_there && tick.saturating_sub(rec.since) < GATHERING {
+    if !all_there && waits_on(w, &rec.party, rec.stand, tick.saturating_sub(rec.since)) {
         return;
     }
     if breach_sealed(w, rec.cavern) {
         // Walled in again before they went: they wait at the stone for the gathering window,
         // and if it is still shut at the end of it nobody went, as if none had come.
-        if tick.saturating_sub(rec.since) < GATHERING {
+        if tick.saturating_sub(rec.since) < SEALED_WAIT {
             return;
         }
         let r = &mut w.gone_below[k];
