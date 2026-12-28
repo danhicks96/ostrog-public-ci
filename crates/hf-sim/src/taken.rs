@@ -33,10 +33,31 @@ const PARTY: usize = 8;
 const GRACE: u64 = TICKS_PER_HOUR;
 const WAIT_MIN: u64 = TICKS_PER_HOUR;
 const WAIT_MAX: u64 = 8 * TICKS_PER_HOUR;
-/// How long they wait at a way that is walled in before they give it up: unchanged, still a flat
-/// six hours (a separate row; W1410 left it).
-const SEALED_WAIT: u64 = 6 * TICKS_PER_HOUR;
+/// The least and most a party waits at a way that is walled in before it gives up (W1414,
+/// scaffold; was a flat six hours): two hours for the least bonded, eight for the most.
+const SEALED_MIN: u64 = 2 * TICKS_PER_HOUR;
+const SEALED_MAX: u64 = 8 * TICKS_PER_HOUR;
 
+/// How long this party waits at the stone before it gives the way up (W1414): by how bonded the
+/// party is to the child, the strongest bond among them. A parent is bonded at least half and up
+/// to wholly by what they think of the child; a friend by what they think of the child alone. A
+/// party with a bonded parent waits at the stone longest, as someone would for their own child.
+pub fn sealed_wait_ticks(w: &World, rec: &Taken) -> u64 {
+    let bond = rec
+        .party
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id))
+        .map(|a| {
+            let op = a.opinion_of(rec.child).clamp(0.0, 1.0);
+            if a.children.contains(&rec.child) {
+                0.5 + 0.5 * op
+            } else {
+                op
+            }
+        })
+        .fold(0.0_f32, f32::max);
+    SEALED_MIN + ((SEALED_MAX - SEALED_MIN) as f32 * bond) as u64
+}
 /// Whether the party still waits at the way down (W1410): not past the longest, and not before
 /// the shortest; between, only while some straggler still out would arrive within the time that
 /// is left (plus a grace), a person walking at the walking pace. Nobody waits for ever for one who
@@ -290,7 +311,7 @@ fn gather(w: &mut World, k: usize) {
     if breach_sealed(w, rec.cavern) {
         // Walled in again before they went: they wait at the stone for the gathering window,
         // and if it is still shut at the end of it nobody went, as if none had come.
-        if tick.saturating_sub(rec.since) < SEALED_WAIT {
+        if tick.saturating_sub(rec.since) < sealed_wait_ticks(w, &rec) {
             return;
         }
         let r = &mut w.gone_below[k];

@@ -817,9 +817,18 @@ fn sealed_before_departure_stops_the_search_party() {
     hf_sim::taken::step(&mut open);
     assert_eq!(open.gone_below[0].stage, Stage::Down);
     assert!(open.overworld.away.iter().any(|a| a.id == target));
-    // Left sealed past the gathering window, nobody went: the child grows up below.
+    // Left sealed past what this party's bond to the child allows (W1414: no flat six hours),
+    // nobody went: the child grows up below. Just before that they still wait.
     let since = w.gone_below[0].since;
-    w.meta.tick = (since + 6 * TICKS_PER_HOUR).div_ceil(200) * 200;
+    let wait = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    w.meta.tick = (since + wait - 400) / 200 * 200;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(
+        w.gone_below[0].stage,
+        Stage::Gathering,
+        "still waiting at the stone"
+    );
+    w.meta.tick = (since + wait).div_ceil(200) * 200;
     hf_sim::taken::step(&mut w);
     assert_eq!(w.gone_below[0].stage, Stage::Below);
     assert!(w.gone_below[0].party.is_empty());
@@ -1094,4 +1103,24 @@ fn one_waiting_at_a_sealed_way_does_not_leave_over_the_edge() {
             .any(|e| matches!(e.kind, EventKind::Left { agent } if agent == child));
         assert_eq!(left, !waiting, "waiting: {waiting}");
     }
+}
+
+#[test]
+fn a_party_more_bonded_to_the_child_waits_longer_at_a_walled_in_way() {
+    let (mut w, _target, child, _friend) = party_set_out();
+    let party = w.gone_below[0].party.clone();
+    let now = w.meta.tick;
+    for id in &party {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        let ca = w.agents[i].opinion_of(child);
+        w.agents[i].relate(child, -1.0 - ca, 0.0, now);
+    }
+    let cool = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    for id in &party {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        w.agents[i].relate(child, 3.0, 0.0, now);
+    }
+    let warm = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    assert!(warm > cool, "warm {warm} vs cool {cool}");
+    assert!(warm <= 8 * TICKS_PER_HOUR && cool >= 2 * TICKS_PER_HOUR);
 }
