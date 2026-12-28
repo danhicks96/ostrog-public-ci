@@ -860,6 +860,20 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
     a.path.clear();
     a.activity = Activity::Idle;
     a.activity_ticks = 0;
+    let worn = 1.0 - a.needs.hunger * a.needs.rest;
+    let held_weeks = s
+        .captives
+        .iter()
+        .find(|(x, _)| *x == who)
+        .map_or(0.0, |(_, t)| {
+            tick.saturating_sub(*t) as f32 / (7 * TICKS_PER_DAY) as f32
+        });
+    let kin_left = a
+        .children
+        .iter()
+        .chain(a.partner.iter())
+        .filter(|k| s.captives.iter().any(|(x, _)| x == *k))
+        .count() as f32;
     a.needs.hunger = a.needs.hunger.min(0.4);
     a.home_from_road = tick;
     let still: Vec<(AgentId, u64)> = s
@@ -880,6 +894,23 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
             site: s.name.clone(),
         },
     );
+    // Keeping leaves its mark, within the cap the record keeps: the longer and the worse, the
+    // warier and more reserved; getting out alone makes them lean on themselves; kin left behind
+    // quiets them.
+    let long = held_weeks / (held_weeks + 4.0);
+    let cause = Some(ev);
+    let drifts = [
+        (
+            crate::mind::core_shift::Axis::Caution,
+            0.06 * long * (0.5 + worn),
+        ),
+        (crate::mind::core_shift::Axis::Warmth, -0.04 * long * worn),
+        (crate::mind::core_shift::Axis::Independence, 0.04 * long),
+        (crate::mind::core_shift::Axis::Sociability, -0.03 * kin_left),
+    ];
+    for (axis, delta) in drifts {
+        crate::mind::core_shift::drift(w, i, axis, delta, cause);
+    }
     // What they saw first-hand: where the place lies and those still held, alive when last seen.
     for (other, held_since) in still {
         w.agents[i].accounts.push(crate::accounts::Account {

@@ -1668,3 +1668,86 @@ fn watchfulness_eases_off_faster_when_few_are_left_to_watch() {
     };
     assert!(one < many, "one left {one} vs five {many}");
 }
+
+/// W1373-I: the first person of a few hundred who gets home, with how far each axis of their
+/// core moved from where it stood.
+fn changed_by_keeping(
+    tweak: impl Fn(&mut World, AgentId, u32),
+    days: u64,
+) -> Option<(f32, f32, f32, f32, Vec<f32>)> {
+    use hf_sim::mind::Dispositions;
+    let s = scene();
+    for k in 0..800u32 {
+        let mut w = s.w.clone();
+        w.meta.seed = 7000 + k as u64;
+        let ci = w
+            .overworld
+            .away
+            .iter()
+            .position(|a| a.id == s.captive)
+            .unwrap();
+        w.overworld.away[ci].dispositions = Some(Dispositions::default());
+        tweak(&mut w, s.captive, s.site);
+        for d in 0..days {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        }
+        if let Some(a) = w.agents.iter().find(|a| a.id == s.captive && a.alive) {
+            let (b, n) = (Dispositions::default(), a.dispositions.unwrap());
+            return Some((
+                n.caution - b.caution,
+                n.warmth - b.warmth,
+                n.independence - b.independence,
+                n.sociability - b.sociability,
+                a.core_shifts.iter().map(|c| c.total).collect(),
+            ));
+        }
+    }
+    None
+}
+
+fn held_for(w: &mut World, c: AgentId, site: u32, weeks: u64, worn: f32) {
+    let s = w.overworld.sites.iter_mut().find(|x| x.id == site).unwrap();
+    s.people = 3;
+    s.days = 6;
+    for (x, t) in s.captives.iter_mut() {
+        if *x == c {
+            *t =
+                (30 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR).saturating_sub(weeks * 7 * TICKS_PER_DAY);
+        }
+    }
+    if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == c) {
+        a.needs.hunger = 1.0 - worn;
+        a.needs.rest = 1.0;
+    }
+}
+
+#[test]
+fn somebody_held_long_and_worn_comes_home_warier_and_more_reserved_than_one_held_briefly() {
+    let long = changed_by_keeping(|w, c, s| held_for(w, c, s, 20, 0.6), 30).expect("gets home");
+    let brief = changed_by_keeping(|w, c, s| held_for(w, c, s, 1, 0.0), 30).expect("gets home");
+    assert!(
+        long.0 > brief.0,
+        "warier: long {:?} brief {:?}",
+        long,
+        brief
+    );
+    assert!(
+        long.1 < brief.1,
+        "more reserved: long {:?} brief {:?}",
+        long,
+        brief
+    );
+    assert!(
+        long.0 > 0.0 && long.2 > 0.0,
+        "got out alone: leans on themselves"
+    );
+}
+
+#[test]
+fn nobody_comes_home_changed_by_more_than_the_cap_however_long_they_were_held() {
+    let r = changed_by_keeping(|w, c, s| held_for(w, c, s, 400, 0.4), 40).expect("gets home");
+    let cap = hf_sim::mind::core_shift::CAP + 0.001;
+    assert!(r.0 > 0.0, "control: they did change: {r:?}");
+    assert!(r.0.abs() <= cap && r.1.abs() <= cap && r.2.abs() <= cap && r.3.abs() <= cap);
+}
