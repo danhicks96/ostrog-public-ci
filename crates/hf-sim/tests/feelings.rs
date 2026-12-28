@@ -982,6 +982,7 @@ fn mourner_chooses(kin_first: bool, knows: bool, tie: Tie) -> (u32, u32) {
             }),
             how: hf_sim::accounts::How::Told,
             heard: t,
+            capture: None,
         });
     }
     for (me, who) in [(m, kin_id), (m, other_id), (kin, m_id), (other, m_id)] {

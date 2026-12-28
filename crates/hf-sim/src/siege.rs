@@ -21,7 +21,7 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
-fn go(w: &mut World, i: usize, to: TilePos) {
+pub(crate) fn go(w: &mut World, i: usize, to: TilePos) {
     if w.agents[i].pos != to && w.grid.walkable(to) && w.path_agent_to(i, to) {
         w.agents[i].activity = Activity::Going {
             to,
@@ -330,6 +330,14 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     w.bands[k].captives.push(id);
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site) {
         st.captives.push((id, tick));
+        // Their own people did it: they know.
+        st.word.push(crate::expedition::RaidWord {
+            captive: id,
+            by: site,
+            at: tick,
+            told_by: None,
+            dead: false,
+        });
     }
     let event = w.events.push(
         tick,
@@ -341,7 +349,8 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
         },
     );
     // W765: those who saw it hold an account, and carry word to those who love the captive.
-    crate::accounts::saw_carried_off(w, id, at, event);
+    let members = w.bands[k].members.clone();
+    crate::accounts::saw_carried_off_by(w, id, at, event, &members);
 }
 
 /// The valley's people nearest the camp: the living grown members of the community whose home

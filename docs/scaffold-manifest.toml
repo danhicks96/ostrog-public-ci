@@ -2252,3 +2252,128 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"
+
+id = "W1373-SIGNS-LORE-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "one fixed floor of 0.3 on the lore any reader brings to signs on the ground, whatever they have done outdoors"
+
+[[site]]
+id = "W1373-SIGNS-FRESH-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "one fixed halving of a trail in two dry days and a day's worth for a steady rain, whatever the ground is"
+
+[[site]]
+id = "W1373-WAY-UNKNOWN-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one fixed 0.6 against a known way for a way nobody has been along, whoever walks it"
+
+[[site]]
+id = "W1373-HEADING-FIRM-01"
+file = "accounts.rs"
+function = "observe_capture_heading"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one fixed span from 0.5 to 1.0 in how firmly a heading seen from near or far is held, whatever the looker's eyes or wits"
+
+[[site]]
+id = "W1373-WASH-CAP-01"
+file = "systems/weather.rs"
+function = "washed_since"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "a ten-day end to signs on the ground and half a steady rain's wash for snow, whatever the ground"
+
+[[site]]
+id = "W1373B-TELL-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "fixed shares for how much a gift and an asker's pleading weigh against dealings, and a fixed reluctance to say anything, for every place alike"
+
+[[site]]
+id = "W1373B-BELIEF-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a fixed floor and span for how far a way told by one place is believed and a fixed discount for a second-hand telling, whatever the asker thinks of them"
+
+[[site]]
+id = "W1373B-DOUBT-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a fixed cut to 0.6 of belief when a second telling differs, whoever tells it"
+
+[[site]]
+id = "W1373B-PLACE-01"
+file = "expedition.rs"
+function = "Site::word"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one record on a far place for what its people know, because a place beyond the territory has a head count and no individual people"
+
+[[site]]
+id = "W1373B-GIFT-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "half of the meals carried offered for word, whoever carries them"
+
+[[site]]
+id = "W1373D-WATCH-01"
+file = "systems/captive_rescue.rs"
+function = "at_site"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a party's fear, looseness of keeping and boldness made of its numbers against the place's, the same for every party"
+
+[[site]]
+id = "W1373E-LIFE-01"
+file = "systems/captive_rescue.rs"
+function = "captive_life_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how fast a held person sickens: the camp's want, frailty and wear scaled by one fixed factor"
+
+[[site]]
+id = "W1373F-RUN-01"
+file = "systems/captive_rescue.rs"
+function = "slip_away_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how a held person weighs slipping away and the road: child tenth, unknown way 0.6, guard against ten more, days against ten, a twentieth a morning"
+
+[[site]]
+id = "W1373G-OWN-01"
+file = "systems/captive_rescue.rs"
+function = "taken_in_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how a held person is taken in: a child 2.5 times a grown person, a bold one half, want of hands against ten, a twentieth a morning"

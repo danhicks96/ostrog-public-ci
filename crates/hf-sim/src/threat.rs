@@ -1457,9 +1457,22 @@ fn bands_step(w: &mut World) {
                             // they stood forever, the band was never removed, and `busy` kept its
                             // site from sending another (#197 case 12, FIXLOG 2026-11-12).
                             if !matches!(w.agents[i].activity, Activity::Going { to, .. } if to == e)
-                                && !go(w, i, e)
                             {
-                                gone.push(*m);
+                                if !go(w, i, e) {
+                                    gone.push(*m);
+                                } else if let Some(s) = site.as_ref() {
+                                    // Whoever sees them set off sees which way they go.
+                                    let captures: Vec<_> = s
+                                        .captives
+                                        .iter()
+                                        .copied()
+                                        .filter(|(id, _)| band.captives.contains(id))
+                                        .collect();
+                                    let at = w.agents[i].pos;
+                                    crate::accounts::observe_capture_heading(
+                                        w, *m, at, s.edge, &captures,
+                                    );
+                                }
                             }
                         }
                         _ => gone.push(*m),
@@ -1468,6 +1481,20 @@ fn bands_step(w: &mut World) {
                 // Off the map and home: out of the world, with whatever is in their hands.
                 for m in gone {
                     if let Some(i) = idx(w, m) {
+                        let pos = w.agents[i].pos;
+                        if let (Some(e), Some(s)) = (edge, site.as_ref()) {
+                            if pos.dist(e) <= 2 {
+                                let captures: Vec<_> = s
+                                    .captives
+                                    .iter()
+                                    .copied()
+                                    .filter(|(id, _)| band.captives.contains(id))
+                                    .collect();
+                                crate::accounts::observe_capture_departure(
+                                    w, m, pos, s.edge, &captures,
+                                );
+                            }
+                        }
                         crate::systems::society::leave_valley(w, i);
                     }
                 }

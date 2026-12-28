@@ -464,6 +464,7 @@ fn a_figure_of_kin_who_died_here_keeps_their_name() {
         teller: None,
         how: hf_sim::accounts::How::Saw,
         heard: tick,
+        capture: None,
     });
     let pick = (0..16)
         .find(|&pick| {

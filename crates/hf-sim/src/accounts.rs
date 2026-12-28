@@ -165,6 +165,69 @@ pub struct Account {
     pub teller: Option<AgentId>,
     pub how: How,
     pub heard: u64,
+    /// A real captured-person account, distinct from a death story that drifts into Taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture: Option<CaptureClue>,
+}
+
+/// Clues are what someone actually observed or was told, not the site's hidden capture ledger.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CaptureClue {
+    pub captured_at: u64,
+    /// Identifiable host members personally seen at the capture. A told copy has none.
+    pub seen_members: Vec<AgentId>,
+    /// Lower bound on the group, not its hidden total size.
+    pub seen_count: u32,
+    pub direction: Option<crate::expedition::Edge>,
+    pub direct_direction: bool,
+    pub confidence: f32,
+    /// Sites this person actually visited and failed to find the captive at.
+    pub tried_sites: Vec<u32>,
+    /// W1373-C: what they have been told of whether the captive lives: below 0, that they died
+    /// (how far believed); above 0, that they were alive when last seen; 0, nothing known. Not
+    /// written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub news: f32,
+}
+
+fn is_zero_f32(v: &f32) -> bool {
+    *v == 0.0
+}
+
+impl CaptureClue {
+    fn witnessed(tick: u64, members: Vec<AgentId>) -> Self {
+        Self {
+            captured_at: tick,
+            seen_count: members.len() as u32,
+            seen_members: members,
+            direction: None,
+            direct_direction: false,
+            confidence: 1.0,
+            tried_sites: Vec::new(),
+            news: 0.0,
+        }
+    }
+}
+
+fn relayed_capture(
+    acc: &Account,
+    listener: &crate::agents::Agent,
+    teller: AgentId,
+) -> Option<CaptureClue> {
+    let mut clue = acc.capture.clone()?;
+    clue.seen_members.clear();
+    clue.tried_sites.clear();
+    clue.direct_direction = false;
+    clue.confidence *= crate::mind::telling::trust(listener, teller).clamp(0.0, 1.0);
+    Some(clue)
+}
+
+fn improves_capture(old: &Account, new: &CaptureClue) -> bool {
+    let Some(had) = &old.capture else {
+        return false;
+    };
+    new.direction.is_some()
+        && (had.direction.is_none() || (!had.direct_direction && new.confidence > had.confidence))
 }
 
 /// A grave dug by the colony's people (systems/rites.rs, `Rite::Bury`).
@@ -244,6 +307,21 @@ fn name(w: &World, id: AgentId) -> String {
 /// Keep an account, dropping the oldest told one (else the oldest) past `KEPT`. A version of a
 /// curse or a taking makes the place an uneasy one to its holder.
 fn keep(w: &mut World, i: usize, acc: Account) {
+    if let Some(clue) = &acc.capture {
+        if let Some(old) = w.agents[i]
+            .accounts
+            .iter_mut()
+            .find(|x| x.death == acc.death && x.capture.is_some())
+        {
+            if improves_capture(old, clue) {
+                let had = old.capture.as_mut().unwrap();
+                had.direction = clue.direction;
+                had.direct_direction = clue.direct_direction;
+                had.confidence = clue.confidence;
+            }
+            return;
+        }
+    }
     let tick = w.meta.tick;
     let a = &mut w.agents[i];
     // A death told truly as a drowning warns as well as the rumour does (OST-455).
@@ -295,6 +373,48 @@ fn keep(w: &mut World, i: usize, acc: Account) {
     }
 }
 
+/// An invited searcher hears the leader's actual account, not a hidden destination.
+pub(crate) fn share_capture_route(
+    w: &mut World,
+    teller: AgentId,
+    listener: AgentId,
+    event: EventId,
+) {
+    let Some(t) = w.agents.iter().position(|a| a.id == teller) else {
+        return;
+    };
+    let Some(l) = w.agents.iter().position(|a| a.id == listener) else {
+        return;
+    };
+    if t == l {
+        return;
+    }
+    let Some(acc) = w.agents[t]
+        .accounts
+        .iter()
+        .find(|a| a.death == event && a.capture.is_some())
+        .cloned()
+    else {
+        return;
+    };
+    let capture = relayed_capture(&acc, &w.agents[l], teller);
+    let now = w.meta.tick;
+    keep(
+        w,
+        l,
+        Account {
+            death: acc.death,
+            of: acc.of,
+            at: acc.at,
+            said: acc.said,
+            teller: Some(teller),
+            how: How::Told,
+            heard: now,
+            capture,
+        },
+    );
+}
+
 /// A person has died (systems/life.rs `die`): those awake who saw it, grown, on the same level
 /// within `WITNESS_WITHIN` tiles and in sight, hold an account of it with the true cause.
 pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
@@ -318,6 +438,7 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
                 teller: None,
                 how: How::Saw,
                 heard: tick,
+                capture: None,
             },
         );
     }
@@ -327,10 +448,30 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
 /// who saw it, grown, in sight, hold an account of it (`Said::Taken`) and, like a death seen,
 /// carry it to the captive's kin (`news_for`) and tell it in talk.
 pub fn saw_carried_off(w: &mut World, captive: AgentId, at: TilePos, event: EventId) {
+    saw_carried_off_by(w, captive, at, event, &[]);
+}
+
+pub fn saw_carried_off_by(
+    w: &mut World,
+    captive: AgentId,
+    at: TilePos,
+    event: EventId,
+    members: &[AgentId],
+) {
     let tick = w.meta.tick;
     let mut saw = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
-    saw.retain(|&i| w.agents[i].id != captive);
+    saw.retain(|&i| {
+        w.agents[i].id != captive && !members.contains(&w.agents[i].id) && sees(w, &w.agents[i], at)
+    });
     for i in saw {
+        let mut visible: Vec<_> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && members.contains(&a.id) && sees(w, &w.agents[i], a.pos))
+            .map(|a| a.id)
+            .collect();
+        visible.sort();
+        visible.dedup();
         keep(
             w,
             i,
@@ -342,8 +483,77 @@ pub fn saw_carried_off(w: &mut World, captive: AgentId, at: TilePos, event: Even
                 teller: None,
                 how: How::Saw,
                 heard: tick,
+                capture: Some(CaptureClue::witnessed(tick, visible)),
             },
         );
+    }
+}
+
+/// Only someone who saw an identifiable member at the capture and actually sees them
+/// reach a map edge learns a withdrawal direction. Failed path removal is not evidence.
+pub(crate) fn observe_capture_departure(
+    w: &mut World,
+    member: AgentId,
+    at: TilePos,
+    direction: crate::expedition::Edge,
+    captures: &[(AgentId, u64)],
+) {
+    let witnesses = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    for i in witnesses {
+        if w.agents[i].id == member || !sees(w, &w.agents[i], at) {
+            continue;
+        }
+        for acc in &mut w.agents[i].accounts {
+            let Some(clue) = &mut acc.capture else {
+                continue;
+            };
+            if clue.seen_members.contains(&member)
+                && acc
+                    .of
+                    .is_some_and(|of| captures.contains(&(of, clue.captured_at)))
+            {
+                clue.direction = Some(direction);
+                clue.confidence = 1.0;
+                clue.direct_direction = true;
+            }
+        }
+    }
+}
+
+/// Someone who saw an identifiable member of the host set off from the camp saw which way they
+/// went, though not where they came to. Held less firmly than word of one seen to reach the edge
+/// (W1373): a heading seen from near holds better than one seen from afar. Scaffold: 0.5 at the
+/// edge of sight, 1.0 beside them.
+pub(crate) fn observe_capture_heading(
+    w: &mut World,
+    member: AgentId,
+    at: TilePos,
+    direction: crate::expedition::Edge,
+    captures: &[(AgentId, u64)],
+) {
+    let witnesses = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    for i in witnesses {
+        if w.agents[i].id == member || !sees(w, &w.agents[i], at) {
+            continue;
+        }
+        let near = (w.agents[i].pos.dist(at) as f32 / WITNESS_WITHIN as f32).min(1.0);
+        // scaffold: forces a heading seen from the edge of sight to hold at 0.5 and one beside them at 1.0, whoever looked.
+        let firm = 1.0 - 0.5 * near;
+        for acc in &mut w.agents[i].accounts {
+            let Some(clue) = &mut acc.capture else {
+                continue;
+            };
+            if clue.seen_members.contains(&member)
+                && acc
+                    .of
+                    .is_some_and(|of| captures.contains(&(of, clue.captured_at)))
+                && !clue.direct_direction
+                && (clue.direction.is_none() || firm > clue.confidence)
+            {
+                clue.direction = Some(direction);
+                clue.confidence = firm;
+            }
+        }
     }
 }
 
@@ -505,6 +715,7 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
     let dead = acc.of.unwrap_or(teller);
     // A captive is off the map, alive as far as anyone knows: word of them is not of a death.
     let taken = acc.said == Said::Taken && w.overworld.away.iter().any(|d| d.id == dead);
+    let capture = relayed_capture(&acc, &w.agents[l], teller);
     keep(
         w,
         l,
@@ -516,6 +727,7 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
             teller: Some(teller),
             how: How::Told,
             heard: tick,
+            capture,
         },
     );
     let at = w.agents[l].pos;
@@ -565,6 +777,7 @@ pub fn laid(w: &mut World, by: AgentId, dead: AgentId, death: EventId, in_absenc
             teller: None,
             how: if in_absence { How::Told } else { How::Saw },
             heard: tick,
+            capture: None,
         },
     );
 }
@@ -598,6 +811,8 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                             && !(y.how == How::Told
                                 && !y.said.carries_cause()
                                 && x.said.carries_cause())
+                            && !relayed_capture(x, &w.agents[l], w.agents[t].id)
+                                .is_some_and(|clue| improves_capture(y, &clue))
                     })
             })
             .min_by_key(|x| !x.said.carries_cause())
@@ -642,6 +857,7 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
         let changed = said != acc.said;
         let dead = acc.of.unwrap_or(teller);
         let version = said.telling(&name(w, dead));
+        let capture = relayed_capture(&acc, &w.agents[l], teller);
         keep(
             w,
             l,
@@ -653,6 +869,7 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                 teller: Some(teller),
                 how: How::Told,
                 heard: tick,
+                capture,
             },
         );
         let at = w.agents[l].pos;
@@ -1075,6 +1292,7 @@ pub fn step(w: &mut World) {
                 teller: None,
                 how: How::Grave,
                 heard: tick,
+                capture: None,
             },
         );
         let a = &mut w.agents[i];
@@ -1163,4 +1381,154 @@ pub fn note(w: &World, p: TilePos) -> Option<String> {
         out.push_str(&format!(" Said: {words} ({by})."));
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod capture_evidence_tests {
+    use super::*;
+    use crate::expedition::Edge;
+    use crate::mind::Activity;
+    use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use crate::world::gen::GenParams;
+
+    #[test]
+    fn only_an_identifiable_member_seen_at_both_events_supplies_the_current_capture_route() {
+        let mut w = World::generate(7654, GenParams::default());
+        w.flatten(2, 2, 120, 120, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(60, 60, 2);
+        w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+        w.rebuild_caches();
+        let ids = w.found_party(5);
+        let (captive, witness, member, unseen, remote) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
+        for (id, x, y) in [
+            (captive, 60, 60),
+            (witness, 61, 60),
+            (member, 62, 60),
+            (unseen, 100, 100),
+            (remote, 100, 101),
+        ] {
+            let pos = w.grid.surface(x, y);
+            let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+            a.pos = pos;
+            a.activity = Activity::Idle;
+        }
+        let at = w.grid.surface(60, 60);
+        let now = w.meta.tick;
+        saw_carried_off_by(&mut w, captive, at, EventId(100), &[member, unseen]);
+        let clue = |w: &World| {
+            w.agents
+                .iter()
+                .find(|a| a.id == witness)
+                .unwrap()
+                .accounts
+                .iter()
+                .find(|a| a.of == Some(captive))
+                .unwrap()
+                .capture
+                .clone()
+                .unwrap()
+        };
+        assert_eq!(clue(&w).seen_members, vec![member]);
+        assert_eq!(clue(&w).seen_count, 1);
+        assert_eq!(clue(&w).direction, None);
+        assert!(w
+            .agents
+            .iter()
+            .find(|a| a.id == remote)
+            .unwrap()
+            .accounts
+            .is_empty());
+        let edge = w.grid.surface(110, 60);
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "remote withdrawal is not observed"
+        );
+        let near = w.grid.surface(109, 60);
+        w.agents.iter_mut().find(|a| a.id == witness).unwrap().pos = near;
+        observe_capture_departure(&mut w, unseen, edge, Edge::East, &[(captive, now)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "unrecognized member proves nothing"
+        );
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now - 1)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "different capture episode proves nothing"
+        );
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now)]);
+        let got = clue(&w);
+        assert_eq!(got.direction, Some(Edge::East));
+        assert!(got.direct_direction);
+        assert_eq!(got.confidence, 1.0);
+    }
+
+    #[test]
+    fn whoever_sees_a_member_set_off_learns_the_way_held_firmer_the_nearer_they_were() {
+        let mut w = World::generate(7655, GenParams::default());
+        w.flatten(2, 2, 120, 120, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(60, 60, 2);
+        w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+        w.rebuild_caches();
+        let ids = w.found_party(5);
+        let (captive, near, member, far, unseen) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
+        for (id, x, y) in [
+            (captive, 60, 60),
+            (near, 63, 60),
+            (member, 62, 60),
+            (far, 67, 60),
+            (unseen, 100, 100),
+        ] {
+            let pos = w.grid.surface(x, y);
+            let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+            a.pos = pos;
+            a.activity = Activity::Idle;
+        }
+        let at = w.grid.surface(60, 60);
+        let now = w.meta.tick;
+        saw_carried_off_by(&mut w, captive, at, EventId(100), &[member]);
+        let from = w.grid.surface(62, 60);
+        observe_capture_heading(&mut w, member, from, Edge::East, &[(captive, now)]);
+        let clue = |w: &World, who: AgentId| {
+            w.agents
+                .iter()
+                .find(|a| a.id == who)
+                .unwrap()
+                .accounts
+                .iter()
+                .find(|a| a.of == Some(captive))
+                .and_then(|a| a.capture.clone())
+        };
+        let n = clue(&w, near).unwrap();
+        let f = clue(&w, far).unwrap();
+        assert_eq!(n.direction, Some(Edge::East));
+        assert_eq!(f.direction, Some(Edge::East));
+        assert!(
+            !n.direct_direction && !f.direct_direction,
+            "a heading is not the edge"
+        );
+        assert!(
+            n.confidence > f.confidence,
+            "{} vs {}",
+            n.confidence,
+            f.confidence
+        );
+        assert!(f.confidence >= crate::mind::telling::BELIEVE);
+        assert!(
+            clue(&w, unseen).is_none(),
+            "one who was not there knows nothing"
+        );
+        // One who then sees them reach the edge holds the firmer word, and a later heading
+        // does not undo it.
+        observe_capture_departure(&mut w, member, from, Edge::East, &[(captive, now)]);
+        observe_capture_heading(&mut w, member, from, Edge::North, &[(captive, now)]);
+        let n = clue(&w, near).unwrap();
+        assert!(n.direct_direction);
+        assert_eq!(n.direction, Some(Edge::East));
+    }
 }

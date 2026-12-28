@@ -95,9 +95,10 @@ pub fn page(w: &World) -> String {
             continue;
         }
         let site = match c.purpose {
-            Purpose::Trade { site, .. } | Purpose::Scout { site } | Purpose::Fetch { site, .. } => {
-                site
-            }
+            Purpose::Trade { site, .. }
+            | Purpose::Scout { site }
+            | Purpose::Fetch { site, .. }
+            | Purpose::Rescue { site, .. } => site,
         };
         let to = ow
             .sites
@@ -109,6 +110,7 @@ pub fn page(w: &World) -> String {
             Purpose::Trade { .. } => "to trade",
             Purpose::Scout { .. } => "to look",
             Purpose::Fetch { .. } => "to fetch what is wanted",
+            Purpose::Rescue { .. } => "to go after one carried off",
         };
         s += &format!("A caravan of {} gone to {to} {what}\n", c.members.len());
         road += 1;

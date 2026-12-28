@@ -111,6 +111,7 @@ fn told(w: &World, death: hf_sim::ids::EventId, of: AgentId, said: Said) -> Acco
         teller: Some(w.agents[artisan(w) + 1].id),
         how: How::Told,
         heard: w.meta.tick,
+        capture: None,
     }
 }
 

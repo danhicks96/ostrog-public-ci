@@ -79,6 +79,24 @@ pub struct Site {
     /// does not rise and sends no host. 0: never; not written while 0.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub grudge_set_aside_until: u64,
+    /// W1373-B: what the people of this place know of someone carried off: a place knows only
+    /// if its own people did it or it was told by a place it deals with. Not written while empty.
+    // scaffold: forces a far place to hold what it knows as one record on the place, because a place beyond the territory has a head count (`people`) and no individual people to hold it in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub word: Vec<RaidWord>,
+}
+
+/// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
+/// and whom they heard it from (`None`: it was their own people who did it).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RaidWord {
+    pub captive: crate::ids::AgentId,
+    pub by: u32,
+    pub at: u64,
+    pub told_by: Option<u32>,
+    /// Their own people saw the captive die (W1373-C). Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dead: bool,
 }
 
 fn is_zero(v: &u64) -> bool {
@@ -100,6 +118,11 @@ pub enum Purpose {
         site: u32,
         carry: ItemKind,
         want: ItemKind,
+    },
+    /// Appended (W715): go after `captive`, carried off to `site`, by people who each chose to.
+    Rescue {
+        site: u32,
+        captive: AgentId,
     },
 }
 
@@ -421,6 +444,7 @@ impl Site {
             exchanges: Vec::new(),
             beaten: Vec::new(),
             grudge_set_aside_until: 0,
+            word: Vec::new(),
         }
     }
 

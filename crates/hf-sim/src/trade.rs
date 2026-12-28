@@ -391,6 +391,9 @@ pub fn between_sites(w: &mut World) {
                     s.exchanges.remove(0);
                 }
             }
+            // What one knows of a carrying-off passes to the other as they deal.
+            crate::systems::captive_rescue::pass_word(w, i, j);
+            crate::systems::captive_rescue::pass_word(w, j, i);
         }
     }
 }

@@ -13,9 +13,10 @@ use hf_sim::World;
 
 fn site_of(p: &Purpose) -> u32 {
     match p {
-        Purpose::Trade { site, .. } | Purpose::Scout { site } | Purpose::Fetch { site, .. } => {
-            *site
-        }
+        Purpose::Trade { site, .. }
+        | Purpose::Scout { site }
+        | Purpose::Fetch { site, .. }
+        | Purpose::Rescue { site, .. } => *site,
     }
 }
 

@@ -90,7 +90,8 @@ pub fn list(w: &World) -> Vec<Away> {
             let sid = match c.purpose {
                 Purpose::Trade { site, .. }
                 | Purpose::Scout { site }
-                | Purpose::Fetch { site, .. } => site,
+                | Purpose::Fetch { site, .. }
+                | Purpose::Rescue { site, .. } => site,
             };
             w.overworld.sites.iter().find(|s| s.id == sid)
         } else if let Some((_, to, _)) = &a.journey {

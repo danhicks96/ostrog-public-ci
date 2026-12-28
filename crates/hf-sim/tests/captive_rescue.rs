@@ -1,0 +1,1566 @@
+//! W715 (#143): someone carried off is gone after by those who hold them dear, each deciding
+//! alone, on foot with real food; at the place the party does what it weighs, and what happens
+//! there follows what is true at the camp.
+
+use hf_sim::accounts::{Account, CaptureClue, How, Said};
+use hf_sim::expedition::{Caravan, CaravanState, Edge, Purpose};
+use hf_sim::ids::{AgentId, EventId, TilePos};
+use hf_sim::items::ItemKind;
+use hf_sim::mind::{Activity, Trait};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::world::gen::GenParams;
+use hf_sim::World;
+
+struct Scene {
+    w: World,
+    captive: AgentId,
+    partner: AgentId,
+    friend: AgentId,
+    stranger: AgentId,
+    site: u32,
+}
+
+/// Ten grown people of one community; the first is carried off to a place the territory knows.
+fn scene() -> Scene {
+    let mut w = World::generate(7151, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(30, 30, 2);
+    w.meta.tick = 30 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    w.rebuild_caches();
+    let ids = w.found_party(10);
+    w.meta.autoplan = false;
+    w.ensure_nav();
+    for a in w.agents.iter_mut() {
+        a.partner = None;
+        a.mother = None;
+        a.father = None;
+        a.children.clear();
+        a.relationships.clear();
+        a.needs.hunger = 1.0;
+        a.needs.rest = 1.0;
+    }
+    let (captive, partner, friend, stranger) = (ids[0], ids[1], ids[2], ids[3]);
+    let at = |w: &mut World, id: AgentId| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (c, p, f) = (at(&mut w, captive), at(&mut w, partner), at(&mut w, friend));
+    w.agents[c].partner = Some(partner);
+    w.agents[p].partner = Some(captive);
+    for (who, fam, op) in [(p, 1.0, 0.9), (f, 0.6, 0.4)] {
+        let r = w.agents[who].relationships.entry(captive).or_default();
+        r.familiarity = fam;
+        r.opinion = op;
+    }
+    let direction = w.overworld.sites[0].edge;
+    // Staged direct withdrawal evidence: not an omniscient route supplied by the engine.
+    for who in [p, f] {
+        w.agents[who].accounts.push(Account {
+            death: EventId(1),
+            of: Some(captive),
+            at: TilePos::new(30, 30, 2),
+            said: Said::Taken,
+            teller: None,
+            how: How::Saw,
+            heard: w.meta.tick,
+            capture: Some(CaptureClue {
+                captured_at: w.meta.tick,
+                seen_members: Vec::new(),
+                seen_count: 12,
+                direction: Some(direction),
+                direct_direction: true,
+                confidence: 1.0,
+                tried_sites: Vec::new(),
+                news: 0.0,
+            }),
+        });
+    }
+    w.drop_item(ItemKind::Meal, 60, TilePos::new(31, 30, 2));
+    let cid = w.communities[0].id;
+    let site = w.overworld.sites[0].id;
+    // This fixture knows only one possible destination on this edge.
+    for s in &mut w.overworld.sites {
+        s.known_by.retain(|c| *c != cid);
+    }
+    {
+        let s = w.overworld.sites.iter_mut().find(|s| s.id == site).unwrap();
+        s.known_by.push(cid);
+        s.people = 12;
+        s.food = 30.0;
+        let now = w.meta.tick;
+        s.captives.push((captive, now));
+    }
+    let i = at(&mut w, captive);
+    let mut a = w.agents.remove(i);
+    a.activity = Activity::Idle;
+    a.path.clear();
+    w.overworld.away.push(a);
+    Scene {
+        w,
+        captive,
+        partner,
+        friend,
+        stranger,
+        site,
+    }
+}
+
+/// Who sets out, over `days` mornings, each morning judged on a fresh copy of the world.
+fn goers(
+    s: &Scene,
+    days: u64,
+    tweak: impl Fn(&mut World),
+) -> std::collections::BTreeMap<AgentId, u32> {
+    let mut n = std::collections::BTreeMap::new();
+    for d in 0..days {
+        let mut w = s.w.clone();
+        w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        // Each morning is judged on the day of the carrying off, as before the trail went cold.
+        let now = w.meta.tick;
+        for st in w.overworld.sites.iter_mut() {
+            for c in st.captives.iter_mut() {
+                c.1 = now;
+            }
+        }
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.captured_at = now;
+                clue.confidence = 1.0;
+            }
+        }
+        tweak(&mut w);
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        for c in &w.overworld.caravans {
+            if matches!(c.purpose, Purpose::Rescue { .. }) {
+                for m in &c.members {
+                    *n.entry(*m).or_insert(0) += 1;
+                }
+            }
+        }
+    }
+    n
+}
+
+#[test]
+fn those_who_hold_the_captive_dear_weigh_going_after_them_and_a_stranger_does_not() {
+    let s = scene();
+    let n = goers(&s, 60, |_| {});
+    let (p, f, x) = (
+        n.get(&s.partner).copied().unwrap_or(0),
+        n.get(&s.friend).copied().unwrap_or(0),
+        n.get(&s.stranger).copied().unwrap_or(0),
+    );
+    assert!(p >= 8, "the partner goes on many mornings: {p}");
+    assert!(p > f, "partner {p}, friend {f}");
+    assert!(f > x, "friend {f}, stranger {x}");
+}
+
+#[test]
+fn nobody_goes_when_nobody_has_a_tie_to_the_one_carried_off() {
+    let mut s = scene();
+    for a in s.w.agents.iter_mut() {
+        a.relationships.clear();
+    }
+    let p = s.w.agents.iter().position(|a| a.id == s.partner).unwrap();
+    s.w.agents[p].partner = None;
+    assert!(goers(&s, 60, |_| {}).is_empty(), "no tie, nobody knows");
+}
+
+#[test]
+fn a_cautious_parent_of_small_children_goes_less_than_a_bold_one_with_none() {
+    let s = scene();
+    let bold = goers(&s, 80, |_| {});
+    let held = goers(&s, 80, |w| {
+        let p = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        w.agents[p].traits.list.push(Trait::Cautious);
+        let kids: Vec<AgentId> = (0..3)
+            .map(|_| {
+                let at = w.agents[p].pos;
+                let k = w.spawn_agent(hf_sim::agents::Species::Person, at);
+                let i = w.agents.iter().position(|a| a.id == k).unwrap();
+                w.agents[i].born = w.meta.tick as i64;
+                k
+            })
+            .collect();
+        w.agents[p].children = kids;
+    });
+    let (b, h) = (
+        bold.get(&s.partner).copied().unwrap_or(0),
+        held.get(&s.partner).copied().unwrap_or(0),
+    );
+    assert!(b > h * 2, "bold {b}, held back {h}");
+}
+
+#[test]
+fn they_set_out_on_foot_with_real_meals_from_the_store() {
+    let s = scene();
+    let mut w = s.w.clone();
+    for d in 0..30u64 {
+        w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        if !w.overworld.caravans.is_empty() {
+            break;
+        }
+    }
+    let c = w.overworld.caravans.last().expect("someone set out");
+    assert!(matches!(c.purpose, Purpose::Rescue { captive, .. } if captive == s.captive));
+    assert!(c.rations > 0, "meals for the road");
+    assert!(!c.members.is_empty());
+    assert!(matches!(c.state, CaravanState::Forming));
+    let m = c.members[0];
+    assert!(w
+        .agents
+        .iter()
+        .find(|a| a.id == m)
+        .unwrap()
+        .caravan
+        .is_some());
+    // Nobody sends a second party after the same captive while the first is out.
+    let before = w.overworld.caravans.len();
+    for d in 0..20u64 {
+        w.meta.tick = (60 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        hf_sim::systems::captive_rescue::daily(&mut w);
+    }
+    assert_eq!(w.overworld.caravans.len(), before);
+}
+
+/// A party at the place on its first day, one caravan per id so each draws its own luck.
+fn freed_of(host: impl Fn(&mut hf_sim::expedition::Site), runs: u32) -> u32 {
+    at_camp(host, 6, runs).0
+}
+
+/// Freed, and turned for home with word, over `runs` parties arriving with `rations` meals.
+fn at_camp(host: impl Fn(&mut hf_sim::expedition::Site), rations: u32, runs: u32) -> (u32, u32) {
+    let s = scene();
+    let mut freed = 0;
+    let mut turned = 0;
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        let mut a = w.agents.remove(i);
+        a.caravan = Some(1000 + k);
+        w.overworld.away.push(a);
+        host(
+            w.overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == s.site)
+                .unwrap(),
+        );
+        w.overworld.caravans.push(Caravan {
+            id: 1000 + k,
+            community: w.communities[0].id,
+            members: vec![s.partner],
+            purpose: Purpose::Rescue {
+                site: s.site,
+                captive: s.captive,
+            },
+            cargo: Vec::new(),
+            materials: Default::default(),
+            qualities: Default::default(),
+            rations,
+            hungry_days: 0,
+            lost: 0,
+            state: CaravanState::AtSite { day: 0 },
+            formed: 0,
+            departed: 0,
+            depart_tile: TilePos::new(5, 30, 2),
+            finished: 0,
+            log: Vec::new(),
+        });
+        w.meta.tick = (30 + k as u64) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        hf_sim::systems::expedition::step(&mut w);
+        let c = w.overworld.caravans.last().unwrap();
+        if c.log.iter().any(|l| l.contains("turned for home")) {
+            turned += 1;
+        }
+        if c.members.contains(&s.captive) {
+            freed += 1;
+            assert!(
+                w.overworld.sites[0]
+                    .captives
+                    .iter()
+                    .all(|(a, _)| *a != s.captive),
+                "out of the host's keeping"
+            );
+        }
+    }
+    (freed, turned)
+}
+
+#[test]
+fn what_happens_at_the_camp_follows_what_is_true_there() {
+    // A host with food to spare and many hands against one that is short and small.
+    let rich = freed_of(
+        |s| {
+            s.people = 40;
+            s.food = 4000.0;
+        },
+        60,
+    );
+    let poor = freed_of(
+        |s| {
+            s.people = 3;
+            s.food = 0.0;
+        },
+        60,
+    );
+    assert!(
+        poor > rich + 8,
+        "a hungry small host lets go more: {poor} against {rich}"
+    );
+    assert!(poor < 60, "never certain");
+}
+
+#[test]
+fn a_small_party_before_a_big_camp_more_often_watches_and_turns_for_home() {
+    let big = at_camp(|s| s.people = 60, 6, 80).1;
+    let small = at_camp(|s| s.people = 3, 6, 80).1;
+    assert!(
+        big > small + 10,
+        "few against many turn for home more: {big} against {small}"
+    );
+    assert!(small < 80, "not always");
+}
+
+#[test]
+fn a_party_with_no_goods_to_give_turns_for_home_more_than_one_that_carries_them() {
+    let none = at_camp(|s| s.people = 8, 0, 400).1;
+    let some = at_camp(|s| s.people = 8, 12, 400).1;
+    assert!(
+        none as f32 > some as f32 * 1.1,
+        "nothing to offer turns for home more: {none} against {some}"
+    );
+}
+
+#[test]
+fn the_one_brought_out_comes_home_with_the_party() {
+    let s = scene();
+    for k in 0..80u32 {
+        let mut w = s.w.clone();
+        {
+            let site = w
+                .overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == s.site)
+                .unwrap();
+            site.people = 3;
+            site.food = 0.0;
+        }
+        let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        let mut a = w.agents.remove(i);
+        a.caravan = Some(2000 + k);
+        w.overworld.away.push(a);
+        w.overworld.caravans.push(Caravan {
+            id: 2000 + k,
+            community: w.communities[0].id,
+            members: vec![s.partner],
+            purpose: Purpose::Rescue {
+                site: s.site,
+                captive: s.captive,
+            },
+            cargo: Vec::new(),
+            materials: Default::default(),
+            qualities: Default::default(),
+            rations: 12,
+            hungry_days: 0,
+            lost: 0,
+            state: CaravanState::AtSite { day: 0 },
+            formed: 0,
+            departed: 0,
+            depart_tile: TilePos::new(5, 30, 2),
+            finished: 0,
+            log: Vec::new(),
+        });
+        for d in 0..14u64 {
+            w.meta.tick = (30 + k as u64 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::expedition::step(&mut w);
+        }
+        let c = w.overworld.caravans.last().unwrap();
+        if matches!(c.state, CaravanState::Done) && c.log.iter().any(|l| l.contains("brought")) {
+            assert!(w.agents.iter().any(|a| a.id == s.captive), "home again");
+            assert!(w.overworld.away.iter().all(|a| a.id != s.captive));
+            return;
+        }
+    }
+    panic!("no party ever brought them home");
+}
+
+fn mornings_of(
+    s: &Scene,
+    taken_days_before: u64,
+    told_after_days: Option<u64>,
+    who: AgentId,
+) -> u32 {
+    let mut n = 0;
+    for d in 0..80u64 {
+        let mut w = s.w.clone();
+        w.meta.tick = (60 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        let since = w.meta.tick - taken_days_before * TICKS_PER_DAY;
+        for st in w.overworld.sites.iter_mut() {
+            for c in st.captives.iter_mut() {
+                c.1 = since;
+            }
+        }
+        let i = w.agents.iter().position(|a| a.id == who).unwrap();
+        w.agents[i].accounts.clear();
+        if let Some(late) = told_after_days {
+            let direction = w.overworld.site(s.site).unwrap().edge;
+            w.agents[i].accounts.push(Account {
+                death: EventId(1),
+                of: Some(s.captive),
+                at: TilePos::new(30, 30, 2),
+                said: Said::Taken,
+                teller: Some(s.friend),
+                how: How::Told,
+                heard: since + late * TICKS_PER_DAY,
+                capture: Some(CaptureClue {
+                    captured_at: since,
+                    seen_members: Vec::new(),
+                    seen_count: 12,
+                    direction: Some(direction),
+                    direct_direction: false,
+                    confidence: 1.0,
+                    tried_sites: Vec::new(),
+                    news: 0.0,
+                }),
+            });
+        }
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        if w.overworld
+            .caravans
+            .iter()
+            .any(|c| matches!(c.purpose, Purpose::Rescue { .. }) && c.members.contains(&who))
+        {
+            n += 1;
+        }
+    }
+    n
+}
+
+#[test]
+fn a_partner_nobody_has_told_does_not_set_out() {
+    let s = scene();
+    let told = mornings_of(&s, 0, Some(0), s.partner);
+    let untold = mornings_of(&s, 0, None, s.partner);
+    assert!(
+        told >= 8,
+        "control: the told partner goes on many mornings: {told}"
+    );
+    assert_eq!(untold, 0, "a tie is not knowing");
+}
+
+#[test]
+fn word_that_comes_late_finds_the_trail_colder() {
+    let s = scene();
+    // The same partner, told on the day, or three days late, or ten days late.
+    let prompt = mornings_of(&s, 0, Some(0), s.partner);
+    let three = mornings_of(&s, 3, Some(3), s.partner);
+    let ten = mornings_of(&s, 10, Some(10), s.partner);
+    assert!(three > 0, "a parent who hears three days later still goes");
+    assert!(prompt > three, "prompt {prompt}, three days late {three}");
+    assert!(three > ten, "three days late {three}, ten days late {ten}");
+}
+
+/// Nobody told where, and nobody to read the signs: a holder with no tie to the captive has no
+/// reason to go to the place and look, so a capture with no direction reveals nothing to them.
+#[test]
+fn a_capture_without_a_direction_does_not_reveal_the_holding_site_to_one_with_no_tie() {
+    let s = scene();
+    let n = goers(&s, 60, |w| {
+        for a in &mut w.agents {
+            a.partner = None;
+            a.relationships.clear();
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.direction = None;
+            }
+        }
+    });
+    assert!(n.is_empty());
+}
+
+/// W1373: kin who go to where it happened read from the signs which way they went, while fresh.
+fn no_heading(w: &mut World) {
+    for a in &mut w.agents {
+        for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+            clue.direction = None;
+            clue.direct_direction = false;
+        }
+    }
+}
+
+/// How many mornings out of `days` somebody who held no heading has read one, the capture
+/// being `old` days old (each morning on a fresh copy of the world).
+fn readers(s: &Scene, days: u64, old: u64, who: AgentId) -> u32 {
+    let mut n = 0;
+    for d in 0..days {
+        let mut w = s.w.clone();
+        w.meta.tick = (60 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        let since = w.meta.tick - old * TICKS_PER_DAY;
+        for st in w.overworld.sites.iter_mut() {
+            for c in st.captives.iter_mut() {
+                c.1 = since;
+            }
+        }
+        no_heading(&mut w);
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.captured_at = since;
+            }
+        }
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        let held = w.agents.iter().find(|a| a.id == who).unwrap();
+        if held
+            .accounts
+            .iter()
+            .filter_map(|a| a.capture.as_ref())
+            .any(|c| c.direction.is_some())
+        {
+            n += 1;
+        }
+    }
+    n
+}
+
+#[test]
+fn kin_who_go_to_the_place_read_the_way_from_the_signs_a_stranger_does_not() {
+    let s = scene();
+    let kin = readers(&s, 60, 0, s.partner);
+    let friend = readers(&s, 60, 0, s.friend);
+    let stranger = readers(&s, 60, 0, s.stranger);
+    assert!(
+        kin >= 10,
+        "the partner reads the signs on many mornings: {kin}"
+    );
+    assert!(kin > friend, "partner {kin}, friend {friend}");
+    assert_eq!(stranger, 0, "no tie, no looking");
+}
+
+#[test]
+fn the_signs_go_cold_with_the_days() {
+    let s = scene();
+    let fresh = readers(&s, 80, 0, s.partner);
+    let two = readers(&s, 80, 2, s.partner);
+    let ten = readers(&s, 80, 10, s.partner);
+    assert!(fresh > two, "fresh {fresh}, two days old {two}");
+    assert!(two > ten, "two days {two}, ten days {ten}");
+}
+
+#[test]
+fn kin_with_no_heading_set_out_toward_the_unknown_after_reading_the_signs() {
+    let s = scene();
+    let n = goers(&s, 60, |w| {
+        unknown_place(w);
+        no_heading(w);
+    });
+    assert!(n.get(&s.partner).copied().unwrap_or(0) >= 3, "{n:?}");
+    assert_eq!(n.get(&s.stranger).copied().unwrap_or(0), 0);
+}
+
+#[test]
+fn a_wrong_direction_sends_the_party_to_the_wrong_known_site() {
+    let mut s = scene();
+    let actual = s.w.overworld.site(s.site).unwrap().edge;
+    let wrong = match actual {
+        Edge::North => Edge::South,
+        Edge::South => Edge::North,
+        Edge::East => Edge::West,
+        Edge::West => Edge::East,
+    };
+    let cid = s.w.communities[0].id;
+    let false_site =
+        s.w.overworld
+            .sites
+            .iter_mut()
+            .find(|x| x.id != s.site)
+            .unwrap();
+    false_site.edge = wrong;
+    false_site.days = 3;
+    false_site.known_by.push(cid);
+    let false_id = false_site.id;
+    for a in &mut s.w.agents {
+        for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+            clue.direction = Some(wrong);
+            clue.direct_direction = false;
+        }
+    }
+    let mut saw = false;
+    for d in 0..80 {
+        let mut w = s.w.clone();
+        w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.captured_at = w.meta.tick;
+            }
+        }
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        for c in &w.overworld.caravans {
+            if let Purpose::Rescue { site, captive } = c.purpose {
+                assert_eq!(captive, s.captive);
+                assert_eq!(site, false_id);
+                assert_ne!(site, s.site);
+                assert_eq!(w.overworld.site(site).unwrap().days, 3);
+                saw = true;
+                // Stage the walk after the real route decision. Remove unrelated road danger;
+                // the three-day cost comes from the chosen site, not a test-specific delay.
+                let trip = c.clone();
+                let mut road = w.clone();
+                let ci = road
+                    .overworld
+                    .caravans
+                    .iter()
+                    .position(|c| c.id == trip.id)
+                    .unwrap();
+                for id in &trip.members {
+                    if let Some(i) = road.agents.iter().position(|a| a.id == *id) {
+                        let a = road.agents.remove(i);
+                        road.overworld.away.push(a);
+                    }
+                }
+                road.overworld
+                    .sites
+                    .iter_mut()
+                    .find(|x| x.id == false_id)
+                    .unwrap()
+                    .danger = 0.0;
+                road.overworld.caravans[ci].state = CaravanState::Outbound { day: 0 };
+                road.overworld.caravans[ci].departed = road.meta.tick;
+                road.overworld.caravans[ci].rations = 100;
+                for elapsed in 1..=4 {
+                    road.meta.tick += TICKS_PER_DAY;
+                    hf_sim::systems::expedition::step(&mut road);
+                    if elapsed < 3 {
+                        assert!(matches!(
+                            road.overworld.caravans[ci].state,
+                            CaravanState::Outbound { .. }
+                        ));
+                    } else if elapsed == 3 {
+                        assert!(matches!(
+                            road.overworld.caravans[ci].state,
+                            CaravanState::AtSite { day: 0 }
+                        ));
+                    }
+                }
+                assert!(road.overworld.caravans[ci]
+                    .log
+                    .iter()
+                    .any(|l| l.contains("was not there")));
+                assert!(road
+                    .overworld
+                    .site(s.site)
+                    .unwrap()
+                    .captives
+                    .iter()
+                    .any(|(id, _)| *id == s.captive));
+                assert!(road
+                    .overworld
+                    .away
+                    .iter()
+                    .filter(|a| trip.members.contains(&a.id))
+                    .any(|a| a
+                        .accounts
+                        .iter()
+                        .filter_map(|a| a.capture.as_ref())
+                        .any(|clue| clue.tried_sites.contains(&false_id))));
+                break;
+            }
+        }
+        if saw {
+            break;
+        }
+    }
+    assert!(saw, "the wrong word must actually produce a journey");
+}
+
+#[test]
+fn the_direct_route_witness_leads_when_a_told_friend_also_goes() {
+    let s = scene();
+    let mut compared = false;
+    for d in 0..120 {
+        let mut w = s.w.clone();
+        w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        for a in &mut w.agents {
+            let id = a.id;
+            if id == s.partner || id == s.friend {
+                let bond = a.relationships.entry(s.captive).or_default();
+                bond.opinion = 1.0;
+                bond.familiarity = 1.0;
+            }
+            for acc in &mut a.accounts {
+                if let Some(clue) = &mut acc.capture {
+                    clue.captured_at = w.meta.tick;
+                    clue.direct_direction = id == s.partner;
+                    clue.confidence = if id == s.partner { 1.0 } else { 0.85 };
+                    if id == s.friend {
+                        acc.how = How::Told;
+                        acc.teller = Some(s.partner);
+                    }
+                }
+            }
+        }
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        for c in &w.overworld.caravans {
+            if c.members.contains(&s.partner) && c.members.contains(&s.friend) {
+                assert_eq!(c.members[0], s.partner);
+                compared = true;
+            }
+        }
+    }
+    assert!(compared, "fixture must produce a joint party");
+}
+
+#[test]
+fn an_old_capture_account_without_a_clue_reads_as_unknown() {
+    let s = scene();
+    let mut acc =
+        s.w.agents
+            .iter()
+            .find(|a| a.id == s.partner)
+            .unwrap()
+            .accounts[0]
+            .clone();
+    let original = acc.clone();
+    acc.capture = None;
+    let old_wire = rmp_serde::to_vec_named(&acc).unwrap();
+    let loaded: Account = rmp_serde::from_slice(&old_wire).unwrap();
+    assert!(loaded.capture.is_none());
+    let wire = rmp_serde::to_vec_named(&original).unwrap();
+    let loaded: Account = rmp_serde::from_slice(&wire).unwrap();
+    assert_eq!(loaded, original);
+}
+
+/// W1373: a camp that knows no place on the side they were seen to go still looks that way.
+fn unknown_place(w: &mut World) {
+    for st in w.overworld.sites.iter_mut() {
+        st.known_by.clear();
+    }
+}
+
+#[test]
+fn a_camp_that_knows_no_place_that_way_still_looks_by_the_way_they_went() {
+    let s = scene();
+    let n = goers(&s, 60, unknown_place);
+    let p = n.get(&s.partner).copied().unwrap_or(0);
+    let x = n.get(&s.stranger).copied().unwrap_or(0);
+    assert!(p >= 5, "the partner still sets out toward the unknown: {p}");
+    assert_eq!(x, 0, "a stranger has no reason to");
+    // And the party walks to what lies there: a rescue caravan with a real site.
+    let mut w = s.w.clone();
+    unknown_place(&mut w);
+    let mut found = false;
+    for d in 0..60u64 {
+        let mut v = w.clone();
+        v.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        let now = v.meta.tick;
+        for st in v.overworld.sites.iter_mut() {
+            for c in st.captives.iter_mut() {
+                c.1 = now;
+            }
+        }
+        for a in &mut v.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.captured_at = now;
+            }
+        }
+        hf_sim::systems::captive_rescue::daily(&mut v);
+        found |= v
+            .overworld
+            .caravans
+            .iter()
+            .any(|c| matches!(c.purpose, Purpose::Rescue { site, .. } if site == s.site));
+    }
+    assert!(found, "they went to the place that lies that way");
+}
+
+#[test]
+fn a_way_nobody_has_been_along_weighs_less_than_a_known_one() {
+    let s = scene();
+    let known = goers(&s, 80, |_| {});
+    let unknown = goers(&s, 80, unknown_place);
+    let (k, u) = (
+        known.get(&s.partner).copied().unwrap_or(0),
+        unknown.get(&s.partner).copied().unwrap_or(0),
+    );
+    assert!(u > 0, "unknown: {u}");
+    assert!(k > u, "known {k}, unknown {u}");
+}
+
+#[test]
+fn no_heading_means_no_search_even_for_a_camp_that_knows_nothing() {
+    let s = scene();
+    let n = goers(&s, 60, |w| {
+        unknown_place(w);
+        for a in &mut w.agents {
+            a.partner = None;
+            a.relationships.clear();
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.direction = None;
+            }
+        }
+    });
+    assert!(n.is_empty());
+}
+
+/// W1373: the rain since it happened washes the signs out: on mornings two days after, those
+/// that followed rain read the way less often than those that followed dry days.
+#[test]
+fn rain_since_washes_the_signs_out() {
+    let s = scene();
+    let seed = s.w.meta.seed;
+    let (mut wet_n, mut wet_read, mut dry_n, mut dry_read) = (0u32, 0u32, 0u32, 0u32);
+    for d in 0..4000u64 {
+        let mut w = s.w.clone();
+        w.meta.tick = (40 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        let since = w.meta.tick - 2 * TICKS_PER_DAY;
+        let washed = hf_sim::systems::weather::washed_since(seed, since, w.meta.tick);
+        if washed > 0.0 && washed < 0.9 {
+            continue;
+        }
+        for st in w.overworld.sites.iter_mut() {
+            for c in st.captives.iter_mut() {
+                c.1 = since;
+            }
+        }
+        no_heading(&mut w);
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.captured_at = since;
+            }
+        }
+        hf_sim::systems::captive_rescue::daily(&mut w);
+        // How many of the ten read it that morning (each weighs alone).
+        let read = w
+            .agents
+            .iter()
+            .filter(|a| {
+                a.accounts
+                    .iter()
+                    .filter_map(|x| x.capture.as_ref())
+                    .any(|c| c.direction.is_some())
+            })
+            .count() as u32;
+        if washed >= 0.9 {
+            wet_n += 1;
+            wet_read += read;
+        } else {
+            dry_n += 1;
+            dry_read += read;
+        }
+    }
+    assert!(wet_n >= 20 && dry_n >= 20, "wet {wet_n}, dry {dry_n}");
+    let (wet, dry) = (
+        wet_read as f32 / wet_n as f32,
+        dry_read as f32 / dry_n as f32,
+    );
+    assert!(dry > wet * 1.15, "dry mornings read {dry}, wet {wet}");
+}
+
+// ---- W1373-B: asking the people of a neighbouring place -----------------------------------
+
+thread_local! {
+    /// How many meals the last asking handed over.
+    static GIFT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// What the asker was told of whether the captive lives, after the last asking.
+    static NEWS: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
+}
+
+/// The partner (no heading yet) arrives with a party at a place that is not where the captive
+/// is held. `site_tweak` shapes that place; `held` is the word it holds of the carrying-off.
+fn asked_once(
+    s: &Scene,
+    k: u64,
+    rations: u32,
+    held: bool,
+    site_tweak: impl Fn(&mut hf_sim::expedition::Site),
+    before: impl Fn(&mut World),
+) -> Option<(Option<Edge>, f32)> {
+    let mut w = s.w.clone();
+    let neighbour = w
+        .overworld
+        .sites
+        .iter()
+        .position(|x| x.id != s.site)
+        .unwrap();
+    w.overworld.sites[neighbour].word.clear();
+    if held {
+        w.overworld.sites[neighbour]
+            .word
+            .push(hf_sim::expedition::RaidWord {
+                captive: s.captive,
+                by: s.site,
+                at: w.meta.tick,
+                told_by: Some(s.site),
+                dead: false,
+            });
+    }
+    site_tweak(&mut w.overworld.sites[neighbour]);
+    no_heading(&mut w);
+    before(&mut w);
+    w.meta.tick = (30 + k) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    let cid = w.communities[0].id;
+    let c = Caravan {
+        id: 900,
+        community: cid,
+        members: vec![s.partner],
+        purpose: Purpose::Scout {
+            site: w.overworld.sites[neighbour].id,
+        },
+        cargo: Vec::new(),
+        materials: Default::default(),
+        qualities: Default::default(),
+        rations,
+        hungry_days: 0,
+        lost: 0,
+        state: CaravanState::AtSite { day: 0 },
+        formed: 0,
+        departed: 0,
+        depart_tile: TilePos::new(5, 30, 2),
+        finished: 0,
+        log: Vec::new(),
+    };
+    let site = w.overworld.sites[neighbour].clone();
+    let mut meals = rations;
+    hf_sim::systems::captive_rescue::ask_at(&mut w, &c, &site, &[s.partner], &mut meals);
+    GIFT.with(|g| g.set(rations - meals));
+    let p = w.agents.iter().find(|a| a.id == s.partner)?;
+    NEWS.with(|n| {
+        n.set(
+            p.accounts
+                .iter()
+                .filter_map(|a| a.capture.as_ref())
+                .map(|c| c.news)
+                .next()
+                .unwrap_or(0.0),
+        )
+    });
+    p.accounts
+        .iter()
+        .filter(|a| a.of == Some(s.captive))
+        .filter_map(|a| a.capture.as_ref())
+        .map(|c| (c.direction, c.confidence))
+        .next()
+}
+
+fn told_of(
+    s: &Scene,
+    runs: u64,
+    rations: u32,
+    held: bool,
+    tweak: impl Fn(&mut hf_sim::expedition::Site) + Copy,
+) -> u32 {
+    (0..runs)
+        .filter(|k| {
+            asked_once(s, *k, rations, held, tweak, |_| {}).is_some_and(|(d, _)| d.is_some())
+        })
+        .count() as u32
+}
+
+fn dealings_with(site: &mut hf_sim::expedition::Site, other: u32, n: usize) {
+    for _ in 0..n {
+        site.exchanges.push(hf_sim::trade::Exchange {
+            tick: 0,
+            with: other,
+            gave: (ItemKind::Meal, 1),
+            got: (ItemKind::Meal, 1),
+        });
+    }
+}
+
+fn trades_with_territory(
+    site: &mut hf_sim::expedition::Site,
+    community: hf_sim::ids::CommunityId,
+    n: usize,
+) {
+    for _ in 0..n {
+        site.trades.push(hf_sim::trade::Trade {
+            tick: 0,
+            community,
+            gave: vec![(ItemKind::Meal, 1)],
+            got: vec![(ItemKind::Meal, 1)],
+        });
+    }
+}
+
+#[test]
+fn a_place_that_never_heard_says_nothing() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let none = told_of(&s, 80, 12, false, |x| trades_with_territory(x, cid, 6));
+    let heard = told_of(&s, 80, 12, true, |x| trades_with_territory(x, cid, 6));
+    assert_eq!(none, 0, "a place that never heard has nothing to tell");
+    assert!(
+        heard >= 20,
+        "control: one that heard tells a friend: {heard}"
+    );
+}
+
+#[test]
+fn a_place_that_deals_with_the_raiders_tells_less_than_one_that_deals_with_us() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let raiders = s.site;
+    let with_us = told_of(&s, 200, 12, true, |x| trades_with_territory(x, cid, 6));
+    let with_them = told_of(&s, 200, 12, true, |x| dealings_with(x, raiders, 6));
+    assert!(with_us > with_them, "ours {with_us}, theirs {with_them}");
+    assert!(with_them > 0, "even they sometimes say: {with_them}");
+}
+
+#[test]
+fn a_gift_makes_a_neutral_place_likelier_to_tell() {
+    let s = scene();
+    let none = told_of(&s, 300, 0, true, |_| {});
+    let meals = told_of(&s, 300, 40, true, |_| {});
+    assert!(meals > none, "no gift {none}, a gift {meals}");
+}
+
+#[test]
+fn a_rival_that_points_the_wrong_way_is_doubted_and_a_friend_who_agrees_is_believed_more() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    // Word already held: the raiders' place lies East, believed at 0.8 and not seen first-hand.
+    let held = |w: &mut World| {
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|a| a.capture.as_mut()) {
+                clue.direction = Some(Edge::East);
+                clue.confidence = 0.8;
+                clue.direct_direction = false;
+            }
+        }
+    };
+    // A rival: the territory has wronged it, it owes the territory nothing: it points the wrong way.
+    let mut rival_cut = 0;
+    let mut rival_told = 0;
+    let mut friend_up = 0;
+    let mut friend_told = 0;
+    for k in 0..200u64 {
+        let set_east = |w: &mut World| {
+            let id = s.site;
+            if let Some(x) = w.overworld.sites.iter_mut().find(|x| x.id == id) {
+                x.edge = Edge::East;
+            }
+            held(w);
+        };
+        let rival = asked_once(
+            &s,
+            k,
+            40,
+            true,
+            |x| {
+                x.grudge = 4;
+            },
+            set_east,
+        );
+        if let Some((d, conf)) = rival {
+            if conf < 0.8 {
+                rival_cut += 1;
+                assert_eq!(
+                    d,
+                    Some(Edge::East),
+                    "the word already held is not overturned"
+                );
+            }
+            if conf != 0.8 {
+                rival_told += 1;
+            }
+        }
+        let friend = asked_once(
+            &s,
+            k,
+            40,
+            true,
+            |x| trades_with_territory(x, cid, 8),
+            set_east,
+        );
+        if let Some((_, conf)) = friend {
+            if conf > 0.8 {
+                friend_up += 1;
+            }
+            if conf != 0.8 {
+                friend_told += 1;
+            }
+        }
+    }
+    assert!(
+        rival_told >= 10 && friend_told >= 10,
+        "{rival_told} {friend_told}"
+    );
+    assert_eq!(
+        rival_cut, rival_told,
+        "every rival's differing word cuts belief"
+    );
+    assert_eq!(friend_up, friend_told, "every friend who agrees raises it");
+}
+
+#[test]
+fn word_of_a_carrying_off_passes_only_along_places_that_deal() {
+    let s = scene();
+    let mut dealt = 0;
+    let mut never = 0;
+    for k in 0..200u64 {
+        for (n, count) in [(6usize, &mut dealt), (0usize, &mut never)] {
+            let mut w = s.w.clone();
+            w.meta.tick = (30 + k) * TICKS_PER_DAY;
+            let a = w
+                .overworld
+                .sites
+                .iter()
+                .position(|x| x.id == s.site)
+                .unwrap();
+            let b = w
+                .overworld
+                .sites
+                .iter()
+                .position(|x| x.id != s.site)
+                .unwrap();
+            w.overworld.sites[a]
+                .word
+                .push(hf_sim::expedition::RaidWord {
+                    captive: s.captive,
+                    by: s.site,
+                    at: 0,
+                    told_by: None,
+                    dead: false,
+                });
+            let a_id = w.overworld.sites[a].id;
+            w.overworld.sites[b].word.clear();
+            dealings_with(&mut w.overworld.sites[b], a_id, n);
+            hf_sim::systems::captive_rescue::pass_word(&mut w, a, b);
+            if !w.overworld.sites[b].word.is_empty() {
+                *count += 1;
+            }
+        }
+    }
+    assert_eq!(never, 0, "no dealings, no word");
+    assert!(
+        dealt > 100,
+        "places that deal pass it on most times: {dealt}"
+    );
+}
+
+#[test]
+fn the_meals_offered_are_handed_over_only_for_word_that_is_given() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let (mut given_when_told, mut kept_when_not) = (0u32, 0u32);
+    let (mut told_n, mut not_n) = (0u32, 0u32);
+    for k in 0..200u64 {
+        let r = asked_once(
+            &s,
+            k,
+            12,
+            true,
+            |x| trades_with_territory(x, cid, 6),
+            |_| {},
+        );
+        let gift = GIFT.with(|g| g.get());
+        if r.is_some_and(|(d, _)| d.is_some()) {
+            told_n += 1;
+            given_when_told += gift;
+        } else {
+            not_n += 1;
+            kept_when_not += gift;
+        }
+    }
+    assert!(told_n >= 20 && not_n >= 5, "told {told_n}, not {not_n}");
+    assert_eq!(
+        kept_when_not, 0,
+        "nothing is handed over for word not given"
+    );
+    assert_eq!(
+        given_when_told,
+        told_n * 6,
+        "half of twelve meals each time"
+    );
+    // A party with nothing to give gives nothing, and the road home is never spent.
+    let _ = asked_once(&s, 0, 1, true, |x| trades_with_territory(x, cid, 6), |_| {});
+    assert_eq!(GIFT.with(|g| g.get()), 0);
+}
+
+/// W1373-E: how many of `runs` held people die over `days` days at a camp set by `host`.
+fn died_in_keeping(
+    host: impl Fn(&mut hf_sim::expedition::Site),
+    hunger: f32,
+    days: u64,
+    runs: u32,
+) -> u32 {
+    let s = scene();
+    let mut dead = 0;
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        w.meta.seed = 9000 + k as u64;
+        host(
+            w.overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == s.site)
+                .unwrap(),
+        );
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+            a.needs.hunger = hunger;
+        }
+        for d in 0..days {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::captive_life_daily(&mut w);
+        }
+        if w.agents.iter().any(|a| a.id == s.captive && !a.alive) {
+            dead += 1;
+            assert!(
+                w.overworld.sites[0]
+                    .captives
+                    .iter()
+                    .all(|(a, _)| *a != s.captive),
+                "no longer held once dead"
+            );
+        }
+    }
+    dead
+}
+
+#[test]
+fn a_hungry_camp_loses_more_of_those_it_holds_than_one_with_food_to_spare() {
+    let hungry = died_in_keeping(
+        |s| {
+            s.people = 30;
+            s.food = 0.0;
+        },
+        0.4,
+        40,
+        60,
+    );
+    let fed = died_in_keeping(
+        |s| {
+            s.people = 8;
+            s.food = 4000.0;
+        },
+        0.4,
+        40,
+        60,
+    );
+    assert!(hungry > fed + 5, "hungry {hungry} against fed {fed}");
+    assert!(hungry < 60, "never certain");
+}
+
+#[test]
+fn someone_already_worn_down_dies_sooner_than_someone_well_fed() {
+    let worn = died_in_keeping(
+        |s| {
+            s.people = 30;
+            s.food = 0.0;
+        },
+        0.0,
+        40,
+        60,
+    );
+    let well = died_in_keeping(
+        |s| {
+            s.people = 30;
+            s.food = 0.0;
+        },
+        1.0,
+        40,
+        60,
+    );
+    assert!(worn > well + 3, "worn {worn} against well {well}");
+}
+
+fn going_with_news(news: f32) -> u32 {
+    let s = scene();
+    let n = goers(&s, 300, |w| {
+        for a in &mut w.agents {
+            for clue in a.accounts.iter_mut().filter_map(|x| x.capture.as_mut()) {
+                clue.news = news;
+            }
+        }
+    });
+    n.get(&s.partner).copied().unwrap_or(0)
+}
+
+#[test]
+fn kin_told_the_captive_is_dead_go_less_and_kin_told_they_live_go_more_than_kin_told_nothing() {
+    let dead = going_with_news(-0.9);
+    let none = going_with_news(0.0);
+    let alive = going_with_news(0.9);
+    assert!(dead < none, "told dead {dead} against nothing known {none}");
+    assert!(
+        none < alive,
+        "nothing known {none} against told alive {alive}"
+    );
+    assert!(none > 0, "nothing known does not stop them");
+}
+
+#[test]
+fn a_held_person_who_dies_leaves_their_captors_knowing_it_and_the_kin_not_told_until_someone_tells()
+{
+    let s = scene();
+    let mut found = false;
+    for k in 0..400u64 {
+        let mut w = s.w.clone();
+        w.meta.seed = 4000 + k;
+        {
+            let st = w
+                .overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == s.site)
+                .unwrap();
+            st.people = 40;
+            st.food = 0.0;
+            st.word.push(hf_sim::expedition::RaidWord {
+                captive: s.captive,
+                by: s.site,
+                at: 0,
+                told_by: None,
+                dead: false,
+            });
+        }
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+            a.needs.hunger = 0.0;
+        }
+        for d in 0..60u64 {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::captive_life_daily(&mut w);
+        }
+        if w.agents.iter().any(|a| a.id == s.captive && !a.alive) {
+            let st = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
+            assert!(st.word.iter().any(|x| x.captive == s.captive && x.dead));
+            let kin = w.agents.iter().find(|a| a.id == s.partner).unwrap();
+            assert!(
+                kin.accounts
+                    .iter()
+                    .filter_map(|x| x.capture.as_ref())
+                    .all(|c| c.news == 0.0),
+                "nobody has told them"
+            );
+            found = true;
+            break;
+        }
+    }
+    assert!(found, "someone died in keeping");
+}
+
+#[test]
+fn a_friendly_place_that_saw_the_captive_die_tells_it_and_one_that_saw_them_live_tells_that() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let (mut dead, mut alive) = (0, 0);
+    for k in 0..120u64 {
+        asked_once(
+            &s,
+            k,
+            12,
+            true,
+            |x| {
+                trades_with_territory(x, cid, 6);
+                x.word.iter_mut().for_each(|w| w.dead = true);
+            },
+            |_| {},
+        );
+        if NEWS.with(|n| n.get()) < 0.0 {
+            dead += 1;
+        }
+        asked_once(
+            &s,
+            k,
+            12,
+            true,
+            |x| trades_with_territory(x, cid, 6),
+            |_| {},
+        );
+        if NEWS.with(|n| n.get()) > 0.0 {
+            alive += 1;
+        }
+    }
+    assert!(dead >= 20, "told dead: {dead}");
+    assert!(alive >= 20, "told alive: {alive}");
+}
+
+/// W1373-F: of `runs` held people over `days` mornings, how many get home. `tweak` shapes the
+/// captive and the camp.
+fn got_home(tweak: impl Fn(&mut World, AgentId, u32), days: u64, runs: u32) -> (u32, u32) {
+    let s = scene();
+    let (mut home, mut tried) = (0, 0);
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        w.meta.seed = 7000 + k as u64;
+        tweak(&mut w, s.captive, s.site);
+        for d in 0..days {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        }
+        let back = w.agents.iter().any(|a| a.id == s.captive && a.alive);
+        let held = w
+            .overworld
+            .sites
+            .iter()
+            .any(|x| x.captives.iter().any(|(a, _)| *a == s.captive));
+        if back {
+            home += 1;
+        }
+        if back || !held || w.agents.iter().any(|a| a.id == s.captive) {
+            tried += 1;
+        }
+    }
+    (home, tried)
+}
+
+fn camp(w: &mut World, site: u32, people: u32) {
+    let s = w.overworld.sites.iter_mut().find(|x| x.id == site).unwrap();
+    s.people = people;
+}
+
+#[test]
+fn a_young_man_with_nobody_there_gets_home_more_than_a_mother_whose_child_is_held_with_her() {
+    let man = got_home(|w, _, site| camp(w, site, 4), 25, 300).0;
+    let mother = got_home(
+        |w, c, site| {
+            camp(w, site, 4);
+            // Her child is held at the same place.
+            let kid = w.agents.iter().find(|a| a.id != c).unwrap().id;
+            let at = w.meta.tick;
+            if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == c) {
+                a.children.push(kid);
+            }
+            w.overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == site)
+                .unwrap()
+                .captives
+                .push((kid, at));
+        },
+        25,
+        300,
+    )
+    .0;
+    assert!(man > mother + 5, "young man {man} against mother {mother}");
+    assert!(man > 0, "some do get home");
+}
+
+#[test]
+fn a_closely_guarded_camp_loses_fewer_of_its_held_than_a_small_loose_one() {
+    let loose = got_home(|w, _, site| camp(w, site, 3), 25, 300).0;
+    let guarded = got_home(|w, _, site| camp(w, site, 80), 25, 300).0;
+    assert!(
+        loose > guarded + 3,
+        "loose {loose} against guarded {guarded}"
+    );
+}
+
+#[test]
+fn someone_who_gets_home_brings_first_hand_word_of_those_still_held_and_is_not_trusted_at_first() {
+    let s = scene();
+    for k in 0..2000u32 {
+        let mut w = s.w.clone();
+        w.meta.seed = 11000 + k as u64;
+        camp(&mut w, s.site, 3);
+        let kid = w.agents.iter().find(|a| a.id != s.captive).unwrap().id;
+        // The partner held them dear and knows them well.
+        let at = w.meta.tick;
+        w.overworld
+            .sites
+            .iter_mut()
+            .find(|x| x.id == s.site)
+            .unwrap()
+            .captives
+            .push((kid, at));
+        for d in 0..20u64 {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+            if w.agents.iter().any(|a| a.id == s.captive && a.alive) {
+                break;
+            }
+        }
+        if let Some(back) = w.agents.iter().find(|a| a.id == s.captive && a.alive) {
+            assert!(
+                back.accounts.iter().any(|x| x.of == Some(kid)
+                    && x.capture
+                        .as_ref()
+                        .is_some_and(|c| c.direct_direction && c.news > 0.0)),
+                "first-hand word of the one still held, seen alive"
+            );
+            let partner = w.agents.iter().find(|a| a.id == s.partner).unwrap();
+            assert!(
+                partner.opinion_of(s.captive) <= hf_sim::systems::society::RETURNED_LOVED + 1e-6,
+                "return is not trust"
+            );
+            return;
+        }
+    }
+    panic!("nobody got home");
+}
+
+/// W1373-G: of `runs` held people over `days` mornings, how many are taken in. `since_days` ago
+/// they were carried off; `child` makes the captive a small child.
+fn taken_in(
+    host: impl Fn(&mut hf_sim::expedition::Site),
+    child: bool,
+    since_days: u64,
+    runs: u32,
+) -> u32 {
+    let s = scene();
+    let mut n = 0;
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        w.meta.seed = 15000 + k as u64;
+        let now = (30 + since_days) * TICKS_PER_DAY;
+        {
+            let st = w
+                .overworld
+                .sites
+                .iter_mut()
+                .find(|x| x.id == s.site)
+                .unwrap();
+            host(st);
+            for c in st.captives.iter_mut() {
+                c.1 = 30 * TICKS_PER_DAY;
+            }
+        }
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+            if child {
+                a.born = (now as i64) - 2 * hf_sim::time::TICKS_PER_DAY as i64 * 20;
+            } else {
+                a.born = (now as i64) - 30 * 20 * hf_sim::time::TICKS_PER_DAY as i64;
+            }
+        }
+        for d in 0..10u64 {
+            w.meta.tick = now + d * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::taken_in_daily(&mut w);
+        }
+        let st = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
+        if st.captives.iter().all(|(a, _)| *a != s.captive) {
+            n += 1;
+        }
+    }
+    n
+}
+
+#[test]
+fn a_child_is_taken_in_sooner_than_a_grown_person() {
+    let host = |s: &mut hf_sim::expedition::Site| {
+        s.people = 6;
+        s.food = 4000.0;
+    };
+    let child = taken_in(host, true, 200, 300);
+    let grown = taken_in(host, false, 200, 300);
+    assert!(child > grown + 5, "child {child} against grown {grown}");
+}
+
+#[test]
+fn a_short_handed_fed_camp_takes_in_more_than_a_full_hungry_one_and_the_long_held_more_than_the_new(
+) {
+    let short = |s: &mut hf_sim::expedition::Site| {
+        s.people = 5;
+        s.food = 4000.0;
+    };
+    let full = |s: &mut hf_sim::expedition::Site| {
+        s.people = 60;
+        s.food = 0.0;
+    };
+    assert!(
+        taken_in(short, true, 300, 300) > taken_in(full, true, 300, 300) + 5,
+        "short-handed and fed against full and hungry"
+    );
+    assert!(
+        taken_in(short, true, 300, 300) > taken_in(short, true, 7, 300) + 5,
+        "long held against newly held"
+    );
+}
