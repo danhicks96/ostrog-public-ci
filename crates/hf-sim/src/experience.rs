@@ -241,6 +241,8 @@ fn lifetime(key: Known) -> u64 {
         Known::FoodPlant(_) => 3 * TICKS_PER_HOUR,
         Known::Water(_) => 3 * TICKS_PER_DAY,
         Known::Structure(_) => 5 * TICKS_PER_DAY,
+        // How the water looked goes stale in hours, not days (W691-S10).
+        Known::Crossing(_) => 6 * TICKS_PER_HOUR,
     }
 }
 

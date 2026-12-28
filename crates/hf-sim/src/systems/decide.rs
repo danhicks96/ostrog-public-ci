@@ -340,6 +340,21 @@ fn fetch_treasure(w: &World, i: usize) -> Option<(f32, Goal)> {
 /// though neither healer nor kin (#568).
 pub const AMENDS: f32 = 1.15;
 
+/// How thirsty someone lying hurt must be for a second visit while their nursing still holds
+/// (#198).
+// scaffold: forces a fixed thirst and a fixed wait before a second visit, whoever it is and
+// however they are; to be weighed by what another visit would do for them (W1169).
+pub const DOWN_COMFORT_THIRST: f32 = 0.35;
+
+/// The least time between two such visits. Nursing itself keeps the full `tended_until` window,
+/// so kin can't hold someone's pain down by coming back at every decision.
+pub const DOWN_COMFORT_TICKS: u64 = 4 * TICKS_PER_HOUR;
+
+/// The `work_cooldowns` key on a patient for the last visit while they lay hurt (#198).
+pub(crate) fn down_comfort_key(patient: AgentId) -> u32 {
+    0x4E00_0000 | (patient.0 & 0x00FF_FFFF)
+}
+
 /// At most this many people rethink in one tick. When a whole settlement wakes at once,
 /// everyone deciding in the same tick made it the slowest of the day (85 ms at 500 people,
 /// about half a millisecond each);
@@ -606,8 +621,10 @@ pub fn step(w: &mut World) {
             || (a.activity.is_asleep() && a.needs.warmth < 0.25)
             // A freezer turns back, but freezing alone must not restart a 300-tick meal at
             // the 200-tick rethink; walking to food remains interruptible (#467, FIXLOG
-            // 2026-10-31).
-            || (freezing && !a.activity.is_asleep() && !matches!(a.activity, Activity::Eating { .. }));
+            // 2026-10-31). Nor does it lift someone lying down hurt (#198).
+            || (freezing
+                && !a.activity.is_asleep()
+                && !matches!(a.activity, Activity::Eating { .. } | Activity::Down { .. }));
         if let Some(cv) = a.caravan {
             // Committed to a journey: keep walking to the gathering place, and once there
             // wait for the others (eat only when really hungry, drink when thirsty: #433, one
@@ -1819,6 +1836,35 @@ pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     })
 }
 
+/// Who `a` can count on at the flood water by `p` (W691-S6): a second person turns "if I slip I
+/// am gone" into "someone can grab me". It takes somebody grown, awake and fit whom `a` can see, and who
+/// will be there: by the fire already, or walking to it too. A friend who stays at camp is no help
+/// at the water, so nobody sets out on the strength of company they are about to leave behind. Each
+/// counts by how well `a` thinks of them (nobody disliked counts). 0 when alone.
+// scaffold: the six tiles by the fire and the cap of two people are feel choices, for the
+// maintainer.
+pub(crate) fn company_by(w: &World, a: &crate::agents::Agent, p: TilePos) -> f32 {
+    let now = w.meta.tick;
+    let sight = crate::systems::perceive::sight_radius(w, a, now);
+    let will_be_there = |o: &crate::agents::Agent| {
+        let there = |q: TilePos, reach: i32| q.z == p.z && q.dist(p) <= reach;
+        there(o.pos, 6) || matches!(&o.activity, Activity::Going { to, .. } if there(*to, 2))
+    };
+    w.agents
+        .iter()
+        .filter(|o| o.alive && o.id != a.id && !o.activity.is_asleep())
+        .filter(|o| o.species == crate::agents::Species::Person && !o.is_child(now))
+        .filter(|o| !o.body.needs_care())
+        .filter(|o| o.pos.z == a.pos.z && o.pos.dist(a.pos) <= sight && will_be_there(o))
+        .map(|o| (o, a.opinion_of(o.id).clamp(0.0, 1.0)))
+        .filter(|(o, liked)| {
+            *liked > 0.0 && crate::mind::perception::line_of_sight(&w.grid, a.pos, o.pos)
+        })
+        .map(|(_, liked)| liked)
+        .sum::<f32>()
+        .min(2.0)
+}
+
 /// Ground the #415 gate never sends anyone onto: water, a tile under water, or, while any of
 /// the valley's waters is in spate, ground a flood has covered before (the high-water line).
 pub fn unsafe_ground(w: &World, p: TilePos) -> bool {
@@ -2419,6 +2465,88 @@ pub fn commit(w: &mut World, i: usize, next: Activity) {
     a.switches += 1;
 }
 
+/// Someone whose `Down` has run out while they still need care goes to a free, known or home
+/// bed (or lies down hurt under cover when no bed can be reached) rather than standing up
+/// into `Idle` and taking up work on a broken leg (#198, rule 7). A starving person eats
+/// first, as with daytime sick rest. True when a rest was committed.
+// scaffold: forces the badly hurt to bed when they get up, without weighing it against
+// anything but hunger, until pain weighs on resting by day (#350).
+pub(crate) fn wake_to_rest(w: &mut World, i: usize) -> bool {
+    let tick = w.meta.tick;
+    let a = &w.agents[i];
+    if 1.0 - a.needs.hunger >= 0.5 {
+        return false;
+    }
+    let me = a.pos;
+    let until = tick + (a.traits.sleep_hours() * TICKS_PER_HOUR as f32) as u64;
+    let sleeping = SleepingPlaces::build(w);
+    let home = a
+        .community
+        .and_then(|c| w.communities.iter().find(|x| x.id == c))
+        .map(|c| c.home);
+    let sight = crate::systems::perceive::sight_radius(w, a, tick);
+    // Cold wants a roofed bed or floor for the same reason rain does (#1278): a hurt
+    // person waking in a heated room is not sent out to an exposed bed or into the open.
+    let cold_out =
+        a.needs.warmth < 0.6 && w.temp_at(me) < a.species_def().climate.comfort_c[0] - a.hardened;
+    let wants_cover = crate::houses::individual_plans(w)
+        && (w.weather.sky.wet() || damp_after_rest(a) || cold_out);
+    let mut best: Option<(i32, TilePos, StructureId)> = None;
+    for s in w.structures.iter().filter(|s| {
+        s.progress >= 1.0 && s.kind.is_sleeping_place() && !sleeping.is_taken(s.id, a.id)
+    }) {
+        let reachable = w.nav.as_ref().is_some_and(|n| n.reach(me, s.pos));
+        if !reachable
+            || crate::systems::hazards::in_floods_way(w, s.pos)
+            || unsafe_ground(w, s.pos)
+            || (wants_cover && !rain_cover(w, s.pos) && safe_cover(w, me))
+        {
+            continue;
+        }
+        // Beds of home and beds they have seen are known to them; any other bed must be in
+        // plain view beside them (the same knowledge rule as `choose`).
+        let known = a.knowledge.get(Known::Structure(s.id)).is_some()
+            || home.is_some_and(|h| s.pos.dist(h) <= 40)
+            || (s.pos.z == me.z
+                && me.dist(s.pos) <= sight
+                && crate::mind::perception::line_of_sight(&w.grid, me, s.pos));
+        if !known {
+            continue;
+        }
+        let d = me.dist(s.pos)
+            - if sleeping.owners.get(&s.id) == Some(&a.id) {
+                4
+            } else {
+                0
+            };
+        if best.is_none_or(|(bd, _, _)| d < bd) {
+            best = Some((d, s.pos, s.id));
+        }
+    }
+    let next = if let Some((_, at, id)) = best {
+        Activity::Going {
+            to: at,
+            then: Box::new(Activity::Sleeping {
+                bed: Some(id),
+                until,
+            }),
+        }
+    } else if wants_cover {
+        if let Some(to) = nearby_cover(w, a) {
+            Activity::Going {
+                to,
+                then: Box::new(Activity::Sleeping { bed: None, until }),
+            }
+        } else {
+            Activity::Sleeping { bed: None, until }
+        }
+    } else {
+        Activity::Sleeping { bed: None, until }
+    };
+    commit(w, i, next);
+    true
+}
+
 /// What bringing the news of a death to its kin weighs before the walk (OST-228, D123): above
 /// an ordinary talk and a greeting.
 const NEWS_BASE: f32 = 1.8;
@@ -2454,7 +2582,7 @@ fn answerable(w: &World, a: &crate::agents::Agent) -> bool {
         return false;
     };
     match &a.activity {
-        Activity::Sleeping { .. } => false,
+        Activity::Sleeping { .. } | Activity::Down { .. } => false,
         Activity::Going { to, .. } => to.dist(c.at) > 1,
         Activity::Working { plan } => {
             !crate::systems::moods::is_fey_work(w, plan.designation) && !at_urgent_work(w, a)
@@ -3987,6 +4115,25 @@ fn choose(
             || a.father == Some(p.id)
     };
     if !owns_something && !a.body.needs_care() && !a.is_child(now) {
+        // Medicine they carry or know where to fetch, for a wound nobody has treated: worth the
+        // walk to someone lying hurt even just after another has nursed them (#198).
+        let brings_medicine = |p: &crate::agents::Agent| {
+            healer
+                && p.body.wants_medicine()
+                && crate::work::planner::has_or_knows_of(w, a.id, crate::items::ItemKind::Poultice)
+        };
+        let is_down = |p: &crate::agents::Agent| matches!(p.activity, Activity::Down { .. });
+        // Someone lying hurt is worth going to however light the wound, once they are known to be
+        // lying there (#198).
+        let worth_going = |p: &crate::agents::Agent| {
+            if is_down(p) {
+                knows_down(w, i, p) && (down_visit_due(p, now) || brings_medicine(p))
+            } else {
+                // Bleeding on inside is still worth a visit after the wound has eased
+                // under the care line (#1660).
+                p.body.needs_tending() && p.tended_until < now
+            }
+        };
         let patients = w.agents.iter().filter(|p| {
             p.alive
                     && p.id != a.id
@@ -3996,10 +4143,7 @@ fn choose(
                         || a.conscience.help_toward(p.id, now) > AMENDS)
                     && p.community.is_some()
                     && p.community == a.community
-                    // Bleeding on inside is still worth a visit after the wound has eased
-                    // under the care line (#1660).
-                    && p.body.needs_tending()
-                    && p.tended_until < now
+                    && worth_going(p)
                     // Up or down a stair as well as across, where a way leads (#439: the sick
                     // below were never looked for from the ground, and a tending was chosen for
                     // the sick no way led to, 825 times on seed 4).
@@ -4020,7 +4164,15 @@ fn choose(
             } else {
                 0.0
             };
-            (1.1 + 0.5 * skill + family + urgent) * dist_discount(p.pos)
+            // Someone lying hurt outweighs ordinary work, though not fleeing a fire (#198).
+            // scaffold: forces the same lift however badly they are hurt and whoever else is with
+            // them; to be weighed by how bad it looks, the way there and the danger (W1169).
+            let down = match (is_down(p), kin(p)) {
+                (true, true) => 1.5,
+                (true, false) => 1.0,
+                (false, _) => 0.0,
+            };
+            (1.1 + 0.5 * skill + family + urgent + down) * dist_discount(p.pos)
         };
         if w.policy.multiple_targets {
             let mut options = Shortlist::new(true);
@@ -4030,8 +4182,9 @@ fn choose(
                     continue;
                 }
                 // Seeing them now or a recent sighting in the same place
-                // suffices. A moving patient cannot be tracked by id alone.
-                if w.policy.learning && !located(w, i, p) {
+                // suffices. A moving patient cannot be tracked by id alone; one lying hurt
+                // doesn't move, and is only here if they are known to lie there.
+                if w.policy.learning && !is_down(p) && !located(w, i, p) {
                     continue;
                 }
                 let dependent =
@@ -4039,8 +4192,30 @@ fn choose(
                 options.offer(care(p), g, dependent, &mut consider);
             }
             options.submit(&mut consider);
-        } else if let Some(p) = patients.min_by_key(|p| p.pos.dist(me)) {
-            consider(care(p), Goal::Tend(p.id, p.pos));
+        } else {
+            // The nearest of those up and about, and whoever lying hurt matters most to them, so
+            // that a neighbour's fever next door doesn't hide a partner down in the field (#198).
+            let mut nearest: Option<(i32, &crate::agents::Agent)> = None;
+            let mut lying: Option<(f32, &crate::agents::Agent)> = None;
+            for p in patients {
+                if is_down(p) {
+                    let weight = care(p);
+                    if lying.is_none_or(|(best, _)| weight > best) {
+                        lying = Some((weight, p));
+                    }
+                } else {
+                    let far = p.pos.dist(me);
+                    if nearest.is_none_or(|(best, _)| far < best) {
+                        nearest = Some((far, p));
+                    }
+                }
+            }
+            if let Some((_, p)) = nearest {
+                consider(care(p), Goal::Tend(p.id, p.pos));
+            }
+            if let Some((weight, p)) = lying {
+                consider(weight, Goal::Tend(p.id, p.pos));
+            }
         }
     }
     // OST-379: one who has eaten takes food to kin or a friend going hungry nearby. Feeding
@@ -5256,9 +5431,37 @@ pub(crate) fn located(w: &World, i: usize, other: &crate::agents::Agent) -> bool
     let me = &w.agents[i];
     me.knowledge.get(Known::Agent(other.id)).is_some_and(|b| {
         b.pos == other.pos && w.meta.tick.saturating_sub(b.seen_tick) <= 20 * TICKS_PER_MINUTE
-    }) || (me.pos.z == other.pos.z
+    }) || in_sight(w, me, other)
+}
+
+/// Whether they can see `other` from where they stand.
+fn in_sight(w: &World, me: &crate::agents::Agent, other: &crate::agents::Agent) -> bool {
+    me.pos.z == other.pos.z
         && me.pos.dist(other.pos) <= crate::systems::perceive::sight_radius(w, me, w.meta.tick)
-        && crate::mind::perception::line_of_sight(&w.grid, me.pos, other.pos))
+        && crate::mind::perception::line_of_sight(&w.grid, me.pos, other.pos)
+}
+
+/// Whether they know that `other` is lying hurt where they are (#198): they see it now, or saw it
+/// or were told of it before. That someone they heard or smelt is there doesn't tell them.
+fn knows_down(w: &World, i: usize, other: &crate::agents::Agent) -> bool {
+    let me = &w.agents[i];
+    me.knowledge.lies_hurt(other.id, other.pos) || in_sight(w, me, other)
+}
+
+/// Whether someone lying hurt is due a visit (#198). The first since they went down is, even if
+/// they were nursed earlier that day. After it, another waits until the day's nursing has run
+/// out, or until they are parched and some hours have passed.
+fn down_visit_due(p: &crate::agents::Agent, now: u64) -> bool {
+    let went_down = now.saturating_sub(u64::from(p.activity_ticks));
+    let last = p
+        .work_cooldowns
+        .get(&down_comfort_key(p.id))
+        .map(|until| until.saturating_sub(DOWN_COMFORT_TICKS))
+        .filter(|at| *at >= went_down);
+    last.is_none_or(|at| {
+        p.tended_until < now
+            || (p.needs.thirst < DOWN_COMFORT_THIRST && at + DOWN_COMFORT_TICKS <= now)
+    })
 }
 
 /// Ids are ordinarily direct slots. Validate against the id so a compacted

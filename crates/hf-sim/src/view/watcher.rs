@@ -98,6 +98,12 @@ fn recollection(w: &World, i: usize, k: Known, b: &Belief) -> String {
             crate::floods::TAG_WATER_BRACKISH => "brackish ",
             _ => "",
         },
+        Known::Crossing(_) => match b.tag {
+            crate::mind::knowledge::CROSSING_CALM => "calm ",
+            crate::mind::knowledge::CROSSING_RISING => "rising ",
+            crate::mind::knowledge::CROSSING_DANGEROUS => "in spate ",
+            _ => "",
+        },
         _ => "",
     };
     format!(

@@ -696,6 +696,16 @@ fn look(
     for c in Index::near(me, reach) {
         for &(j, k, p, tag) in ix.agents.get(&c).into_iter().flatten() {
             if j != i && (near(p, smell) || (near(p, hear) && ix.awake.contains(&j)) || sees(p)) {
+                // Lying hurt has to be seen (#198). Once seen it isn't forgotten because a wall
+                // now stands between them.
+                let o = &w.agents[j];
+                let down = matches!(o.activity, crate::mind::Activity::Down { .. })
+                    && (sees(p) || w.agents[i].knowledge.lies_hurt(o.id, p));
+                let tag = if down {
+                    tag | crate::mind::knowledge::SEEN_DOWN
+                } else {
+                    tag
+                };
                 others.push((k, p, tag));
             }
         }

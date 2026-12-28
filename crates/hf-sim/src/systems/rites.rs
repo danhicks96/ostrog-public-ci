@@ -107,7 +107,10 @@ pub fn step(w: &mut World) {
         // scaffold: forces a fixed age for giving the rite, with no weighing of who else there is
         // or how long the body has lain.
         let able = |i: usize| w.agents[i].old_enough_for(crate::agents::Childhood::Older, tick);
-        let ready = |i: usize| able(i) && !w.agents[i].activity.is_asleep();
+        let ready = |i: usize| {
+            let doing = &w.agents[i].activity;
+            able(i) && !doing.is_asleep() && !matches!(doing, crate::mind::Activity::Down { .. })
+        };
         let best = living
             .iter()
             .copied()

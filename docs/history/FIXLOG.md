@@ -1,5 +1,38 @@
 # Fix log
 
+## 2026-12-27 OST-478: people go to someone lying hurt (#198)
+Symptom: someone lying hurt in the open was offered a tending only if they needed care (a wound of
+0.35, an illness of 0.4 or an infected wound) and had not been tended that day. With a lighter
+wound, or nursed that morning and gone down since, they lay there while their partner hauled.
+Cause: `decide.rs`'s tend block asked `needs_tending()` and `tended_until < now` of everyone, and
+weighed only the nearest patient, so a fever next door also hid a partner down in the field.
+Fix: `Activity::Down { until }`, appended last. They lie where they fell, choose nothing, answer no
+cry and get up when `until` passes. Nothing in play sets it yet; that is #350. Kin, healers and
+those making amends in their community weigh going to them, above ordinary work and below fleeing a
+fire.
+Who goes: only somebody who sees them lying there, or saw it or was told of it before
+(`knowledge::SEEN_DOWN`, `Knowledge::lies_hurt`). A voice or a smell places someone without saying
+they are down. Without this the default chooser would have known of them through a wall.
+How often: the first visit after they go down is due even if they were nursed earlier that day.
+After it, another waits until the nursing runs out, or until they are parched and four hours have
+passed. A visit while the nursing holds gives company, and water if there is some within reach. It
+spends no poultice and does not extend `tended_until`, so kin can't hold someone's pain down by
+coming back again and again. A healer who has a poultice, or knows where one lies, can still come
+for a wound nobody has treated.
+Getting up: someone who still needs care goes to a free bed they know of, or lies down under cover,
+instead of standing up into work. The freezing interrupt, an evening's hearing, a rite, a breakdown
+and a brawl no longer lift someone lying hurt. `view/alive.rs` counts them apart, so they don't
+count as standing about.
+Guard: `tests/bodies.rs::kin_come_to_one_who_is_down`,
+`nobody_goes_to_someone_they_do_not_know_is_lying_hurt`, `lying_hurt_is_seen_and_not_heard`,
+`a_fever_next_door_does_not_hide_a_partner_down_in_the_field`,
+`downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work`,
+`a_healer_brings_medicine_after_a_partner_has_nursed_them`,
+`village_life_does_not_lift_someone_lying_hurt`,
+`downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling`,
+`downed_in_cold_stays_down_and_kin_in_a_heated_room_come`, and
+`tests/alive_report.rs::downed_hours_are_counted_apart_from_loitering`.
+
 ## 2026-12-27 — A pick nobody will fetch is carried, and rotten food fouls water by how much of it there is
 
 - Symptom: people fell ill from water with a few rotten berries on its bank. On seeds 14 and 15 nearly every fouling came from small berry stacks, the usual one of three berries.
@@ -654,6 +687,15 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   together for the music. No new art; a hands-out frame and a hunched frame are still missing
   (OST-816). Guard tests: `staying_reasons_have_their_poses_without_changing_priority`,
   `test_staying_poses_use_sit_glance_and_still_frames`, `test_a_seated_hearth_circle_is_a_gathering`.
+
+## 2026-12-26 — Someone they can count on at the water makes a flooded way to the fire weigh less (W691-S6)
+
+Alone, weak and cold at night, almost nobody wades flood water to a fire; with someone beside them, most would. The flood's weight against the cold (W691-S3) now shrinks by how well they think of whoever will be at the water with them: people, grown, awake and fit, in their sight, and by the fire already or walking to it too, up to two people's worth. The warmer they are the less it counts, so friends round a hearth do not keep each other there as the river rises. The first version counted anyone liked within six tiles, through walls, children and tame beasts included, and counted a friend who was staying at camp: the cold person set out on the strength of company they were about to leave, lost it on the way and turned back (5 times in half a day against 4 alone, at 0.4 warmth by a full spate); it also kept someone warm sitting by a full spate as long as two good friends sat there too. Guards in `warm_flood.rs`: a friend going along, or by the fire, raises the fire's weight; a stranger, a sleeper, a child, a beast, someone hurt, someone behind a wall, too far off in the dark or staying behind changes nothing; a friend at camp does not add trips; someone warm leaves the fire however many friends are there. Not done: asking for company, being told how the water is, somebody deciding to go along.
+
+## 2026-12-26 — A person keeps how the water looked by a hearth they know, and when (W691-S10, records only)
+
+New `Known::Crossing(place)`, appended last in the list so saves from before load as they were (the old kinds keep their encoding, guarded). Its tag says how the water looked (calm, rising, a full spate) and the stamp when. While there is flood water about, an awake person who can see a hearth they know from within eight tiles keeps it each hour; it goes stale in six hours. The first version wrote it through walls, in the dark, and every hour wherever the map has a river; and since water people get out of the way of is already two thirds of a spate, its cut points left "rising" almost nothing. Nothing weighs the record yet. Guards in `crossing_record.rs`.
+
 ## 2026-12-24 — Plumbing for opportunity interrupts (#440, OST-272 slice 2)
 
 - No behaviour change. `decide::Interrupt` (Fire, Fight, Threat, Arrival, Better) gives a rethink

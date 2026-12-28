@@ -84,6 +84,11 @@ pub enum Activity {
     Fetching {
         item: ItemId,
     },
+    /// Appended (OST-478, #198; OST-842 drives entry from pain shock): lying hurt where they
+    /// fell until `until`, not deciding or walking off; kin and healers tend them where they lie.
+    Down {
+        until: u64,
+    },
 }
 
 /// Why a person stays put. Saves use the order, so append new reasons.
@@ -221,7 +226,8 @@ impl Activity {
             | Self::Mourning { .. }
             | Self::Smashing { .. }
             | Self::Giving { .. }
-            | Self::Fetching { .. } => None,
+            | Self::Fetching { .. }
+            | Self::Down { .. } => None,
         }
     }
 
@@ -243,6 +249,7 @@ impl Activity {
             Activity::Giving { .. } => "giving",
             Activity::Staying { why, .. } => why.words().0,
             Activity::Fetching { .. } => "fetching",
+            Activity::Down { .. } => "down",
         }
     }
     /// An observance or meeting may call someone away from a conversation.
@@ -260,7 +267,8 @@ impl Activity {
             | Self::Mourning { .. }
             | Self::Smashing { .. }
             | Self::Giving { .. }
-            | Self::Fetching { .. } => false,
+            | Self::Fetching { .. }
+            | Self::Down { .. } => false,
         }
     }
 
@@ -285,7 +293,8 @@ impl Activity {
             | Self::Mourning { .. }
             | Self::Smashing { .. }
             | Self::Giving { .. }
-            | Self::Fetching { .. } => false,
+            | Self::Fetching { .. }
+            | Self::Down { .. } => false,
         }
     }
 
@@ -305,7 +314,8 @@ impl Activity {
             | Self::Mourning { .. }
             | Self::Smashing { .. }
             | Self::Giving { .. }
-            | Self::Fetching { .. } => false,
+            | Self::Fetching { .. }
+            | Self::Down { .. } => false,
         }
     }
 
@@ -339,6 +349,7 @@ impl Activity {
             Activity::Giving { .. } => "taking food to someone".into(),
             Activity::Staying { why, .. } => why.words().1.into(),
             Activity::Fetching { .. } => "fetching back something of theirs".into(),
+            Activity::Down { .. } => "lying down hurt".into(),
         }
     }
 }

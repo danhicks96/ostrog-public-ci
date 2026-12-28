@@ -756,7 +756,9 @@ pub fn step(w: &mut World) {
         let threshold = threshold(a);
         let child = a.is_child(tick);
         let rested = a.last_break == 0 || tick - a.last_break > TICKS_PER_DAY * 2;
-        if a.stress >= threshold && rested && !child {
+        // Someone lying hurt can't storm off, smash things or walk out (#198).
+        let down = matches!(a.activity, Activity::Down { .. });
+        if a.stress >= threshold && rested && !child && !down {
             breaks.push(i);
         }
     }
@@ -1218,6 +1220,9 @@ pub fn fight(
         w.reservations.release_all(who);
         w.reservations.release_all(t);
         for k in [i, j] {
+            if matches!(w.agents[k].activity, Activity::Down { .. }) {
+                continue;
+            }
             w.agents[k].activity = Activity::Staying {
                 why: Stay::CatchingBreath,
                 ticks_left: TICKS_PER_HOUR as u32 / 2,

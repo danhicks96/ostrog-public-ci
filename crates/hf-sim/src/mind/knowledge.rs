@@ -17,7 +17,15 @@ pub enum Known {
     Agent(AgentId),
     /// Water accessible at this tile.
     Water(TilePos),
+    /// How the water looked by a place they know, and when (W691-S10): the tag is how bad it
+    /// looked (`CROSSING_*`), the stamp when it was seen. Appended last so old saves load.
+    Crossing(TilePos),
 }
+
+/// How the water by a known place looked: none to run from, rising, a full spate.
+pub const CROSSING_CALM: u16 = 0;
+pub const CROSSING_RISING: u16 = 1;
+pub const CROSSING_DANGEROUS: u16 = 2;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Belief {
@@ -62,11 +70,16 @@ fn budget(k: &Known) -> usize {
     match k {
         Known::Item(_) => 0,
         Known::Agent(_) => 1,
-        Known::FoodPlant(_) | Known::Structure(_) | Known::Water(_) => 2,
+        Known::FoodPlant(_) | Known::Structure(_) | Known::Water(_) | Known::Crossing(_) => 2,
     }
 }
 
 const BUDGETS: [usize; 3] = [ITEM_CAP, PEOPLE_CAP, PLACE_CAP];
+
+/// High bit of the tag on a `Known::Agent` belief: they were seen lying hurt there
+/// (`Activity::Down`, #198). The rest of the tag is their species. A voice or a smell places
+/// someone without saying they are down.
+pub const SEEN_DOWN: u16 = 1 << 15;
 
 impl Knowledge {
     pub fn note(&mut self, k: Known, pos: TilePos, tick: u64, tag: u16) {
@@ -181,6 +194,12 @@ impl Knowledge {
 
     pub fn get(&self, k: Known) -> Option<&Belief> {
         self.map.get(&k)
+    }
+
+    /// Whether they have seen, or been told, that `who` lies hurt at `at` (#198).
+    pub fn lies_hurt(&self, who: AgentId, at: TilePos) -> bool {
+        self.get(Known::Agent(who))
+            .is_some_and(|b| b.pos == at && b.tag & SEEN_DOWN != 0)
     }
 
     pub fn iter_kind<'a>(

@@ -259,7 +259,8 @@ fn keep(w: &mut World, i: usize, acc: Account) {
     }
     // W765: someone carried off is not dead, so there is hope, but what it costs comes from who
     // they are to the one who hears: how they think of them, and kin. It lasts as a memory about
-    // that person. scaffold: the weights.
+    // that person.
+    // scaffold: forces fixed weights on liking and kinship, the same for everyone who hears.
     if acc.said == Said::Taken && acc.how != How::Grave {
         if let Some(of) = acc.of {
             let kin = w
@@ -942,13 +943,15 @@ pub fn tell_whose(w: &mut World, t: usize, l: usize, within: i32) -> bool {
     true
 }
 
-/// W765-F: days over which the hope that a carried-off one lives fades (scaffold).
+/// W765-F: days over which the hope that a carried-off one lives fades.
+// scaffold: forces hope to fade at one pace for everyone, whatever they are like or have seen.
 const HOPE_DAYS: f32 = 60.0;
 /// W765-F: kin and friends of someone carried off cannot settle their grief while there is no
 /// word of the end: each day, whoever holds an account of the capture and cares for the captive
 /// (bond: liking, kin) either hopes or dreads, drawn against a hope that fades as the days
 /// pass without word. It lasts as a memory about the captive; it stops when they are back or
-/// known gone. scaffold: the weights.
+/// known gone.
+// scaffold: forces a fixed bar on the bond for caring at all, and fixed weights on hope and dread.
 fn unsettled(w: &mut World) {
     let tick = w.meta.tick;
     if !tick.is_multiple_of(crate::time::TICKS_PER_DAY) {

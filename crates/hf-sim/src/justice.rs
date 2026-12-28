@@ -855,6 +855,7 @@ fn could_come(w: &World, k: usize, accuser: bool, days: f32) -> bool {
         && a.band.is_none()
         && a.caravan.is_none()
         && !a.leaving
+        && !matches!(a.activity, crate::mind::Activity::Down { .. })
         && !on_duty(w, a)
         && !critical(a)
         && if accuser {
