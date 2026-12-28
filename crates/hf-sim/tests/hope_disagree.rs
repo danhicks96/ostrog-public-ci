@@ -137,3 +137,46 @@ fn a_news_of_the_captive_changes_it_at_once_and_it_is_spoken_once_a_day() {
     disagree_on_hope(&mut s.w, a, b);
     assert_eq!(regard(&s, a, b), before);
 }
+
+/// W1373-M: what the family has been told since weighs on how much they hope.
+fn hope_told(news: f32, wed: f32) -> f32 {
+    use hf_sim::accounts::{hope_of, CaptureClue};
+    let s = scene(0);
+    let w = &s.w;
+    let a = &w.agents[s.partner];
+    let captive = a.partner.unwrap();
+    let mut x = a.accounts[0].clone();
+    x.heard = 0; // long ago
+    x.capture = Some(CaptureClue {
+        captured_at: 0,
+        seen_members: Vec::new(),
+        seen_count: 5,
+        direction: None,
+        direct_direction: false,
+        confidence: 0.5,
+        tried_sites: Vec::new(),
+        news,
+        wed,
+    });
+    hope_of(a, &x, captive, w.meta.tick)
+}
+
+#[test]
+fn word_that_the_captive_lives_holds_hope_up_and_word_of_a_death_cuts_it() {
+    let (told_dead, nothing, told_alive) = (
+        hope_told(-1.0, 0.0),
+        hope_told(0.0, 0.0),
+        hope_told(1.0, 0.0),
+    );
+    assert!(
+        told_alive > nothing,
+        "alive {told_alive} vs nothing {nothing}"
+    );
+    assert!(told_dead < nothing, "dead {told_dead} vs nothing {nothing}");
+}
+
+#[test]
+fn word_that_she_married_in_leaves_them_less_hopeful_of_having_her_back_than_word_that_she_lives() {
+    let (alive, wed) = (hope_told(1.0, 0.0), hope_told(1.0, 1.0));
+    assert!(wed < alive, "married {wed} vs alive {alive}");
+}

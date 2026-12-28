@@ -1246,8 +1246,18 @@ pub fn hope_of(a: &crate::agents::Agent, x: &Account, of: AgentId, now: u64) -> 
     let seen = if x.how == How::Saw { 1.0 } else { 0.8 };
     let cheer = a.current_dispositions().map_or(0.5, |d| d.cheerfulness);
     let bond = a.opinion_of(of).clamp(0.0, 1.0);
-    (fade * seen * (0.6 + 0.8 * cheer) + 0.25 * bond - 0.3 * a.stress.clamp(0.0, 1.0))
-        .clamp(0.0, 1.0)
+    // What they were told since (W1373-C, W1373-M): word that the captive lives holds the hope
+    // up as far as the way is believed, word of a death cuts it, word that they married into
+    // the place that holds them leaves them alive but harder to hope to have back.
+    let (news, wed) = x.capture.as_ref().map_or((0.0, 0.0), |c| (c.news, c.wed));
+    let fade = if news >= 0.0 {
+        fade + (1.0 - fade) * news
+    } else {
+        fade * (1.0 + news)
+    };
+    (fade * seen * (0.6 + 0.8 * cheer) * (1.0 - 0.3 * wed) + 0.25 * bond
+        - 0.3 * a.stress.clamp(0.0, 1.0))
+    .clamp(0.0, 1.0)
 }
 
 /// W1342: two who both care about the same carried-off person and whose hope for them lies far
