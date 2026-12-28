@@ -337,6 +337,7 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
             at: tick,
             told_by: None,
             dead: false,
+            wed: false,
         });
     }
     let event = w.events.push(

@@ -108,7 +108,23 @@ fn wants_to_go(
         .filter_map(|x| x.capture.as_ref())
         .map(|c| c.news)
         .fold(0.0_f32, |a, n| if n.abs() > a.abs() { n } else { a });
-    ((0.05 + 0.9 * close) * bold * depend * known * strain * supplies * trail * (1.0 + news))
+    // Told she married there: the going slackens, by how far the telling is believed.
+    let wed = p
+        .accounts
+        .iter()
+        .filter(|x| x.of == Some(captive))
+        .filter_map(|x| x.capture.as_ref())
+        .map(|c| c.wed)
+        .fold(0.0_f32, f32::max);
+    ((0.05 + 0.9 * close)
+        * bold
+        * depend
+        * known
+        * strain
+        * supplies
+        * trail
+        * (1.0 + news)
+        * (1.0 - 0.5 * wed))
         .clamp(0.0, 1.0)
 }
 
@@ -935,6 +951,7 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
                 confidence: 1.0,
                 tried_sites: Vec::new(),
                 news: 1.0,
+                wed: 0.0,
             }),
         });
     }
@@ -1219,6 +1236,9 @@ pub fn ask_at(
             } else {
                 (clue.news + told).clamp(-1.0, 1.0)
             };
+            if word.wed {
+                clue.wed = clue.wed.max(said);
+            }
             match clue.direction {
                 None => {
                     clue.direction = Some(edge);
@@ -1314,6 +1334,14 @@ pub fn married_in_daily(w: &mut World) {
         }
         let name = w.overworld.sites[si].name.clone();
         w.overworld.sites[si].members[mi].spouse = Some(id);
+        // Their own people know it: what they are asked, they tell.
+        for wd in w.overworld.sites[si]
+            .word
+            .iter_mut()
+            .filter(|x| x.captive == id)
+        {
+            wd.wed = true;
+        }
         for st in w.overworld.sites.iter_mut() {
             st.captives.retain(|(x, _)| *x != id);
         }

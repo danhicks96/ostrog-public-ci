@@ -188,6 +188,10 @@ pub struct CaptureClue {
     /// written while 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub news: f32,
+    /// W1373-M: how far they have been told the captive married into the place that holds them,
+    /// believed as far as the way is. Not written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub wed: f32,
 }
 
 fn is_zero_f32(v: &f32) -> bool {
@@ -205,6 +209,7 @@ impl CaptureClue {
             confidence: 1.0,
             tried_sites: Vec::new(),
             news: 0.0,
+            wed: 0.0,
         }
     }
 }

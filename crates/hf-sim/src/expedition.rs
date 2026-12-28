@@ -108,6 +108,9 @@ pub struct RaidWord {
     /// Their own people saw the captive die (W1373-C). Not written while false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dead: bool,
+    /// Their own people married the captive in (W1373-M). Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wed: bool,
 }
 
 fn is_zero(v: &u64) -> bool {

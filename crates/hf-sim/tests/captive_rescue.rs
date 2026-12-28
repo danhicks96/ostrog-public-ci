@@ -70,6 +70,7 @@ fn scene() -> Scene {
                 confidence: 1.0,
                 tried_sites: Vec::new(),
                 news: 0.0,
+                wed: 0.0,
             }),
         });
     }
@@ -422,6 +423,7 @@ fn mornings_of(
                     confidence: 1.0,
                     tried_sites: Vec::new(),
                     news: 0.0,
+                    wed: 0.0,
                 }),
             });
         }
@@ -861,6 +863,8 @@ thread_local! {
     static GIFT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// What the asker was told of whether the captive lives, after the last asking.
     static NEWS: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
+    /// How far the asker was told the captive married in, after the last asking.
+    static WED: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
 }
 
 /// The partner (no heading yet) arrives with a party at a place that is not where the captive
@@ -890,6 +894,7 @@ fn asked_once(
                 at: w.meta.tick,
                 told_by: Some(s.site),
                 dead: false,
+                wed: false,
             });
     }
     site_tweak(&mut w.overworld.sites[neighbour]);
@@ -930,6 +935,15 @@ fn asked_once(
                 .map(|c| c.news)
                 .next()
                 .unwrap_or(0.0),
+        )
+    });
+    WED.with(|n| {
+        n.set(
+            p.accounts
+                .iter()
+                .filter_map(|a| a.capture.as_ref())
+                .map(|c| c.wed)
+                .fold(0.0, f32::max),
         )
     });
     p.accounts
@@ -1119,6 +1133,7 @@ fn word_of_a_carrying_off_passes_only_along_places_that_deal() {
                     at: 0,
                     told_by: None,
                     dead: false,
+                    wed: false,
                 });
             let a_id = w.overworld.sites[a].id;
             w.overworld.sites[b].word.clear();
@@ -1310,6 +1325,7 @@ fn a_held_person_who_dies_leaves_their_captors_knowing_it_and_the_kin_not_told_u
                 at: 0,
                 told_by: None,
                 dead: false,
+                wed: false,
             });
         }
         if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
@@ -1818,4 +1834,61 @@ fn a_camp_with_hands_to_spare_takes_in_a_spouse_less_than_a_short_handed_one() {
     };
     let (few, many) = (at(3), at(40));
     assert!(few as f32 > many as f32 * 1.5, "few {few} vs many {many}");
+}
+
+#[test]
+fn a_friendly_place_that_married_the_captive_in_tells_it_and_one_that_did_not_does_not() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let (mut wed, mut not) = (0, 0);
+    for k in 0..120u64 {
+        asked_once(
+            &s,
+            k,
+            12,
+            true,
+            |x| {
+                trades_with_territory(x, cid, 6);
+                x.word.iter_mut().for_each(|w| w.wed = true);
+            },
+            |_| {},
+        );
+        if WED.with(|n| n.get()) > 0.0 {
+            wed += 1;
+        }
+        asked_once(
+            &s,
+            k,
+            12,
+            true,
+            |x| trades_with_territory(x, cid, 6),
+            |_| {},
+        );
+        if WED.with(|n| n.get()) > 0.0 {
+            not += 1;
+        }
+    }
+    assert!(wed >= 20, "told she married: {wed}");
+    assert_eq!(not, 0, "told when nobody married: {not}");
+}
+
+#[test]
+fn kin_told_the_captive_married_in_go_less_to_fetch_them_than_kin_told_nothing() {
+    let going = |wed: f32| {
+        let s = scene();
+        let n = goers(&s, 300, |w| {
+            for a in &mut w.agents {
+                for clue in a.accounts.iter_mut().filter_map(|x| x.capture.as_mut()) {
+                    clue.wed = wed;
+                }
+            }
+        });
+        n.get(&s.partner).copied().unwrap_or(0)
+    };
+    let (none, told) = (going(0.0), going(1.0));
+    assert!(none > 20, "control: some go ({none})");
+    assert!(
+        none as f32 > told as f32 * 1.2,
+        "told nothing {none} vs told wed {told}"
+    );
 }
