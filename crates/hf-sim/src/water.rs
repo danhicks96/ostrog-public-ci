@@ -86,7 +86,7 @@ pub enum DrinkSource {
 }
 
 impl DrinkSource {
-    fn tile(self) -> TilePos {
+    pub(crate) fn tile(self) -> TilePos {
         match self {
             Self::OpenWater(at) | Self::Well(at) | Self::Hearth(at) | Self::Barrel { at, .. } => at,
         }
@@ -272,6 +272,26 @@ pub fn nearest(w: &World, from: TilePos, radius: i32) -> Option<Spot> {
     candidates(w, from, radius, |_| false).into_iter().next()
 }
 
+/// The nearest place within `radius` of `from` to fetch water for household `cid`'s barrel
+/// (#1937): any place to drink that can be walked to except that barrel, which is the store
+/// being filled and no source for it. Another household's barrel is only a last resort, however
+/// near it is: two households filling from each other would carry the same water back and forth
+/// and never go to the well. Where their own barrel is all the water there is, there is nothing
+/// to fetch, and whoever is thirsty drinks from it.
+pub fn nearest_for_store(
+    w: &World,
+    from: TilePos,
+    radius: i32,
+    cid: crate::ids::CommunityId,
+) -> Option<Spot> {
+    let any = |s: &Spot| matches!(s.drink_from, DrinkSource::Barrel { .. });
+    let own = |s: &Spot| matches!(s.drink_from, DrinkSource::Barrel { community, .. } if community == cid);
+    candidates(w, from, radius, any)
+        .into_iter()
+        .next()
+        .or_else(|| candidates(w, from, radius, own).into_iter().next())
+}
+
 /// The nearest 48 reachable, distinct stands outside flood danger, in straight-line order,
 /// leaving out any spot `left_out` names. The leaving out is done before the 48 are kept, so a
 /// spot nobody would use (water already believed salt) does not use up a place that the water
@@ -444,37 +464,92 @@ pub(crate) fn has_drink_at(w: &World, at: TilePos) -> bool {
     can_drink_at(w, at) || barrel_store_at(w, at).is_some()
 }
 
+/// Whether `source` still gives water (#1937): open water that is still fresh, a finished well,
+/// a hearth that still melts snow, or a household's barrel that still holds water and still
+/// stands where it did. The one rule a drink and the filling of a vessel both ask.
+fn gives(w: &World, source: DrinkSource) -> bool {
+    let p = source.tile();
+    match source {
+        DrinkSource::OpenWater(_) => w.grid.in_bounds(p) && fresh(w, p),
+        DrinkSource::Well(_) => w
+            .structures
+            .iter()
+            .any(|s| s.pos == p && s.kind == StructureKind::Well && s.progress >= 1.0),
+        DrinkSource::Hearth(_) => w.structures.iter().any(|s| s.pos == p && melts_snow(w, s)),
+        DrinkSource::Barrel { community, .. } => w.communities.iter().any(|c| {
+            c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
+        }),
+    }
+}
+
 /// Finish the chosen drink, with no substitution if its source changed while walking.
 pub(crate) fn drink_from(w: &mut World, i: usize, source: DrinkSource) -> bool {
     let p = source.tile();
-    if !reaches(w.agents[i].pos, p) {
+    if !reaches(w.agents[i].pos, p) || !gives(w, source) {
         return false;
     }
     let open_water = match source {
-        DrinkSource::OpenWater(_) if w.grid.in_bounds(p) && fresh(w, p) => Some(p),
-        DrinkSource::Well(_)
-            if w.structures
-                .iter()
-                .any(|s| s.pos == p && s.kind == StructureKind::Well && s.progress >= 1.0) =>
-        {
-            None
-        }
-        DrinkSource::Hearth(_) if w.structures.iter().any(|s| s.pos == p && melts_snow(w, s)) => {
-            None
-        }
+        DrinkSource::OpenWater(_) => Some(p),
         DrinkSource::Barrel { community, .. } => {
-            let Some(k) = w.communities.iter().position(|c| {
-                c.id == community && !c.dissolved && c.water > 0 && barrel(w, c.home) == Some(p)
-            }) else {
-                return false;
-            };
-            w.communities[k].water -= 1;
+            if let Some(c) = w.communities.iter_mut().find(|c| c.id == community) {
+                c.water -= 1;
+            }
             None
         }
-        _ => return false,
+        DrinkSource::Well(_) | DrinkSource::Hearth(_) => None,
     };
     receive_drink(w, i, open_water);
     true
+}
+
+/// Whether household `cid`, at `home`, still has something to carry water in: a bucket, a pot,
+/// or a hide sewn up for a skin.
+pub(crate) fn has_vessel(w: &World, cid: crate::ids::CommunityId, home: TilePos) -> bool {
+    let here = crate::systems::settlement::Here::of(w, cid, home);
+    w.items.iter().any(|it| {
+        matches!(
+            it.kind,
+            crate::items::ItemKind::Bucket
+                | crate::items::ItemKind::Vessel
+                // A hide sewn up is a water skin.
+                | crate::items::ItemKind::Hide
+                | crate::items::ItemKind::Leather
+        ) && here.holds_item(it)
+    })
+}
+
+/// Agent `i`, standing beside `source`, fills household `cid`'s vessel there (#1937). Returns
+/// the drinks taken, 0 if nothing was: the water is not there (dried, taken down, frozen), the
+/// household has no vessel left, or the source is the household's own barrel, which is not
+/// water to fetch but the store itself. A barrel that is another household's is drawn on: a
+/// vessel of it, or what is left.
+pub fn fill(w: &mut World, i: usize, source: DrinkSource, cid: crate::ids::CommunityId) -> u32 {
+    let Some(home) = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid && !c.dissolved)
+        .map(|c| c.home)
+    else {
+        return 0;
+    };
+    if !reaches(w.agents[i].pos, source.tile())
+        || !has_vessel(w, cid, home)
+        || !gives(w, source)
+        || matches!(source, DrinkSource::Barrel { community, .. } if community == cid)
+    {
+        return 0;
+    }
+    match source {
+        DrinkSource::Barrel { community, .. } => {
+            let Some(c) = w.communities.iter_mut().find(|c| c.id == community) else {
+                return 0;
+            };
+            let taken = c.water.min(VESSEL);
+            c.water -= taken;
+            taken
+        }
+        _ => VESSEL,
+    }
 }
 
 /// Agent `i` drinks from what is beside them (#433): fresh water or a well, else a
@@ -500,12 +575,13 @@ pub fn drink(w: &mut World, i: usize) -> bool {
 }
 
 fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
-    // scaffold: forces r.gen::<f32>() < FLUX_CHANCE (0.2) * Sickness lean (NOTE: RNG keyed by agent+day, not per drink).
+    // scaffold: forces r.gen::<f32>() < FLUX_CHANCE (0.2) * Sickness lean * how foul the tile is (NOTE: RNG keyed by agent+day, not per drink).
     let tick = w.meta.tick;
     // Tagged with what the drink taught them (#453 part 4): a fouled tile tasted is
     // remembered foul.
+    let who = w.agents[i].id;
     let tag = source.map(|p| {
-        if w.waters.foul.contains_key(&p) {
+        if w.waters.foul.contains_key(&p) && crate::systems::water_quality::noticed(w, who, p) {
             crate::floods::TAG_WATER_FOUL
         } else {
             crate::floods::quality(w, p)
@@ -538,12 +614,14 @@ fn receive_drink(w: &mut World, i: usize, source: Option<TilePos>) {
                     tick / crate::time::TICKS_PER_DAY,
                 ],
             );
+            // W852-L: how foul it is weighs the chance (water_quality::strength).
+            let strength = crate::systems::water_quality::strength(w, p);
             if crate::check::check(
                 w,
                 "water.receive_drink",
                 None,
                 &mut r,
-                crate::check::Mode::Float32(FLUX_CHANCE * sickness),
+                crate::check::Mode::Float32(FLUX_CHANCE * sickness * strength),
             )
             .passed
             {
@@ -602,17 +680,7 @@ pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         }
         return;
     };
-    let here = crate::systems::settlement::Here::of(w, cid, home);
-    let vessel = w.items.iter().any(|it| {
-        matches!(
-            it.kind,
-            crate::items::ItemKind::Bucket
-                | crate::items::ItemKind::Vessel
-                // A hide sewn up is a water skin.
-                | crate::items::ItemKind::Hide
-                | crate::items::ItemKind::Leather
-        ) && here.holds_item(it)
-    });
+    let vessel = has_vessel(w, cid, home);
     if !vessel {
         return;
     }
@@ -628,29 +696,4 @@ pub fn plan_store(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
         d.community = Some(cid);
         w.designations.push(d);
     }
-}
-
-/// Whether a vessel of water can still be poured into community `cid`'s store: a finished
-/// barrel by its home to pour into, water within reach of it, and a vessel to carry it in
-/// (#1937). Without these, finishing a fetch order makes no water.
-pub fn fetch_can_complete(w: &World, cid: crate::ids::CommunityId) -> bool {
-    let Some(c) = w.communities.iter().find(|c| c.id == cid) else {
-        return false;
-    };
-    let Some(b) = barrel(w, c.home) else {
-        return false;
-    };
-    if crate::wells::water_within(w, b, 40).is_none() {
-        return false;
-    }
-    let here = crate::systems::settlement::Here::of(w, cid, c.home);
-    w.items.iter().any(|it| {
-        matches!(
-            it.kind,
-            crate::items::ItemKind::Bucket
-                | crate::items::ItemKind::Vessel
-                | crate::items::ItemKind::Hide
-                | crate::items::ItemKind::Leather
-        ) && here.holds_item(it)
-    })
 }

@@ -127,6 +127,18 @@ fn stores_under_two_days_turn_a_talker_into_a_forager() {
 #[test]
 fn gathering_for_the_store_leaves_the_food_for_the_store() {
     let (mut w, ids) = camp(4153, 1, 10);
+    // A finished store in the community's reach: haulers are ordered, so the pick is left for
+    // them (W852-J: with none, a pick is carried).
+    let store = w.grid.surface(22, 18);
+    w.place_structure(
+        hf_sim::structures::StructureKind::Stockpile,
+        store,
+        hf_sim::world::Material::AIR,
+        false,
+    );
+    for s in w.structures.iter_mut().filter(|s| s.pos == store) {
+        s.progress = 1.0;
+    }
     let i = idx(&w, ids[0]);
     let bush = w.agents[i].pos.offset(1, 0, 0);
     w.plants

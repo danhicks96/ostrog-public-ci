@@ -118,7 +118,23 @@ pub fn step(w: &mut World) {
     if tick % TICKS_PER_HOUR == 300 {
         flood_step(w);
         cold_step(w);
+        fade_scorch(w);
     }
+}
+
+/// How many days ash lies where it burned before the ground grows over it.
+// scaffold: forces ten days on every mark, whatever the rain, the heat of the fire, the feet that
+// cross it or the season's growth; to be replaced by fading that weighs them.
+pub const SCORCH_DAYS: u64 = 10;
+
+/// Ash older than ten days is gone (#1681): by its own age, whatever else has burned since and
+/// however many marks there are, not only when a later fire finds the map past a size.
+fn fade_scorch(w: &mut World) {
+    let cut = w
+        .meta
+        .tick
+        .saturating_sub(SCORCH_DAYS * crate::time::TICKS_PER_DAY);
+    w.scorched.retain(|_, t| *t >= cut);
 }
 
 /// What burns at `p`, and for how long: 0 means nothing.
@@ -380,12 +396,8 @@ impl World {
 
 fn burn_out(w: &mut World, p: TilePos) {
     let tick = w.meta.tick;
-    // Ash lies where it burned until it grows over (ten days).
+    // Ash lies where it burned until it grows over (`fade_scorch`, ten days).
     w.scorched.insert(p.offset(0, 0, -1), tick);
-    if w.scorched.len() > 4000 {
-        let cut = tick.saturating_sub(10 * crate::time::TICKS_PER_DAY);
-        w.scorched.retain(|_, t| *t >= cut);
-    }
     let t = w.grid.get(p);
     let mut t2 = t;
     t2.flags = TileFlags(t.flags.0 & !TileFlags::FIRE);

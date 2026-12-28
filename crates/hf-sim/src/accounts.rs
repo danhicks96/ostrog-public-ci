@@ -232,8 +232,10 @@ fn known_for(w: &World, dead: AgentId) -> Option<&'static str> {
 }
 
 fn name(w: &World, id: AgentId) -> String {
+    // Someone carried off is off the map and still has their name.
     w.agents
         .iter()
+        .chain(w.overworld.away.iter())
         .find(|a| a.id == id)
         .map(|a| a.name.clone())
         .unwrap_or_else(|| "someone".into())
@@ -255,6 +257,32 @@ fn keep(w: &mut World, i: usize, acc: Account) {
             Some(acc.death),
         );
     }
+    // W765: someone carried off is not dead, so there is hope, but what it costs comes from who
+    // they are to the one who hears: how they think of them, and kin. It lasts as a memory about
+    // that person. scaffold: the weights.
+    if acc.said == Said::Taken && acc.how != How::Grave {
+        if let Some(of) = acc.of {
+            let kin = w
+                .agents
+                .iter()
+                .chain(w.overworld.away.iter())
+                .find(|d| d.id == of)
+                .is_some_and(|d| kin_of(d, &w.agents[i]));
+            let a = &w.agents[i];
+            let bond = a.opinion_of(of).max(0.0) + if kin { 0.4 } else { 0.0 };
+            let v = -(0.1 + 0.5 * bond) * 0.7;
+            let tick = w.meta.tick;
+            w.agents[i].remember(
+                tick,
+                MemKind::Company,
+                Subject::Person(of),
+                v,
+                0.3 + 0.5 * bond.min(1.0),
+                Some(acc.death),
+            );
+        }
+    }
+    let a = &mut w.agents[i];
     a.accounts.push(acc);
     if a.accounts.len() > KEPT {
         let k = a
@@ -286,6 +314,30 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
                 of: Some(of),
                 at,
                 said: said.clone(),
+                teller: None,
+                how: How::Saw,
+                heard: tick,
+            },
+        );
+    }
+}
+
+/// W765: `captive` was carried off by a host (siege.rs `carry_off`, already moved away): those
+/// who saw it, grown, in sight, hold an account of it (`Said::Taken`) and, like a death seen,
+/// carry it to the captive's kin (`news_for`) and tell it in talk.
+pub fn saw_carried_off(w: &mut World, captive: AgentId, at: TilePos, event: EventId) {
+    let tick = w.meta.tick;
+    let mut saw = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    saw.retain(|&i| w.agents[i].id != captive);
+    for i in saw {
+        keep(
+            w,
+            i,
+            Account {
+                death: event,
+                of: Some(captive),
+                at,
+                said: Said::Taken,
                 teller: None,
                 how: How::Saw,
                 heard: tick,
@@ -360,6 +412,7 @@ fn news_of(w: &World, t: usize, l: usize) -> Option<&Account> {
             && x.of.is_some_and(|of| {
                 w.agents
                     .iter()
+                    .chain(w.overworld.away.iter())
                     .find(|d| d.id == of)
                     .is_some_and(|d| kin_of(d, listener))
             })
@@ -396,7 +449,12 @@ pub fn news_for(w: &World, i: usize) -> Vec<usize> {
         .iter()
         .filter(|x| carried(x) && now.saturating_sub(x.heard) < NEWS_WITHIN)
     {
-        let Some(d) = acc.of.and_then(|of| w.agents.iter().find(|d| d.id == of)) else {
+        let Some(d) = acc.of.and_then(|of| {
+            w.agents
+                .iter()
+                .chain(w.overworld.away.iter())
+                .find(|d| d.id == of)
+        }) else {
             continue;
         };
         for (k, o) in w.agents.iter().enumerate() {
@@ -444,6 +502,8 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
     };
     let (teller, kin) = (w.agents[t].id, w.agents[l].id);
     let dead = acc.of.unwrap_or(teller);
+    // A captive is off the map, alive as far as anyone knows: word of them is not of a death.
+    let taken = acc.said == Said::Taken && w.overworld.away.iter().any(|d| d.id == dead);
     keep(
         w,
         l,
@@ -462,7 +522,12 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
         tick,
         Some(at),
         Severity::Notable,
-        EventKind::BrokeTheNews { teller, kin, dead },
+        EventKind::BrokeTheNews {
+            teller,
+            kin,
+            dead,
+            taken,
+        },
     );
     true
 }
@@ -877,11 +942,81 @@ pub fn tell_whose(w: &mut World, t: usize, l: usize, within: i32) -> bool {
     true
 }
 
+/// W765-F: days over which the hope that a carried-off one lives fades (scaffold).
+const HOPE_DAYS: f32 = 60.0;
+/// W765-F: kin and friends of someone carried off cannot settle their grief while there is no
+/// word of the end: each day, whoever holds an account of the capture and cares for the captive
+/// (bond: liking, kin) either hopes or dreads, drawn against a hope that fades as the days
+/// pass without word. It lasts as a memory about the captive; it stops when they are back or
+/// known gone. scaffold: the weights.
+fn unsettled(w: &mut World) {
+    let tick = w.meta.tick;
+    if !tick.is_multiple_of(crate::time::TICKS_PER_DAY) {
+        return;
+    }
+    let mut out = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if !a.alive {
+            continue;
+        }
+        for x in a.accounts.iter().filter(|x| x.said == Said::Taken) {
+            let Some(of) = x.of else { continue };
+            // Still held since the capture this account is of. Someone who came home and is away
+            // on a journey of their own is not a captive.
+            let held = w.overworld.sites.iter().any(|s| {
+                s.captives
+                    .iter()
+                    .any(|(id, since)| *id == of && x.heard >= *since)
+            });
+            if !held {
+                continue;
+            }
+            let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
+                continue;
+            };
+            let bond = a.opinion_of(of).max(0.0) + if kin_of(c, a) { 0.4 } else { 0.0 };
+            if bond < 0.3 {
+                continue;
+            }
+            let days = tick.saturating_sub(x.heard) / crate::time::TICKS_PER_DAY;
+            let hope = crate::fmath::Det::d_exp(-(days as f32) / HOPE_DAYS);
+            let mut r = stream(
+                w.meta.seed,
+                &[
+                    purpose::AGENT_SOCIAL,
+                    0x765F,
+                    a.id.0 as u64,
+                    of.0 as u64,
+                    tick,
+                ],
+            );
+            let v = if crate::check::check(
+                w,
+                "accounts.unsettled",
+                Some(a.id),
+                &mut r,
+                crate::check::Mode::Float32(hope),
+            )
+            .passed
+            {
+                0.1 * bond
+            } else {
+                -(0.3 + 0.4 * bond.min(1.0)) * 0.7
+            };
+            out.push((i, of, v, 0.3 + 0.4 * bond.min(1.0)));
+        }
+    }
+    for (i, of, v, sal) in out {
+        w.agents[i].remember(tick, MemKind::Company, Subject::Person(of), v, sal, None);
+    }
+}
+
 /// Hourly: a grown person standing by a grave of someone they never knew, who came after the
 /// death and holds no account of it, reads it. Anyone grown standing by a marker takes in whose
 /// it is (`read_markers`).
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
+    unsettled(w);
     if !tick.is_multiple_of(crate::time::TICKS_PER_HOUR) || w.graves.is_empty() {
         return;
     }

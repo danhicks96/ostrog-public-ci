@@ -83,6 +83,16 @@ pub struct Considered {
     pub chosen: bool,
 }
 
+/// A social act weighed for a chosen talk (OST-832, #317): kept on the originating talk cycle
+/// so a later decision cycle never lends its own reasons to the act.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InteractionTrace {
+    pub with: AgentId,
+    pub who: String,
+    pub interaction: crate::mind::interactions::Interaction,
+    pub because: String,
+}
+
 /// One decision cycle of the traced person.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cycle {
@@ -97,6 +107,8 @@ pub struct Cycle {
     /// What they put off: options the secured gate held back that would otherwise have won, and
     /// work they gave up on for now.
     pub put_off: Vec<String>,
+    /// The needle or comfort weighed for the chosen talk, when there was one.
+    pub interaction: Option<InteractionTrace>,
 }
 
 /// Percepts kept for the traced person, newest last (#569).
@@ -243,6 +255,17 @@ pub fn explain(c: &mut Cycle) {
             terms += &format!(", trade fit x{:.2}", o.vocation);
         }
         because.push(terms);
+        if let Some(s) = c
+            .interaction
+            .as_ref()
+            .filter(|s| s.interaction != crate::mind::interactions::Interaction::Chat)
+        {
+            because.push(crate::mind::interactions::words(
+                s.interaction,
+                &s.who,
+                &s.because,
+            ));
+        }
         if o.recall.weight != 0. {
             because.push(format!(
                 "Personal cues {:+.3} in experience. Strongest cue at tick {} · {}",
@@ -296,6 +319,135 @@ impl crate::world_state::World {
     }
 }
 
+/// Why `a` chose to needle or comfort `b` (OST-832, #317). While a talk with `b` is under way
+/// or being walked to, its choice-time motive (`Agent::talk_act`) is shown. Otherwise the
+/// recorded `Interacted` row is read from the unflushed tick buffer or from `chronicle` when
+/// given — always from its own recorded `because` alone, never re-derived from feelings that
+/// have since faded, and an old row without one says "no recorded reason" (D9).
+pub fn social_act_reason(
+    w: &crate::world_state::World,
+    chronicle: Option<&crate::chronicle::Chronicle>,
+    a: AgentId,
+    b: AgentId,
+) -> Option<String> {
+    use crate::mind::interactions::{choose, target_name, words, Interaction};
+
+    if let (Some(ai), Some(bi)) = (
+        w.agents.iter().position(|o| o.id == a && o.alive),
+        w.agents.iter().position(|o| o.id == b && o.alive),
+    ) {
+        let talking_with = match &w.agents[ai].activity {
+            crate::mind::Activity::Talking { with, .. } => Some(*with),
+            crate::mind::Activity::Going { then, .. } => match &**then {
+                crate::mind::Activity::Talking { with, .. } => Some(*with),
+                _ => None,
+            },
+            _ => None,
+        };
+        if talking_with == Some(b) {
+            let planned = w.agents[ai].talk_act.as_ref().filter(|act| act.with == b);
+            let (interaction, because) = match planned {
+                Some(act) => (act.interaction, act.because.clone()),
+                None => {
+                    let choice = choose(w, ai, bi);
+                    (choice.interaction, choice.because())
+                }
+            };
+            if interaction != Interaction::Chat {
+                return Some(words(interaction, &w.agents[bi].name, &because));
+            }
+        }
+    }
+
+    let recent = w
+        .last_events
+        .iter()
+        .chain(w.events.pending.iter())
+        .rev()
+        .find_map(|e| match &e.kind {
+            crate::events::EventKind::Interacted {
+                a: x,
+                b: y,
+                interaction,
+                because,
+            } if *x == a && *y == b => Some((*interaction, because.clone())),
+            _ => None,
+        });
+    if let Some((interaction, because)) = recent {
+        return Some(words(interaction, target_name(w, b), &because));
+    }
+
+    if let Some(c) = chronicle {
+        if let Some(said) = recorded_in_chronicle(w, c, a, b) {
+            return Some(said);
+        }
+    }
+
+    w.why
+        .as_ref()
+        .filter(|t| t.agent == a)
+        .and_then(|t| {
+            t.cycles
+                .iter()
+                .rev()
+                .filter_map(|c| c.interaction.as_ref())
+                .find(|s| s.with == b)
+        })
+        .map(|s| words(s.interaction, &s.who, &s.because))
+}
+
+/// The newest persisted `Interacted` row from `a` to `b` in the chronicle, rendered from its
+/// own recorded `because` alone (D9).
+fn recorded_in_chronicle(
+    w: &crate::world_state::World,
+    c: &crate::chronicle::Chronicle,
+    a: AgentId,
+    b: AgentId,
+) -> Option<String> {
+    let mut st = c
+        .conn
+        .prepare_cached(
+            "SELECT r.id, r.tick, r.detail FROM entity_ref ea \
+             JOIN entity_ref eb ON eb.history_id = ea.history_id \
+             JOIN real_history r ON r.id = ea.history_id \
+             WHERE ea.entity_kind = 'agent' AND ea.entity_id = ?1 \
+               AND eb.entity_kind = 'agent' AND eb.entity_id = ?2 \
+               AND r.kind = 'interacted' \
+             ORDER BY r.id DESC LIMIT 8",
+        )
+        .ok()?;
+    let rows = st
+        .query_map(rusqlite::params![a.0, b.0], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, u64>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .ok()?;
+    for (hid, tick, detail) in rows.flatten() {
+        let Some(e) = crate::view::history::event_from_row(hid, tick, &detail) else {
+            continue;
+        };
+        if let crate::events::EventKind::Interacted {
+            a: x,
+            b: y,
+            interaction,
+            because,
+        } = &e.kind
+        {
+            if *x == a && *y == b {
+                return Some(crate::mind::interactions::words(
+                    *interaction,
+                    crate::mind::interactions::target_name(w, b),
+                    because,
+                ));
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,6 +484,7 @@ mod tests {
             chosen: String::new(),
             because: Vec::new(),
             put_off: Vec::new(),
+            interaction: None,
         }
     }
 

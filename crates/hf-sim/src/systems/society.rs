@@ -2,6 +2,7 @@
 //! cohesion from members' opinions and needs, splits when cohesion collapses, and trade
 //! between communities with complementary surpluses. Runs on an hourly stripe.
 
+use crate::fmath::Det;
 use rand::Rng;
 
 use crate::agents::Species;
@@ -378,19 +379,51 @@ fn leavers(w: &mut World) {
     }
 }
 
-/// How likely an exile is to come back in a year, when someone in the territory still loves them.
+/// How likely an exile is to come back in a year at the strongest pull (W601, #1989).
+// scaffold: the scale of the yearly chance at full pull; the pull itself is weighed below.
 pub const EXILE_RETURN_PER_YEAR: f64 = 0.05;
-/// An opinion above this is love enough to wait for someone.
+/// An opinion above this is a warm tie.
 pub const LOVE_ENOUGH: f32 = 0.3;
-/// What the territory holds of a returned exile at first: most hold them in doubt, those who love
-/// them only a little warmer. Grudges already held stay as they are. Trust is earned back by
-/// meeting them (`social`), and for some it never comes.
+/// What each person holds of a returned exile at first meeting them again: most hold them in
+/// doubt, those who loved them only a little warmer. Grudges already held stay as they are. Trust
+/// is earned back by meeting them (`social`), and for some it never comes.
+// scaffold: the size of the first-meeting change, to be weighed by the tie and the deed.
 pub const RETURNED_DOUBT: f32 = -0.15;
 pub const RETURNED_LOVED: f32 = 0.1;
+/// How far a returned exile is seen from, in tiles, for a first meeting.
+const MEETING: i32 = 8;
 
-/// OST-574: once a day, each exile gone from the territory has a small chance of coming home, only
-/// if someone of the territory still holds them dear. They come back at the edge nearest the place
-/// they were sent, no longer an exile, but distrusted: return is not trust.
+/// How strongly an exile is drawn home, from what they know: whom they miss (their own warm ties
+/// to people still in a community), how near the place that took them in is, and how angry they
+/// expect people to be, which fades with the years and fades slower with more grudges to
+/// outlast. Nothing here reads what people at home really feel of them.
+pub fn pull_home(w: &World, who: AgentId, days_away: f64, host_days: u32) -> f64 {
+    let Some(ex) = w.agents.iter().find(|a| a.id == who) else {
+        return 0.0;
+    };
+    let members = || {
+        w.agents
+            .iter()
+            .filter(|m| m.alive && m.species == Species::Person && m.community.is_some())
+    };
+    let miss = members()
+        .map(|m| ex.opinion_of(m.id) as f64)
+        .fold(0.0_f64, f64::max);
+    if miss <= LOVE_ENOUGH as f64 {
+        return 0.0;
+    }
+    let grudges = members().filter(|m| ex.opinion_of(m.id) < -0.2).count() as f64;
+    let years = days_away / crate::time::DAYS_PER_YEAR as f64;
+    let anger = (grudges / (grudges + 3.0)) * (-years / (1.0 + grudges)).d_exp();
+    let near = 1.0 / (1.0 + host_days as f64);
+    (miss * (1.0 - anger) * (0.5 + 0.5 * near)).clamp(0.0, 1.0)
+}
+
+/// OST-574: once a day, each exile gone from the territory weighs coming home: the pull from
+/// whom they miss, the place they went to, and the anger they expect. They come back at the edge
+/// nearest the place that took them in, no longer an exile, and nobody's mind about them changes
+/// until they meet (`returned_meet`). There is no minimum time away: anger fades with time, so an
+/// early return is possible and mostly goes badly.
 pub fn exiles_return(w: &mut World) {
     let tick = w.meta.tick;
     if tick % TICKS_PER_DAY != 5_000 {
@@ -402,20 +435,6 @@ pub fn exiles_return(w: &mut World) {
     let Some(home) = w.communities.iter().find(|c| !c.dissolved).map(|c| c.home) else {
         return;
     };
-    let Some(host) = w
-        .overworld
-        .sites
-        .iter()
-        .filter(|s| s.people > 0)
-        .min_by_key(|s| (s.days, s.id))
-        .map(|s| (s.id, s.edge))
-    else {
-        return;
-    };
-    let (host, edge) = host;
-    let Some(at) = crate::systems::expedition::edge_tile(w, edge, home) else {
-        return;
-    };
     let gone: Vec<AgentId> = w
         .agents
         .iter()
@@ -423,22 +442,55 @@ pub fn exiles_return(w: &mut World) {
         .map(|a| a.id)
         .collect();
     for who in gone {
-        let loved = w.agents.iter().any(|m| {
-            m.alive
-                && m.species == Species::Person
-                && m.community.is_some()
-                && m.opinion_of(who) > LOVE_ENOUGH
-        });
-        if !loved {
-            continue;
-        }
-        let mut r = stream(w.meta.seed, &[purpose::THREATS, 0xE817E, who.0 as u64, day]);
-        if !r.gen_bool(per_day) {
-            continue;
-        }
         let Some(i) = w.agents.iter().position(|a| a.id == who) else {
             continue;
         };
+        // The place that took them in; an old save without it falls back to the nearest.
+        let host = w.agents[i]
+            .exile_note
+            .went_to
+            .and_then(|id| {
+                w.overworld
+                    .sites
+                    .iter()
+                    .find(|s| s.id == id && s.people > 0)
+            })
+            .or_else(|| {
+                w.overworld
+                    .sites
+                    .iter()
+                    .filter(|s| s.people > 0)
+                    .min_by_key(|s| (s.days, s.id))
+            })
+            .map(|s| (s.id, s.edge, s.days));
+        let Some((host, edge, host_days)) = host else {
+            continue;
+        };
+        let since = w.agents[i].exile_note.since;
+        let days_away = tick.saturating_sub(since) as f64 / TICKS_PER_DAY as f64;
+        let pull = pull_home(w, who, days_away, host_days);
+        if pull <= 0.0 {
+            continue;
+        }
+        let mut r = stream(w.meta.seed, &[purpose::THREATS, 0xE817E, who.0 as u64, day]);
+        if !r.gen_bool((per_day * pull).clamp(0.0, 1.0)) {
+            continue;
+        }
+        let Some(at) = crate::systems::expedition::edge_tile(w, edge, home) else {
+            continue;
+        };
+        // Everyone who knew them: their mind changes at the first meeting.
+        let knew: Vec<AgentId> = w
+            .agents
+            .iter()
+            .filter(|m| {
+                m.alive
+                    && m.id != who
+                    && m.species == Species::Person
+                    && m.relationships.contains_key(&who)
+            })
+            .map(|m| m.id)
+            .collect();
         let a = &mut w.agents[i];
         a.alive = true;
         a.exiled = false;
@@ -451,24 +503,7 @@ pub fn exiles_return(w: &mut World) {
         a.activity = Activity::Idle;
         a.activity_ticks = 0;
         a.needs.hunger = a.needs.hunger.min(0.4);
-        // Not trusted: the territory's opinion of them starts low, whoever held them well before.
-        // Only people who knew them hold an opinion to lower: strangers and animals never met them.
-        for m in w.agents.iter_mut().filter(|m| {
-            m.alive
-                && m.id != who
-                && m.species == Species::Person
-                && m.relationships.contains_key(&who)
-        }) {
-            let op = m.opinion_of(who);
-            let cap = if op > LOVE_ENOUGH {
-                RETURNED_LOVED
-            } else {
-                RETURNED_DOUBT
-            };
-            if op > cap {
-                m.relationships.entry(who).or_default().opinion = cap;
-            }
-        }
+        a.exile_note.unmet = knew;
         // The place that took them in no longer holds them (justice.rs counted them there).
         if let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == host) {
             st.people = st.people.saturating_sub(1);
@@ -485,6 +520,47 @@ pub fn exiles_return(w: &mut World) {
                 then: Box::new(Activity::Idle),
             };
         }
+    }
+}
+
+/// Hourly: the people who knew a returned exile change their mind about them the first time they
+/// see them (W601): most hold them in doubt, those who held them dear a little warmer, and a
+/// grudge already held stays. Nothing changes before they meet.
+pub fn returned_meet(w: &mut World) {
+    if w.meta.tick % crate::time::TICKS_PER_HOUR != 600 {
+        return;
+    }
+    let back: Vec<usize> = (0..w.agents.len())
+        .filter(|&i| w.agents[i].alive && !w.agents[i].exile_note.unmet.is_empty())
+        .collect();
+    for i in back {
+        let (who, at) = (w.agents[i].id, w.agents[i].pos);
+        let waiting = w.agents[i].exile_note.unmet.clone();
+        let mut met = Vec::new();
+        for id in waiting {
+            let Some(m) = w.agents.iter_mut().find(|m| m.id == id) else {
+                met.push(id);
+                continue;
+            };
+            if !m.alive {
+                met.push(id);
+                continue;
+            }
+            if m.pos.z != at.z || (m.pos.x - at.x).abs().max((m.pos.y - at.y).abs()) > MEETING {
+                continue;
+            }
+            let op = m.opinion_of(who);
+            let cap = if op > LOVE_ENOUGH {
+                RETURNED_LOVED
+            } else {
+                RETURNED_DOUBT
+            };
+            if op > cap {
+                m.relationships.entry(who).or_default().opinion = cap;
+            }
+            met.push(id);
+        }
+        w.agents[i].exile_note.unmet.retain(|x| !met.contains(x));
     }
 }
 
@@ -610,6 +686,21 @@ fn judge_newcomers(w: &mut World) {
             })
             .sum::<f32>()
             / members.len().max(1) as f32;
+        // Each member who already knows the newcomer weighs their own opinion of them: a
+        // returned exile held in doubt is not taken as readily, one held dear more so. Strangers
+        // have no opinions held of them, so an ordinary newcomer is judged as before (W601; the
+        // one rule for how a community takes someone in, shared with W580).
+        let held: Vec<f32> = members
+            .iter()
+            .filter_map(|m| w.agents.iter().find(|a| a.id == *m))
+            .filter(|a| a.relationships.contains_key(&who))
+            .map(|a| a.opinion_of(who))
+            .collect();
+        let wary = if held.is_empty() {
+            wary
+        } else {
+            wary - held.iter().sum::<f32>() / held.len() as f32
+        };
         // The stranger's own mind matters as much (P9): one who holds other kinds best kept
         // apart will not live where most are of another kind.
         let other: Vec<&crate::agents::Agent> = members

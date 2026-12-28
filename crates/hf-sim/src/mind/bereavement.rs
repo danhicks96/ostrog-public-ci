@@ -37,14 +37,18 @@ impl Tie {
             Tie::Parent => 20.0,
         }
     }
+
+    /// How much of a loss is left after `age` ticks: half goes every third of its span.
+    pub fn eased(self, age: u64) -> f32 {
+        let half = self.span_days() / 3.0;
+        0.5_f32.d_powf(age as f32 / TICKS_PER_DAY as f32 / half)
+    }
 }
 
 impl Bereavement {
     /// The (negative) mood weight at `now`: `-0.45 * bond * 0.5^(age / (span / 3))`.
     pub fn weight(&self, now: u64) -> f32 {
-        let age = now.saturating_sub(self.since) as f32 / TICKS_PER_DAY as f32;
-        let half = self.tie.span_days() / 3.0;
-        -0.45 * self.bond * 0.5_f32.d_powf(age / half)
+        -0.45 * self.bond * self.tie.eased(now.saturating_sub(self.since))
     }
 }
 

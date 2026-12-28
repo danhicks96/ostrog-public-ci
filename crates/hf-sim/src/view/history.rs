@@ -202,7 +202,7 @@ impl RecordGroup {
             | "made_up" | "repaid" | "grudge_set_aside" | "tribute_demanded" | "tribute_paid"
             | "tribute_refused" | "gave_ring" | "recognised" | "recovered" | "healed"
             | "tended" | "limb_made" | "new_clothes" | "role" | "role_left" | "chose"
-            | "aim_taken" | "exile_returned" => RecordGroup::Lives,
+            | "aim_taken" | "exile_returned" | "changed" => RecordGroup::Lives,
             "raided"
             | "attacked"
             | "band_set_out"
@@ -265,6 +265,8 @@ impl RecordGroup {
             | "torn"
             | "accused"
             | "judged"
+            | "hearing"
+            | "hearing_lapsed"
             | "feud"
             | "feud_inherited"
             | "feud_ended"
@@ -342,7 +344,7 @@ impl RecordGroup {
             | "fished" | "tamed" | "snare_set" | "snared" | "drawn" | "frosted"
             | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut" | "account_told"
             | "grave_read" | "thinned" | "crept" | "struck_water" | "fell_to_weather"
-            | "water_spilled" => RecordGroup::World,
+            | "water_spilled" | "interacted" => RecordGroup::World,
             _ => RecordGroup::World,
         }
     }

@@ -162,3 +162,31 @@ fn a_hearth_shut_in_rock_leaves_the_stone_for_a_new_one_wanted() {
     pass(&mut w);
     assert!(stone_orders(&w, cid) >= 1, "no cut was posted");
 }
+
+/// Home's own tile is shut in, as by a house whose door is not yet hung, and the camp has moved
+/// from the founding site. Its people outside still use the hearth, so none is ordered: each new
+/// one was lost the same way, and a camp built forty-four in five days.
+#[test]
+fn a_hearth_the_people_can_reach_counts_while_home_is_shut_in() {
+    let (mut w, cid) = camp(2098);
+    lay(&mut w, ItemKind::RoughStone, 4);
+    hearth(&mut w, FAR, false);
+    w.meta.founding_site = TilePos::new(15, 15, 2);
+    let home = w.communities.iter().find(|c| c.id == cid).unwrap().home;
+    for dx in -1..=1 {
+        for dy in -1..=1 {
+            if (dx, dy) != (0, 0) {
+                let p = home.offset(dx, dy, 0);
+                w.structures.retain(|s| s.pos != p);
+                w.grid.set(p, Tile::solid(Material::GRANITE));
+            }
+        }
+    }
+    for a in w.agents.iter_mut() {
+        a.pos = home.offset(5, 5, 0);
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    pass(&mut w);
+    assert_eq!(hearth_orders(&w, cid), 0, "a second hearth was ordered");
+}

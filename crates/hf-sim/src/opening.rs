@@ -482,6 +482,7 @@ impl Identity {
             needs: self.needs,
             traits: self.traits,
             dispositions: Some(self.dispositions),
+            core_shifts: Vec::new(),
             rhythm: Some(self.genome.rhythm()),
             skills: self.skills,
             knowledge: Default::default(),
@@ -534,6 +535,7 @@ impl Identity {
             partner: None,
             former: Vec::new(),
             exiled: false,
+            exile_note: Default::default(),
             children: Vec::new(),
             starving_ticks: 0,
             frozen_ticks: 0,
@@ -592,6 +594,7 @@ impl Identity {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         }
     }

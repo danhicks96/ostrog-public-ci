@@ -72,6 +72,7 @@ impl World {
                 Default::default()
             },
             dispositions: human.then_some(genome.dispositions()),
+            core_shifts: Vec::new(),
             rhythm: human.then(|| genome.rhythm()),
             skills: if human {
                 let mut sk = genome.aptitudes();
@@ -134,6 +135,7 @@ impl World {
             partner: None,
             former: Vec::new(),
             exiled: false,
+            exile_note: Default::default(),
             children: Vec::new(),
             starving_ticks: 0,
             frozen_ticks: 0,
@@ -202,6 +204,7 @@ impl World {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         });
         if human {
@@ -283,6 +286,7 @@ impl World {
             needs: crate::mind::Needs::default(),
             traits: genome.traits(),
             dispositions: Some(genome.dispositions()),
+            core_shifts: Vec::new(),
             rhythm: Some(genome.rhythm()),
             skills: genome.aptitudes(),
             knowledge: Default::default(),
@@ -335,6 +339,7 @@ impl World {
             partner: None,
             former: Vec::new(),
             exiled: false,
+            exile_note: Default::default(),
             children: Vec::new(),
             starving_ticks: 0,
             frozen_ticks: 0,
@@ -393,6 +398,7 @@ impl World {
             home_from_road: 0,
             fears: Default::default(),
             heard_cry: None,
+            talk_act: None,
             conscience: Default::default(),
         });
         if let Some(c) = community {

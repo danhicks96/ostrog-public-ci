@@ -819,7 +819,9 @@ fn look(
                     water = Some(p);
                 }
             }
-            if !w.waters.foul.contains_key(&p) {
+            if !w.waters.foul.contains_key(&p)
+                || !crate::systems::water_quality::noticed(w, a.id, p)
+            {
                 continue;
             }
             let smelled = smell > 0 && near(p, smell);

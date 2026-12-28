@@ -291,3 +291,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `TributeDemanded` | `tribute.rs` | no | raised |
 | `TributePaid` | `tribute.rs` | no | raised |
 | `TributeRefused` | `tribute.rs` | no | raised |
+| `Changed` | `mind/core_shift.rs` | no | raised |
+| `Hearing` | `justice.rs` | yes | raised |
+| `HearingLapsed` | `justice.rs` | no | raised |
+| `Interacted` | `social.rs` | no | raised |

@@ -201,7 +201,6 @@ pub fn lean(w: &World, lever: Lever, scope: Scope) -> f32 {
 /// Every tick: notice what happened (cheap). At 04:00: decide.
 pub fn step(w: &mut World) {
     // scaffold: forces deity checks at 04:00 plus 11 ticks after first day.
-    // scaffold: forces cause text containing fight, killed or stranger sets killing watch.
     let tick = w.meta.tick;
     for e in &w.last_events {
         if e.severity >= Severity::Major {

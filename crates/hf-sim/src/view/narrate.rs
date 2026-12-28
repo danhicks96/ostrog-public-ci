@@ -588,6 +588,15 @@ pub fn line(w: &World, e: &Event) -> String {
             format!("{} and {} talked {}.", named_as(w, e.tick, *a), named_as(w, e.tick, *b), how)
         }
         Quarrelled { a, b } => format!("{} and {} quarrelled.", named_as(w, e.tick, *a), named_as(w, e.tick, *b)),
+        Interacted {
+            a,
+            b,
+            interaction,
+            because,
+        } => {
+            let said = crate::mind::interactions::words(*interaction, &named_as(w, e.tick, *b), because);
+            format!("{} {said}.", named_as(w, e.tick, *a))
+        }
         PlanFailed {
             agent,
             goal,
@@ -608,6 +617,18 @@ pub fn line(w: &World, e: &Event) -> String {
         VerminBite { agent, .. } => format!("{} was bitten in the night by vermin.", named_as(w, e.tick, *agent)),
         Festered { agent, .. } => format!("{}'s bite festered.", named_as(w, e.tick, *agent)),
         Exhausted { agent } => format!("{} collapsed from exhaustion.", named_as(w, e.tick, *agent)),
+        Changed {
+            agent, axis, rose, ..
+        } => {
+            // The word pair is the disposition's own (mind/core_shift.rs); an axis this build
+            // does not know is told plainly.
+            let word = crate::mind::core_shift::Axis::from_name(axis)
+                .map(|x| if *rose { x.words().0 } else { x.words().1 });
+            match word {
+                Some(word) => format!("{} has grown {word}.", named_as(w, e.tick, *agent)),
+                None => format!("{} has changed.", named_as(w, e.tick, *agent)),
+            }
+        }
         SurvivalOrder { community, what, .. } => format!(
             "{} put out an order for {what} after six hours without a volunteer.",
             cname(w, *community)
@@ -1494,11 +1515,17 @@ pub fn line(w: &World, e: &Event) -> String {
             "{} stood at a grave and read it: {guess}.",
             named_as(w, e.tick, *agent)
         ),
-        BrokeTheNews { teller, kin, dead } => format!(
-            "{} found {} and told them {} was dead.",
+        BrokeTheNews {
+            teller,
+            kin,
+            dead,
+            taken,
+        } => format!(
+            "{} found {} and told them {} {}.",
             named_as(w, e.tick, *teller),
             named_as(w, e.tick, *kin),
-            named_as(w, e.tick, *dead)
+            named_as(w, e.tick, *dead),
+            if *taken { "was carried off" } else { "was dead" }
         ),
         RoleLeft { agent, role } => {
             format!("{} has stopped doing {} work.", named_as(w, e.tick, *agent), role)
@@ -1739,6 +1766,11 @@ pub fn line(w: &World, e: &Event) -> String {
         Accused { by, of, what } => {
             format!("{} accused {} of {what}.", named_as(w, e.tick, *by), named_as(w, e.tick, *of))
         }
+        HearingLapsed { by, of, what } => format!(
+            "No one but {} could sit over the case of {what} against {}, and it was let go.",
+            named_as(w, e.tick, *by),
+            named_as(w, e.tick, *of)
+        ),
         Judged {
             judge,
             of,
@@ -1764,6 +1796,12 @@ pub fn line(w: &World, e: &Event) -> String {
         ExileReturned { agent } => format!(
             "{} came back after being sent out, and is not trusted yet.",
             named_as(w, e.tick, *agent)
+        ),
+        Hearing { judge, of, present, .. } => format!(
+            "{} stood by while {} heard the case of {}.",
+            present.len(),
+            named_as(w, e.tick, *judge),
+            named_as(w, e.tick, *of)
         ),
         Exiled { agent, to } => format!(
             "{} was sent out of the region, and went to {to}.",

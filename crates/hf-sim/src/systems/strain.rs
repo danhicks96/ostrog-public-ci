@@ -155,6 +155,49 @@ pub fn observe(w: &mut World) {
                     }
                 }
             }
+            // OST-502: a partner, parent or child carried off is grieved as a person by those of
+            // their kin who saw it, children too. The others feel it once they are told (`step`),
+            // and no memory is laid on a camp they never saw (rule 8). `step` keeps the thought
+            // while the captive is held.
+            EventKind::Captured { agent, .. } => {
+                let mut kin = captive_kin(w, *agent, e.tick);
+                if let Some(at) = e.at {
+                    let saw = crate::mind::perception::witnesses(
+                        w,
+                        at,
+                        crate::accounts::WITNESS_WITHIN,
+                        false,
+                    );
+                    let saw: Vec<AgentId> = saw.into_iter().map(|i| w.agents[i].id).collect();
+                    kin.extend(kin_here(w, *agent).into_iter().filter(|k| saw.contains(k)));
+                    kin.sort();
+                    kin.dedup();
+                }
+                for k in kin {
+                    if let Some(a) = w.agents.iter_mut().find(|a| a.id == k && a.alive) {
+                        keep_taken(a, *agent, tick, src);
+                    }
+                }
+            }
+            // OST-502: the captive is let go and walks home; each returned captive clears only
+            // their own `Taken`, and kin with no one else still held are relieved.
+            // scaffold: forces kin know at once that a captive is home or held no more; meeting them is OST-520.
+            EventKind::Returned { agent, .. } => {
+                let still_held = w
+                    .overworld
+                    .sites
+                    .iter()
+                    .any(|s| s.captives.iter().any(|(id, _)| id != agent));
+                for a in w.agents.iter_mut().filter(|a| a.alive) {
+                    if !a.thoughts.has_about(ThoughtKind::Taken, Some(*agent), tick) {
+                        continue;
+                    }
+                    a.thoughts.drop_about(ThoughtKind::Taken, Some(*agent));
+                    if !still_held || !a.thoughts.has(ThoughtKind::Taken) {
+                        a.thoughts.add(ThoughtKind::Relieved, tick, src);
+                    }
+                }
+            }
             EventKind::Died { agent, .. } => {
                 // Kin grieve; those who saw it carry it a while.
                 let dead = w.agents.iter().find(|a| a.id == *agent).cloned();
@@ -275,6 +318,16 @@ fn mourn(w: &mut World, i: usize, dead: AgentId, tie: Tie, death: EventId) {
         1.0,
         src,
     );
+    // Losing one's own is a change that lasts: a little quieter, for good, within the cap
+    // (OST-805; `mind::core_shift`).
+    crate::mind::core_shift::drift(
+        w,
+        i,
+        crate::mind::core_shift::Axis::Sociability,
+        // Weighed by how close the two were and how heavily this person takes a death.
+        crate::mind::core_shift::GRIEF_SOCIABILITY * bond * g.clamp(0.5, 1.5),
+        src,
+    );
 }
 
 /// OST-227: those back on the map grieve for the kin who died while they were away. One stage
@@ -335,6 +388,55 @@ pub(crate) fn loved_by(w: &World, who: AgentId) -> Vec<(AgentId, f32, bool)> {
     }
     out.sort_by_key(|x| x.0);
     out
+}
+
+/// OST-502: those of `who`'s kin on the map who know of the capture at `since`: they hold an
+/// account of it, seen or told (accounts.rs `saw_carried_off`, `break_news`). An account from
+/// before `since` is of something else, such as an earlier capture.
+fn captive_kin(w: &World, who: AgentId, since: u64) -> Vec<AgentId> {
+    let mut kin = kin_here(w, who);
+    kin.retain(|k| {
+        w.agents.iter().any(|a| {
+            a.id == *k
+                && a.accounts
+                    .iter()
+                    .any(|x| x.of == Some(who) && x.heard >= since)
+        })
+    });
+    kin
+}
+
+/// OST-502: the living partner, parents and children of `who` on the map, looked up whether
+/// `who` is still here or already carried off into `overworld.away`.
+fn kin_here(w: &World, who: AgentId) -> Vec<AgentId> {
+    let Some(c) = w
+        .agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == who)
+    else {
+        return Vec::new();
+    };
+    let mut kin: Vec<AgentId> = Vec::new();
+    kin.extend(c.partner);
+    kin.extend(c.mother);
+    kin.extend(c.father);
+    kin.extend(c.children.iter().copied());
+    kin.sort();
+    kin.dedup();
+    kin.retain(|k| *k != who && w.agents.iter().any(|a| a.id == *k && a.alive));
+    kin
+}
+
+/// OST-502: `a` holds `Taken` about `captive`, refreshed without moving its onset `since`.
+fn keep_taken(a: &mut Agent, captive: AgentId, tick: u64, src: Option<EventId>) {
+    if !a
+        .thoughts
+        .refresh_about(ThoughtKind::Taken, Some(captive), tick, src)
+    {
+        a.thoughts
+            .add_about(ThoughtKind::Taken, Some(captive), tick, src);
+    }
 }
 
 /// How far from a community's home its table can stand and still count as theirs (OST-313).
@@ -514,6 +616,19 @@ pub fn step(w: &mut World) {
         return;
     }
     let seed = w.meta.seed;
+    // OST-502: a captive's kin hold `Taken` while they are away. Held thoughts are kept fresh
+    // hourly, and kin who have been told since, or are back from a journey with the word, take
+    // it up within the hour.
+    let captives: std::collections::BTreeMap<AgentId, u64> = w
+        .overworld
+        .sites
+        .iter()
+        .flat_map(|s| s.captives.iter().copied())
+        .collect();
+    let new_taken: Vec<(AgentId, Vec<AgentId>)> = captives
+        .iter()
+        .map(|(&id, &since)| (id, captive_kin(w, id, since)))
+        .collect();
     let n = w.agents.len();
     let mut breaks: Vec<usize> = Vec::new();
     for i in 0..n {
@@ -540,6 +655,28 @@ pub fn step(w: &mut World) {
                 })
         };
         let a = &mut w.agents[i];
+        if a.thoughts.has(ThoughtKind::Taken) {
+            let grieving: Vec<AgentId> = a
+                .thoughts
+                .list
+                .iter()
+                .filter(|t| t.kind == ThoughtKind::Taken && t.live(tick))
+                .filter_map(|t| t.about)
+                .collect();
+            for c in grieving {
+                if captives.contains_key(&c) {
+                    a.thoughts
+                        .refresh_about(ThoughtKind::Taken, Some(c), tick, None);
+                } else {
+                    a.thoughts.drop_about(ThoughtKind::Taken, Some(c));
+                }
+            }
+        }
+        for (c, kin) in &new_taken {
+            if kin.contains(&a.id) {
+                keep_taken(a, *c, tick, None);
+            }
+        }
         a.thoughts.prune(tick);
         if a.needs.hunger < 0.2 {
             a.thoughts.add(ThoughtKind::Hungry, tick, None);
@@ -553,8 +690,34 @@ pub fn step(w: &mut World) {
         if a.needs.social < 0.2 && !a.activity.is_asleep() {
             a.thoughts.add(ThoughtKind::Lonely, tick, None);
         }
-        if a.body.worst_wound() >= 0.3 {
-            a.thoughts.add(ThoughtKind::Hurt, tick, None);
+        // OST-477: what the wounds hurt, in bands, so a bad injury weighs more than a graze: from
+        // 0.15 `Hurt`, from 0.4 `InPain`, from 0.7 `Agony`. It is the body's one agreed pain
+        // (#1344) with treatment and tending easing it, so a dressed and tended small cut is not
+        // felt at all, less what has thoughts of its own: an illness is `Sick` and not counted a
+        // second time here, and a scar or a bad back is not a pain that comes and goes, so it
+        // cannot hold a thought over someone for good. One pass holds one band: the other two
+        // are cleared, so a hurt that eases or worsens is not carried twice.
+        // scaffold: forces three fixed cut-offs and three fixed weights on everyone, so mood jumps
+        // at each line; to be replaced by a weight that follows the pain itself.
+        let pain = a.body.wound_pain(tick, a.tended_until);
+        let band = if pain >= 0.7 {
+            Some(ThoughtKind::Agony)
+        } else if pain >= 0.4 {
+            Some(ThoughtKind::InPain)
+        } else if pain >= 0.15 {
+            Some(ThoughtKind::Hurt)
+        } else {
+            None
+        };
+        if let Some(kind) = band {
+            a.thoughts.list.retain(|t| {
+                t.kind == kind
+                    || !matches!(
+                        t.kind,
+                        ThoughtKind::Hurt | ThoughtKind::InPain | ThoughtKind::Agony
+                    )
+            });
+            a.thoughts.add(kind, tick, None);
         }
         if a.body.ill() >= 0.3 {
             a.thoughts.add(ThoughtKind::Sick, tick, None);
@@ -729,6 +892,12 @@ pub fn step(w: &mut World) {
                 2 => Break::Wander,
                 3 => Break::Binge,
                 4 => Break::Daze,
+                // Someone who should be in a bed being looked after (illness from 0.4, a wound
+                // that needs tending or has gone bad) does not walk out of the valley when the
+                // bag lands on it: they withdraw, as a person in that state would (OST-477).
+                // scaffold: forces the one outcome whatever the person's fear, ties or will; to be
+                // replaced by needing care lowering how likely walking out is in the draw.
+                5 if a.body.needs_care() => Break::Withdraw,
                 5 => Break::WalkOut,
                 _ => Break::Firestart,
             }

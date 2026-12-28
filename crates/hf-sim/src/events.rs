@@ -1652,6 +1652,9 @@ pub enum EventKind {
         teller: AgentId,
         kin: AgentId,
         dead: AgentId,
+        /// `dead` was carried off, not killed (#98). False in rows saved before the field.
+        #[serde(default)]
+        taken: bool,
     },
     /// Appended (OST-379): `by` brought `to`, kin or a friend going hungry, food unasked.
     /// Notable once a pair a day; a second gift that day is Trace.
@@ -1701,6 +1704,39 @@ pub enum EventKind {
         site: String,
         portions: u32,
     },
+    /// OST-805. A lasting change to `agent`'s core: `axis` (a disposition's name, lower case)
+    /// rose or fell, caused by the recorded event `cause` if there is one (`mind::core_shift`).
+    Changed {
+        agent: AgentId,
+        axis: String,
+        rose: bool,
+        cause: Option<EventId>,
+    },
+    /// Appended (#204): a hearing at the hearth, who stood within six tiles when the verdict was
+    /// given.
+    Hearing {
+        judge: AgentId,
+        of: AgentId,
+        by: AgentId,
+        present: Vec<AgentId>,
+    },
+    /// Appended (#204): a case let go after two evenings with no one but the accuser to sit.
+    HearingLapsed {
+        by: AgentId,
+        of: AgentId,
+        what: String,
+    },
+    /// Appended (OST-832, #317): `a` chose to needle or comfort `b` in a talk. Always Minor:
+    /// routine social acts never flood the Notable feed, Catch Up or biographies. `because`
+    /// holds the top two weight terms recorded at choice time; empty in rows saved before the
+    /// field existed.
+    Interacted {
+        a: AgentId,
+        b: AgentId,
+        interaction: crate::mind::interactions::Interaction,
+        #[serde(default)]
+        because: String,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1718,6 +1754,7 @@ impl Event {
         use EventKind::*;
         match &self.kind {
             Arrived { agent, .. }
+            | Changed { agent, .. }
             | Ate { agent, .. }
             | Slept { agent, .. }
             | Foraged { agent, .. }
@@ -1809,6 +1846,8 @@ impl Event {
             Followed { agent, .. } | Exiled { agent, .. } => vec![*agent],
             Accused { by, of, .. } => vec![*of, *by],
             Judged { judge, of, .. } => vec![*of, *judge],
+            Hearing { judge, of, by, .. } => vec![*of, *judge, *by],
+            HearingLapsed { by, of, .. } => vec![*of, *by],
             Feud { a, b } => vec![*a, *b],
             CavernFound { .. } | Sealed { .. } | Barred { .. } => vec![],
             GateOpened { agent, .. } => vec![*agent],
@@ -1944,7 +1983,10 @@ impl Event {
                 }
                 v
             }
-            Talked { a, b, .. } | Quarrelled { a, b } | Paired { a, b } => vec![*a, *b],
+            Talked { a, b, .. }
+            | Quarrelled { a, b }
+            | Paired { a, b }
+            | Interacted { a, b, .. } => vec![*a, *b],
             Split { leader, .. } | Answered { leader, .. } => vec![*leader],
             MovedCamp { leader, .. } | LeftTheValley { leader, .. } => vec![*leader],
             CommunityEnded { .. } => vec![],
@@ -2072,6 +2114,7 @@ impl Event {
             Cooked { .. } => "cooked",
             Talked { .. } => "talked",
             Quarrelled { .. } => "quarrelled",
+            Interacted { .. } => "interacted",
             PlanFailed { .. } => "plan_failed",
             Discovered { .. } => "discovered",
             Starving { .. } => "starving",
@@ -2206,6 +2249,8 @@ impl Event {
             Followed { .. } => "followed",
             Accused { .. } => "accused",
             Judged { .. } => "judged",
+            Hearing { .. } => "hearing",
+            HearingLapsed { .. } => "hearing_lapsed",
             Exiled { .. } => "exiled",
             Feud { .. } => "feud",
             CavernFound { .. } => "cavern_found",
@@ -2275,6 +2320,7 @@ impl Event {
             CameOver { .. } => "came_over",
             StoresFailed { .. } => "stores_failed",
             SurvivalOrder { .. } => "survival_order",
+            Changed { .. } => "changed",
             Weakened { .. } => "weakened",
             SickenedWeak { .. } => "sickened_weak",
             RainSpoiled { .. } => "rain_spoiled",

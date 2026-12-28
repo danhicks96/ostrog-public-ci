@@ -432,3 +432,45 @@ fn an_observance_with_only_children_gathered_lapses() {
     assert_eq!(by, None, "no child leads");
     assert!(lapsed, "nobody led it, so the observance lapses");
 }
+
+/// #1681: a shrine that goes without a fire is read as broken down, not burned, however much
+/// ash lay on its ground from before it was raised.
+#[test]
+fn scorch_from_before_the_shrine_was_raised_is_not_the_cause_of_its_loss() {
+    let mut results = vec![];
+    for before in [None, Some(TICKS_PER_HOUR), Some(11 * TICKS_PER_DAY)] {
+        let (mut w, _) = valley(2976, 6);
+        w.meta.tick += 20 * TICKS_PER_DAY;
+        w.faith.kept[0].1 = w.meta.tick;
+        let at = raise_shrine(&mut w);
+        let since = w.faith.shrines[0].since;
+        if let Some(age) = before {
+            w.scorched.insert(at.offset(0, 0, -1), since - age);
+        }
+        w.structures.retain(|s| s.pos != at);
+        w.meta.tick = since / TICKS_PER_HOUR * TICKS_PER_HOUR + 300;
+        hf_sim::systems::hazards::step(&mut w);
+        w.meta.tick = since + TICKS_PER_HOUR;
+        hf_sim::shrines::step(&mut w);
+        results.push(w.faith.lost.last().unwrap().2.clone());
+    }
+    assert!(
+        results.iter().all(|s| s == "it was broken down"),
+        "{results:?}"
+    );
+}
+
+/// The same shrine with a fire that came after it was raised: it burned.
+#[test]
+fn scorch_from_after_the_shrine_was_raised_is_the_cause_of_its_loss() {
+    let (mut w, _) = valley(2976, 6);
+    w.meta.tick += 20 * TICKS_PER_DAY;
+    w.faith.kept[0].1 = w.meta.tick;
+    let at = raise_shrine(&mut w);
+    let since = w.faith.shrines[0].since;
+    w.scorched.insert(at.offset(0, 0, -1), since + 100);
+    w.structures.retain(|s| s.pos != at);
+    w.meta.tick = since + TICKS_PER_HOUR;
+    hf_sim::shrines::step(&mut w);
+    assert_eq!(w.faith.lost.last().unwrap().2, "it burned");
+}

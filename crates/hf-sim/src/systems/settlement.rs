@@ -87,7 +87,8 @@ pub fn step(w: &mut World) {
                 return false;
             }
         }
-        // The source vanishes on pickup. A midden trip still owns the lot in hand.
+        // The source vanishes on pickup. A midden trip still owns the lot in hand, and so does a
+        // trip to the store with what they picked (bring.rs).
         // A haul no worker holds, whose source holds nothing but rubbish at the midden, is let
         // go the same way, at the current midden or a former one (#1908); a source with anything
         // else on it is kept, as is a haul someone holds.
@@ -97,7 +98,8 @@ pub fn step(w: &mut World) {
                     && w.reservations
                         .holder(crate::work::ResKey::Designation(d.id))
                         .is_none()))
-            && !super::midden::carrying(w, d);
+            && !super::midden::carrying(w, d)
+            && !super::bring::carrying(w, d);
         // An interrupted repair cannot be inherited by the next keeper.
         if let DesignationKind::MendTool(id) = d.kind {
             if !w
@@ -155,6 +157,19 @@ pub fn step(w: &mut World) {
             && w.reservations
                 .holder(crate::work::ResKey::Designation(d.id))
                 .is_none();
+        // Water to pour into a barrel that no longer stands is let go (#1937): the planner
+        // turns the order away, and while it stood it would count as water already on its way,
+        // so no new one would be posted once the barrel is built again.
+        let stale_water = d.kind == DesignationKind::FetchWater
+            && d.community.is_some_and(|cid| {
+                w.communities
+                    .iter()
+                    .find(|c| c.id == cid)
+                    .is_none_or(|c| c.dissolved || crate::water::barrel(w, c.home) != Some(d.pos))
+            })
+            && w.reservations
+                .holder(crate::work::ResKey::Designation(d.id))
+                .is_none();
         !d.done
             && (d.failures <= crate::work::SET_ASIDE_AFTER || fey_works.contains(&d.id))
             && !stale_haul
@@ -162,6 +177,7 @@ pub fn step(w: &mut World) {
             && !stale_sow
             && !stale_target
             && !stale_site
+            && !stale_water
     });
     w.designations = ds;
     w.give_back(gone);
@@ -293,17 +309,71 @@ pub(super) fn reachable_from(
     home: TilePos,
     p: TilePos,
 ) -> bool {
-    let Some(nav) = w.nav.as_ref() else {
-        return true;
-    };
-    nav.reach(home, p)
-        || w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
-            c.members.iter().any(|m| {
-                w.agents
-                    .iter()
-                    .any(|a| a.id == *m && a.alive && nav.reach(a.pos, p))
-            })
-        })
+    Reach::of(w, cid, home).has(w, p)
+}
+
+/// The ground a settlement's people can walk to (#1857), judged once for a whole query: the
+/// navigation components of its home tile and of every living member where they stand. A
+/// settlement's coordinate is a marker, not somebody's feet, so a wall on that one tile
+/// does not hide work the members beside it can reach; ground only a visitor from another
+/// community (or nobody) can walk to is not counted. With no navigation map built every place
+/// counts.
+pub(crate) struct Reach {
+    comps: Option<std::collections::BTreeSet<u32>>,
+}
+
+impl Reach {
+    /// The community `cid` with its home at `home`.
+    pub(crate) fn of(w: &World, cid: crate::ids::CommunityId, home: TilePos) -> Reach {
+        let Some(nav) = w.nav.as_ref() else {
+            return Reach { comps: None };
+        };
+        let mut comps: std::collections::BTreeSet<u32> =
+            nav.component_of(home).into_iter().collect();
+        if let Some(c) = w.communities.iter().find(|c| c.id == cid) {
+            let members: std::collections::BTreeSet<crate::ids::AgentId> =
+                c.members.iter().copied().collect();
+            for a in w
+                .agents
+                .iter()
+                .filter(|a| a.alive && members.contains(&a.id))
+            {
+                comps.extend(nav.component_of(a.pos));
+            }
+        }
+        Reach { comps: Some(comps) }
+    }
+
+    /// The living community whose home is `home` (what the planner's callers pass), and the
+    /// ground one tile can walk to when there is none.
+    pub(crate) fn of_home(w: &World, home: TilePos) -> Reach {
+        match w
+            .communities
+            .iter()
+            .find(|c| !c.dissolved && c.home == home)
+        {
+            Some(c) => Reach::of(w, c.id, home),
+            None => Reach::from_tile(w, home),
+        }
+    }
+
+    /// What someone standing at `at` can walk to.
+    pub(crate) fn from_tile(w: &World, at: TilePos) -> Reach {
+        Reach {
+            comps: w
+                .nav
+                .as_ref()
+                .map(|n| n.component_of(at).into_iter().collect()),
+        }
+    }
+
+    /// Whether `p` is ground they can walk to.
+    pub(crate) fn has(&self, w: &World, p: TilePos) -> bool {
+        match (&self.comps, w.nav.as_ref()) {
+            (Some(comps), Some(nav)) => nav.component_of(p).is_some_and(|c| comps.contains(&c)),
+            _ => true,
+        }
+    }
 }
 
 /// Whether the camp has a hearth of its own that its people can use: one the `holds_at_home`
@@ -315,8 +385,23 @@ pub(super) fn reachable_from(
 /// nothing, and every hearth would count as lost. With no navigation built there is nothing to
 /// judge by and the circle alone counts, as `reachable_from` does; the helper builds nothing,
 /// so asking it changes nothing about what the rest of the pass finds.
-fn camp_hearth_stands(w: &World, here: &Here) -> bool {
+/// Someone of the camp who can stand at it from where they are counts too, as in `reachable_from`:
+/// a new hearth's place is looked for from the founding site, so a home shut in behind an unhung
+/// door lost every hearth its people built, and they built another until the stone ran out.
+fn camp_hearth_stands(w: &World, cid: crate::ids::CommunityId, here: &Here) -> bool {
     let home = here.home;
+    let people: Vec<TilePos> = w
+        .communities
+        .iter()
+        .find(|c| c.id == cid)
+        .map(|c| {
+            w.agents
+                .iter()
+                .filter(|a| a.alive && c.members.contains(&a.id))
+                .map(|a| a.pos)
+                .collect()
+        })
+        .unwrap_or_default();
     let judge = w
         .nav
         .as_ref()
@@ -324,7 +409,10 @@ fn camp_hearth_stands(w: &World, here: &Here) -> bool {
     w.structures.iter().any(|s| {
         s.kind == StructureKind::Hearth
             && here.holds_at_home(s.pos)
-            && (!judge || crate::work::planner::stand_tile(w, home, s.pos).is_some())
+            && (!judge
+                || std::iter::once(home)
+                    .chain(people.iter().copied())
+                    .any(|from| crate::work::planner::stand_tile(w, from, s.pos).is_some()))
     })
 }
 
@@ -639,7 +727,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     // Rough or dressed (C67): rough stone is dressed at a bench as the work wants it.
     let rough_stone = count_kind(w, &here, ItemKind::RoughStone);
     let blocks = count_kind(w, &here, ItemKind::StoneBlock) + rough_stone;
-    let hearth_stands = camp_hearth_stands(w, &here);
+    let hearth_stands = camp_hearth_stands(w, cid, &here);
     let blocks_wanted = wanted_blocks_for_sites(w, cid) + if hearth_stands { 0 } else { 4 };
     // The hearth is costed in rough stone, and a requirement is met by its item kind exactly, so
     // a dressed block never satisfies it (#2101). A camp whose whole stock was dressed stone read
@@ -1407,7 +1495,8 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     if let (Some(origin), Some(stair_top)) = (house, stair) {
         // A cellar needs a reason (#1783): the stairs are begun only when the stores already hold
         // `CELLAR_FOOD_STACKS` stacks of food, or a cellar was begun before (stairs or digging
-        // there), so a finished house with six people and nothing stored digs nothing.
+        // there), so a finished house with six people and nothing stored digs nothing. Food shut
+        // away from everybody is not in the stores, as in the food ledger (`Fetch`).
         let begun = {
             let floor_layer = stair_top.offset(0, 0, -1);
             let ground = stair_top.offset(0, 0, -2);
@@ -1416,10 +1505,11 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                     .iter()
                     .any(|d| d.pos == floor_layer || d.pos == ground)
         };
+        let fetch = Fetch::new(w, cid, home);
         let stored = w
             .items
             .iter()
-            .filter(|it| it.kind.is_food() && here.holds_item(it))
+            .filter(|it| it.kind.is_food() && here.holds_item(it) && fetch.stack(it))
             .count();
         if house_complete(w, origin) && people >= 6 && (begun || stored >= CELLAR_FOOD_STACKS) {
             // Two levels down: through the floor layer, into the rock, so the house floor
@@ -1758,7 +1848,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
     crate::livestock::plan(w, home, food < hunt_below);
 
     // 8. Cooking: when a hearth stands and raw food is on hand, cook meals.
-    let hearth = hearth_to_cook_at(w, &here);
+    let hearth = hearth_to_cook_at(w, cid, &here);
     let raw = w
         .items
         .iter()
@@ -2207,7 +2297,7 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
                 continue;
             }
             let station = rc::recipe(id).station;
-            let at = station_to_use(w, station, &here);
+            let at = station_to_use(w, cid, station, &here);
             if let Some(at) = at {
                 let mut d = make(w, DesignationKind::Craft(id), at, 6);
                 d.community = Some(cid);
@@ -2871,19 +2961,39 @@ pub(crate) fn upper_storey_reason(
     }
 }
 
+/// Whether one of the community could stand at `p` to work there: from its home, or from where any
+/// living member stands, as `reachable_from` judges ground. A home shut in by a house whose door
+/// is not yet hung does not put every hearth and bench out of reach of the people outside it.
+fn someone_stands_at(w: &World, cid: crate::ids::CommunityId, home: TilePos, p: TilePos) -> bool {
+    let from = |q| crate::work::planner::stand_tile(w, q, p).is_some();
+    from(home)
+        || w.communities.iter().find(|c| c.id == cid).is_some_and(|c| {
+            c.members.iter().any(|m| {
+                w.agents
+                    .iter()
+                    .any(|a| a.id == *m && a.alive && from(a.pos))
+            })
+        })
+}
+
 /// The first finished station of a kind that the community holds and someone can stand at
 /// (#2071). The planner took the first in list order, so a bench sealed in stone, or cut off by
 /// water, that stood first took every order for its recipe: no worker could plan it, it was set
 /// aside after its failures, and the next pass posted the same order at the same bench while a
 /// second standing open was never used. Judged from the home, as `plan_for` judges the worker
 /// (`stand_tile`: the station's own tile if a way leads there, else a tile beside it).
-fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<TilePos> {
+fn station_to_use(
+    w: &mut World,
+    cid: crate::ids::CommunityId,
+    kind: StructureKind,
+    here: &Here,
+) -> Option<TilePos> {
     w.ensure_nav();
     w.structures
         .iter()
         .filter(|s| s.kind == kind && s.progress >= 1.0 && here.holds(s.pos))
         .map(|s| s.pos)
-        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+        .find(|p| someone_stands_at(w, cid, here.home, *p))
 }
 
 /// The first finished, lit hearth the community holds that a cook can stand beside (#2073). The
@@ -2893,7 +3003,7 @@ fn station_to_use(w: &mut World, kind: StructureKind, here: &Here) -> Option<Til
 /// used. Judged from the home, as `plan_for` judges the worker (`stand_tile`: the hearth's own
 /// tile if a way leads there, else a tile beside it). Nothing is posted when none can be reached.
 /// A hearth nearer a camp the community has left is not one of theirs to cook at (#1927).
-fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
+fn hearth_to_cook_at(w: &mut World, cid: crate::ids::CommunityId, here: &Here) -> Option<TilePos> {
     w.ensure_nav();
     w.structures
         .iter()
@@ -2903,7 +3013,7 @@ fn hearth_to_cook_at(w: &mut World, here: &Here) -> Option<TilePos> {
                 && s.hearth_status(&w.grid).is_ok()
         })
         .map(|s| s.pos)
-        .find(|p| crate::work::planner::stand_tile(w, here.home, *p).is_some())
+        .find(|p| someone_stands_at(w, cid, here.home, *p))
 }
 
 /// A finished upper room can host one workshop when no same-level site exists. Requiring every
@@ -3000,7 +3110,7 @@ fn building_chain(w: &mut World, cid: crate::ids::CommunityId, here: &Here, home
     }
     for (id, gap) in orders {
         let station = rc::recipe(id).station;
-        let Some(at) = station_to_use(w, station, here) else {
+        let Some(at) = station_to_use(w, cid, station, here) else {
             continue;
         };
         let open = w
@@ -3481,6 +3591,7 @@ fn palisade(w: &mut World, cid: crate::ids::CommunityId, home: TilePos) {
                 let q = w.grid.surface(x, y);
                 if ring.iter().any(|r| r.x == x && r.y == y)
                     || !w.grid.walkable(q)
+                    || w.grid.get(q).shape != Shape::Open
                     || w.grid.get(q).is_water()
                     || w.waters.dry_channel(q)
                 {
@@ -4325,6 +4436,21 @@ pub(crate) fn occupied(w: &World, trees: bool) -> std::collections::BTreeSet<Til
     set
 }
 
+/// The ground a building site near `near` must be reachable over (#1857): that of the living
+/// community with its home nearest `near` within the search (its home, or any member where they
+/// stand), else of the founding tile. Reaching a settlement's marker tile is not the test.
+fn site_reach(w: &World, near: TilePos, radius: i32) -> Reach {
+    match w
+        .communities
+        .iter()
+        .filter(|c| !c.dissolved && c.home.dist(near) <= radius.max(10))
+        .min_by_key(|c| (c.home.dist(near), c.id))
+    {
+        Some(c) => Reach::of(w, c.id, c.home),
+        None => Reach::from_tile(w, w.meta.founding_site),
+    }
+}
+
 pub fn find_flat_area(
     w: &World,
     near: TilePos,
@@ -4347,6 +4473,7 @@ pub fn find_flat_area_within(
 ) -> Option<TilePos> {
     let g = &w.grid;
     let taken = occupied(w, true);
+    let reach = site_reach(w, near, radius);
     let mut best: Option<(i32, TilePos)> = None;
     for r in 0..radius {
         for dy in -r..=r {
@@ -4387,13 +4514,7 @@ pub fn find_flat_area_within(
                         }
                     }
                 }
-                if ok
-                    && !w
-                        .nav
-                        .as_ref()
-                        .map(|n| n.reach(w.meta.founding_site, TilePos::new(x0, y0, gz + 1)))
-                        .unwrap_or(true)
-                {
+                if ok && !reach.has(w, TilePos::new(x0, y0, gz + 1)) {
                     ok = false;
                 }
                 if ok {
@@ -4415,6 +4536,7 @@ pub fn find_flat_area_within(
 pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -> Option<TilePos> {
     let g = &w.grid;
     let taken = occupied(w, false);
+    let reach = site_reach(w, near, 30);
     let mut best: Option<(i32, TilePos)> = None;
     for r in 0..30i32 {
         for dy in -r..=r {
@@ -4461,13 +4583,7 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
                         }
                     }
                 }
-                if ok
-                    && !w
-                        .nav
-                        .as_ref()
-                        .map(|n| n.reach(w.meta.founding_site, TilePos::new(x0, y0, gz + 1)))
-                        .unwrap_or(true)
-                {
+                if ok && !reach.has(w, TilePos::new(x0, y0, gz + 1)) {
                     ok = false;
                 }
                 if ok {
@@ -4490,25 +4606,25 @@ pub fn find_flat_area_with_trees(w: &World, near: TilePos, wdt: i32, hgt: i32) -
 /// with a reachable side and no order on them; failing those, the caverns' fungus trees within
 /// 60 (C58). Nearest first. The fetch planner asks the same (#164).
 pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
+    // Reachable by the community's people, home or members where they stand (#1857); with no
+    // navigation map built there is no reaching anything.
+    let reach = Reach::of_home(w, home);
+    let can_stand = |q: TilePos| w.nav.is_some() && w.grid.walkable(q) && reach.has(w, q);
     let mut trees: Vec<TilePos> = w
         .plants
         .iter()
         .filter(|p| p.alive && p.kind.is_tree() && p.mature() && home.dist(p.pos) <= 40)
         .map(|p| p.pos)
         .filter(|p| {
-            let g = &w.grid;
-            let nav = w.nav.as_ref();
-            [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                let q = p.offset(*dx, *dy, 0);
-                g.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
-            })
+            [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                .iter()
+                .any(|(dx, dy)| can_stand(p.offset(*dx, *dy, 0)))
         })
         .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
         .collect();
     // No timber left above: the fungus trees of the caverns are wood too (C58, the C19
     // "cavern settling" gap), if a way down reaches them.
     if trees.is_empty() {
-        let nav = w.nav.as_ref();
         trees = w
             .plants
             .iter()
@@ -4520,10 +4636,9 @@ pub fn chop_candidates(w: &World, home: TilePos) -> Vec<TilePos> {
             })
             .map(|p| p.pos)
             .filter(|p| {
-                [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                    let q = p.offset(*dx, *dy, 0);
-                    w.grid.walkable(q) && nav.map(|n| n.reach(home, q)).unwrap_or(false)
-                })
+                [(0, 1), (1, 0), (0, -1), (-1, 0)]
+                    .iter()
+                    .any(|(dx, dy)| can_stand(p.offset(*dx, *dy, 0)))
             })
             .filter(|p| !w.designations.iter().any(|d| d.pos == *p))
             .collect();

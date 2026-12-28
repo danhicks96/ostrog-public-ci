@@ -1026,3 +1026,41 @@ fn a_store_grows_inside_the_wall_once_it_stands() {
         );
     }
 }
+
+/// #1946: nobody raises a wall over a natural way up or down, so a ramp on the outline is not
+/// taken into the ring. Taken in, it was ordered again every hour and refused every time (seed 3
+/// of the 40-day games: 2,685 refused walls in a hundred days).
+#[test]
+fn a_ramp_on_the_outline_is_not_taken_into_the_ring() {
+    let (mut w, cid) = meadow(7312, 9);
+    let pal = ring_laid(&mut w, cid);
+    let mut rest = pal.ring.iter().copied().filter(|q| *q != pal.gate);
+    let (ramp, open) = (rest.next().unwrap(), rest.next_back().unwrap());
+    let mut t = w.grid.get(ramp);
+    t.shape = hf_sim::world::Shape::RampUp;
+    w.grid.set(ramp, t);
+    // Both tiles left out of the ring, as ground is that was not open when it was laid.
+    w.communities
+        .iter_mut()
+        .find(|c| c.id == cid)
+        .unwrap()
+        .palisade
+        .as_mut()
+        .unwrap()
+        .ring
+        .retain(|q| *q != ramp && *q != open);
+    w.designations.retain(|d| d.pos != ramp && d.pos != open);
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(w.grid.walkable(ramp));
+    w.meta.tick += TICKS_PER_HOUR;
+    hf_sim::systems::settlement::step(&mut w);
+    let c = w.communities.iter().find(|c| c.id == cid).unwrap();
+    let ring = &c.palisade.as_ref().unwrap().ring;
+    assert!(
+        ring.contains(&open),
+        "open ground on the outline is taken in"
+    );
+    assert!(!ring.contains(&ramp), "a ramp is not");
+    assert!(!w.designations.iter().any(|d| d.pos == ramp));
+}

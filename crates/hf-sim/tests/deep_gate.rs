@@ -244,7 +244,7 @@ fn through_the_night(w: &mut World) -> u64 {
 
 fn judged(w: &mut World, day: u64) {
     w.meta.tick = day * TICKS_PER_DAY + 18 * TICKS_PER_HOUR + 300;
-    hf_sim::justice::step(w);
+    hf_sim::justice::convene_and_judge(w);
 }
 
 #[test]

@@ -39,7 +39,12 @@ fn ev(id: u32, kind: EventKind) -> Event {
 }
 
 fn news(teller: AgentId, kin: AgentId, dead: AgentId) -> EventKind {
-    EventKind::BrokeTheNews { teller, kin, dead }
+    EventKind::BrokeTheNews {
+        teller,
+        kin,
+        dead,
+        taken: false,
+    }
 }
 
 fn told(teller: AgentId, listener: AgentId, dead: AgentId) -> EventKind {

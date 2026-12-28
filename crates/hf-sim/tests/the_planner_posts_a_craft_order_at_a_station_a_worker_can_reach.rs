@@ -306,3 +306,34 @@ fn a_hide_is_ordered_tanned_at_the_first_workbench_when_it_stands_open() {
     assert!(!at.is_empty(), "a tanning order is posted: {at:?}");
     assert!(at.iter().all(|p| *p == first), "{at:?}");
 }
+
+#[test]
+fn a_hide_is_ordered_tanned_when_only_the_home_tile_is_shut_in() {
+    let (mut w, cid) = valley_of(6712, 8);
+    let kind = hf_sim::work::recipes::recipe(recipes::LEATHER).station;
+    let h = home(&w, cid);
+    let bench = h.offset(0, 8, 0);
+    station(&mut w, kind, bench);
+    seal(&mut w, h);
+    for (k, a) in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.community == Some(cid))
+        .enumerate()
+    {
+        a.pos = h.offset(4 + k as i32 % 4, 4 + k as i32 / 4, 0);
+        a.from = a.pos;
+        a.path.clear();
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(!reaches(&w, cid, bench), "no way from the home itself");
+    let hides = h.offset(0, 6, 0);
+    w.create_item(ItemKind::Hide, 2, ItemPlace::Ground(hides), 0.6, "test");
+    for _ in 0..3 {
+        pass(&mut w);
+    }
+    let at = crafts_of(&w, recipes::LEATHER);
+    assert!(!at.is_empty(), "a tanning order is posted: {at:?}");
+    assert!(at.iter().all(|p| *p == bench), "{at:?}");
+}

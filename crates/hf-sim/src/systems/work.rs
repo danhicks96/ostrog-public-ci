@@ -398,6 +398,24 @@ pub fn run(w: &mut World, i: usize) -> bool {
             w.agents[i].practise(Skill::Hauling, 0.02, &mut w.skill_gains);
             advance(w, i);
         }
+        Step::Fill { source, .. } => {
+            // The vessel is filled where the water is (#1937): if it is no longer there, or the
+            // household has nothing left to carry it in, nothing is taken and nothing is poured.
+            let Some(cid) = w.designations[dix].community.or(w.agents[i].community) else {
+                return abort(w, i, "no household to fetch for");
+            };
+            let got = crate::water::fill(w, i, source, cid);
+            if got == 0 {
+                return abort(w, i, "no water to fetch");
+            }
+            if let Activity::Working { plan } = &mut w.agents[i].activity {
+                let cur = plan.cursor;
+                if let Some(Step::Fill { drawn, .. }) = plan.steps.get_mut(cur) {
+                    *drawn = got;
+                }
+            }
+            advance(w, i);
+        }
         Step::Discard { to } => {
             if !super::midden::deliver(w, i, to) {
                 return abort(w, i, "cannot use the midden");
@@ -1360,6 +1378,21 @@ fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> 
         let it = &w.items[ix];
         it.kind == kind && it.count == 1 && want.is_none_or(|m| m == it.material)
     })
+}
+
+/// The water the worker's plan drew at its source (`Step::Fill`), 0 if no filling step ran.
+fn drawn_water(w: &World, i: usize) -> u32 {
+    match &w.agents[i].activity {
+        Activity::Working { plan } => plan
+            .steps
+            .iter()
+            .find_map(|s| match s {
+                Step::Fill { drawn, .. } => Some(*drawn),
+                _ => None,
+            })
+            .unwrap_or(0),
+        _ => 0,
+    }
 }
 
 fn carried_pickup(w: &World, i: usize) -> Option<usize> {
@@ -2468,20 +2501,31 @@ fn apply_effect(
             let _ = station;
         }
         DesignationKind::FetchWater => {
-            // A vessel of water poured into the community's store (#433).
+            // The water the plan drew at the source is poured into the community's store
+            // (#433), if the barrel for it still stands beside the worker. Water that was never
+            // drawn (no filling step ran) is none to pour, and a barrel taken down leaves the
+            // water nowhere to go: no store changes, and nothing is credited (#1937).
             let cid = w.designations[dix].community.or(w.agents[i].community);
-            // No barrel, source or vessel left: no water is made (#1937).
-            if !cid.is_some_and(|cid| crate::water::fetch_can_complete(w, cid)) {
-                // The barrel gone for good retires the order; a missing vessel or a dry
-                // source may come right, so the work is put back and counted.
-                let gone = cid
-                    .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
-                    .is_none_or(|c| crate::water::barrel(w, c.home).is_none());
-                return refuse(w, dix, gone);
+            let drawn = drawn_water(w, i);
+            let at = w.agents[i].pos;
+            let store = cid.and_then(|cid| {
+                let k = w
+                    .communities
+                    .iter()
+                    .position(|c| c.id == cid && !c.dissolved)?;
+                Some((k, crate::water::barrel(w, w.communities[k].home)?))
+            });
+            let Some((k, b)) = store else {
+                // The barrel gone for good retires the order.
+                return refuse(w, dix, true);
+            };
+            if drawn == 0 || !near3(at, b) {
+                // A missing vessel or a dry source may come right, so the work is put back and
+                // counted.
+                return refuse(w, dix, false);
             }
-            if let Some(c) = cid.and_then(|cid| w.communities.iter_mut().find(|c| c.id == cid)) {
-                c.water = (c.water + crate::water::VESSEL).min(crate::water::STORE_MAX);
-            }
+            let c = &mut w.communities[k];
+            c.water = (c.water + drawn).min(crate::water::STORE_MAX);
             w.agents[i].practise(Skill::Hauling, 0.1, &mut w.skill_gains);
             let _ = station;
         }
@@ -2863,7 +2907,12 @@ fn apply_effect(
                 return false;
             }
         }
-        DesignationKind::Fish => crate::fish::caught(w, i, d.pos),
+        DesignationKind::Fish => {
+            if !crate::fish::has_water(w, d.pos) {
+                return false;
+            }
+            crate::fish::caught(w, i, d.pos)
+        }
         DesignationKind::Snare => {
             // A tile built over, flooded or already holding a snare takes none (#1936).
             if !crate::traps::site_ok(w, d.pos) {
@@ -3888,9 +3937,28 @@ mod fetch_water_tests {
         w.communities.iter().find(|c| c.id == cid).unwrap().water
     }
 
+    /// The worker fills the vessel at the well, if it can be filled, and is back at the barrel.
+    fn fill_and_return(w: &mut World, i: usize, id: DesignationId, cid: crate::ids::CommunityId) {
+        let home = w.communities[0].home;
+        let well = home.offset(6, 6, 0);
+        w.agents[i].pos = well.offset(1, 0, 0);
+        let source = crate::water::DrinkSource::Well(well);
+        let drawn = crate::water::fill(w, i, source, cid);
+        w.agents[i].pos = home;
+        w.agents[i].activity = Activity::Working {
+            plan: crate::work::plan::Plan {
+                designation: id,
+                steps: vec![Step::Fill { source, drawn }],
+                cursor: 0,
+                label: String::new(),
+            },
+        };
+    }
+
     #[test]
     fn control_a_fetch_with_barrel_source_and_vessel_pours_a_vessel() {
         let (mut w, i, id, cid) = staged();
+        fill_and_return(&mut w, i, id, cid);
         assert!(apply_effect(&mut w, i, id, None));
         assert_eq!(water(&w, cid), crate::water::VESSEL);
     }
@@ -3898,6 +3966,7 @@ mod fetch_water_tests {
     #[test]
     fn a_fetch_after_the_barrel_and_vessel_are_gone_makes_no_water() {
         let (mut w, i, id, cid) = staged();
+        fill_and_return(&mut w, i, id, cid);
         w.structures.retain(|s| s.kind != StructureKind::Barrel);
         w.items
             .retain(|it| it.kind != crate::items::ItemKind::Bucket);
@@ -3912,6 +3981,7 @@ mod fetch_water_tests {
         let (mut w, i, id, cid) = staged();
         w.items
             .retain(|it| it.kind != crate::items::ItemKind::Bucket);
+        fill_and_return(&mut w, i, id, cid);
         assert!(!apply_effect(&mut w, i, id, None));
         assert_eq!(water(&w, cid), 0);
         let d = w.designations.iter().find(|d| d.id == id).unwrap();

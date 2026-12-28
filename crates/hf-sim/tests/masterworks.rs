@@ -38,11 +38,32 @@ fn village(seed: u64) -> World {
 /// Push a major event through the pipeline's flush and the culture pass, as a real one goes.
 fn happen(w: &mut World, kind: EventKind) -> hf_sim::ids::EventId {
     let tick = w.meta.tick;
-    let id = w
-        .events
-        .push(tick, Some(TilePos::new(30, 30, 2)), Severity::Major, kind);
+    let at = TilePos::new(30, 30, 2);
+    let who = Event {
+        id: hf_sim::ids::EventId(0),
+        tick,
+        at: Some(at),
+        severity: Severity::Major,
+        kind: kind.clone(),
+    }
+    .participants();
+    let id = w.events.push(tick, Some(at), Severity::Major, kind);
     hf_sim::systems::flush::step(w);
     hf_sim::systems::culture::observe(w);
+    // Those it happened to remember it, as in play: a carver chooses what the people of the
+    // valley know, not a line of the record nobody learned (#1671).
+    for p in who {
+        if let Some(a) = w.agents.iter_mut().find(|a| a.id == p) {
+            a.remember(
+                tick,
+                hf_sim::mind::MemKind::Hardship,
+                hf_sim::mind::Subject::Place(at),
+                0.0,
+                0.6,
+                Some(id),
+            );
+        }
+    }
     id
 }
 

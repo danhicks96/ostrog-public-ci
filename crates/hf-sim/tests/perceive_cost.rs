@@ -615,7 +615,9 @@ fn water_equivalence_fixture(first_flags: u8) -> World {
         me.offset(4, 4, 0),
         me.offset(5, 4, 0),
     ] {
-        w.waters.foul.insert(p, 12);
+        w.waters
+            .foul
+            .insert(p, hf_sim::systems::water_quality::FOUL_HOURS); // fouled whole: W852-N weighs noticing by how foul
     }
     w.meta.tick = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
     w
@@ -702,8 +704,8 @@ fn fused_water_scan_preserves_smelled_foul_behind_a_wall() {
     }
     w.rebuild_caches();
     floods::survey(&mut w);
-    w.waters.foul.insert(TilePos::new(25, 29, 2), 12);
-    w.waters.foul.insert(TilePos::new(26, 29, 2), 12);
+    w.waters.foul.insert(TilePos::new(25, 29, 2), 24);
+    w.waters.foul.insert(TilePos::new(26, 29, 2), 24);
     w.meta.tick = 10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR;
 
     let w = looked_against_reference(w);

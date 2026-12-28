@@ -317,7 +317,7 @@ function = "receive_drink"
 category = "flat roll"
 off_class = "flat-fate-roll"
 decision_row = "—"
-forces = "r.gen::<f32>() < FLUX_CHANCE (0.2) * Sickness lean (NOTE: RNG keyed by agent+day, not per drink)"
+forces = "r.gen::<f32>() < FLUX_CHANCE (0.2) * Sickness lean * how foul the tile is (NOTE: RNG keyed by agent+day, not per drink)"
 
 [[site]]
 id = "A4-HLT-06"
@@ -713,7 +713,7 @@ function = "step"
 category = "timer or threshold"
 off_class = "timer-or-threshold"
 decision_row = "D48 / D140"
-forces = "Follow at hour 17 plus 300 ticks, judgement at 18 plus 300, midnight repute and missing food"
+forces = "Follow at hour 17 plus 300 ticks, hearings each quarter hour from 18:30 to 21:00, midnight repute and missing food"
 
 [[site]]
 id = "A4-SOC-116"
@@ -804,6 +804,24 @@ category = "bypass"
 off_class = "deliberation-bypass"
 decision_row = "—"
 forces = "Exile sets state and routes to an inhabited destination"
+
+[[site]]
+id = "A4-SOC-160"
+file = "justice.rs"
+function = "hearing_gather"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "D140"
+forces = "the judge and the accused are woken and sent to the hearth whatever they are like or want"
+
+[[site]]
+id = "A4-SOC-161"
+file = "justice.rs"
+function = "judge_all"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "D140"
+forces = "two evenings with nobody to sit let any case go, whatever was done, and two missed evenings get the accused judged in absence"
 
 [[site]]
 id = "A4-SOC-125"
@@ -1011,15 +1029,6 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "D240"
 forces = "Eating kin under community abhorrence and divine pressure forces a curse"
-
-[[site]]
-id = "A4-SOC-152"
-file = "deity.rs"
-function = "step"
-category = "hard-coded norm"
-off_class = "norm-needs-design"
-decision_row = "D201"
-forces = "Cause text containing fight, killed or stranger sets killing watch"
 
 [[site]]
 id = "A4-SOC-153"
@@ -1978,3 +1987,115 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "D406"
 forces = "one person to decide alone whether the food is given away"
+
+[[site]]
+id = "A4-SOC-157"
+file = "systems/society.rs"
+function = "EXILE_RETURN_PER_YEAR"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "D403"
+forces = "one yearly scale on every exile's chance of coming home at full pull; the pull itself is weighed"
+
+[[site]]
+id = "A4-SOC-158"
+file = "systems/society.rs"
+function = "RETURNED_DOUBT / RETURNED_LOVED"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "D403"
+forces = "one size of change at the first meeting with a returned exile, whatever the tie or the deed"
+# Added by #1987.
+
+[[site]]
+id = "A4-DEC-26"
+file = "systems/decide.rs"
+function = "step"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "#440"
+forces = "a fire in sight stops someone at a task at most once an hour, and unless they flee it or go to it they carry on, whatever the fire's size or how much their task matters"
+
+
+# Tagged with the older waiting PRs of board row W976 (#1902, #1590); no W158 inventory row.
+
+[[site]]
+id = "A4-W976-01"
+file = "systems/hazards.rs"
+function = "(module const)"
+category = "timer or threshold"
+off_class = "in-switch"
+decision_row = "#1681"
+forces = "ten days on every scorch mark, whatever the rain, the heat of the fire or the feet that cross it"
+
+[[site]]
+id = "A4-W976-02"
+file = "systems/strain.rs"
+function = "step"
+category = "cutoff"
+off_class = "in-switch"
+decision_row = "#197"
+forces = "three fixed pain cut-offs and three fixed weights on everyone"
+
+[[site]]
+id = "A4-W976-03"
+file = "systems/strain.rs"
+function = "step"
+category = "cutoff"
+off_class = "in-switch"
+decision_row = "#197"
+forces = "withdrawal in place of walking out for anyone who needs care, whatever their fear, ties or will"
+
+[[site]]
+id = "A4-WRK-48"
+file = "systems/bring.rs"
+function = "weight"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a base weight of 0.5 on taking held food to the store, a guess, whatever the store holds or the community lacks"
+
+[[site]]
+id = "A4-HLT-32"
+file = "systems/water_quality.rs"
+function = "hours_from"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "rotten food to foul water in straight proportion, wholly at one unit a water tile, a guess, the same for meat as for berries"
+
+[[site]]
+id = "A4-SOC-163"
+file = "mind/interactions.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "#317"
+forces = "the same terms and the same bar of 1.0 on everyone, and always the strongest act"
+
+[[site]]
+id = "A4-SOC-164"
+file = "social.rs"
+function = "resolve_interaction"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#317"
+forces = "the same quarter off the grief and 0.05 opinion, whoever comforts"
+
+[[site]]
+id = "A4-SOC-159"
+file = "social.rs"
+function = "resolve_interaction"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#317"
+forces = "the same 0.04 opinion lost and 0.15 anger, whoever needles"
+
+[[site]]
+id = "A4-SOC-165"
+file = "systems/strain.rs"
+function = "observe"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "#98"
+forces = "a captive's kin who know of the capture know at once when the captive is home or no longer held, whether or not they saw them or were told"

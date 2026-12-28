@@ -331,7 +331,7 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     if let Some(st) = w.overworld.sites.iter_mut().find(|x| x.id == site) {
         st.captives.push((id, tick));
     }
-    w.events.push(
+    let event = w.events.push(
         tick,
         Some(at),
         Severity::Major,
@@ -340,6 +340,8 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
             site: site_name,
         },
     );
+    // W765: those who saw it hold an account, and carry word to those who love the captive.
+    crate::accounts::saw_carried_off(w, id, at, event);
 }
 
 /// The valley's people nearest the camp: the living grown members of the community whose home
