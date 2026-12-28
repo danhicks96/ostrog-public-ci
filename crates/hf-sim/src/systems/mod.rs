@@ -67,11 +67,12 @@ pub const PIPELINE: &[Stage] = &[
     ("society", society::step),
     ("exile_return", society::exiles_return), // an exile may come back, rarely, distrusted (OST-574)
     ("returned_meet", society::returned_meet), // a returned exile is judged at first meeting (W601)
-    ("societies", crate::societies::step),    // secret societies, and betrayal (#322)
-    ("social", crate::social::step),          // good turns repaid (#295)
-    ("crafts", crafts::step),                 // crafts as personal knowledge: loss, lessons (C70)
-    ("fostering", crate::fostering::step),    // orphans taken in (#341)
-    ("ties", crate::ties::step),              // visits across a divided loyalty (#348)
+    ("night_drift", crate::mind::night_drift::hourly), // a person's own night moves with their life (OST-538)
+    ("societies", crate::societies::step),             // secret societies, and betrayal (#322)
+    ("social", crate::social::step),                   // good turns repaid (#295)
+    ("crafts", crafts::step), // crafts as personal knowledge: loss, lessons (C70)
+    ("fostering", crate::fostering::step), // orphans taken in (#341)
+    ("ties", crate::ties::step), // visits across a divided loyalty (#348)
     ("expedition", expedition::step),
     ("journeys", crate::journeys::step), // away on their own and back, still one of them (#347)
     ("tribute", crate::tribute::step),   // envoys with a demand, and the answer carried home

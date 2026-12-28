@@ -293,6 +293,12 @@ fn put_on(w: &mut World, i: usize, id: ItemId) {
     a.appearance.clothing_colour = dyed.unwrap_or((((q * 11.0) as u32 + a.id.0) % 12) as u8);
 }
 
+/// How many ticks at empty kill this person. Constitution differs: the frail go in two days, the
+/// hardy last six, so a famine thins a settlement instead of erasing it on one day.
+pub(crate) fn starves_in(a: &crate::agents::Agent) -> f32 {
+    TICKS_PER_DAY as f32 * (2.0 + a.genome.constitution() * 4.0)
+}
+
 /// Hunger at zero for three days kills. Counted on the needs stripe (every 20 ticks).
 fn starvation(w: &mut World) {
     // scaffold: forces death at hunger 0 for 2.0 + constitution * 4.0 days (partial — already constitution-graded).
@@ -307,10 +313,7 @@ fn starvation(w: &mut World) {
         }
         if a.needs.hunger <= 0.0 {
             a.starving_ticks += 20;
-            // Constitution differs: the frail go in two days, the hardy last six, so a
-            // famine thins a settlement instead of erasing it on one day.
-            let days = 2.0 + a.genome.constitution() * 4.0;
-            if a.starving_ticks as f32 >= TICKS_PER_DAY as f32 * days {
+            if a.starving_ticks as f32 >= starves_in(a) {
                 dead.push((a.id, "starvation".to_string()));
             }
         } else {

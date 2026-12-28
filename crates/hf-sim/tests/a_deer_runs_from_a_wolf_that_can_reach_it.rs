@@ -160,6 +160,36 @@ fn a_deer_stands_when_the_wolf_is_out_of_sight() {
 }
 
 #[test]
+fn a_wolf_behind_rock_sends_no_deer_running() {
+    // The other half of the issue's control: a wolf as near as the one the deer runs from, with a
+    // bank of rock between them. The deer has not seen it, so it roams.
+    let mut w = meadow(1695);
+    let deer = full_animal(&mut w, Species::Deer, at(30, 30));
+    let wolf = full_animal(&mut w, Species::Wolf, at(35, 30));
+    for y in 26..=34 {
+        for z in 1..=5 {
+            w.grid.set(
+                TilePos::new(33, y, z),
+                hf_sim::world::Tile::solid(hf_sim::world::Material::GRANITE),
+            );
+        }
+    }
+    w.rebuild_caches();
+    assert!(
+        !hf_sim::mind::perception::can_see(&w.grid, at(30, 30), at(35, 30)),
+        "the staging leaves the wolf in view"
+    );
+    let (away, toward, beside, samples) =
+        run_held(&mut w, deer, at(30, 30), wolf, at(35, 30), TICKS_PER_DAY);
+    assert!(samples >= 50, "only {samples} decisions sampled");
+    let s = share(away, toward, beside);
+    assert!(
+        s < 0.9,
+        "the deer ran from a wolf it had not seen (share {s:.2}, away={away} toward={toward})"
+    );
+}
+
+#[test]
 fn a_deer_still_runs_from_a_person() {
     // The existing human-threat control, unchanged by the fix.
     let mut w = meadow(1695);
