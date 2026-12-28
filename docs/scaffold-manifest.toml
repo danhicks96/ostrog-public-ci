@@ -2270,3 +2270,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "FROZE-2"
 forces = "how far the cold takes away the wish to sleep: none above warmth 0.25, fading to nothing at warmth 0, fixed"
+
+[[site]]
+id = "FROZE-DRY-01"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "FROZE-3"
+forces = "the search for dry ground round a flooded camp: rings 2 to 16 tiles out in eight directions, nearest first, fixed"

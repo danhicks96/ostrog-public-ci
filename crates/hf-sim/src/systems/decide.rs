@@ -4046,10 +4046,44 @@ fn choose(
                 .map(|c| c.home)
                 .filter(|h| w.grid.walkable(*h))
             {
-                consider(
-                    1.8 * survive,
-                    Goal::Seek(edge_of_camp(w, home, me, GROUP_RANGE / 2)),
-                );
+                // The edge of camp on their side. When the camp is in a flood's way (the flood
+                // that put the hearth out), the nearest dry ground round it that they can reach
+                // instead, where the others will have gone: people with no fire go toward the
+                // group and the old place, not stand still in the cold (FROZE-2/3, seed 5).
+                let edge = edge_of_camp(w, home, me, GROUP_RANGE / 2);
+                let dry = |p: &TilePos| {
+                    w.grid.walkable(*p)
+                        && !crate::systems::hazards::in_floods_way(w, *p)
+                        && !unsafe_ground(w, *p)
+                        && nav.reach(me, *p)
+                        && !a
+                            .work_cooldowns
+                            .get(&no_way_key(*p))
+                            .is_some_and(|until| *until > w.meta.tick)
+                };
+                let stand = if dry(&edge) {
+                    edge
+                } else {
+                    // scaffold: forces the search for dry ground round a flooded camp to rings 2, 4, ... 16 tiles out in eight directions, nearest ring first.
+                    (1..=8)
+                        .flat_map(|k| {
+                            let r = 2 * k;
+                            [
+                                (r, 0),
+                                (-r, 0),
+                                (0, r),
+                                (0, -r),
+                                (r, r),
+                                (-r, r),
+                                (r, -r),
+                                (-r, -r),
+                            ]
+                            .map(|(dx, dy)| w.grid.surface(home.x + dx, home.y + dy))
+                        })
+                        .find(dry)
+                        .unwrap_or(edge)
+                };
+                consider(1.8 * survive, Goal::Seek(stand));
             }
         }
     }

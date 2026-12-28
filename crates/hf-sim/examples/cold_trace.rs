@@ -87,7 +87,14 @@ fn main() {
                 .and_then(|c| w.communities.iter().find(|x| x.id == c))
             {
                 println!(
-                    "    home {:?} walkable {} indoors_me {} temp_here {:.1}",
+                    "    camp_flood in_way {} under {} | me in_way {}",
+                    hf_sim::systems::hazards::in_floods_way(&w, cm.home),
+                    hf_sim::systems::hazards::under_water(&w, cm.home),
+                    hf_sim::systems::hazards::in_floods_way(&w, a.pos)
+                );
+                println!(
+                    "    reach_home {:?} home {:?} walkable {} indoors_me {} temp_here {:.1}",
+                    w.nav.as_ref().map(|n| n.reach(a.pos, cm.home)),
                     (cm.home.x, cm.home.y, cm.home.z),
                     w.grid.walkable(cm.home),
                     hf_sim::systems::hazards::indoors(&w, a.pos),
@@ -112,6 +119,22 @@ fn main() {
                 for x in c.options.iter().filter(|x| x.cycle == "keep_warm") {
                     println!("    keep_warm rejected: {:?}", x.rejected);
                 }
+                for x in &c.options {
+                    println!(
+                        "      opt {} [{}] {:.2} rej {:?}",
+                        x.cycle, x.what, x.score, x.rejected
+                    );
+                }
+                println!(
+                    "    mode {:?} n_options {} seeks {:?}",
+                    c.mode,
+                    c.options.len(),
+                    c.options
+                        .iter()
+                        .filter(|x| x.cycle == "keep_together")
+                        .map(|x| (x.score, x.rejected))
+                        .collect::<Vec<_>>()
+                );
                 println!("    because {:?}; put_off {:?}", c.because, c.put_off);
             }
         }
