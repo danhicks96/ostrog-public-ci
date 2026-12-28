@@ -56,13 +56,25 @@ jobs:
           echo "code=$c" >> "$GITHUB_OUTPUT"
 
   docs-flags:
+    # Always runs, including docs-only PRs. Validate source contracts before
+    # spending hours on the Rust suite; train PRs also require exact table bytes.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: python3 -I tools/docs/readme_flags.py
+      - run: python3 -I tools/docs/readme_tables.py --check-maps
+      - run: python3 -I tools/tests/readme_tables_guard_test.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r tools/requirements-ci-art.txt
+      - name: Generate reference test assets
+        run: python3 tools/ci_source_assets.py
+      - name: Validate reference contracts
+        run: python3 -I tools/docs/readme_tables.py --ci
       - run: python3 -I tools/tests/event_inventory_test.py
       - run: python3 -I tools/docs/event_inventory.py --check
       - run: python3 -I tools/tests/ci_changes_test.py
@@ -151,12 +163,6 @@ jobs:
           }
       - run: cargo test --workspace --doc
         if: matrix.shard == 1
-      - name: README tables
-        if: matrix.shard == 1
-        run: |
-          python3 -I tools/tests/readme_tables_guard_test.py
-          python3 -I tools/docs/readme_tables.py --check || {
-            python3 -I tools/docs/readme_tables.py && git --no-pager diff docs/REFERENCE.md; exit 1; }
 
   rust:
     # Preserve one verdict for the complete Rust suite, even if a slice fails

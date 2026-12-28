@@ -6713,13 +6713,18 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 ### Regenerating the tables
 
     python3 tools/docs/readme_tables.py           # rewrite every generated block in this README
-    python3 tools/docs/readme_tables.py --check   # exit 1 if a block is out of date
+    python3 tools/docs/readme_tables.py --check   # train: exit 1 if a block is out of date
+    python3 tools/docs/readme_tables.py --validate-reference  # ordinary PR: validate source contracts
     python3 tools/docs/readme_images.py           # the thumbnail and contact sheets in docs/readme/
 
 `readme_tables.py` is stdlib only and rewrites only the text between each pair of
-BEGIN GENERATED and END GENERATED comment markers; everything else is hand-written. It also warns (and `--check` fails) when a
-client name array is out of order with its Rust enum, when `agents()` gains a field nobody
-documented, or when an asset has no provenance row. The HUD image `docs/readme/hud_seed1.png`
+BEGIN GENERATED and END GENERATED comment markers; everything else is hand-written. Ordinary
+PRs leave the generated blocks alone; the drain regenerates them once per train after the last
+merge, then checks their exact contents. String tables use source paths and literal text (and
+client function names) rather than line numbers so unrelated line movement does not churn them.
+Both validation modes fail on contract warnings, including a missing source, client name array
+out of order with its Rust enum, undocumented `agents()` field, or an asset without provenance.
+The save map remains strict in every mode. The HUD image `docs/readme/hud_seed1.png`
 is a shot: `tools/shots/shot.sh OUT.png --opening=steady --ticks=2400 --inspect=1`, resized
 to 1200x675.
 
