@@ -54,6 +54,10 @@ pub const GROUP_RANGE: i32 = 24;
 /// How near camp one with no bed or roof beds down for the night (#415).
 pub const SETTLE_RANGE: i32 = 8;
 
+/// The most pieces of firewood one person lays on a small fire.
+// scaffold: forces the most firewood laid on one small fire to 4 pieces (an armful), four hours of burning.
+const LAY_PIECES_MAX: u32 = 4;
+
 #[derive(Clone, Debug)]
 #[allow(dead_code)]
 enum Goal {
@@ -118,6 +122,9 @@ enum Goal {
     /// Appended (#1819): go and see whose grave it is, for someone who mourns a person they
     /// cannot place.
     LookAtGrave(TilePos),
+    /// Lay a small fire where they stand from firewood they carry (FROZE-3c): the cold with no
+    /// fire or roof to go to.
+    LightFire(TilePos),
 }
 
 impl Goal {
@@ -149,6 +156,7 @@ impl Goal {
             | Goal::Work(_)
             | Goal::Shade(_)
             | Goal::Warm(_)
+            | Goal::LightFire(_)
             | Goal::Respond(..)
             | Goal::Flee(_)
             | Goal::Tend(..)
@@ -251,6 +259,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         }
         Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
+        Goal::LightFire(at) => ("keep_warm", format!("light a fire at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
             format!("fight the fire at {at} by {}", t.name()),
@@ -995,6 +1004,40 @@ pub fn step(w: &mut World) {
                 },
             );
         }
+        if let Some(Goal::LightFire(at)) = &goal {
+            // Lay the pieces they carry and light them: the pieces are used up and the fire
+            // burns as long as they last (FROZE-3c). No pieces, no fire.
+            let held: Vec<(crate::ids::ItemId, u32)> = w
+                .items
+                .iter()
+                .filter(|it| {
+                    it.kind == crate::items::ItemKind::Firewood
+                        && it.place == ItemPlace::Carried(a_id)
+                })
+                .map(|it| (it.id, it.count))
+                .collect();
+            let total: u32 = held.iter().map(|h| h.1).sum();
+            let laid = total.min(LAY_PIECES_MAX);
+            if laid > 0 && crate::systems::fuel::light_campfire(w, *at, laid).is_some() {
+                let mut left = laid;
+                for (id, n) in held {
+                    let take = n.min(left);
+                    w.consume_item(id, take, "campfire fuel");
+                    left -= take;
+                }
+                let tick_now = w.meta.tick;
+                w.events.push(
+                    tick_now,
+                    Some(*at),
+                    Severity::Notable,
+                    EventKind::Chose {
+                        agent: a_id,
+                        what: "lit a small fire".to_string(),
+                        because: "cold, with no fire or roof to go to".to_string(),
+                    },
+                );
+            }
+        }
         if let Some(Goal::Welcome(band, _)) = &goal {
             // Setting out is chosen once per errand; picking the errand up again after an
             // interruption is the same errand, not a new choice on record (W1399).
@@ -1162,6 +1205,7 @@ pub fn step(w: &mut World) {
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
             Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
+            Some(Goal::LightFire(at)) => pause(at, TICKS_PER_HOUR as u32, Stay::Warming),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
                 // Only a known hearth at the end of this walk warrants the fire label.
@@ -4038,6 +4082,37 @@ fn choose(
                 Goal::Warm(t),
             );
         } else if a.needs.warmth < 0.25 {
+            // Cold with no fire or roof to go to: pieces of firewood in hand and the know-how
+            // to light them make a small fire where they stand. The nearer the camp, the
+            // more the walk wins; the farther, the more the fire does; a novice lights
+            // badly (FROZE-3c slice 2).
+            let pieces: u32 = w
+                .items
+                .iter()
+                .filter(|it| {
+                    it.kind == crate::items::ItemKind::Firewood
+                        && it.place == ItemPlace::Carried(a.id)
+                })
+                .map(|it| it.count)
+                .sum();
+            if pieces > 0
+                && !w.grid.over_head(me)
+                && w.grid.walkable(me)
+                && !crate::systems::hazards::in_floods_way(w, me)
+                && !crate::systems::hazards::indoors(w, me)
+            {
+                let to_camp = a
+                    .community
+                    .and_then(|c| w.communities.iter().find(|x| x.id == c))
+                    .map_or(32, |c| c.home.dist(me));
+                // scaffold: forces the pull of lighting a fire where they stand: 1.8 (a walk's worth) times ignition know-how (0.2 for a novice, plus a tenth per cooking level, to 1), times fuel (a third per piece to 1), times distance to camp over 16 tiles, between 0.3 and 1.6.
+                let know_how = (0.2 + a.skills.level(crate::mind::Skill::Cooking) / 10.0).min(1.0);
+                let fuel = (pieces as f32 / 3.0).min(1.0);
+                let far = (to_camp as f32 / 16.0).clamp(0.3, 1.6);
+                consider(1.8 * survive * know_how * fuel * far, Goal::LightFire(me));
+            }
+        }
+        if target.is_none() && a.needs.warmth < 0.25 {
             // No lit hearth or roof they know of: walk back toward the camp and the
             // others; close bodies lose less warmth (hazards.rs huddling). #467.
             if let Some(home) = a
