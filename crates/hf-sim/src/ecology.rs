@@ -335,7 +335,8 @@ fn incomers(w: &mut World) {
         .filter(|a| a.alive && browser(a.species) && a.kept.is_none())
         .count();
     let reach = reachable_game(w);
-    let carrion = !w.creatures.carrion.is_empty();
+    // Crows come for a carcass that still has meat on it, not for a kill the hunter emptied (#1691).
+    let carrion = crate::creatures::any_carrion_left(w);
     let wanted: [(Species, bool); 5] = [
         (Species::Deer, browse >= 40.0),
         (Species::Hare, browse >= 20.0),

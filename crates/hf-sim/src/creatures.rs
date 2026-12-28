@@ -24,6 +24,13 @@ pub struct CreatureState {
     pub migrants: Vec<crate::agents::Agent>,
     /// Where something died lately and until when the crows will come: (place, until, said).
     pub carrion: Vec<(TilePos, u64, bool)>,
+    /// #1691: the meat units still at each carrion site, in the same order as `carrion`. A
+    /// hunt that was harvested to the bone leaves none, so the crows are not drawn to it and
+    /// are not fed by it; a beast that died on its own leaves the whole of it. Sites from a
+    /// save older than this field have no entry and count as whole, until the first clean-up
+    /// pass writes them out.
+    #[serde(default)]
+    pub carrion_left: Vec<u32>,
     /// How many people each beast has hurt.
     pub wounds_by: Vec<(AgentId, u32)>,
     /// Who saw the White Hart last, and when.
@@ -90,47 +97,119 @@ pub fn carrion_near(w: &World, p: TilePos, reach: i32) -> Option<TilePos> {
     w.creatures
         .carrion
         .iter()
-        .filter(|(c, until, _)| {
+        .enumerate()
+        .filter(|(_, (c, until, _))| {
             *until > now && c.z == p.z && c.dist(p) <= reach && nav.reach(p, *c)
         })
-        .min_by_key(|(c, _, _)| c.dist(p))
-        .map(|(c, _, _)| *c)
+        // #1691: a carcass the crows can reach but that holds nothing edible is not worth the
+        // flight; only stock (or a carcass of unknown stock from an older save) draws them.
+        // Each carcass is read by its own place in the list, so two on one tile do not share
+        // the first one's meat.
+        .filter(|(k, _)| stock_of(w, *k) > 0)
+        .min_by_key(|(_, (c, _, _))| c.dist(p))
+        .map(|(_, (c, _, _))| *c)
 }
 
 /// How long what a hunter leaves of a harvested kill lasts (#1691).
 // scaffold: scraps of a kill last a flat six hours whatever the kill or the weather.
 const SCRAPS: u64 = 6 * TICKS_PER_HOUR;
 
+/// How many units of meat the beast `i` carries (#422, #1691): its kind against its weight,
+/// a yearling giving less and a big one more. The hunt pays this out at the kill; the carrion
+/// a death leaves accounts against it, so the same beast is not counted twice.
+pub fn meat_units(w: &World, i: usize) -> u32 {
+    let tick = w.meta.tick;
+    let species = w.agents[i].species;
+    // A deer is a few days of food for a family, not a single sitting.
+    let base = match species {
+        Species::Deer => 10,
+        Species::Boar => 7,
+        Species::Goat => 6,
+        Species::BlindCaveBear => 8,
+        // Nothing on a slime or a centipede anyone would eat (#423).
+        Species::Slime | Species::Centipede => 0,
+        _ => 2,
+    };
+    // As much as this one weighs against its kind (#422): a yearling gives less, a big one more.
+    ((base as f32 * w.agents[i].body_kg(tick) / crate::size::mean_kg(species)).round() as u32)
+        .max(u32::from(base > 0))
+}
+
+/// The meat units still on the carcass at place `k` in the carrion list (#1691). Read by the
+/// carcass's own place, never by its tile: two carcasses can lie on one tile and each keeps its
+/// own stock. A carcass with no entry in the stock list comes from a save older than the field
+/// and counts as whole, as it always did.
+fn stock_of(w: &World, k: usize) -> u32 {
+    w.creatures.carrion_left.get(k).copied().unwrap_or(u32::MAX)
+}
+
+/// Whether any carcass still has meat on it (#1691). A kill the hunter emptied brings no
+/// crow in from over the edge (ecology.rs); a carcass of unknown stock counts as whole.
+pub(crate) fn any_carrion_left(w: &World) -> bool {
+    (0..w.creatures.carrion.len()).any(|k| stock_of(w, k) > 0)
+}
+
+/// Lays a carcass at `at` with `left` units of meat on it, lasting `lasts` ticks. The one way
+/// to add a site: it keeps the stock list (#1691) in step with the sites. Sites already there
+/// without an entry (an older save) are written out as whole first, so the new stock lands
+/// beside its own site. A death on its own lasts a day; a harvested kill's scraps last hours.
+pub fn leave_carrion(w: &mut World, at: TilePos, lasts: u64, left: u32) {
+    let until = w.meta.tick + lasts;
+    let sites = w.creatures.carrion.len();
+    w.creatures.carrion_left.resize(sites, u32::MAX);
+    w.creatures.carrion.push((at, until, false));
+    w.creatures.carrion_left.push(left);
+}
+
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
-    // Every tick: deaths leave carrion.
+    // Every tick: deaths leave carrion (#1691: with what is left of it, and for how long).
     // A kill the hunter harvested leaves only scraps (#1691): the meat and hide are already in
-    // the hunter's hands, so what is left for the crows lasts hours, not a day. Any other death
-    // leaves the whole carcass.
-    let deaths: Vec<(TilePos, u64)> = w
+    // the hunter's hands, so what is left for the crows lasts hours, not a day, and holds no
+    // stock -- the beast was already counted out at the kill. A snare lays two meat at the snare
+    // and leaves the rest. A beast that died on its own leaves the whole of it for a day.
+    let deaths: Vec<(TilePos, u64, u32)> = w
         .last_events
         .iter()
-        .filter_map(|e| match e.kind {
-            EventKind::Died { .. } => e.at.map(|p| (p, TICKS_PER_DAY)),
-            EventKind::Hunted { .. } => e.at.map(|p| (p, SCRAPS)),
+        .filter_map(|e| match &e.kind {
+            EventKind::Died { agent, cause } => {
+                let taken = if cause == "snared" { 2 } else { 0 };
+                // The beast is dead by the flush; its entry stays in the roster for the
+                // lookup, and the weight it died at is the weight that feeds (#1691).
+                let whole = w
+                    .agents
+                    .iter()
+                    .position(|a| a.id == *agent)
+                    .map(|k| meat_units(w, k))
+                    .unwrap_or(0);
+                e.at.map(|at| (at, TICKS_PER_DAY, whole.saturating_sub(taken)))
+            }
+            EventKind::Hunted { .. } => e.at.map(|at| (at, SCRAPS, 0)),
             _ => None,
         })
         .collect();
-    for (p, lasts) in deaths {
-        w.creatures.carrion.push((p, tick + lasts, false));
+    for (p, lasts, left) in deaths {
+        leave_carrion(w, p, lasts, left);
     }
     if !tick.is_multiple_of(TICKS_PER_HOUR) {
         return;
     }
-    // A carcass picked over and gone greens the ground about it (ecology.rs, #486).
-    let spent: Vec<TilePos> = w
-        .creatures
-        .carrion
-        .iter()
-        .filter(|c| c.1 <= tick)
-        .map(|c| c.0)
-        .collect();
-    w.creatures.carrion.retain(|c| c.1 > tick);
+    // A carcass picked over and gone greens the ground about it (ecology.rs, #486). The
+    // stock list (#1691) is kept in step with the sites by construction: one pass, both
+    // rebuilt, so the two can never slide out of alignment.
+    let mut spent: Vec<TilePos> = Vec::new();
+    let mut kept: Vec<(TilePos, u64, bool)> = Vec::new();
+    let mut kept_left: Vec<u32> = Vec::new();
+    for (k, c) in w.creatures.carrion.iter().enumerate() {
+        if c.1 <= tick {
+            spent.push(c.0);
+        } else {
+            kept.push(*c);
+            kept_left.push(*w.creatures.carrion_left.get(k).unwrap_or(&u32::MAX));
+        }
+    }
+    w.creatures.carrion = kept;
+    w.creatures.carrion_left = kept_left;
     for at in spent {
         crate::ecology::carcass_spent(w, at);
     }
@@ -149,17 +228,38 @@ fn crows_gathered(w: &mut World) {
     let tick = w.meta.tick;
     for k in 0..w.creatures.carrion.len() {
         let (c, _, said) = w.creatures.carrion[k];
-        // The crows at it eat (ecology.rs, #486): fed crows bear young.
-        let at: Vec<usize> = (0..w.agents.len())
-            .filter(|&j| {
-                let a = &w.agents[j];
-                a.alive && a.species == Species::Crow && a.pos.z == c.z && a.pos.dist(c) <= 3
-            })
-            .collect();
+        // The crows at it eat (ecology.rs, #486): fed crows bear young. Only where there is
+        // still something to eat (#1691): a kill harvested to the bone feeds no one, and a
+        // site of unknown stock (an older save) feeds as it always did.
+        // Each crow that eats takes one unit of meat off the lot (#1691 conservation): the
+        // stock falls with the feeding, and a site picked clean stops drawing crows. A site of
+        // unknown stock (an older save) has no lot to debit, so it feeds as it always did.
+        let mut left = stock_of(w, k);
+        let at: Vec<usize> = if left > 0 {
+            (0..w.agents.len())
+                .filter(|&j| {
+                    let a = &w.agents[j];
+                    a.alive && a.species == Species::Crow && a.pos.z == c.z && a.pos.dist(c) <= 3
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut ate = 0;
         for &j in &at {
+            if left == 0 {
+                break; // the lot is picked clean; the rest go hungry
+            }
             crate::ecology::fed(w, j);
+            ate += 1;
+            if left != u32::MAX {
+                left = left.saturating_sub(1);
+            }
         }
-        let crows = at.len();
+        if left != u32::MAX {
+            w.creatures.carrion_left[k] = left;
+        }
+        let crows = ate;
         if said {
             continue;
         }
