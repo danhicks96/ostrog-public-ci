@@ -1413,7 +1413,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4822 strings (click to open)</summary>
+<details><summary>4829 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -2797,6 +2797,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | setup.rs | flora not drawn: |
 | shrines.rs | gave up on the shrine |
 | shrines.rs | found no place for it on their own ground |
+| shrines.rs | it burned |
+| shrines.rs | it was broken down |
 | shrines.rs | it burned |
 | shrines.rs | it was broken down |
 | shrines.rs | it was left behind at the old camp |
@@ -4772,6 +4774,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs | work_share |
 | view/alive.rs | ties_saturated |
 | view/alive.rs | ties_frozen |
+| view/alive.rs | limb_taken |
 | view/alive.rs | mood_hi |
 | view/alive.rs | mood_clamped |
 | view/alive.rs | work_share |
@@ -4837,6 +4840,10 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs | ice_witness_return |
 | view/alive.rs | ice_witness_before |
 | view/alive.rs | ice_fish |
+| view/alive.rs | far_hands_limb_taken |
+| view/alive.rs | limb_taken |
+| view/alive.rs | far_hands_limb_taken_n |
+| view/alive.rs | limb_taken |
 | view/alive.rs | glance_major_n |
 | view/alive.rs | glance_missed_major |
 | view/alive.rs | glance_eventful |

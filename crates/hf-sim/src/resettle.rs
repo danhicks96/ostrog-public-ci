@@ -29,10 +29,19 @@ pub fn span_days(engine: Engine, seed: u64, since: u64) -> u64 {
 /// Daily at midnight: once every community has ended (and one existed), start the clock.
 pub fn step(w: &mut World) {
     let tick = w.meta.tick;
-    if !tick.is_multiple_of(TICKS_PER_DAY) || w.fallow.is_some() {
+    if !tick.is_multiple_of(TICKS_PER_DAY) {
         return;
     }
-    if w.communities.is_empty() || w.communities.iter().any(|c| c.ended.is_none()) {
+    let people = w.communities.iter().any(|c| c.ended.is_none());
+    if w.fallow.is_some() {
+        // A valley someone has settled again no longer lies fallow (#48): the clock of the
+        // emptying they came after is spent, so the next emptying starts its own.
+        if people {
+            w.fallow = None;
+        }
+        return;
+    }
+    if w.communities.is_empty() || people {
         return;
     }
     let days = span_days(w.meta.engine, w.meta.seed, tick);

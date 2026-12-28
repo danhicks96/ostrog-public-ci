@@ -1,5 +1,147 @@
 # Fix log
 
+<!-- fixlog:2026-12-28-w1399-one-errand-one-record.md:1da4e4b02004b1f3781ac48dfbeea30a98bc9855fb846340f5ce634d45949ce1 -->
+## 2026-12-28 — Going out to welcome strangers is chosen once, not again after every pause (W1399)
+
+- Symptom: settlers were on record as choosing to go out to the strangers' camp again and again, 700
+  times in 12 days on seed 11.
+- Cause: an envoy pulled off the walk by a drink, a meal or a word was dropped from the errand, chose
+  it afresh, and each choice was recorded.
+- Fix: the errand stands while they still think strangers should be welcomed and the band is there
+  and not yet welcomed (`threat::envoys`). Taking it up again is not a new choice on record.
+- Guard: `tests/threats.rs::an_interrupted_welcome_is_resumed_not_chosen_and_recorded_again`: at most
+  one record for each person and band (16 before).
+
+<!-- fixlog:2026-12-28-issue-198-leaver-lying-hurt.md:c46805542045359baa7dd7c2207bd06d1e390dba96c786d6095158b4118282fd -->
+## 2026-12-28 — Someone lying hurt is no longer made to walk out
+
+- Symptom: a person on their way out of the region who was lying hurt got up at the next look for a way out and walked on, before they were able to (#198).
+- Cause: that look leaves alone somebody who is eating, foraging, drinking or asleep (`society::leaver_tending_need`), but lying hurt (`Activity::Down`) was not on the list.
+- Fix: it is now.
+- Guard: `active_food_water_and_rest_actions_are_not_replaced_by_an_exit_route` in `leavers.rs`.
+
+<!-- fixlog:2026-12-27-w1335-turning-back-is-weighed.md:e35b36ce53b3f620ecffacc03c9130b70c35410b71996917c695cffd58b2f181 -->
+## 2026-12-27 — Somebody who finds no way out weighs turning back (W1335, #1844)
+
+- Symptom: a leaver with no way out went on trying the same shut side until a fixed count was
+  reached, for a day or nearly two, however cold, hungry or fond of the others they were.
+- Cause: `STUCK_LEAVER_CHECKS` turned everybody back after the same number of failed tries.
+- Fix: the count is gone. After each failed try they weigh turning back (`turn_back_chance`): the
+  tries made, their worst need and warmth towards those they know pull them back, and resentment
+  holds them to it. A failed try aims at the next nearest side.
+- Guard: `tests/leavers.rs`: one with little reason to go turns back sooner than one driven out;
+  hunger, cold and more shut ways each raise the pull; a blocked leaver ends alive and has not left.
+
+<!-- fixlog:2026-12-27-w1285-why-a-shrine-was-lost.md:57487cc52c21f7eb0d768544d7cc8c419d61f18d9c2a187730fd77374fa91e11 -->
+## 2026-12-27 — A lost shrine is said to have burned only if it did (W1285, #1681)
+
+- Symptom: a shrine that was broken down could be said to have burned because a fire had marked the
+  ground beside or under it.
+- Cause: the reason was read from the scorched ground alone.
+- Fix: the code that removes a structure by fire, and the wear that breaks a shrine down, record the
+  cause (`World::note_end`, `structure_ends`, saved, the last 64 kept). `shrines::losses` reads that
+  first. With no record, only ground scorched after the shrine was raised says that it burned.
+- Guard: `tests/shrines.rs::a_shrine_loss_reads_the_recorded_cause_and_not_old_scorch`.
+
+<!-- fixlog:2026-12-27-w1280-depth-alone-is-no-heat.md:0ba7aae7c356b4c91ed33cdcc20102fa10b7572c13cf3e4830bbcb909237b66c -->
+## 2026-12-27 — Depth alone no longer makes people thirsty faster (W1280, #1638)
+
+- Symptom: someone six levels down in mild weather drank twice as fast as on the surface.
+- Cause: `needs::step` read the surface temperature carried down by the lapse (31 C there in 22 C
+  weather) as heat, while heat discomfort in `hazards.rs` leaves everyone below ground out of it.
+- Fix: below ground the weather and the depth add no thirst. Only a fire or furnace that warms them
+  there does, by half. On the surface the weather and the height keep their effect.
+- Guard: `tests/underground_thirst.rs`: depth adds nothing in mild or cooler weather, a hot day on
+  the surface still dries a body faster, and a heat wave does not reach someone below ground.
+
+<!-- fixlog:2026-12-27-w1277-kept-goats-are-not-wild.md:fb5e20c64577044dc7ca17f5bb5a81d1429c8027fbb1363da04e5d443c354e94 -->
+## 2026-12-27 — Goats people keep bear no wild kids and take no room from wild ones (W1277, #1605)
+
+- Symptom: kept goats bore unkept kids, and a herd of eight stopped a wild pair from breeding.
+- Cause: the daily wildlife pass, `animals::breed_and_age`, counted kept animals against the wild
+  cap and let them breed there, though a herd is bred by its own pass (`livestock.rs`).
+- Fix: the wild count and the wild parents are the unkept only. Kept animals still age and starve in
+  that pass, as every animal does.
+- Guard: `tests/kept_goats_wild_pass.rs`: a kept herd bears nothing there, a wild pair breeds beside
+  eight kept goats and with no herd about, and an old kept goat still dies of age.
+
+<!-- fixlog:2026-12-27-w1234-walled-in-patient.md:de6fa3bcca31133ee28d5cae9391e6debe5d33871393f033ac69bcf50f59183a -->
+## 2026-12-27 — A walled-in patient loses no limb, and far hands at a cut are counted (W1234, #407)
+
+- Symptom: nothing in the tests said that a healer who cannot get to a patient takes no limb, and the
+  alive report could not say how near the healer stood when one was taken.
+- Cause: the reach test in `health::limbs` had no guard, and `LimbTaken` was not counted.
+- Fix: no change to play. `AliveTally::observe_events` counts the limbs taken and those where healer
+  and patient stood more than one tile apart (`far_hands_limb_taken_n`, `far_hands_limb_taken`).
+- Guard: `tests/limbs.rs`: a patient sealed behind granite with the only healer thirty tiles off
+  gets no order to cut and keeps the limb; the same scene unsealed posts the cut. It fails when the
+  reach test is taken out.
+
+<!-- fixlog:2026-12-27-w1164-rout-ends-the-siege.md:5d53a6f366599947247f4bee44a149a8f4b7b26930c167eb0e196461adaa14b6 -->
+## 2026-12-27 — A siege that ends in a rout is over on record, and its people are relieved (W1164, #159)
+
+- Symptom: when a besieging host was beaten or dwindled away, no end of the siege went on record, so
+  nobody under it was relieved and the weight of it stayed.
+- Cause: `bands_step` settles a rout before it looks at how a camped host fares, and by then the host
+  was already going home.
+- Fix: `threat::rout` records the end of a camped host's siege itself, as driven off when the
+  settlers earned it and as dwindled otherwise.
+- Guard: `tests/siege_rout_relief.rs`: a routed host and a dwindled one both leave their people
+  relieved, and the siege ends once on record; a host that tires, a hungry band and a host broken on
+  its way in are the controls. `tests/sieges.rs::a_siege_weighs_on_the_settlement_while_it_lasts`
+  (#149) and `tests/fears.rs::a_cautious_witness_is_held_back_from_the_ice_more_than_a_bold_one`
+  (#161) come with it.
+
+<!-- fixlog:2026-12-27-w1139-second-emptying-recorded.md:579d1c8100496a37dd2daedc08c35b1bd04b89bfeb2705f4d1ece25451fc421a -->
+## 2026-12-27 — A territory settled again spends its fallow clock, so a second emptying is recorded (W1139, #48)
+
+- Symptom: the clock of the first emptying was still set long after a new community had settled;
+  when that one ended too, no second `ValleyFallow` came.
+- Cause: `resettle::step` returned while `w.fallow` was set and nothing cleared it. The test
+  `the_world_turns_back_to_the_valley` cleared it by hand.
+- Fix: at midnight a set clock is cleared once people of a community stand there again. The next
+  emptying then starts its own clock and gives one new line. `due` still has no reader (#1688).
+- Guard: `tests/resettle.rs`: a second emptying starts its own clock; an inhabited territory never
+  starts one; an empty one stepped through its due day changes nothing. The line that cleared the
+  clock by hand is out of `the_world_turns_back_to_the_valley`.
+
+<!-- fixlog:2026-12-27-w1128-hask-lets-the-broken-be.md:961fabed2d1f30ab17992b92c533ef72f1d92c2b5eba91da8925256ac4fbc702 -->
+## 2026-12-27 — Hask adds no threat points while a community is failing (W1128, #27)
+
+- Symptom: under Hask a failing or collapsed community went on gathering threat points every day.
+- Cause: the daily read in `storyteller::step` added the day's points whatever became of the
+  community; only the sending of bands was held back.
+- Fix: under Hask the read adds nothing while the worst living community is failing or collapsed
+  (fate 2 or 3). What is already held stays, and points rise again once the fate is below 2. Aun and
+  Mirre are unchanged, and a dissolved community's old fate does not count.
+- Guard: `tests/storyteller.rs::hask_adds_no_points_while_the_colony_is_broken`.
+
+<!-- fixlog:2026-12-27-w1122-binge-knows-food.md:e24558c08b05d80b7c937d1d68e668b0f8f0230c4f32f00dad906a2e21dc8c91 -->
+## 2026-12-27 — A breaking person binges only on food they know of (W1122)
+
+- Symptom: a hungry person who broke down turned to bingeing, and ate, because of food within six
+  tiles that lay behind a wall they had never looked past.
+- Cause: both the weight of a binge and the binge itself in `systems/strain.rs` took any food on the
+  ground within six tiles, whoever knew of it.
+- Fix: both ask `binge_reach`: food within six tiles that they see now, remember lying there, or
+  have at their feet.
+- Guard: `tests/binge_knows_food.rs`: berries behind the wall are left alone and those in plain sight
+  are eaten; a meal they remember behind the wall still counts.
+
+<!-- fixlog:2026-12-27-w1101-bed-nobody-can-walk-to.md:209aaed06b4c947817c9764bf165bb942f1a0bfbba452717cece791f469441cb -->
+## 2026-12-27 — A bed nobody can walk to no longer counts as a bed (W1101, #112)
+
+- Symptom: with every bed cut off by water over the head, tired people kept choosing a bed they
+  could not reach and never lay down where they were, until they collapsed (W275, cause B).
+- Cause: `consider_bed` checked `reachable` only under `multiple_targets`, which is off by default,
+  so a bed whose walk had just failed still set `bed_found`, and the ground (`SleepUnder`,
+  `SleepHere`) was never offered.
+- Fix: `consider_bed` skips a bed this person has just found no way to (their own
+  `work_cooldowns` entry for it, set by the failed walk, #553).
+- Guard: `tests/bed_unreachable.rs`: six tired people at 20:00 with six beds across a stream in
+  spate are asleep where they are after two hours (none before); with a ford somebody still reaches
+  their own bed.
+
 <!-- fixlog:2026-12-28-w578-watch-and-thefts.md:98292ac24d3a7f769093d80bb0f184a9ccf128057569003715344abdd2d1111b -->
 ## 2026-12-28 — The night watch is weighed, and a theft weighs on whoever knows of it (W578, #2014)
 

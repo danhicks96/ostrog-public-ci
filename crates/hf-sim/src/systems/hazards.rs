@@ -495,6 +495,9 @@ fn burn_out(w: &mut World, p: TilePos) {
         .map(|s| s.id)
         .collect();
     w.structures.retain(|s| !gone.contains(&s.id));
+    if !gone.is_empty() {
+        w.note_end(p, crate::structures::End::Burned);
+    }
     // Flammable supplies already delivered to an unfinished site here burn with the tile (#1668):
     // the order needs them again, and cancelling it refunds nothing for them.
     for d in w.designations.iter_mut().filter(|d| d.pos == p && !d.done) {
@@ -1517,6 +1520,12 @@ impl Heat {
             direct_heat,
             by_fire: direct_heat || matches!(shelter, Shelter::Room { heated: true }),
         }
+    }
+
+    /// Whether a fire or furnace in sight within three tiles, or one heating the closed tunnel they are in, warms the person at `p` (#1638:
+    /// below ground the thirst rule has only this to go by, no lapse of warmth by depth).
+    pub(super) fn beside_fire(&mut self, w: &World, p: TilePos) -> bool {
+        self.at(w, p, false).by_fire
     }
 
     /// Degrees below this person's comfort where they are losing warmth.

@@ -996,22 +996,31 @@ pub fn step(w: &mut World) {
             );
         }
         if let Some(Goal::Welcome(band, _)) = &goal {
+            // Setting out is chosen once per errand; picking the errand up again after an
+            // interruption is the same errand, not a new choice on record (W1399).
+            let under_way = w
+                .bands
+                .iter()
+                .find(|x| x.id == *band)
+                .is_some_and(|b| b.envoys.contains(&a_id));
             crate::threat::send_envoy(w, a_id, *band);
             let pos = w.agents[i].pos;
-            w.events.push(
-                tick,
-                Some(pos),
-                Severity::Notable,
-                EventKind::Chose {
-                    agent: a_id,
-                    what: "went out to the strangers' camp".to_string(),
-                    because: crate::mind::beliefs::phrase(
-                        crate::mind::beliefs::Topic::Strangers,
-                        -1.0,
-                    )
-                    .to_string(),
-                },
-            );
+            if !under_way {
+                w.events.push(
+                    tick,
+                    Some(pos),
+                    Severity::Notable,
+                    EventKind::Chose {
+                        agent: a_id,
+                        what: "went out to the strangers' camp".to_string(),
+                        because: crate::mind::beliefs::phrase(
+                            crate::mind::beliefs::Topic::Strangers,
+                            -1.0,
+                        )
+                        .to_string(),
+                    },
+                );
+            }
         }
         let a2 = &mut w.agents[i];
         if let (Some(c), Some(Goal::Search(who, at))) = (&mut w.meta.crossing, &goal) {
@@ -2149,7 +2158,8 @@ fn consider_bands(w: &World, i: usize, consider: &mut impl FnMut(f32, Goal)) {
         // Going out to the strangers takes knowing where they are: a member in sight now or
         // remembered, as with confronting. The band's `sighted` flag is anyone's glance, so a
         // person who has seen none of them has nothing to walk out to.
-        if !b.welcomed && !b.envoys.contains(&a.id) && a.beliefs.lean(Topic::Strangers) < -0.1 {
+        // (An envoy already out is offered it too, to resume the walk after an interruption.)
+        if !b.welcomed && a.beliefs.lean(Topic::Strangers) < -0.1 {
             if let Some((_, at)) = known_band_member(w, a, me, b, 45) {
                 // "Strangers are welcome" and "in hunger you share" are the negative stances.
                 let kind = a.beliefs.weight(Topic::Strangers, -1.0)
@@ -4268,6 +4278,12 @@ fn choose(
         let mut consider_bed = |id, at| {
             if sleeping_places.is_taken(id, a.id)
                 || (w.policy.multiple_targets && !reachable(&Goal::SleepBed(id, at)))
+                // A bed this person has just found no way to (deep water between, #553, #112)
+                // is no choice either, or it keeps `bed_found` set and they are never offered
+                // the ground, and never lie down until they collapse.
+                || a.work_cooldowns
+                    .get(&no_way_key(at))
+                    .is_some_and(|t| *t > w.meta.tick)
             {
                 return false;
             }

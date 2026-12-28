@@ -606,6 +606,10 @@ pub struct AliveTally {
     ice_fell: BTreeMap<AgentId, TilePos>,
     /// The fish caught through the ice by anyone (OST-348: `ice_fish`).
     ice_fish: u64,
+    /// Per event kind (a `kind_name`): (far, all) of the events of that kind in which the doer
+    /// stood more than one tile from the one it was done to when it happened (W1234, #407; the
+    /// ring of #410 reads these). Only `limb_taken` is counted so far.
+    far_hands: BTreeMap<&'static str, (u32, u32)>,
     /// The latest tick `observe_events` was called at (`w.meta.tick`), which a death's 20 days
     /// after are settled against (OST-348).
     ice_now: u64,
@@ -896,6 +900,7 @@ impl AliveTally {
             ice_deaths: Vec::new(),
             ice_fell: BTreeMap::new(),
             ice_fish: 0,
+            far_hands: BTreeMap::new(),
             ice_now: 0,
             term_sums: [0.0; 5],
             term_n: 0,
@@ -1171,6 +1176,18 @@ impl AliveTally {
             if e.severity >= Severity::Notable {
                 if let Some(at) = e.at {
                     self.eventful_watch.push((e.tick, at));
+                }
+            }
+        }
+        // W1234 (#407): a limb is cut by a healer who stands beside the patient. Count each cut
+        // and those where the two were more than one tile apart; read only, no effect on play.
+        for e in events {
+            if let EventKind::LimbTaken { agent, by, .. } = &e.kind {
+                let pos = |id: &AgentId| w.agents.iter().find(|a| a.id == *id).map(|a| a.pos);
+                if let (Some(p), Some(h)) = (pos(agent), pos(by)) {
+                    let c = self.far_hands.entry("limb_taken").or_default();
+                    c.1 += 1;
+                    c.0 += u32::from(p.dist(h) > 1);
                 }
             }
         }
@@ -1670,6 +1687,9 @@ impl AliveTally {
     ///   `observe_events`, so a death late in a run is not read as a short return; 0.0 when none
     ///   has.
     /// - `ice_fish`: the fish caught through the ice by anyone, a count.
+    /// - `far_hands_limb_taken`, `far_hands_limb_taken_n` (W1234, #407): the limbs taken while
+    ///   the healer stood more than one tile from the patient, and all limbs taken, both seen by
+    ///   `observe_events` from the positions at the tick of the event; 0 and 0 when none.
     /// - `grief_n`: the bereavements opened (one per bereaved person per death), including any
     ///   with no point yet; each key below reads the bereavements that have what it needs, so it
     ///   can rest on fewer than `grief_n`.
@@ -1835,6 +1855,14 @@ impl AliveTally {
             ("ice_witness_return", ice_return),
             ("ice_witness_before", ice_before),
             ("ice_fish", self.ice_fish as f64),
+            (
+                "far_hands_limb_taken",
+                f64::from(self.far_hands.get("limb_taken").map_or(0, |c| c.0)),
+            ),
+            (
+                "far_hands_limb_taken_n",
+                f64::from(self.far_hands.get("limb_taken").map_or(0, |c| c.1)),
+            ),
             ("glance_major_n", glance_n),
             ("glance_missed_major", glance_missed),
             ("glance_eventful", glance_eventful),

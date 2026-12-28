@@ -735,3 +735,34 @@ fn a_child_takes_up_a_parents_fear_of_the_ice() {
     ));
     let _ = cid;
 }
+
+/// OST-449 (#161): of two who saw the same drowning, the cautious one is held back from the
+/// ice more than the bold one. Someone asleep at the time is not held back at all.
+#[test]
+fn a_cautious_witness_is_held_back_from_the_ice_more_than_a_bold_one() {
+    let base = frozen_pond(1);
+    let weight = |caution: f32, slept: bool| {
+        let mut p = base.clone();
+        let k = p.others[0];
+        p.w.agents[k].dispositions = Some(Dispositions {
+            caution,
+            ..Dispositions::default()
+        });
+        if slept {
+            sleep(&mut p.w, k);
+        }
+        through_the_ice(&mut p);
+        hold_frozen(&mut p.w, -5.0);
+        let order = post_fishing(&mut p.w, p.spot);
+        // Fed and with food in store, so hunger does not set the fear aside.
+        hf_sim::fears::lean(&p.w, &p.w.agents[k], order, Some(10.0))
+    };
+    let (cautious, middling, bold) = (weight(0.9, false), weight(0.5, false), weight(0.1, false));
+    println!("order weights: cautious {cautious:.4}, middling {middling:.4}, bold {bold:.4}");
+    assert!(cautious < middling && middling < bold && bold < 1.0);
+    assert!(
+        middling <= 0.5,
+        "a middling witness is held back by half or more"
+    );
+    assert!(close(weight(0.5, true), 1.0), "a sleeper saw nothing");
+}
