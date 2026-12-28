@@ -52,7 +52,11 @@ python3 tools/audio/audio_report.py "${TMPDIR:-/tmp}/hf_audio_report.png" > /dev
 links="$(git ls-files -s | awk '$1=="120000"{print $4}')"
 if [ -n "$links" ]; then echo "tracked symlinks are not allowed: $links" >&2; exit 1; fi
 # The README's generated tables (strings, assets, bridge layout, pipeline) must match the code.
-python3 -I tools/docs/readme_tables.py --check
+# Ordinary changes validate contracts; the drain owns the generated reference.
+case "$(git symbolic-ref --quiet --short HEAD || true)" in
+  chore/train-*) python3 -I tools/docs/readme_tables.py --check ;;
+  *) python3 -I tools/docs/readme_tables.py --validate-reference ;;
+esac
 # A mapped generator source that vanishes must fail --check, not shrink a table.
 python3 -I tools/tests/readme_tables_guard_test.py
 # Every client flag and CLI command and option is in the README (#188).
@@ -95,6 +99,8 @@ else
 fi
 python3 -I tools/tests/public_boundary_guard_test.py
 python3 -I tools/tests/hygiene_rules_guard_test.py
+python3 -I tools/tests/fixlog_test.py
+python3 -I tools/docs/fixlog.py
 python3 -I tools/tests/repo_settings_guard_test.py
 python3 -I tools/tests/enum_order_test.py   # the enum guard must fail closed on bad refs and failed Git reads
 # Saved enums keep their variants' positions: each enum at the last tag is an unchanged prefix

@@ -18,7 +18,8 @@ def main() -> None:
         for line in FORBIDDEN.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    text = FIXLOG.read_text(encoding="utf-8")
+    files = [FIXLOG, *sorted((FIXLOG.parent / "fixlog.d").glob("*.md"))]
+    text = "\n".join(path.read_text(encoding="utf-8") for path in files)
     hits = [pattern for pattern in patterns if re.search(pattern, text, re.IGNORECASE)]
     assert not hits, f"forbidden public history patterns: {hits}"
     print("PUBLIC HYGIENE GUARD OK")

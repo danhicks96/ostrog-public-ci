@@ -3,6 +3,8 @@
 
     python3 tools/docs/readme_tables.py           # rewrite the generated blocks in docs/REFERENCE.md
     python3 tools/docs/readme_tables.py --check   # fail on stale reference or data map
+    python3 tools/docs/readme_tables.py --validate-reference  # check contracts, defer table drift
+    python3 tools/docs/readme_tables.py --ci  # strict on train PRs and main runs
     python3 tools/docs/readme_tables.py --check-maps  # asset-independent data map check
 
 docs/REFERENCE.md has blocks fenced by `<!-- BEGIN GENERATED: name -->` and `<!-- END GENERATED: name -->`.
@@ -12,10 +14,10 @@ Blocks:
   strings-sim     every player-visible sentence the simulation can produce: feed and history
                   narration per EventKind, past lives, belief phrases, techniques, activities,
                   thoughts, breaks, customs, the Engine, body, items, recipes, and an index of
-                  every other string literal in crates/hf-sim/src (file:line), so a tester can
+                  every other string literal in crates/hf-sim/src (file and literal), so a tester can
                   find where any line on screen comes from.
   strings-client  string literals in the Godot client scripts (on-screen text and console
-                  output such as SHOT_SAVED / UNKNOWN_FLAG), with file:line.
+                  output such as SHOT_SAVED / UNKNOWN_FLAG), with file and function.
   assets          every file under godot/assets with pixel size, frame layout and generator,
                   the sounds.json manifest, and the client's enum-to-sprite name arrays checked
                   against the Rust enums (a mismatch is printed and fails --check).
@@ -715,14 +717,14 @@ def strings_sim():
                 continue
             src = strip_tests(read(p))
             cov = covered.get(os.path.normpath(p), [])
-            rows.extend((f'{r}:{ln}', display) for ln, display in inventory_literals(src, cov))
+            rows.extend((r, display) for _, display in inventory_literals(src, cov))
     parts.append('#### Every other string in the simulation\n\nAll remaining string literals in '
                  '`crates/hf-sim/src` outside tests, panics and the tables above: death causes, '
                  'fire causes, plan-failure reasons, caravan purposes and road stories, choices, '
                  'search notes, save errors and so on. If a line on screen is in none of the '
                  'tables above, search this one for its fixed words.\n\n<details><summary>'
                  f'{len(rows)} strings (click to open)</summary>\n\n'
-                 + table(['file:line', 'string'], rows) + '\n\n</details>')
+                 + table(['file', 'string'], rows) + '\n\n</details>')
     return '\n\n'.join(parts)
 
 
@@ -742,7 +744,7 @@ def strings_client():
             WARNINGS.append(f'client string source missing: {rel(p)}')
             continue
         func = ''
-        for ln, line in enumerate(read(p).split('\n'), 1):
+        for line in read(p).split('\n'):
             fm = re.match(r'\s*func\s+(\w+)', line)
             if fm:
                 func = fm.group(1)
@@ -760,17 +762,17 @@ def strings_client():
                 words = re.sub(r'%[-+\d.]*[sdf]|\[/?\w+(=[^\]]*)?\]|\\n', ' ', s)
                 if not re.search(r'[A-Za-z]{2,}', words) or re.search(r'bus\s*=\s*$', before):
                     continue
-                row = (f'godot/scripts/{name}:{ln}', func, unescape(s))
+                row = (f'godot/scripts/{name}', func, unescape(s))
                 (rows_console if 'print(' in before else rows_screen).append(row)
     return ('#### On screen\n\nHUD, feed, inspect panel, History, away summary, settings and the '
             'arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and '
             '`[color=...]` are BBCode.\n\n<details><summary>'
             f'{len(rows_screen)} strings (click to open)</summary>\n\n'
-            + table(['file:line', 'function', 'string'], rows_screen)
+            + table(['file', 'function', 'string'], rows_screen)
             + '\n\n</details>\n\n#### Console (stdout)\n\nWhat the client prints; scripts and '
             'testers grep for these (SHOT_SAVED, SHOT_FAILED, UNKNOWN_FLAG, SAVE, LOAD, '
             'IGNITE, FOOTAGE_FRAME, FOOTAGE_DONE, WIZARD_SHOT).\n\n'
-            + table(['file:line', 'function', 'string'], rows_console))
+            + table(['file', 'function', 'string'], rows_console))
 
 
 # ------------------------------------------------------------------ assets
@@ -1042,9 +1044,19 @@ def update_save_map(check):
     return True
 
 
+def strict_reference_ci(event, head):
+    # Ordinary PRs defer generated text to the drain train. The event and head are
+    # the runner-provided metadata, not interpolated shell input.
+    return event != 'pull_request' or head.startswith('chore/train-')
+
+
 def main():
-    check = '--check' in sys.argv or '--check-maps' in sys.argv
-    ok = update_save_map(check)
+    ci = '--ci' in sys.argv
+    strict = ('--check' in sys.argv or '--check-maps' in sys.argv
+              or (ci and strict_reference_ci(os.environ.get('GITHUB_EVENT_NAME', ''),
+                                             os.environ.get('GITHUB_HEAD_REF', ''))))
+    read_only = strict or ci or '--validate-reference' in sys.argv
+    ok = update_save_map(read_only)
     if not ok:
         sys.exit(1)
     if '--maps' in sys.argv or '--check-maps' in sys.argv:
@@ -1058,11 +1070,17 @@ def main():
     new = replace_block(new, 'pipeline', pipeline())
     for w in WARNINGS:
         print('WARNING:', w, file=sys.stderr)
-    if check:
-        if new != text or WARNINGS:
+    if WARNINGS:
+        print('reference contracts failed; fix the generator warnings before regenerating', file=sys.stderr)
+        sys.exit(1)
+    if read_only:
+        if strict and new != text:
             print('docs/REFERENCE.md generated tables are out of date: run python3 tools/docs/readme_tables.py', file=sys.stderr)
             sys.exit(1)
-        print('README tables up to date')
+        if new != text:
+            print('reference contracts valid; generated table drift deferred to the drain train')
+        else:
+            print('README tables up to date')
         return
     if new != text:
         with open(README, 'w', encoding='utf-8') as f:
