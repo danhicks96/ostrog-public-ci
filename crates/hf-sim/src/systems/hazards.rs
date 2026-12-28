@@ -116,6 +116,8 @@ pub fn step(w: &mut World) {
         w.clear_stale_undertakings();
     }
     if tick % TICKS_PER_HOUR == 300 {
+        // What they see is the water as it stood before this hour's flood step.
+        crossing_step(w);
         flood_step(w);
         cold_step(w);
         fade_scorch(w);
@@ -135,6 +137,52 @@ fn fade_scorch(w: &mut World) {
         .tick
         .saturating_sub(SCORCH_DAYS * crate::time::TICKS_PER_DAY);
     w.scorched.retain(|_, t| *t >= cut);
+}
+
+/// How near a hearth someone must be to see how the water by it stands (W691-S10).
+// scaffold: the eight tiles are a feel choice, for the maintainer.
+const LOOK: i32 = 8;
+
+/// Hourly, while there is flood water about: an awake person who can see a hearth they know keeps
+/// how the water by it looked, and when. Records only: nothing weighs it here. Dangerous is a full
+/// spate; rising is anything short of it that people already get out of the way of (`FLEE_STAGE`).
+fn crossing_step(w: &mut World) {
+    use crate::mind::knowledge::{Known, CROSSING_CALM, CROSSING_DANGEROUS, CROSSING_RISING};
+    if w.flooded.is_empty() && w.waters.full.is_empty() {
+        return;
+    }
+    let now = w.meta.tick;
+    let hearths: Vec<(crate::ids::StructureId, TilePos)> = w
+        .structures
+        .iter()
+        .filter(|s| s.kind == crate::structures::StructureKind::Hearth)
+        .map(|s| (s.id, s.pos))
+        .collect();
+    for (id, at) in hearths {
+        let danger = flood_danger(w, at);
+        let tag = if danger <= 0.0 {
+            CROSSING_CALM
+        } else if danger < 1.0 {
+            CROSSING_RISING
+        } else {
+            CROSSING_DANGEROUS
+        };
+        for i in 0..w.agents.len() {
+            let a = &w.agents[i];
+            let sees = a.alive
+                && !a.activity.is_asleep()
+                && a.pos.z == at.z
+                && a.pos.dist(at) <= LOOK
+                && a.knowledge.get(Known::Structure(id)).is_some()
+                && a.pos.dist(at) <= super::perceive::sight_radius(w, a, now)
+                && crate::mind::perception::line_of_sight(&w.grid, a.pos, at);
+            if sees {
+                w.agents[i]
+                    .knowledge
+                    .note(Known::Crossing(at), at, now, tag);
+            }
+        }
+    }
 }
 
 /// What burns at `p`, and for how long: 0 means nothing.
@@ -1247,12 +1295,20 @@ pub fn flood_danger(w: &World, p: TilePos) -> f32 {
 }
 
 /// How much `a` dreads the flood water near `p`, against their own cold (W691-S3): nothing with no
-/// flood near, more the more dangerous the water and the warmer they are. At 1 the water and the
-/// cold weigh the same.
+/// flood near, more the more dangerous the water and the warmer they are, less with company at the
+/// water (W691-S6). At 1 the water and the cold weigh the same.
 // scaffold: the 3.0 is a feel constant (how much more a full spate weighs than their last
 // warmth), the same for the bold and the careful, for the maintainer to set.
 pub fn flood_dread(w: &World, a: &Agent, p: TilePos) -> f32 {
-    3.0 * flood_danger(w, p) * a.needs.warmth.clamp(0.0, 1.0)
+    let danger = flood_danger(w, p);
+    if danger <= 0.0 {
+        return 0.0;
+    }
+    let warmth = a.needs.warmth.clamp(0.0, 1.0);
+    // Company helps someone face the water for a fire they need. The warmer they are the less it
+    // counts, so friends at a hearth do not keep each other there as the river rises.
+    let ease = crate::systems::decide::company_by(w, a, p) * (1.0 - warmth * warmth);
+    3.0 * danger * warmth / (1.0 + ease)
 }
 
 /// Whether `a` would leave a fire at `p` for the flood by it, or not set out for it: the water is

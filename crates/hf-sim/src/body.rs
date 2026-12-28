@@ -518,6 +518,18 @@ impl Body {
     pub fn needs_tending(&self) -> bool {
         self.needs_care() || self.bleeds_on()
     }
+    /// Whether medicine would still do something nursing has not: a wound bad enough to care for,
+    /// bleeding or gone bad that nobody has treated, or an untreated illness (#198).
+    pub fn wants_medicine(&self) -> bool {
+        self.bleeds_on()
+            || self.wounds.iter().any(|w| {
+                w.infected || (w.treated.is_none() && (w.severity >= 0.35 || w.bleeding > 0.0))
+            })
+            || self
+                .illness
+                .as_ref()
+                .is_some_and(|ill| ill.treated.is_none() && ill.severity >= 0.4)
+    }
     /// Work speed factor from the body alone.
     pub fn work_factor(&self) -> f32 {
         let mut f = 1.0 - self.worst_wound() * 0.5 - self.ill() * 0.4;

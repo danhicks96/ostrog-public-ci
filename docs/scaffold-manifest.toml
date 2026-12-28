@@ -1292,6 +1292,33 @@ decision_row = "D101"
 forces = "Older-child floor again in conversation"
 
 [[site]]
+id = "A4-W765-01"
+file = "accounts.rs"
+function = "keep"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "word that someone was carried off weighs -(0.1 + 0.5 x bond) x 0.7, the bond being liking plus 0.4 for kin, the same for everyone who hears"
+
+[[site]]
+id = "A4-W765-02"
+file = "accounts.rs"
+function = "unsettled"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "hope for a captive fades over HOPE_DAYS (60) at one pace for everyone, whatever they are like or have seen"
+
+[[site]]
+id = "A4-W765-03"
+file = "accounts.rs"
+function = "unsettled"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "—"
+forces = "only a bond of 0.3 or more hopes or dreads at all; a day of hope is 0.1 x bond and a day of dread -(0.3 + 0.4 x bond) x 0.7"
+
+[[site]]
 id = "A4-SOC-65"
 file = "social.rs"
 function = "observe"
@@ -1944,6 +1971,24 @@ decision_row = "D401"
 forces = "one weight of flood danger against cold on everyone, whatever their nerve or what floods have taught them"
 
 [[site]]
+id = "W691-05"
+file = "systems/decide.rs"
+function = "company_by"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "the six tiles by the fire and the cap of two people that company eases the dread by"
+
+[[site]]
+id = "W691-06"
+file = "systems/hazards.rs"
+function = "crossing_step"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "the eight tiles from which someone can see how the water by a hearth stands"
+
+[[site]]
 id = "A4-WAR-37"
 file = "tribute.rs"
 function = "speak"
@@ -2099,3 +2144,30 @@ category = "bypass"
 off_class = "deliberation-bypass"
 decision_row = "#98"
 forces = "a captive's kin who know of the capture know at once when the captive is home or no longer held, whether or not they saw them or were told"
+
+[[site]]
+id = "A4-W1170-01"
+file = "systems/decide.rs"
+function = "down_visit_due"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "#198"
+forces = "a second visit to someone lying hurt waits four hours and needs their thirst under 0.35, whoever they are and however they are"
+
+[[site]]
+id = "A4-W1170-02"
+file = "systems/decide.rs"
+function = "wake_to_rest"
+category = "bypass"
+off_class = "deliberation-bypass"
+decision_row = "#198"
+forces = "someone who gets up still needing care goes to bed, weighed against nothing but hunger"
+
+[[site]]
+id = "A4-W1170-03"
+file = "systems/decide.rs"
+function = "choose"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#198"
+forces = "+1.0 on tending someone lying hurt, +1.5 for kin, however badly they are hurt and whoever else is with them"

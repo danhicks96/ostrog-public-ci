@@ -66,6 +66,17 @@ pub(crate) fn douse_route(w: &World, from: TilePos, fire: TilePos) -> Option<(Ti
     (nav.reach(from, at_water) && nav.reach(at_water, stand)).then_some((at_water, stand))
 }
 
+/// Whether they carry one of `kind`, or know of one they could go and pick up.
+pub(crate) fn has_or_knows_of(w: &World, who: AgentId, kind: crate::items::ItemKind) -> bool {
+    w.items
+        .iter()
+        .any(|it| it.kind == kind && it.place == ItemPlace::Carried(who))
+        || w.agents
+            .iter()
+            .find(|a| a.id == who)
+            .is_some_and(|a| find_known_item(w, who, a.pos, kind, None, false).is_some())
+}
+
 /// Nearest known, unreserved ground stack of `kind` reachable from `from`.
 fn find_known_item(
     w: &World,

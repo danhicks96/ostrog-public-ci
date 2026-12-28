@@ -894,7 +894,7 @@ Learned by: Past, Watched, Tried, Studied, Taught. Not shown in the inspect pane
 
 #### Activities (`mind/activity.rs` `describe`)
 
-The second line of the inspect panel and the hover line in the HUD. `{name}` in "heading off to" is the next activity's short name: idle, going, eating, foraging, sleeping, talking, loitering, wandering, working, drinking, mourning, smash, giving, fetching.
+The second line of the inspect panel and the hover line in the HUD. `{name}` in "heading off to" is the next activity's short name: idle, going, eating, foraging, sleeping, talking, loitering, wandering, working, drinking, mourning, smash, giving, fetching, down.
 
 | Activity | text |
 |---|---|
@@ -913,6 +913,7 @@ The second line of the inspect panel and the hover line in the HUD. `{name}` in 
 | Smashing | breaking things |
 | Giving | taking food to someone |
 | Fetching | fetching back something of theirs |
+| Down | lying down hurt |
 
 For `Staying`, the reason supplies the name and text.
 
@@ -1412,7 +1413,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4809 strings (click to open)</summary>
+<details><summary>4820 strings (click to open)</summary>
 
 | file:line | string |
 |---|---|
@@ -1461,26 +1462,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs:229 | who carried the load |
 | accounts.rs:230 | who minded the animals |
 | accounts.rs:241 | someone |
-| accounts.rs:614 | accounts.on_talk |
-| accounts.rs:630 | accounts.on_talk.2 |
-| accounts.rs:690 | {}, {phrase} |
-| accounts.rs:995 | accounts.unsettled |
-| accounts.rs:1063 | someone |
-| accounts.rs:1102 | someone |
-| accounts.rs:1104 | saw it |
-| accounts.rs:1105 | told by {} |
-| accounts.rs:1106 | told |
-| accounts.rs:1107 | read from a grave |
-| accounts.rs:1109 | {} ({how}) |
-| accounts.rs:1113 | dug the grave |
-| accounts.rs:1114 | saw the burial |
-| accounts.rs:1115 | read the marker |
-| accounts.rs:1118 | told by {}; first known by one who {first} |
-| accounts.rs:1121 | {} lies at {} ({how}) |
-| accounts.rs:1138 | The grave of {who}, day {}. The record: {cause}. |
-| accounts.rs:1146 | someone |
-| accounts.rs:1156 | {} and {} more |
-| accounts.rs:1160 |  Said: {words} ({by}). |
+| accounts.rs:615 | accounts.on_talk |
+| accounts.rs:631 | accounts.on_talk.2 |
+| accounts.rs:691 | {}, {phrase} |
+| accounts.rs:998 | accounts.unsettled |
+| accounts.rs:1066 | someone |
+| accounts.rs:1105 | someone |
+| accounts.rs:1107 | saw it |
+| accounts.rs:1108 | told by {} |
+| accounts.rs:1109 | told |
+| accounts.rs:1110 | read from a grave |
+| accounts.rs:1112 | {} ({how}) |
+| accounts.rs:1116 | dug the grave |
+| accounts.rs:1117 | saw the burial |
+| accounts.rs:1118 | read the marker |
+| accounts.rs:1121 | told by {}; first known by one who {first} |
+| accounts.rs:1124 | {} lies at {} ({how}) |
+| accounts.rs:1141 | The grave of {who}, day {}. The record: {cause}. |
+| accounts.rs:1149 | someone |
+| accounts.rs:1159 | {} and {} more |
+| accounts.rs:1163 |  Said: {words} ({by}). |
 | agents.rs:157 | crate::mind::leisure::Leisure::is_default |
 | agents.rs:197 | crate::experience::Experience::is_empty |
 | agents.rs:202 | crate::cooperation::Cooperation::is_empty |
@@ -1638,14 +1639,14 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | body.rs:329 | {} of its {} left |
 | body.rs:331 | {}% of its mass |
 | body.rs:333 | {} of {} segments |
-| body.rs:562 | , infected |
-| body.rs:574 | blood {}% |
-| body.rs:581 | {} set crooked |
-| body.rs:582 | {} lost |
-| body.rs:584 | {} replaced by {what} |
-| body.rs:593 | {} scar{} |
-| body.rs:595 | s |
-| body.rs:603 | sound |
+| body.rs:574 | , infected |
+| body.rs:586 | blood {}% |
+| body.rs:593 | {} set crooked |
+| body.rs:594 | {} lost |
+| body.rs:596 | {} replaced by {what} |
+| body.rs:605 | {} scar{} |
+| body.rs:607 | s |
+| body.rs:615 | sound |
 | building.rs:235 | lean-to struck |
 | building.rs:274 | with nothing left to hold it |
 | building.rs:276 | under the weight of the snow |
@@ -2082,17 +2083,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | experience.rs:39 | drank at |
 | experience.rs:40 | finished work at |
 | experience.rs:41 | mistook a plant for food at |
-| experience.rs:590 | Day {} · {} {} ({} consecutive) |
-| experience.rs:607 | Day {} · {:?} near {} on {} separate days{} |
-| experience.rs:612 |  or more |
-| experience.rs:618 | water |
-| experience.rs:618 | food |
-| experience.rs:619 | someone |
-| experience.rs:621 | Day {} · used {by}’s advice about {what} |
-| experience.rs:646 | leave the cry alone |
-| experience.rs:647 | check the report |
-| experience.rs:648 | look toward the cry out of curiosity |
-| experience.rs:649 | check whether someone needs help |
+| experience.rs:592 | Day {} · {} {} ({} consecutive) |
+| experience.rs:609 | Day {} · {:?} near {} on {} separate days{} |
+| experience.rs:614 |  or more |
+| experience.rs:620 | water |
+| experience.rs:620 | food |
+| experience.rs:621 | someone |
+| experience.rs:623 | Day {} · used {by}’s advice about {what} |
+| experience.rs:648 | leave the cry alone |
+| experience.rs:649 | check the report |
+| experience.rs:650 | look toward the cry out of curiosity |
+| experience.rs:651 | check whether someone needs help |
 | faith.rs:143 | has seen our hard days and is easing them |
 | faith.rs:144 | thinks we have more than our share |
 | faith.rs:145 | has turned cold to us for the killing |
@@ -2269,16 +2270,16 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | justice.rs:498 | setting a fire |
 | justice.rs:502 | a killing |
 | justice.rs:504 | maiming |
-| justice.rs:1137 | fight |
-| justice.rs:1142 | exiled |
-| justice.rs:1144 | pardoned |
-| justice.rs:1146 | to make amends |
-| justice.rs:1151 | {verdict} (did not come) |
-| justice.rs:1193 | to make amends |
-| justice.rs:1200 | exiled |
-| justice.rs:1229 | pardoned |
-| justice.rs:1241 | exiled |
-| justice.rs:1313 | the wilds |
+| justice.rs:1138 | fight |
+| justice.rs:1143 | exiled |
+| justice.rs:1145 | pardoned |
+| justice.rs:1147 | to make amends |
+| justice.rs:1152 | {verdict} (did not come) |
+| justice.rs:1194 | to make amends |
+| justice.rs:1201 | exiled |
+| justice.rs:1230 | pardoned |
+| justice.rs:1242 | exiled |
+| justice.rs:1314 | the wilds |
 | left_sites.rs:123 | left at {site_name} |
 | left_sites.rs:235 | wall of the old camp |
 | left_sites.rs:268 | their own fear |
@@ -3803,35 +3804,35 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | save/snapshot.rs:82 | crate::policy::DecisionPolicy::is_baseline |
 | save/snapshot.rs:83 | crate::policy::deserialize |
 | save/snapshot.rs:91 | crate::storyteller::Storyteller::is_unread |
-| systems/act.rs:100 | path blocked |
-| systems/act.rs:108 | the shelter was no longer usable |
-| systems/act.rs:123 | did not arrive |
-| systems/act.rs:205 | selected water is unavailable |
-| systems/act.rs:280 | food gone |
-| systems/act.rs:308 | food moved |
-| systems/act.rs:324 | eat |
-| systems/act.rs:398 | nothing to gather |
-| systems/act.rs:407 | recognized a poisonous plant |
-| systems/act.rs:448 | forage |
-| systems/act.rs:460 | forage |
-| systems/act.rs:542 | {oname} was in the bed |
-| systems/act.rs:544 | the bed was taken |
-| systems/act.rs:600 | they left |
-| systems/act.rs:898 | a poisoning from {} |
-| systems/act.rs:957 | bed |
-| systems/act.rs:957 | hard ground |
-| systems/act.rs:1055 | it was not there |
-| systems/act.rs:1068 | food gone |
-| systems/act.rs:1076 | food already claimed |
-| systems/act.rs:1082 | they were gone |
-| systems/act.rs:1086 | lost sight of the recipient |
-| systems/act.rs:1111 | food already claimed |
-| systems/act.rs:1122 | food moved |
-| systems/act.rs:1143 | they had gone on |
-| systems/act.rs:1148 | food gone |
-| systems/act.rs:1390 | recognized a poisonous plant |
-| systems/act.rs:1391 | conversation declined |
-| systems/act.rs:1392 | conversation interrupted |
+| systems/act.rs:109 | path blocked |
+| systems/act.rs:117 | the shelter was no longer usable |
+| systems/act.rs:132 | did not arrive |
+| systems/act.rs:214 | selected water is unavailable |
+| systems/act.rs:289 | food gone |
+| systems/act.rs:317 | food moved |
+| systems/act.rs:333 | eat |
+| systems/act.rs:407 | nothing to gather |
+| systems/act.rs:416 | recognized a poisonous plant |
+| systems/act.rs:457 | forage |
+| systems/act.rs:469 | forage |
+| systems/act.rs:551 | {oname} was in the bed |
+| systems/act.rs:553 | the bed was taken |
+| systems/act.rs:609 | they left |
+| systems/act.rs:907 | a poisoning from {} |
+| systems/act.rs:966 | bed |
+| systems/act.rs:966 | hard ground |
+| systems/act.rs:1064 | it was not there |
+| systems/act.rs:1077 | food gone |
+| systems/act.rs:1085 | food already claimed |
+| systems/act.rs:1091 | they were gone |
+| systems/act.rs:1095 | lost sight of the recipient |
+| systems/act.rs:1120 | food already claimed |
+| systems/act.rs:1131 | food moved |
+| systems/act.rs:1152 | they had gone on |
+| systems/act.rs:1157 | food gone |
+| systems/act.rs:1399 | recognized a poisonous plant |
+| systems/act.rs:1400 | conversation declined |
+| systems/act.rs:1401 | conversation interrupted |
 | systems/animals.rs:224 | animals.wolf_leader_hunts_deer |
 | systems/animals.rs:333 | nearby person |
 | systems/animals.rs:335 | nearby predator |
@@ -4051,110 +4052,110 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs:302 | take food to {} |
 | systems/decide.rs:304 | fetch_treasure |
 | systems/decide.rs:305 | fetch back their treasure at {at} |
-| systems/decide.rs:674 | a cry from one of their own |
-| systems/decide.rs:687 | interrupted by {by} |
-| systems/decide.rs:745 | interrupted by {by} |
-| systems/decide.rs:784 | plan or reservation unavailable |
-| systems/decide.rs:827 | ambition |
-| systems/decide.rs:828 | unfinished intention |
-| systems/decide.rs:829 | anticipated cost |
-| systems/decide.rs:830 | experience |
-| systems/decide.rs:831 | personal strategy |
-| systems/decide.rs:837 | {name} {delta:+.3} |
-| systems/decide.rs:842 | estimated {} min, risk {:.0}% |
-| systems/decide.rs:855 | wanted a change after repeated successes |
-| systems/decide.rs:857 | tried a close alternative |
-| systems/decide.rs:881 | went for {} |
-| systems/decide.rs:883 | remembering good meals of it |
-| systems/decide.rs:885 | though not fond of it |
-| systems/decide.rs:919 | went to greet {name}, back from the road |
-| systems/decide.rs:920 | glad to see them home |
-| systems/decide.rs:949 | sought out {name} |
-| systems/decide.rs:950 | a good friend |
-| systems/decide.rs:976 | went after the strangers |
-| systems/decide.rs:990 | went out to the strangers' camp |
-| systems/decide.rs:1033 | someone |
-| systems/decide.rs:1040 | set out to look for {name} |
-| systems/decide.rs:1041 | word came they were seen that way |
-| systems/decide.rs:1189 | nobody else was doing anything |
-| systems/decide.rs:1191 | they knew how, and believe {} |
-| systems/decide.rs:1194 | they knew how |
-| systems/decide.rs:1211 | went to fight the fire by {} |
-| systems/decide.rs:1248 | went after {bname} |
-| systems/decide.rs:1249 | it has hurt {hurt} people |
-| systems/decide.rs:1448 | interrupted |
-| systems/decide.rs:1448 | needs break |
-| systems/decide.rs:1478 | a fire in sight |
-| systems/decide.rs:1479 | a fight in sight |
-| systems/decide.rs:1480 | a raider in sight |
-| systems/decide.rs:1481 | someone dear home from the road |
-| systems/decide.rs:1482 | something better to do |
-| systems/decide.rs:1542 | starving |
-| systems/decide.rs:1544 | parched |
-| systems/decide.rs:1546 | exhausted |
-| systems/decide.rs:1548 | cold in their sleep |
-| systems/decide.rs:1550 | freezing |
-| systems/decide.rs:1552 | a pressing need |
-| systems/decide.rs:1567 | {}h {:02}m from now |
-| systems/decide.rs:1574 | found no way to ({x},{y},{z}); not trying it again for {when} |
-| systems/decide.rs:1579 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
-| systems/decide.rs:1584 | gave up on {} for now; back to it {when} |
-| systems/decide.rs:1624 | set out to fish on the ice |
-| systems/decide.rs:1625 | though afraid of it, with nothing else to eat |
-| systems/decide.rs:1715 | found |
-| systems/decide.rs:1717 | wet_route_rejected |
-| systems/decide.rs:1719 | no_path |
-| systems/decide.rs:1746 | wet_route_rejected |
-| systems/decide.rs:1748 | no path |
-| systems/decide.rs:1887 | the stores are ours |
-| systems/decide.rs:2028 | decide.choose_band |
-| systems/decide.rs:2308 | failed |
-| systems/decide.rs:2308 | no wood source remains |
-| systems/decide.rs:2320 | work busy |
-| systems/decide.rs:2322 | work not planned |
-| systems/decide.rs:2324 | working |
-| systems/decide.rs:2395 | found |
-| systems/decide.rs:2395 | no_path |
-| systems/decide.rs:2400 | no path |
-| systems/decide.rs:2411 | started |
-| systems/decide.rs:2525 | ran toward {name}'s cry |
-| systems/decide.rs:2527 | their child cried out |
-| systems/decide.rs:2529 | someone dear to them cried out |
-| systems/decide.rs:3197 | no way there they know of |
-| systems/decide.rs:3212 | no way there they know of |
-| systems/decide.rs:3241 | no way there they know of |
-| systems/decide.rs:3243 | in the flood's way |
-| systems/decide.rs:3249 | found no way there lately |
-| systems/decide.rs:3465 | recent failed approach |
-| systems/decide.rs:3466 | the ground there is under water |
-| systems/decide.rs:3467 | someone else is already at it |
-| systems/decide.rs:3470 | off work since they broke down |
-| systems/decide.rs:3472 | weighs nothing now |
-| systems/decide.rs:3501 | target |
-| systems/decide.rs:3501 | aim |
-| systems/decide.rs:3501 | belief |
-| systems/decide.rs:3502 | duration_ticks |
-| systems/decide.rs:3502 | risk |
-| systems/decide.rs:3502 | rejected |
-| systems/decide.rs:3503 | base |
-| systems/decide.rs:3503 | emotion |
-| systems/decide.rs:3503 | gate |
-| systems/decide.rs:3503 | learned |
-| systems/decide.rs:3503 | fear |
-| systems/decide.rs:3504 | mood |
-| systems/decide.rs:3504 | temperament |
-| systems/decide.rs:3504 | vocation |
-| systems/decide.rs:3504 | terms |
-| systems/decide.rs:3504 | recall |
-| systems/decide.rs:5158 | hunger |
-| systems/decide.rs:5163 | thirst |
-| systems/decide.rs:5168 | tiredness |
-| systems/decide.rs:5173 | days of food in store |
-| systems/decide.rs:5179 | exposed to rain |
-| systems/decide.rs:5181 | night near with no bed or roof |
-| systems/decide.rs:5187 | arrival urge |
-| systems/decide.rs:5192 | leisure weight |
-| systems/decide.rs:5201 | nothing |
+| systems/decide.rs:691 | a cry from one of their own |
+| systems/decide.rs:704 | interrupted by {by} |
+| systems/decide.rs:762 | interrupted by {by} |
+| systems/decide.rs:801 | plan or reservation unavailable |
+| systems/decide.rs:844 | ambition |
+| systems/decide.rs:845 | unfinished intention |
+| systems/decide.rs:846 | anticipated cost |
+| systems/decide.rs:847 | experience |
+| systems/decide.rs:848 | personal strategy |
+| systems/decide.rs:854 | {name} {delta:+.3} |
+| systems/decide.rs:859 | estimated {} min, risk {:.0}% |
+| systems/decide.rs:872 | wanted a change after repeated successes |
+| systems/decide.rs:874 | tried a close alternative |
+| systems/decide.rs:898 | went for {} |
+| systems/decide.rs:900 | remembering good meals of it |
+| systems/decide.rs:902 | though not fond of it |
+| systems/decide.rs:936 | went to greet {name}, back from the road |
+| systems/decide.rs:937 | glad to see them home |
+| systems/decide.rs:966 | sought out {name} |
+| systems/decide.rs:967 | a good friend |
+| systems/decide.rs:993 | went after the strangers |
+| systems/decide.rs:1007 | went out to the strangers' camp |
+| systems/decide.rs:1050 | someone |
+| systems/decide.rs:1057 | set out to look for {name} |
+| systems/decide.rs:1058 | word came they were seen that way |
+| systems/decide.rs:1206 | nobody else was doing anything |
+| systems/decide.rs:1208 | they knew how, and believe {} |
+| systems/decide.rs:1211 | they knew how |
+| systems/decide.rs:1228 | went to fight the fire by {} |
+| systems/decide.rs:1265 | went after {bname} |
+| systems/decide.rs:1266 | it has hurt {hurt} people |
+| systems/decide.rs:1465 | interrupted |
+| systems/decide.rs:1465 | needs break |
+| systems/decide.rs:1495 | a fire in sight |
+| systems/decide.rs:1496 | a fight in sight |
+| systems/decide.rs:1497 | a raider in sight |
+| systems/decide.rs:1498 | someone dear home from the road |
+| systems/decide.rs:1499 | something better to do |
+| systems/decide.rs:1559 | starving |
+| systems/decide.rs:1561 | parched |
+| systems/decide.rs:1563 | exhausted |
+| systems/decide.rs:1565 | cold in their sleep |
+| systems/decide.rs:1567 | freezing |
+| systems/decide.rs:1569 | a pressing need |
+| systems/decide.rs:1584 | {}h {:02}m from now |
+| systems/decide.rs:1591 | found no way to ({x},{y},{z}); not trying it again for {when} |
+| systems/decide.rs:1596 | found no drink standing at ({x},{y},{z}); not going there for water for {when} |
+| systems/decide.rs:1601 | gave up on {} for now; back to it {when} |
+| systems/decide.rs:1641 | set out to fish on the ice |
+| systems/decide.rs:1642 | though afraid of it, with nothing else to eat |
+| systems/decide.rs:1732 | found |
+| systems/decide.rs:1734 | wet_route_rejected |
+| systems/decide.rs:1736 | no_path |
+| systems/decide.rs:1763 | wet_route_rejected |
+| systems/decide.rs:1765 | no path |
+| systems/decide.rs:1933 | the stores are ours |
+| systems/decide.rs:2074 | decide.choose_band |
+| systems/decide.rs:2354 | failed |
+| systems/decide.rs:2354 | no wood source remains |
+| systems/decide.rs:2366 | work busy |
+| systems/decide.rs:2368 | work not planned |
+| systems/decide.rs:2370 | working |
+| systems/decide.rs:2441 | found |
+| systems/decide.rs:2441 | no_path |
+| systems/decide.rs:2446 | no path |
+| systems/decide.rs:2457 | started |
+| systems/decide.rs:2653 | ran toward {name}'s cry |
+| systems/decide.rs:2655 | their child cried out |
+| systems/decide.rs:2657 | someone dear to them cried out |
+| systems/decide.rs:3325 | no way there they know of |
+| systems/decide.rs:3340 | no way there they know of |
+| systems/decide.rs:3369 | no way there they know of |
+| systems/decide.rs:3371 | in the flood's way |
+| systems/decide.rs:3377 | found no way there lately |
+| systems/decide.rs:3593 | recent failed approach |
+| systems/decide.rs:3594 | the ground there is under water |
+| systems/decide.rs:3595 | someone else is already at it |
+| systems/decide.rs:3598 | off work since they broke down |
+| systems/decide.rs:3600 | weighs nothing now |
+| systems/decide.rs:3629 | target |
+| systems/decide.rs:3629 | aim |
+| systems/decide.rs:3629 | belief |
+| systems/decide.rs:3630 | duration_ticks |
+| systems/decide.rs:3630 | risk |
+| systems/decide.rs:3630 | rejected |
+| systems/decide.rs:3631 | base |
+| systems/decide.rs:3631 | emotion |
+| systems/decide.rs:3631 | gate |
+| systems/decide.rs:3631 | learned |
+| systems/decide.rs:3631 | fear |
+| systems/decide.rs:3632 | mood |
+| systems/decide.rs:3632 | temperament |
+| systems/decide.rs:3632 | vocation |
+| systems/decide.rs:3632 | terms |
+| systems/decide.rs:3632 | recall |
+| systems/decide.rs:5333 | hunger |
+| systems/decide.rs:5338 | thirst |
+| systems/decide.rs:5343 | tiredness |
+| systems/decide.rs:5348 | days of food in store |
+| systems/decide.rs:5354 | exposed to rain |
+| systems/decide.rs:5356 | night near with no bed or roof |
+| systems/decide.rs:5362 | arrival urge |
+| systems/decide.rs:5367 | leisure weight |
+| systems/decide.rs:5376 | nothing |
 | systems/expedition.rs:193 | to trade {} at {} |
 | systems/expedition.rs:195 | to find {} |
 | systems/expedition.rs:196 | to fetch {} from {} |
@@ -4200,36 +4201,36 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/feel.rs:372 | shifted |
 | systems/fuel.rs:150 | hearth fuel |
 | systems/fuel.rs:182 | lamp fuel |
-| systems/hazards.rs:270 | spread |
-| systems/hazards.rs:293 | spreading to the houses |
-| systems/hazards.rs:433 | roof |
-| systems/hazards.rs:471 | the  |
-| systems/hazards.rs:478 | burned |
+| systems/hazards.rs:318 | spread |
+| systems/hazards.rs:341 | spreading to the houses |
+| systems/hazards.rs:481 | roof |
 | systems/hazards.rs:519 | the  |
 | systems/hazards.rs:526 | burned |
-| systems/hazards.rs:556 | hazards.fire_step |
-| systems/hazards.rs:574 | from the hearth |
-| systems/hazards.rs:588 | hazards.fire_step.2 |
-| systems/hazards.rs:597 | hazards.fire_step.3 |
-| systems/hazards.rs:608 | by lightning |
-| systems/hazards.rs:643 | hazards.fire_step.4 |
-| systems/hazards.rs:655 | spread |
-| systems/hazards.rs:690 | in the fire |
-| systems/hazards.rs:707 | in the fire |
-| systems/hazards.rs:1061 | made for higher ground |
-| systems/hazards.rs:1061 | the water was rising |
-| systems/hazards.rs:1063 | responded to dangerous water by moving to safety |
-| systems/hazards.rs:1064 | they noticed dangerous water |
-| systems/hazards.rs:1189 | drowned in the flood |
-| systems/hazards.rs:1191 | drowned in the flooded workings |
-| systems/hazards.rs:1633 | from the cold |
-| systems/hazards.rs:1641 | froze |
-| systems/hazards.rs:1649 | below ground |
-| systems/hazards.rs:1652 | hearth |
-| systems/hazards.rs:1653 | roofed, no hearth |
-| systems/hazards.rs:1654 | roofed, open side |
-| systems/hazards.rs:1662 | tent/nest |
-| systems/hazards.rs:1664 | open |
+| systems/hazards.rs:567 | the  |
+| systems/hazards.rs:574 | burned |
+| systems/hazards.rs:604 | hazards.fire_step |
+| systems/hazards.rs:622 | from the hearth |
+| systems/hazards.rs:636 | hazards.fire_step.2 |
+| systems/hazards.rs:645 | hazards.fire_step.3 |
+| systems/hazards.rs:656 | by lightning |
+| systems/hazards.rs:691 | hazards.fire_step.4 |
+| systems/hazards.rs:703 | spread |
+| systems/hazards.rs:738 | in the fire |
+| systems/hazards.rs:755 | in the fire |
+| systems/hazards.rs:1109 | made for higher ground |
+| systems/hazards.rs:1109 | the water was rising |
+| systems/hazards.rs:1111 | responded to dangerous water by moving to safety |
+| systems/hazards.rs:1112 | they noticed dangerous water |
+| systems/hazards.rs:1237 | drowned in the flood |
+| systems/hazards.rs:1239 | drowned in the flooded workings |
+| systems/hazards.rs:1689 | from the cold |
+| systems/hazards.rs:1697 | froze |
+| systems/hazards.rs:1705 | below ground |
+| systems/hazards.rs:1708 | hearth |
+| systems/hazards.rs:1709 | roofed, no hearth |
+| systems/hazards.rs:1710 | roofed, open side |
+| systems/hazards.rs:1718 | tent/nest |
+| systems/hazards.rs:1720 | open |
 | systems/health.rs:101 | human |
 | systems/health.rs:101 | hollin |
 | systems/health.rs:171 | head ({} lost) |
@@ -4314,29 +4315,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/perceive.rs:648 | food |
 | systems/perceive.rs:653 | meal |
 | systems/perceive.rs:657 | stench |
-| systems/perceive.rs:733 | fruit |
-| systems/perceive.rs:733 | structure |
-| systems/perceive.rs:738 | fruit |
-| systems/perceive.rs:743 | creature |
-| systems/perceive.rs:746 | creature |
-| systems/perceive.rs:755 | activity |
-| systems/perceive.rs:934 | water |
-| systems/perceive.rs:936 | water |
-| systems/perceive.rs:1268 | old age |
-| systems/perceive.rs:1268 | starvation |
-| systems/perceive.rs:1268 | thirst |
-| systems/perceive.rs:1268 | fever |
-| systems/perceive.rs:1268 | poisoning |
-| systems/perceive.rs:1268 | bled out |
-| systems/perceive.rs:1268 | froze |
-| systems/perceive.rs:1269 | turned to stone |
-| systems/perceive.rs:1453 | cry · low interest |
-| systems/perceive.rs:1454 | cry · curiosity |
-| systems/perceive.rs:1455 | cry · concern |
-| systems/perceive.rs:1456 | cry |
-| systems/perceive.rs:1459 | cry |
-| systems/perceive.rs:1465 | singing |
-| systems/perceive.rs:1467 | workshop |
+| systems/perceive.rs:743 | fruit |
+| systems/perceive.rs:743 | structure |
+| systems/perceive.rs:748 | fruit |
+| systems/perceive.rs:753 | creature |
+| systems/perceive.rs:756 | creature |
+| systems/perceive.rs:765 | activity |
+| systems/perceive.rs:944 | water |
+| systems/perceive.rs:946 | water |
+| systems/perceive.rs:1278 | old age |
+| systems/perceive.rs:1278 | starvation |
+| systems/perceive.rs:1278 | thirst |
+| systems/perceive.rs:1278 | fever |
+| systems/perceive.rs:1278 | poisoning |
+| systems/perceive.rs:1278 | bled out |
+| systems/perceive.rs:1278 | froze |
+| systems/perceive.rs:1279 | turned to stone |
+| systems/perceive.rs:1463 | cry · low interest |
+| systems/perceive.rs:1464 | cry · curiosity |
+| systems/perceive.rs:1465 | cry · concern |
+| systems/perceive.rs:1466 | cry |
+| systems/perceive.rs:1469 | cry |
+| systems/perceive.rs:1475 | singing |
+| systems/perceive.rs:1477 | workshop |
 | systems/plants.rs:271 | plants.step |
 | systems/projects.rs:28 | a carpenter's bench |
 | systems/projects.rs:29 | a loom |
@@ -4413,19 +4414,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/rescue.rs:218 | {name} could not climb down alone |
 | systems/rites.rs:81 | nobody of their people was left |
 | systems/rites.rs:85 | nobody came to them in a day |
-| systems/rites.rs:318 | snow spoiled the pyre |
-| systems/rites.rs:319 | snow hampered the burial |
-| systems/rites.rs:320 | snow marred the rite |
-| systems/rites.rs:325 | the rain put out the fire |
-| systems/rites.rs:326 | rain hampered the burial |
-| systems/rites.rs:327 | rain marred the rite |
-| systems/rites.rs:384 | nobody came to stand with them |
-| systems/rites.rs:386 | a word was said wrong |
-| systems/rites.rs:402 | marred |
-| systems/rites.rs:409 | fitting |
-| systems/rites.rs:409 | {} stood with them |
-| systems/rites.rs:411 | plain |
-| systems/rites.rs:413 | plain |
+| systems/rites.rs:321 | snow spoiled the pyre |
+| systems/rites.rs:322 | snow hampered the burial |
+| systems/rites.rs:323 | snow marred the rite |
+| systems/rites.rs:328 | the rain put out the fire |
+| systems/rites.rs:329 | rain hampered the burial |
+| systems/rites.rs:330 | rain marred the rite |
+| systems/rites.rs:387 | nobody came to stand with them |
+| systems/rites.rs:389 | a word was said wrong |
+| systems/rites.rs:405 | marred |
+| systems/rites.rs:412 | fitting |
+| systems/rites.rs:412 | {} stood with them |
+| systems/rites.rs:414 | plain |
+| systems/rites.rs:416 | plain |
 | systems/settlement.rs:873 | , dug down into the ground for want of a rock face |
 | systems/settlement.rs:896 | , and no rock face near to dig into nor ground to dig down |
 | systems/settlement.rs:1018 | added to |
@@ -4473,19 +4474,19 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/strain.rs:600 | cold |
 | systems/strain.rs:601 | loneliness |
 | systems/strain.rs:602 | discomfort |
-| systems/strain.rs:878 | hunger |
-| systems/strain.rs:922 | from {} |
-| systems/strain.rs:926 | because they were {} |
-| systems/strain.rs:930 | from {n} |
-| systems/strain.rs:1009 | eaten in a binge |
-| systems/strain.rs:1082 | set by {name} in a rage |
-| systems/strain.rs:1179 | wondered where {who} is |
-| systems/strain.rs:1180 | the rest of the party is not here |
-| systems/strain.rs:1203 | starting a fight |
-| systems/strain.rs:1253 | in a fight |
-| systems/strain.rs:1278 | in a fight |
-| systems/strain.rs:1348 | {}'s {} |
-| systems/strain.rs:1390 | breaking the {label} |
+| systems/strain.rs:880 | hunger |
+| systems/strain.rs:924 | from {} |
+| systems/strain.rs:928 | because they were {} |
+| systems/strain.rs:932 | from {n} |
+| systems/strain.rs:1011 | eaten in a binge |
+| systems/strain.rs:1084 | set by {name} in a rage |
+| systems/strain.rs:1181 | wondered where {who} is |
+| systems/strain.rs:1182 | the rest of the party is not here |
+| systems/strain.rs:1205 | starting a fight |
+| systems/strain.rs:1258 | in a fight |
+| systems/strain.rs:1283 | in a fight |
+| systems/strain.rs:1353 | {}'s {} |
+| systems/strain.rs:1395 | breaking the {label} |
 | systems/weather.rs:155 | rain |
 | systems/weather.rs:156 | snow |
 | systems/weather.rs:157 | a storm |
@@ -4494,127 +4495,127 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/weather.rs:160 | the storm passed |
 | systems/weather.rs:161 | the snow stopped |
 | systems/weather.rs:162 | the rain stopped |
-| systems/work.rs:129 | work order gone |
-| systems/work.rs:146 | the lamp cannot be lit |
-| systems/work.rs:185 | the prey is gone |
-| systems/work.rs:194 | the beast wandered off |
-| systems/work.rs:196 | the prey got away |
-| systems/work.rs:211 | cannot reach the prey |
-| systems/work.rs:221 | the site or need has changed |
-| systems/work.rs:246 | the site or need has changed |
-| systems/work.rs:253 | path blocked |
-| systems/work.rs:258 | path blocked |
-| systems/work.rs:268 | found len {} |
-| systems/work.rs:270 | unreachable |
-| systems/work.rs:271 | budget |
-| systems/work.rs:298 | found len {} via {} |
-| systems/work.rs:300 | unreachable |
-| systems/work.rs:301 | budget |
-| systems/work.rs:307 | z{z}:{:?} |
-| systems/work.rs:311 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
-| systems/work.rs:329 | cannot reach |
-| systems/work.rs:339 | item gone |
-| systems/work.rs:347 | item moved |
-| systems/work.rs:360 | the field needs the remaining seed |
-| systems/work.rs:405 | no household to fetch for |
-| systems/work.rs:409 | no water to fetch |
-| systems/work.rs:421 | cannot use the midden |
-| systems/work.rs:430 | not at the drop point |
-| systems/work.rs:456 | the picked-up load is gone |
-| systems/work.rs:472 | nothing carried |
-| systems/work.rs:473 | no carried load will do |
-| systems/work.rs:474 | cannot tell which carried load to drop |
-| systems/work.rs:484 | site gone |
-| systems/work.rs:504 | the fire cannot take this fuel |
-| systems/work.rs:517 | no workbench for splitting wood |
-| systems/work.rs:542 | the site takes none of this load |
-| systems/work.rs:557 | delivered |
-| systems/work.rs:591 | the stockpile can no longer take this load |
-| systems/work.rs:654 | the site or need has changed |
-| systems/work.rs:664 | the site or need has changed |
-| systems/work.rs:695 | cannot reach |
-| systems/work.rs:714 | the prey is gone |
-| systems/work.rs:730 | not at the site |
-| systems/work.rs:743 | the tool or workbench is unavailable |
-| systems/work.rs:754 | no workbench for splitting wood |
-| systems/work.rs:760 | the patch no longer needs clearing |
-| systems/work.rs:763 | the patch is no longer available |
-| systems/work.rs:773 | the field or seed has changed |
-| systems/work.rs:801 | the hearth has changed |
-| systems/work.rs:805 | the ingredient is gone |
-| systems/work.rs:820 | the workstation is gone |
-| systems/work.rs:829 | not at the site |
-| systems/work.rs:835 | failed |
-| systems/work.rs:835 | the fire is out |
-| systems/work.rs:840 | materials missing |
-| systems/work.rs:846 | not at the site |
-| systems/work.rs:850 | failed |
-| systems/work.rs:850 | no wood source remains |
-| systems/work.rs:911 | work.run |
-| systems/work.rs:922 | from a slipped axe |
-| systems/work.rs:927 | from falling stone |
-| systems/work.rs:932 | at the building site |
-| systems/work.rs:960 | no smelter for this batch |
-| systems/work.rs:1008 | the site or need has changed |
-| systems/work.rs:1011 | completed |
-| systems/work.rs:1011 | effect applied |
-| systems/work.rs:1019 | failed |
-| systems/work.rs:1019 | effect rejected |
-| systems/work.rs:1033 | building |
-| systems/work.rs:1033 | digging |
-| systems/work.rs:1127 | the old region |
-| systems/work.rs:1152 | work.study |
-| systems/work.rs:1160 | studying the {what} left at {site} |
-| systems/work.rs:1359 | work.roof_allows_cut |
-| systems/work.rs:1453 | cannot reach |
-| systems/work.rs:1453 | cannot reach the prey |
-| systems/work.rs:1453 | path blocked |
-| systems/work.rs:1461 | the site or need has changed |
-| systems/work.rs:1472 | failed |
-| systems/work.rs:1515 | from a boar's tusk |
-| systems/work.rs:1516 | from a wolf's bite |
-| systems/work.rs:1517 | from a bear |
-| systems/work.rs:1526 | boar |
-| systems/work.rs:1526 | wolf |
-| systems/work.rs:1526 | bear |
-| systems/work.rs:1548 | tend cycle |
-| systems/work.rs:1548 | poultice |
-| systems/work.rs:2076 | chop |
-| systems/work.rs:2132 | mine |
-| systems/work.rs:2134 | iron ore |
-| systems/work.rs:2143 | mine |
-| systems/work.rs:2145 | copper ore |
-| systems/work.rs:2148 | mine |
-| systems/work.rs:2158 | mine |
-| systems/work.rs:2160 | coal |
-| systems/work.rs:2180 | mine |
-| systems/work.rs:2188 | mine |
-| systems/work.rs:2190 | rough gems |
-| systems/work.rs:2201 | mine |
-| systems/work.rs:2230 | {f} here |
-| systems/work.rs:2249 | {}, a cavern grown with pale fungus{} |
-| systems/work.rs:2251 |  around a still pool |
-| systems/work.rs:2254 | a cave |
-| systems/work.rs:2339 | dig |
-| systems/work.rs:2355 | a way down |
-| systems/work.rs:2367 | sown |
-| systems/work.rs:2393 | dig |
-| systems/work.rs:2450 | harvest |
-| systems/work.rs:2578 | beating at a fire |
-| systems/work.rs:2594 | poultice |
-| systems/work.rs:2724 | {n} {} |
-| systems/work.rs:2726 |  and  |
-| systems/work.rs:2804 | craft |
-| systems/work.rs:2813 | craft |
-| systems/work.rs:2840 | set with a {gem_name} |
-| systems/work.rs:2873 | cook |
-| systems/work.rs:2886 | cook |
-| systems/work.rs:2952 | work.apply_effect.2 |
-| systems/work.rs:2983 | hunted |
-| systems/work.rs:2994 | hunt |
-| systems/work.rs:3002 | hunt |
-| systems/work.rs:3165 | set about putting a lamp where they work below |
-| systems/work.rs:3166 | because it is too dark down there to see the rock |
+| systems/work.rs:131 | work order gone |
+| systems/work.rs:148 | the lamp cannot be lit |
+| systems/work.rs:187 | the prey is gone |
+| systems/work.rs:196 | the beast wandered off |
+| systems/work.rs:198 | the prey got away |
+| systems/work.rs:213 | cannot reach the prey |
+| systems/work.rs:223 | the site or need has changed |
+| systems/work.rs:248 | the site or need has changed |
+| systems/work.rs:255 | path blocked |
+| systems/work.rs:260 | path blocked |
+| systems/work.rs:270 | found len {} |
+| systems/work.rs:272 | unreachable |
+| systems/work.rs:273 | budget |
+| systems/work.rs:300 | found len {} via {} |
+| systems/work.rs:302 | unreachable |
+| systems/work.rs:303 | budget |
+| systems/work.rs:309 | z{z}:{:?} |
+| systems/work.rs:313 |   big-budget A*: {big}; reverse: {back}; column at goal {col:?} |
+| systems/work.rs:331 | cannot reach |
+| systems/work.rs:341 | item gone |
+| systems/work.rs:349 | item moved |
+| systems/work.rs:362 | the field needs the remaining seed |
+| systems/work.rs:407 | no household to fetch for |
+| systems/work.rs:411 | no water to fetch |
+| systems/work.rs:423 | cannot use the midden |
+| systems/work.rs:432 | not at the drop point |
+| systems/work.rs:458 | the picked-up load is gone |
+| systems/work.rs:474 | nothing carried |
+| systems/work.rs:475 | no carried load will do |
+| systems/work.rs:476 | cannot tell which carried load to drop |
+| systems/work.rs:486 | site gone |
+| systems/work.rs:506 | the fire cannot take this fuel |
+| systems/work.rs:519 | no workbench for splitting wood |
+| systems/work.rs:544 | the site takes none of this load |
+| systems/work.rs:559 | delivered |
+| systems/work.rs:593 | the stockpile can no longer take this load |
+| systems/work.rs:656 | the site or need has changed |
+| systems/work.rs:666 | the site or need has changed |
+| systems/work.rs:697 | cannot reach |
+| systems/work.rs:716 | the prey is gone |
+| systems/work.rs:732 | not at the site |
+| systems/work.rs:745 | the tool or workbench is unavailable |
+| systems/work.rs:756 | no workbench for splitting wood |
+| systems/work.rs:762 | the patch no longer needs clearing |
+| systems/work.rs:765 | the patch is no longer available |
+| systems/work.rs:775 | the field or seed has changed |
+| systems/work.rs:803 | the hearth has changed |
+| systems/work.rs:807 | the ingredient is gone |
+| systems/work.rs:822 | the workstation is gone |
+| systems/work.rs:831 | not at the site |
+| systems/work.rs:837 | failed |
+| systems/work.rs:837 | the fire is out |
+| systems/work.rs:842 | materials missing |
+| systems/work.rs:848 | not at the site |
+| systems/work.rs:852 | failed |
+| systems/work.rs:852 | no wood source remains |
+| systems/work.rs:913 | work.run |
+| systems/work.rs:924 | from a slipped axe |
+| systems/work.rs:929 | from falling stone |
+| systems/work.rs:934 | at the building site |
+| systems/work.rs:962 | no smelter for this batch |
+| systems/work.rs:1010 | the site or need has changed |
+| systems/work.rs:1013 | completed |
+| systems/work.rs:1013 | effect applied |
+| systems/work.rs:1021 | failed |
+| systems/work.rs:1021 | effect rejected |
+| systems/work.rs:1035 | building |
+| systems/work.rs:1035 | digging |
+| systems/work.rs:1129 | the old region |
+| systems/work.rs:1154 | work.study |
+| systems/work.rs:1162 | studying the {what} left at {site} |
+| systems/work.rs:1361 | work.roof_allows_cut |
+| systems/work.rs:1455 | cannot reach |
+| systems/work.rs:1455 | cannot reach the prey |
+| systems/work.rs:1455 | path blocked |
+| systems/work.rs:1463 | the site or need has changed |
+| systems/work.rs:1474 | failed |
+| systems/work.rs:1517 | from a boar's tusk |
+| systems/work.rs:1518 | from a wolf's bite |
+| systems/work.rs:1519 | from a bear |
+| systems/work.rs:1528 | boar |
+| systems/work.rs:1528 | wolf |
+| systems/work.rs:1528 | bear |
+| systems/work.rs:1550 | tend cycle |
+| systems/work.rs:1550 | poultice |
+| systems/work.rs:2078 | chop |
+| systems/work.rs:2134 | mine |
+| systems/work.rs:2136 | iron ore |
+| systems/work.rs:2145 | mine |
+| systems/work.rs:2147 | copper ore |
+| systems/work.rs:2150 | mine |
+| systems/work.rs:2160 | mine |
+| systems/work.rs:2162 | coal |
+| systems/work.rs:2182 | mine |
+| systems/work.rs:2190 | mine |
+| systems/work.rs:2192 | rough gems |
+| systems/work.rs:2203 | mine |
+| systems/work.rs:2232 | {f} here |
+| systems/work.rs:2251 | {}, a cavern grown with pale fungus{} |
+| systems/work.rs:2253 |  around a still pool |
+| systems/work.rs:2256 | a cave |
+| systems/work.rs:2341 | dig |
+| systems/work.rs:2357 | a way down |
+| systems/work.rs:2369 | sown |
+| systems/work.rs:2395 | dig |
+| systems/work.rs:2452 | harvest |
+| systems/work.rs:2580 | beating at a fire |
+| systems/work.rs:2641 | poultice |
+| systems/work.rs:2779 | {n} {} |
+| systems/work.rs:2781 |  and  |
+| systems/work.rs:2859 | craft |
+| systems/work.rs:2868 | craft |
+| systems/work.rs:2895 | set with a {gem_name} |
+| systems/work.rs:2928 | cook |
+| systems/work.rs:2941 | cook |
+| systems/work.rs:3007 | work.apply_effect.2 |
+| systems/work.rs:3038 | hunted |
+| systems/work.rs:3049 | hunt |
+| systems/work.rs:3057 | hunt |
+| systems/work.rs:3220 | set about putting a lamp where they work below |
+| systems/work.rs:3221 | because it is too dark down there to see the rock |
 | systems/decide/deliberation.rs:24 | heard |
 | systems/decide/deliberation.rs:24 | at |
 | systems/decide/deliberation.rs:24 | pull |
@@ -4634,220 +4635,227 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/alive.rs:74 | thirst |
 | view/alive.rs:75 | froze |
 | view/alive.rs:119 | through the ice |
-| view/alive.rs:145 | sociability |
-| view/alive.rs:146 | industry |
-| view/alive.rs:147 | curiosity |
-| view/alive.rs:148 | caution |
-| view/alive.rs:149 | warmth |
-| view/alive.rs:150 | cheerfulness |
-| view/alive.rs:151 | order |
-| view/alive.rs:152 | independence |
-| view/alive.rs:187 | rest_hours |
-| view/alive.rs:188 | bad_weather |
-| view/alive.rs:189 | tired |
-| view/alive.rs:190 | no_open_work |
-| view/alive.rs:191 | work_out_of_reach |
-| view/alive.rs:192 | work_waiting_on_materials |
-| view/alive.rs:193 | work_open_unchosen |
-| view/alive.rs:198 | night |
-| view/alive.rs:198 | morning |
-| view/alive.rs:198 | afternoon |
-| view/alive.rs:198 | evening |
-| view/alive.rs:308 | idle |
-| view/alive.rs:309 | stand loop with a glance |
-| view/alive.rs:310 | walk |
-| view/alive.rs:314 | going |
-| view/alive.rs:315 | stand loop with a glance |
-| view/alive.rs:316 | walk |
-| view/alive.rs:320 | eating |
-| view/alive.rs:321 | eating cycle |
-| view/alive.rs:322 | walk |
-| view/alive.rs:326 | foraging |
-| view/alive.rs:327 | stoop cycle |
-| view/alive.rs:328 | walk |
-| view/alive.rs:332 | sleeping |
-| view/alive.rs:333 | sleep, breathing and stirring |
-| view/alive.rs:334 | walk |
-| view/alive.rs:338 | talking |
-| view/alive.rs:339 | talking cycle |
-| view/alive.rs:340 | walk |
-| view/alive.rs:344 | loitering |
-| view/alive.rs:345 | stand loop with a glance |
-| view/alive.rs:346 | walk |
-| view/alive.rs:350 | wandering |
-| view/alive.rs:351 | stand loop with a glance |
-| view/alive.rs:352 | walk |
-| view/alive.rs:356 | working |
-| view/alive.rs:357 | see `work_drawn`; stand loop when not at the work step |
-| view/alive.rs:358 | walk, or carry cycle |
-| view/alive.rs:362 | drinking |
-| view/alive.rs:363 | drinking cycle |
-| view/alive.rs:364 | walk |
-| view/alive.rs:380 | swing |
-| view/alive.rs:380 | tool |
-| view/alive.rs:381 | swing |
-| view/alive.rs:381 | sledgehammer |
-| view/alive.rs:389 | tap |
-| view/alive.rs:389 | hammer |
-| view/alive.rs:390 | tap |
-| view/alive.rs:390 | saw |
-| view/alive.rs:391 | tap |
-| view/alive.rs:391 | vessel |
-| view/alive.rs:392 | stoop |
-| view/alive.rs:392 | tool |
-| view/alive.rs:393 | stoop |
-| view/alive.rs:393 | bucket |
-| view/alive.rs:394 | stoop |
-| view/alive.rs:394 | bucket |
-| view/alive.rs:395 | tend cycle |
-| view/alive.rs:395 | poultice |
-| view/alive.rs:396 | stoop |
-| view/alive.rs:396 | weapon |
-| view/alive.rs:397 | stoop |
-| view/alive.rs:397 | record |
-| view/alive.rs:409 | stoop |
-| view/alive.rs:409 | none |
-| view/alive.rs:430 | work_hours_build |
-| view/alive.rs:431 | work_hours_farm |
-| view/alive.rs:432 | work_hours_cook |
-| view/alive.rs:433 | work_hours_craft |
-| view/alive.rs:434 | work_hours_haul |
-| view/alive.rs:435 | work_hours_hunt_fish |
-| view/alive.rs:436 | work_hours_mine |
-| view/alive.rs:437 | work_hours_tend |
-| view/alive.rs:444 | day_idle_mean |
-| view/alive.rs:445 | day_idle_min |
-| view/alive.rs:446 | day_idle_max |
-| view/alive.rs:447 | day_idle_spread |
-| view/alive.rs:450 | day_going_mean |
-| view/alive.rs:451 | day_going_min |
-| view/alive.rs:452 | day_going_max |
-| view/alive.rs:453 | day_going_spread |
-| view/alive.rs:456 | day_eating_mean |
-| view/alive.rs:457 | day_eating_min |
-| view/alive.rs:458 | day_eating_max |
-| view/alive.rs:459 | day_eating_spread |
-| view/alive.rs:462 | day_foraging_mean |
-| view/alive.rs:463 | day_foraging_min |
-| view/alive.rs:464 | day_foraging_max |
-| view/alive.rs:465 | day_foraging_spread |
-| view/alive.rs:468 | day_sleeping_mean |
-| view/alive.rs:469 | day_sleeping_min |
-| view/alive.rs:470 | day_sleeping_max |
-| view/alive.rs:471 | day_sleeping_spread |
-| view/alive.rs:474 | day_talking_mean |
-| view/alive.rs:475 | day_talking_min |
-| view/alive.rs:476 | day_talking_max |
-| view/alive.rs:477 | day_talking_spread |
-| view/alive.rs:480 | day_loitering_mean |
-| view/alive.rs:481 | day_loitering_min |
-| view/alive.rs:482 | day_loitering_max |
-| view/alive.rs:483 | day_loitering_spread |
-| view/alive.rs:486 | day_wandering_mean |
-| view/alive.rs:487 | day_wandering_min |
-| view/alive.rs:488 | day_wandering_max |
-| view/alive.rs:489 | day_wandering_spread |
-| view/alive.rs:492 | day_working_mean |
-| view/alive.rs:493 | day_working_min |
-| view/alive.rs:494 | day_working_max |
-| view/alive.rs:495 | day_working_spread |
-| view/alive.rs:498 | day_drinking_mean |
-| view/alive.rs:499 | day_drinking_min |
-| view/alive.rs:500 | day_drinking_max |
-| view/alive.rs:501 | day_drinking_spread |
-| view/alive.rs:837 | mood_hi |
-| view/alive.rs:838 | mood_clamped |
-| view/alive.rs:839 | grief_drop_10d |
-| view/alive.rs:840 | standing_share |
-| view/alive.rs:841 | work_share |
-| view/alive.rs:842 | ties_saturated |
-| view/alive.rs:843 | ties_frozen |
-| view/alive.rs:1539 | mood_hi |
-| view/alive.rs:1539 | mood_clamped |
-| view/alive.rs:1540 | work_share |
-| view/alive.rs:1540 | standing_share |
-| view/alive.rs:1541 | grief_drop_10d |
-| view/alive.rs:1542 | ties_saturated |
-| view/alive.rs:1543 | ties_frozen |
-| view/alive.rs:1714 | mood_median |
-| view/alive.rs:1715 | mood_p10 |
-| view/alive.rs:1716 | mood_hi |
-| view/alive.rs:1717 | mood_lo |
-| view/alive.rs:1718 | mood_clamped |
-| view/alive.rs:1719 | mood_spread |
-| view/alive.rs:1720 | mood_p25 |
-| view/alive.rs:1721 | mood_p75 |
-| view/alive.rs:1722 | mood_below_m03 |
-| view/alive.rs:1723 | mood_term_needs |
-| view/alive.rs:1724 | mood_term_recent |
-| view/alive.rs:1725 | mood_term_long |
-| view/alive.rs:1726 | mood_term_thoughts |
-| view/alive.rs:1727 | mood_term_temperament |
-| view/alive.rs:1728 | standing_share |
-| view/alive.rs:1730 | pose_zero_share |
-| view/alive.rs:1738 | idle_hours |
-| view/alive.rs:1742 | idle_cause_rest_hours |
-| view/alive.rs:1746 | idle_cause_bad_weather |
-| view/alive.rs:1750 | idle_cause_tired |
-| view/alive.rs:1754 | idle_cause_no_open_work |
-| view/alive.rs:1758 | idle_cause_work_out_of_reach |
-| view/alive.rs:1762 | idle_cause_work_waiting_on_materials |
-| view/alive.rs:1766 | idle_cause_work_open_unchosen |
-| view/alive.rs:1769 | idle_time_night |
-| view/alive.rs:1771 | idle_time_morning |
-| view/alive.rs:1775 | idle_time_afternoon |
-| view/alive.rs:1779 | idle_time_evening |
-| view/alive.rs:1782 | unreadable_share |
-| view/alive.rs:1783 | work_share |
-| view/alive.rs:1784 | talk_share |
-| view/alive.rs:1785 | child_standing_share |
-| view/alive.rs:1786 | child_unreadable_share |
-| view/alive.rs:1787 | child_work_share |
-| view/alive.rs:1788 | child_talk_share |
-| view/alive.rs:1789 | adult_standing_share |
-| view/alive.rs:1790 | adult_unreadable_share |
-| view/alive.rs:1791 | adult_work_share |
-| view/alive.rs:1792 | adult_talk_share |
-| view/alive.rs:1793 | day_distance |
-| view/alive.rs:1794 | act_entropy_sd |
-| view/alive.rs:1796 | ties_saturated |
-| view/alive.rs:1800 | ties_hostile |
-| view/alive.rs:1803 | ties_frozen |
-| view/alive.rs:1804 | ties_frozen_max_days |
-| view/alive.rs:1806 | ties_to_dead_share |
-| view/alive.rs:1809 | ties_departed_median |
-| view/alive.rs:1810 | grief_drop_2d |
-| view/alive.rs:1811 | grief_drop_10d |
-| view/alive.rs:1812 | grief_days |
-| view/alive.rs:1813 | grief_n |
-| view/alive.rs:1814 | cause_repeat |
-| view/alive.rs:1815 | lesson_ignored |
-| view/alive.rs:1816 | ice_deaths |
-| view/alive.rs:1817 | ice_witnesses |
-| view/alive.rs:1818 | ice_witness_return |
-| view/alive.rs:1819 | ice_witness_before |
-| view/alive.rs:1820 | ice_fish |
-| view/alive.rs:1821 | glance_major_n |
-| view/alive.rs:1822 | glance_missed_major |
-| view/alive.rs:1823 | glance_eventful |
-| view/alive.rs:1824 | feed_lines_day |
-| view/alive.rs:1825 | feed_folded_day |
-| view/alive.rs:1828 | glance_missed_major_died |
-| view/alive.rs:1829 | glance_missed_major_captured |
-| view/alive.rs:1830 | glance_missed_major_broke |
-| view/alive.rs:1831 | glance_missed_major_exiled |
-| view/alive.rs:1832 | glance_missed_major_born |
-| view/alive.rs:1833 | glance_missed_major_paired |
-| view/alive.rs:1834 | glance_missed_major_returned |
-| view/alive.rs:1838 | work_top_family_share |
-| view/alive.rs:1839 | work_top_family_n |
-| view/alive.rs:1842 | day_people |
-| view/alive.rs:1847 | want_hours |
-| view/alive.rs:1848 | want_lift_share |
-| view/alive.rs:1954 | children |
-| view/alive.rs:1959 | adults |
-| view/alive.rs:1980 | {name}_bottom |
-| view/alive.rs:1982 | {name}_top |
+| view/alive.rs:146 | sociability |
+| view/alive.rs:147 | industry |
+| view/alive.rs:148 | curiosity |
+| view/alive.rs:149 | caution |
+| view/alive.rs:150 | warmth |
+| view/alive.rs:151 | cheerfulness |
+| view/alive.rs:152 | order |
+| view/alive.rs:153 | independence |
+| view/alive.rs:188 | rest_hours |
+| view/alive.rs:189 | bad_weather |
+| view/alive.rs:190 | tired |
+| view/alive.rs:191 | no_open_work |
+| view/alive.rs:192 | work_out_of_reach |
+| view/alive.rs:193 | work_waiting_on_materials |
+| view/alive.rs:194 | work_open_unchosen |
+| view/alive.rs:199 | night |
+| view/alive.rs:199 | morning |
+| view/alive.rs:199 | afternoon |
+| view/alive.rs:199 | evening |
+| view/alive.rs:312 | idle |
+| view/alive.rs:313 | stand loop with a glance |
+| view/alive.rs:314 | walk |
+| view/alive.rs:318 | going |
+| view/alive.rs:319 | stand loop with a glance |
+| view/alive.rs:320 | walk |
+| view/alive.rs:324 | eating |
+| view/alive.rs:325 | eating cycle |
+| view/alive.rs:326 | walk |
+| view/alive.rs:330 | foraging |
+| view/alive.rs:331 | stoop cycle |
+| view/alive.rs:332 | walk |
+| view/alive.rs:336 | sleeping |
+| view/alive.rs:337 | sleep, breathing and stirring |
+| view/alive.rs:338 | walk |
+| view/alive.rs:342 | talking |
+| view/alive.rs:343 | talking cycle |
+| view/alive.rs:344 | walk |
+| view/alive.rs:348 | loitering |
+| view/alive.rs:349 | stand loop with a glance |
+| view/alive.rs:350 | walk |
+| view/alive.rs:354 | wandering |
+| view/alive.rs:355 | stand loop with a glance |
+| view/alive.rs:356 | walk |
+| view/alive.rs:360 | working |
+| view/alive.rs:361 | see `work_drawn`; stand loop when not at the work step |
+| view/alive.rs:362 | walk, or carry cycle |
+| view/alive.rs:366 | drinking |
+| view/alive.rs:367 | drinking cycle |
+| view/alive.rs:368 | walk |
+| view/alive.rs:372 | down |
+| view/alive.rs:373 | standing loop until OST-842 adds a lying pose (not standing at ease) |
+| view/alive.rs:374 | walk |
+| view/alive.rs:390 | swing |
+| view/alive.rs:390 | tool |
+| view/alive.rs:391 | swing |
+| view/alive.rs:391 | sledgehammer |
+| view/alive.rs:399 | tap |
+| view/alive.rs:399 | hammer |
+| view/alive.rs:400 | tap |
+| view/alive.rs:400 | saw |
+| view/alive.rs:401 | tap |
+| view/alive.rs:401 | vessel |
+| view/alive.rs:402 | stoop |
+| view/alive.rs:402 | tool |
+| view/alive.rs:403 | stoop |
+| view/alive.rs:403 | bucket |
+| view/alive.rs:404 | stoop |
+| view/alive.rs:404 | bucket |
+| view/alive.rs:405 | tend cycle |
+| view/alive.rs:405 | poultice |
+| view/alive.rs:406 | stoop |
+| view/alive.rs:406 | weapon |
+| view/alive.rs:407 | stoop |
+| view/alive.rs:407 | record |
+| view/alive.rs:419 | stoop |
+| view/alive.rs:419 | none |
+| view/alive.rs:440 | work_hours_build |
+| view/alive.rs:441 | work_hours_farm |
+| view/alive.rs:442 | work_hours_cook |
+| view/alive.rs:443 | work_hours_craft |
+| view/alive.rs:444 | work_hours_haul |
+| view/alive.rs:445 | work_hours_hunt_fish |
+| view/alive.rs:446 | work_hours_mine |
+| view/alive.rs:447 | work_hours_tend |
+| view/alive.rs:454 | day_idle_mean |
+| view/alive.rs:455 | day_idle_min |
+| view/alive.rs:456 | day_idle_max |
+| view/alive.rs:457 | day_idle_spread |
+| view/alive.rs:460 | day_going_mean |
+| view/alive.rs:461 | day_going_min |
+| view/alive.rs:462 | day_going_max |
+| view/alive.rs:463 | day_going_spread |
+| view/alive.rs:466 | day_eating_mean |
+| view/alive.rs:467 | day_eating_min |
+| view/alive.rs:468 | day_eating_max |
+| view/alive.rs:469 | day_eating_spread |
+| view/alive.rs:472 | day_foraging_mean |
+| view/alive.rs:473 | day_foraging_min |
+| view/alive.rs:474 | day_foraging_max |
+| view/alive.rs:475 | day_foraging_spread |
+| view/alive.rs:478 | day_sleeping_mean |
+| view/alive.rs:479 | day_sleeping_min |
+| view/alive.rs:480 | day_sleeping_max |
+| view/alive.rs:481 | day_sleeping_spread |
+| view/alive.rs:484 | day_talking_mean |
+| view/alive.rs:485 | day_talking_min |
+| view/alive.rs:486 | day_talking_max |
+| view/alive.rs:487 | day_talking_spread |
+| view/alive.rs:490 | day_loitering_mean |
+| view/alive.rs:491 | day_loitering_min |
+| view/alive.rs:492 | day_loitering_max |
+| view/alive.rs:493 | day_loitering_spread |
+| view/alive.rs:496 | day_wandering_mean |
+| view/alive.rs:497 | day_wandering_min |
+| view/alive.rs:498 | day_wandering_max |
+| view/alive.rs:499 | day_wandering_spread |
+| view/alive.rs:502 | day_working_mean |
+| view/alive.rs:503 | day_working_min |
+| view/alive.rs:504 | day_working_max |
+| view/alive.rs:505 | day_working_spread |
+| view/alive.rs:508 | day_drinking_mean |
+| view/alive.rs:509 | day_drinking_min |
+| view/alive.rs:510 | day_drinking_max |
+| view/alive.rs:511 | day_drinking_spread |
+| view/alive.rs:514 | day_down_mean |
+| view/alive.rs:515 | day_down_min |
+| view/alive.rs:516 | day_down_max |
+| view/alive.rs:517 | day_down_spread |
+| view/alive.rs:853 | mood_hi |
+| view/alive.rs:854 | mood_clamped |
+| view/alive.rs:855 | grief_drop_10d |
+| view/alive.rs:856 | standing_share |
+| view/alive.rs:857 | work_share |
+| view/alive.rs:858 | ties_saturated |
+| view/alive.rs:859 | ties_frozen |
+| view/alive.rs:1556 | mood_hi |
+| view/alive.rs:1556 | mood_clamped |
+| view/alive.rs:1557 | work_share |
+| view/alive.rs:1557 | standing_share |
+| view/alive.rs:1558 | grief_drop_10d |
+| view/alive.rs:1559 | ties_saturated |
+| view/alive.rs:1560 | ties_frozen |
+| view/alive.rs:1731 | mood_median |
+| view/alive.rs:1732 | mood_p10 |
+| view/alive.rs:1733 | mood_hi |
+| view/alive.rs:1734 | mood_lo |
+| view/alive.rs:1735 | mood_clamped |
+| view/alive.rs:1736 | mood_spread |
+| view/alive.rs:1737 | mood_p25 |
+| view/alive.rs:1738 | mood_p75 |
+| view/alive.rs:1739 | mood_below_m03 |
+| view/alive.rs:1740 | mood_term_needs |
+| view/alive.rs:1741 | mood_term_recent |
+| view/alive.rs:1742 | mood_term_long |
+| view/alive.rs:1743 | mood_term_thoughts |
+| view/alive.rs:1744 | mood_term_temperament |
+| view/alive.rs:1745 | standing_share |
+| view/alive.rs:1747 | pose_zero_share |
+| view/alive.rs:1755 | idle_hours |
+| view/alive.rs:1759 | idle_cause_rest_hours |
+| view/alive.rs:1763 | idle_cause_bad_weather |
+| view/alive.rs:1767 | idle_cause_tired |
+| view/alive.rs:1771 | idle_cause_no_open_work |
+| view/alive.rs:1775 | idle_cause_work_out_of_reach |
+| view/alive.rs:1779 | idle_cause_work_waiting_on_materials |
+| view/alive.rs:1783 | idle_cause_work_open_unchosen |
+| view/alive.rs:1786 | idle_time_night |
+| view/alive.rs:1788 | idle_time_morning |
+| view/alive.rs:1792 | idle_time_afternoon |
+| view/alive.rs:1796 | idle_time_evening |
+| view/alive.rs:1799 | unreadable_share |
+| view/alive.rs:1800 | work_share |
+| view/alive.rs:1801 | talk_share |
+| view/alive.rs:1802 | child_standing_share |
+| view/alive.rs:1803 | child_unreadable_share |
+| view/alive.rs:1804 | child_work_share |
+| view/alive.rs:1805 | child_talk_share |
+| view/alive.rs:1806 | adult_standing_share |
+| view/alive.rs:1807 | adult_unreadable_share |
+| view/alive.rs:1808 | adult_work_share |
+| view/alive.rs:1809 | adult_talk_share |
+| view/alive.rs:1810 | day_distance |
+| view/alive.rs:1811 | act_entropy_sd |
+| view/alive.rs:1813 | ties_saturated |
+| view/alive.rs:1817 | ties_hostile |
+| view/alive.rs:1820 | ties_frozen |
+| view/alive.rs:1821 | ties_frozen_max_days |
+| view/alive.rs:1823 | ties_to_dead_share |
+| view/alive.rs:1826 | ties_departed_median |
+| view/alive.rs:1827 | grief_drop_2d |
+| view/alive.rs:1828 | grief_drop_10d |
+| view/alive.rs:1829 | grief_days |
+| view/alive.rs:1830 | grief_n |
+| view/alive.rs:1831 | cause_repeat |
+| view/alive.rs:1832 | lesson_ignored |
+| view/alive.rs:1833 | ice_deaths |
+| view/alive.rs:1834 | ice_witnesses |
+| view/alive.rs:1835 | ice_witness_return |
+| view/alive.rs:1836 | ice_witness_before |
+| view/alive.rs:1837 | ice_fish |
+| view/alive.rs:1838 | glance_major_n |
+| view/alive.rs:1839 | glance_missed_major |
+| view/alive.rs:1840 | glance_eventful |
+| view/alive.rs:1841 | feed_lines_day |
+| view/alive.rs:1842 | feed_folded_day |
+| view/alive.rs:1845 | glance_missed_major_died |
+| view/alive.rs:1846 | glance_missed_major_captured |
+| view/alive.rs:1847 | glance_missed_major_broke |
+| view/alive.rs:1848 | glance_missed_major_exiled |
+| view/alive.rs:1849 | glance_missed_major_born |
+| view/alive.rs:1850 | glance_missed_major_paired |
+| view/alive.rs:1851 | glance_missed_major_returned |
+| view/alive.rs:1855 | work_top_family_share |
+| view/alive.rs:1856 | work_top_family_n |
+| view/alive.rs:1859 | day_people |
+| view/alive.rs:1864 | want_hours |
+| view/alive.rs:1865 | want_lift_share |
+| view/alive.rs:1971 | children |
+| view/alive.rs:1976 | adults |
+| view/alive.rs:1997 | {name}_bottom |
+| view/alive.rs:1999 | {name}_top |
 | view/away.rs:36 | welcomed |
 | view/away.rs:37 | threatened |
 | view/away.rs:38 | working |
@@ -5660,6 +5668,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/known.rs:110 | a {} |
 | view/known.rs:111 | someone |
 | view/known.rs:113 | water |
+| view/known.rs:114 | how the water looked |
 | view/known_world.rs:12 | a village |
 | view/known_world.rs:13 | a ruin |
 | view/known_world.rs:14 | a mine |
@@ -6085,15 +6094,18 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/watcher.rs:96 | foul  |
 | view/watcher.rs:97 | salt  |
 | view/watcher.rs:98 | brackish  |
-| view/watcher.rs:104 | {detail}({}, {}, z{}) · {:.0}% · {}{source} |
-| view/watcher.rs:132 | One of them is no longer here. |
-| view/watcher.rs:138 | {} pinned. Select someone else to compare memories. |
-| view/watcher.rs:178 | {} and {} have no differing sightings on record. |
-| view/watcher.rs:183 | {} and {} · {} differences |
-| view/watcher.rs:194 | no record |
-| view/watcher.rs:197 | {} /   {}  {} /   {}  {} |
-| view/watcher.rs:253 |   [color=#e8c78a]First of this kind in 25 records[/color] |
-| view/watcher.rs:262 |   [url=inspect:{}]See {name}[/url] |
+| view/watcher.rs:102 | calm  |
+| view/watcher.rs:103 | rising  |
+| view/watcher.rs:104 | in spate  |
+| view/watcher.rs:110 | {detail}({}, {}, z{}) · {:.0}% · {}{source} |
+| view/watcher.rs:138 | One of them is no longer here. |
+| view/watcher.rs:144 | {} pinned. Select someone else to compare memories. |
+| view/watcher.rs:184 | {} and {} have no differing sightings on record. |
+| view/watcher.rs:189 | {} and {} · {} differences |
+| view/watcher.rs:200 | no record |
+| view/watcher.rs:203 | {} /   {}  {} /   {}  {} |
+| view/watcher.rs:259 |   [color=#e8c78a]First of this kind in 25 records[/color] |
+| view/watcher.rs:268 |   [url=inspect:{}]See {name}[/url] |
 | view/why.rs:25 | cheerful |
 | view/why.rs:26 | content |
 | view/why.rs:27 | low |
@@ -6104,26 +6116,26 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/why.rs:46 | glad of {n} |
 | view/why.rs:47 | in awe of {n} |
 | view/why.rs:48 | ashamed before {n} |
-| work/planner.rs:200 | the hearth is gone |
-| work/planner.rs:209 | it is unfinished |
-| work/planner.rs:211 | it is ruined |
-| work/planner.rs:213 | it is under water |
-| work/planner.rs:259 | the workstation here is not usable: {why} |
-| work/planner.rs:266 | it is unfinished |
-| work/planner.rs:268 | it is ruined |
-| work/planner.rs:270 | it is under water |
-| work/planner.rs:272 | it stands in water |
-| work/planner.rs:412 | the water has gone |
-| work/planner.rs:414 | nothing there is ready to cut |
-| work/planner.rs:417 | there is no clay or sand to dig here |
-| work/planner.rs:420 | the thing to mend is gone |
-| work/planner.rs:425 | there is no rock left to cut here |
-| work/planner.rs:428 | there is no snow left to clear |
-| work/planner.rs:431 | there is nothing to sweep |
-| work/planner.rs:494 | no wall holds the roof |
-| work/planner.rs:500 | the site is under water |
-| work/planner.rs:503 | the site is shut in |
-| work/planner.rs:508 | something already stands there |
+| work/planner.rs:211 | the hearth is gone |
+| work/planner.rs:220 | it is unfinished |
+| work/planner.rs:222 | it is ruined |
+| work/planner.rs:224 | it is under water |
+| work/planner.rs:270 | the workstation here is not usable: {why} |
+| work/planner.rs:277 | it is unfinished |
+| work/planner.rs:279 | it is ruined |
+| work/planner.rs:281 | it is under water |
+| work/planner.rs:283 | it stands in water |
+| work/planner.rs:423 | the water has gone |
+| work/planner.rs:425 | nothing there is ready to cut |
+| work/planner.rs:428 | there is no clay or sand to dig here |
+| work/planner.rs:431 | the thing to mend is gone |
+| work/planner.rs:436 | there is no rock left to cut here |
+| work/planner.rs:439 | there is no snow left to clear |
+| work/planner.rs:442 | there is nothing to sweep |
+| work/planner.rs:505 | no wall holds the roof |
+| work/planner.rs:511 | the site is under water |
+| work/planner.rs:514 | the site is shut in |
+| work/planner.rs:519 | something already stands there |
 | world/gen/biome.rs:62 | wet |
 | world/gen/biome.rs:64 | dry |
 | world/gen/biome.rs:67 | mild |

@@ -3,8 +3,20 @@
 //! whose size changes how fast a person gets hungry and cold.
 
 use hf_sim::body::{Part, Wound, WoundKind};
+use hf_sim::events::EventKind;
 use hf_sim::genetics::{body, Genome};
+use hf_sim::ids::{AgentId, CommunityId, StructureId, TilePos};
+use hf_sim::items::{ItemKind, ItemPlace};
+use hf_sim::mind::knowledge::{Known, SEEN_DOWN};
+use hf_sim::mind::{Activity, Dispositions};
 use hf_sim::plan::{biped, parse, plans, PartFilter, PartId, Role};
+use hf_sim::structures::StructureKind;
+use hf_sim::systems::{act, decide, movement, settlement};
+use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+use hf_sim::work::{DesignationId, DesignationKind};
+use hf_sim::world::gen::GenParams;
+use hf_sim::world::Material;
+use hf_sim::World;
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
@@ -662,4 +674,763 @@ fn a_limping_colonist_keeps_their_own_far_order() {
         assert!(matches!(&v.agents[0].activity, Activity::Working { plan }
             if plan.designation == expected));
     }
+}
+
+struct DownScene {
+    world: World,
+    haul: DesignationId,
+    bed: StructureId,
+    patient: AgentId,
+    partner: AgentId,
+    third: AgentId,
+    home_cid: CommunityId,
+}
+
+// Home at (20, 20) with a bed at (19, 21); the hurt person lies 15 tiles off at (35, 20) with
+// a wound of `severity`, nursed a day out when `tended` is set. A log beside a stockpile under
+// a priority-9 haul order at home is what kin would take instead of going to them.
+fn down_scene(down: bool, severity: f32, tended: bool) -> DownScene {
+    let mut w = World::generate(4780, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.items.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+    w.rebuild_caches();
+    let ids = w.found_party(3);
+    w.items.clear();
+    w.meta.autoplan = false;
+    let (patient, partner, third) = (ids[0], ids[1], ids[2]);
+    let pi = w.agents.iter().position(|a| a.id == patient).unwrap();
+    let ki = w.agents.iter().position(|a| a.id == partner).unwrap();
+    let si = w.agents.iter().position(|a| a.id == third).unwrap();
+    let home_cid = w.agents[pi].community.unwrap();
+    let home = w
+        .communities
+        .iter()
+        .find(|c| c.id == home_cid)
+        .unwrap()
+        .home;
+    let now = w.meta.tick;
+
+    for (i, at) in [(pi, home), (ki, home), (si, home)] {
+        let a = &mut w.agents[i];
+        a.pos = at;
+        a.from = at;
+        a.activity = Activity::Idle;
+        a.idle_ticks = if i == pi { 1 } else { 0 };
+        a.needs.hunger = 0.95;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 0.9;
+        a.needs.social = 1.0;
+        a.needs.warmth = 1.0;
+        a.mood = 0.0;
+        a.stress = 0.0;
+        a.thoughts = Default::default();
+        a.feelings = Default::default();
+        a.knowledge.map.clear();
+        a.traits.list.clear();
+        a.dispositions = Some(Dispositions::default());
+        for skill in &mut a.skills.states {
+            skill.level = 0.0;
+            skill.xp = 0.0;
+        }
+    }
+
+    w.place_structure(
+        StructureKind::Bed,
+        home.offset(-1, 1, 0),
+        Material::WOOD,
+        false,
+    );
+    let bed = w.structures.last().unwrap().id;
+
+    let lying = home.offset(15, 0, 0);
+    w.agents[pi].pos = lying;
+    w.agents[pi].from = lying;
+    w.agents[pi].partner = Some(partner);
+    w.agents[ki].partner = Some(patient);
+    w.agents[pi].tended_until = if tended { now + TICKS_PER_DAY } else { 0 };
+    w.agents[pi].body.wounds.push(Wound {
+        part: Part::LEG_L,
+        kind: WoundKind::Cut,
+        severity,
+        bleeding: 0.0,
+        infected: false,
+        since: now,
+        by: None,
+        tissue: hf_sim::body::Tissue::Muscle,
+        treated: None,
+        in_anger: false,
+    });
+    if down {
+        w.agents[pi].activity = Activity::Down {
+            until: now + TICKS_PER_HOUR,
+        };
+    }
+    // Both saw them where they are, lying there if they are down.
+    let tag = if down { SEEN_DOWN } else { 0 };
+    for i in [ki, si] {
+        w.agents[i]
+            .knowledge
+            .note(Known::Agent(patient), lying, now, tag);
+    }
+
+    let haul_at = home.offset(2, 0, 0);
+    w.drop_item(ItemKind::Log, 1, haul_at);
+    w.place_structure(
+        StructureKind::Stockpile,
+        home.offset(3, 0, 0),
+        Material::AIR,
+        false,
+    );
+    w.drop_item(ItemKind::Meal, 90, home.offset(0, -2, 0));
+    let mut haul = settlement::make(&mut w, DesignationKind::Haul, haul_at, 9);
+    haul.community = Some(home_cid);
+    let haul_id = haul.id;
+    w.designations.push(haul);
+    w.ensure_nav();
+    DownScene {
+        world: w,
+        haul: haul_id,
+        bed,
+        patient,
+        partner,
+        third,
+        home_cid,
+    }
+}
+
+fn chosen_cycle(w: &World) -> &str {
+    let c = w.why.as_ref().unwrap().latest().unwrap();
+    c.options.iter().find(|o| o.chosen).unwrap().cycle
+}
+
+#[test]
+fn kin_come_to_one_who_is_down() {
+    // Without the down state, the partner takes the haul order at home.
+    let DownScene {
+        mut world,
+        haul,
+        partner,
+        ..
+    } = down_scene(false, 0.2, false);
+    assert!(!world.agents[0].body.needs_care());
+    let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "work");
+    assert!(
+        matches!(&world.agents[ki].activity, Activity::Working { plan } if plan.designation == haul),
+        "{:?}",
+        world.agents[ki].activity
+    );
+
+    // Down in the open with a cut below `needs_care`, and nursed earlier that day: their partner
+    // leaves the haul all the same and chooses `Goal::Tend` in one decision.
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        home_cid,
+        ..
+    } = down_scene(true, 0.2, true);
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "tend");
+    assert!(world.designations.iter().any(|d| !d.done
+        && d.kind == DesignationKind::Tend(patient)
+        && d.owner == Some(partner)
+        && d.community == Some(home_cid)));
+
+    // The same person from the same spot, with the same tie and the same knowledge: only whose
+    // community they belong to differs. Nobody else is awake to take the tending first.
+    for (own, goes) in [(true, true), (false, false)] {
+        let DownScene {
+            mut world,
+            patient,
+            partner,
+            third,
+            ..
+        } = down_scene(true, 0.2, true);
+        let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+        let si = world.agents.iter().position(|a| a.id == third).unwrap();
+        world.agents[si].activity = Activity::Sleeping {
+            bed: None,
+            until: world.meta.tick + TICKS_PER_DAY,
+        };
+        if !own {
+            let other = world.found_community(TilePos::new(50, 50, 2));
+            world.join_community(partner, other);
+            // Joining changes nothing but the membership.
+            world.agents[ki].activity = Activity::Idle;
+            world.agents[ki].idle_ticks = 0;
+            assert_eq!(world.agents[ki].partner, Some(patient));
+            assert!(world.agents[ki].knowledge.lies_hurt(
+                patient,
+                world.agents.iter().find(|a| a.id == patient).unwrap().pos
+            ));
+            world.ensure_nav();
+        }
+        assert!(!world
+            .designations
+            .iter()
+            .any(|d| matches!(d.kind, DesignationKind::Tend(_))));
+        world.trace_why(Some(partner));
+        decide::step(&mut world);
+        assert_eq!(chosen_cycle(&world) == "tend", goes, "own community: {own}");
+        assert_eq!(
+            world
+                .designations
+                .iter()
+                .any(|d| !d.done && d.kind == DesignationKind::Tend(patient)),
+            goes
+        );
+    }
+}
+
+#[test]
+fn nobody_goes_to_someone_they_do_not_know_is_lying_hurt() {
+    // Badly hurt and never tended, 15 tiles off behind a wall. Their partner may know where they
+    // are, from a voice or an earlier look, but only a sighting of them lying there sends them.
+    for enhanced in [false, true] {
+        for (tag, goes) in [(None, false), (Some(0), false), (Some(SEEN_DOWN), true)] {
+            let DownScene {
+                mut world,
+                patient,
+                partner,
+                ..
+            } = down_scene(true, 0.6, false);
+            if enhanced {
+                world.policy = hf_sim::policy::DecisionPolicy::enhanced();
+            }
+            for y in 10..=30 {
+                world.grid.set(
+                    TilePos::new(28, y, 2),
+                    hf_sim::world::Tile::solid(Material::WOOD),
+                );
+            }
+            world.rebuild_caches();
+            world.ensure_nav();
+            let lying = world.agents.iter().find(|a| a.id == patient).unwrap().pos;
+            let now = world.meta.tick;
+            for a in &mut world.agents {
+                a.knowledge.map.clear();
+            }
+            let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+            if let Some(tag) = tag {
+                world.agents[ki]
+                    .knowledge
+                    .note(Known::Agent(patient), lying, now, tag);
+            }
+            world.trace_why(Some(partner));
+            decide::step(&mut world);
+            assert_eq!(
+                chosen_cycle(&world) == "tend",
+                goes,
+                "enhanced {enhanced}, tag {tag:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn lying_hurt_is_seen_and_not_heard() {
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        third,
+        ..
+    } = down_scene(true, 0.2, false);
+    let at = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (pi, ki, si) = (at(&world, patient), at(&world, partner), at(&world, third));
+    let lying = world.agents[pi].pos;
+    // Two of a people keen enough of ear or nose to place somebody through a wall.
+    let keen = hf_sim::species::library()
+        .iter()
+        .position(|s| s.hearing_radius() > 2)
+        .expect("a keen-eared people");
+    for i in [ki, si] {
+        world.agents[i].people = hf_sim::species::SpeciesId(keen as _);
+    }
+    // One stands two tiles off in the open, the other two tiles off behind a wall.
+    for (i, x) in [(ki, -2), (si, 2)] {
+        let a = &mut world.agents[i];
+        a.pos = lying.offset(x, 0, 0);
+        a.from = a.pos;
+        a.knowledge.map.clear();
+        a.idle_ticks = 10_000;
+    }
+    for y in -6..=6 {
+        world.grid.set(
+            lying.offset(1, y, 0),
+            hf_sim::world::Tile::solid(Material::WOOD),
+        );
+    }
+    world.rebuild_caches();
+    world.ensure_nav();
+    let look = |w: &mut World| {
+        for _ in 0..60 {
+            hf_sim::systems::perceive::step(w);
+            w.meta.tick += 1;
+        }
+    };
+    look(&mut world);
+    assert!(world.agents[ki].knowledge.lies_hurt(patient, lying));
+    assert!(
+        world.agents[si]
+            .knowledge
+            .get(Known::Agent(patient))
+            .is_some_and(|b| b.pos == lying),
+        "near enough to hear them there"
+    );
+    assert!(!world.agents[si].knowledge.lies_hurt(patient, lying));
+    // Behind the wall now, the one who saw it still knows.
+    world.agents[ki].pos = lying.offset(2, 1, 0);
+    world.agents[ki].from = world.agents[ki].pos;
+    let before = world.meta.tick;
+    look(&mut world);
+    let belief = world.agents[ki]
+        .knowledge
+        .get(Known::Agent(patient))
+        .unwrap();
+    assert!(
+        belief.seen_tick >= before,
+        "noted again from behind the wall"
+    );
+    assert!(world.agents[ki].knowledge.lies_hurt(patient, lying));
+    // Up again, they are only somebody standing there.
+    world.agents[ki].pos = lying.offset(-2, 0, 0);
+    world.agents[ki].from = world.agents[ki].pos;
+    world.agents[pi].activity = Activity::Idle;
+    world.agents[pi].idle_ticks = 10_000;
+    look(&mut world);
+    assert!(!world.agents[ki].knowledge.lies_hurt(patient, lying));
+}
+
+#[test]
+fn a_fever_next_door_does_not_hide_a_partner_down_in_the_field() {
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        third,
+        ..
+    } = down_scene(true, 0.2, false);
+    let si = world.agents.iter().position(|a| a.id == third).unwrap();
+    world.agents[si].mother = Some(partner);
+    world.agents[si].body.illness = Some(hf_sim::body::Illness {
+        severity: 0.5,
+        since: world.meta.tick,
+        kind: Default::default(),
+        treated: None,
+    });
+    world.agents[si].idle_ticks = 100;
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "tend");
+    assert!(world
+        .designations
+        .iter()
+        .any(|d| !d.done && d.kind == DesignationKind::Tend(patient)));
+}
+
+#[test]
+fn downed_agent_with_heavy_wounds_seeks_a_bed_not_hauling() {
+    let DownScene {
+        mut world,
+        bed,
+        patient,
+        ..
+    } = down_scene(true, 0.6, false);
+    let pi = world.agents.iter().position(|a| a.id == patient).unwrap();
+    assert!(world.agents[pi].body.needs_care());
+    // Put loose cargo right beside them too, so hauling is the nearest work at hand.
+    let lying = world.agents[pi].pos;
+    world.drop_item(ItemKind::Log, 1, lying.offset(1, 0, 0));
+    world.place_structure(
+        StructureKind::Stockpile,
+        lying.offset(2, 0, 0),
+        Material::AIR,
+        false,
+    );
+    world.meta.tick += TICKS_PER_HOUR;
+    world.ensure_nav();
+
+    act::step(&mut world);
+    decide::step(&mut world);
+    assert!(
+        matches!(&world.agents[pi].activity, Activity::Going { then, .. }
+            if matches!(**then, Activity::Sleeping { bed: Some(b), .. } if b == bed)),
+        "wakes toward a bed, not hauling: {:?}",
+        world.agents[pi].activity
+    );
+    for _ in 0..600 {
+        world.meta.tick += 1;
+        movement::step(&mut world);
+        act::step(&mut world);
+        if world.agents[pi].activity.is_asleep() {
+            break;
+        }
+    }
+    assert!(
+        matches!(world.agents[pi].activity, Activity::Sleeping { bed: Some(b), .. } if b == bed),
+        "reaches the bed: {:?}",
+        world.agents[pi].activity
+    );
+}
+
+#[test]
+fn downed_nursing_respects_a_cooldown_and_wakes_to_bed_not_work() {
+    // Nursed that morning (`tended_until` a day out), then down with a cut below `needs_care`.
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        third: second_kin,
+        ..
+    } = down_scene(true, 0.2, true);
+    let pi = world.agents.iter().position(|a| a.id == patient).unwrap();
+    let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+    let si = world
+        .agents
+        .iter()
+        .position(|a| a.id == second_kin)
+        .unwrap();
+    world.agents[si].mother = Some(patient);
+    world.agents[pi].activity = Activity::Down {
+        until: world.meta.tick + TICKS_PER_DAY,
+    };
+    let lying = world.agents[pi].pos;
+    world.place_structure(
+        StructureKind::Well,
+        lying.offset(1, 0, 0),
+        Material::STONE_BLOCK,
+        true,
+    );
+    world.create_item(
+        ItemKind::Poultice,
+        1,
+        ItemPlace::Carried(second_kin),
+        0.5,
+        "test",
+    );
+    world.ensure_nav();
+    let tended_before = world.agents[pi].tended_until;
+    let visited = |w: &World| {
+        w.events.pending.iter().any(|e| {
+            matches!(e.kind, EventKind::Tended { healer, patient: p } if healer == second_kin && p == patient)
+        })
+    };
+    // The second kin goes and finishes a visit: company, with no poultice spent on a wound that
+    // needs none and no extension of the morning's nursing.
+    let visit =
+        |world: &mut World| {
+            world.agents[ki].activity = Activity::Idle;
+            world.agents[ki].idle_ticks = 10_000;
+            world.agents[si].activity = Activity::Idle;
+            world.agents[si].idle_ticks = 0;
+            world.trace_why(Some(second_kin));
+            decide::step(world);
+            assert_eq!(chosen_cycle(world), "tend", "comfort is not blocked");
+            world.events.drain();
+            for _ in 0..600 {
+                world.meta.tick += 1;
+                movement::step(world);
+                act::step(world);
+                if visited(world) {
+                    break;
+                }
+            }
+            assert!(visited(world), "the comfort visit finished");
+            assert_eq!(
+                world.agents[pi].tended_until, tended_before,
+                "comfort did not extend wound-nursing"
+            );
+            assert!(
+                world.items.iter().any(|it| it.kind == ItemKind::Poultice
+                    && it.place == ItemPlace::Carried(second_kin)),
+                "no poultice spent on a comfort visit"
+            );
+            assert!(matches!(world.agents[pi].activity, Activity::Down { .. }));
+            world.agents[si].activity = Activity::Idle;
+            world.agents[si].idle_ticks = 10_000;
+            world.agents[ki].idle_ticks = 0;
+        };
+    visit(&mut world);
+
+    // They have been seen to: the partner takes the haul.
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "work", "no chain-tending");
+    assert!(!world
+        .designations
+        .iter()
+        .any(|d| !d.done && d.kind == DesignationKind::Tend(patient)));
+
+    // Parched within the hour: the visit itself cools down.
+    world.agents[pi].needs.thirst = 0.2;
+    world.agents[ki].activity = Activity::Idle;
+    world.agents[ki].idle_ticks = 0;
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_ne!(chosen_cycle(&world), "tend", "comfort visit is on cooldown");
+
+    // Hours later, still parched, somebody comes again and gives them water.
+    world.meta.tick += decide::DOWN_COMFORT_TICKS;
+    world.agents[pi].activity_ticks += decide::DOWN_COMFORT_TICKS as u32;
+    visit(&mut world);
+    assert_eq!(
+        world.agents[pi].needs.thirst, 1.0,
+        "given water from the well"
+    );
+
+    // Not thirsty, nursed and visited: hours alone bring nobody back.
+    world.meta.tick += decide::DOWN_COMFORT_TICKS;
+    world.agents[pi].activity_ticks += decide::DOWN_COMFORT_TICKS as u32;
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_ne!(chosen_cycle(&world), "tend", "nothing more to do for them");
+
+    // When `Down` expires with `needs_care()`, the patient goes to a bed, never to work.
+    world.agents[pi].needs.thirst = 0.9;
+    world.agents[pi].body.wounds[0].severity = 0.6;
+    assert!(world.agents[pi].body.needs_care());
+    let until = world.meta.tick;
+    world.agents[pi].activity = Activity::Down { until };
+    act::step(&mut world);
+    decide::step(&mut world);
+    assert!(
+        matches!(&world.agents[pi].activity, Activity::Going { then, .. }
+            if matches!(**then, Activity::Sleeping { .. })),
+        "wakes toward a bed, not work: {:?}",
+        world.agents[pi].activity
+    );
+}
+
+#[test]
+fn a_healer_brings_medicine_after_a_partner_has_nursed_them() {
+    for medicine in [true, false] {
+        let DownScene {
+            mut world,
+            patient,
+            partner,
+            third: healer,
+            ..
+        } = down_scene(true, 0.6, false);
+        let at = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+        let (pi, ki, si) = (at(&world, patient), at(&world, partner), at(&world, healer));
+        world.agents[pi].activity = Activity::Down {
+            until: world.meta.tick + TICKS_PER_DAY,
+        };
+        let now = world.meta.tick;
+        world.agents[si].techniques.learn(
+            hf_sim::mind::Technique::Poultice,
+            hf_sim::mind::techniques::Learned::Past,
+            0.6,
+            now,
+        );
+        world.agents[si].idle_ticks = 10_000;
+        let tended = |w: &World, by| {
+            w.events
+                .pending
+                .iter()
+                .any(|e| matches!(e.kind, EventKind::Tended { healer, .. } if healer == by))
+        };
+        let go = |w: &mut World, who| {
+            w.trace_why(Some(who));
+            decide::step(w);
+            let chosen = chosen_cycle(w).to_string();
+            for _ in 0..900 {
+                w.meta.tick += 1;
+                movement::step(w);
+                act::step(w);
+                if chosen != "tend" || tended(w, who) {
+                    break;
+                }
+            }
+            chosen
+        };
+        // The partner has no poultice: they nurse the wound and it stays untreated.
+        assert_eq!(go(&mut world, partner), "tend");
+        assert!(tended(&world, partner));
+        assert!(world.agents[pi].tended_until > world.meta.tick);
+        assert!(world.agents[pi].body.wounds[0].treated.is_none());
+        world.agents[ki].idle_ticks = 10_000;
+        // Somebody holds a poultice either way; only what this healer has differs.
+        world.create_item(
+            ItemKind::Poultice,
+            1,
+            ItemPlace::Carried(if medicine { healer } else { patient }),
+            0.5,
+            "test",
+        );
+        world.agents[si].idle_ticks = 0;
+        let chosen = go(&mut world, healer);
+        assert_eq!(chosen == "tend", medicine, "{chosen}");
+        assert_eq!(world.agents[pi].body.wounds[0].treated.is_some(), medicine);
+        // Treated once, there is nothing more to bring.
+        if medicine {
+            world.create_item(
+                ItemKind::Poultice,
+                1,
+                ItemPlace::Carried(healer),
+                0.5,
+                "test",
+            );
+            world.agents[si].activity = Activity::Idle;
+            world.agents[si].idle_ticks = 0;
+            assert_ne!(go(&mut world, healer), "tend");
+        }
+    }
+}
+
+#[test]
+fn village_life_does_not_lift_someone_lying_hurt() {
+    // From ten in the morning until eight at night: set upon where they lie, at their wits' end,
+    // accused of a fight and called to the evening's hearing, and the nearest kin of someone who
+    // dies and needs a rite.
+    let mut w = World::generate(4780, GenParams::small());
+    w.flatten(2, 2, 60, 60, 1);
+    w.plants.clear();
+    w.meta.founding_site = TilePos::new(20, 20, 2);
+    w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+    w.rebuild_caches();
+    let ids = w.found_party(6);
+    w.meta.autoplan = false;
+    let home = w.communities[0].home;
+    w.place_structure(
+        StructureKind::Hearth,
+        home.offset(1, 0, 0),
+        Material::STONE_BLOCK,
+        true,
+    );
+    w.drop_item(ItemKind::Meal, 200, home.offset(0, -2, 0));
+    let at = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (pi, dead) = (at(&w, ids[0]), at(&w, ids[1]));
+    let until = w.meta.tick + 10 * TICKS_PER_HOUR;
+    for a in &mut w.agents {
+        a.pos = home;
+        a.from = home;
+        a.needs.hunger = 1.0;
+        a.needs.thirst = 1.0;
+        a.needs.rest = 1.0;
+        a.needs.warmth = 1.0;
+    }
+    let lying = home.offset(8, 0, 0);
+    let p = &mut w.agents[pi];
+    p.pos = lying;
+    p.from = lying;
+    p.activity = Activity::Down { until };
+    p.body.wounds.push(Wound {
+        part: Part::LEG_L,
+        kind: WoundKind::Cut,
+        severity: 0.2,
+        bleeding: 0.0,
+        infected: false,
+        since: 0,
+        by: None,
+        tissue: hf_sim::body::Tissue::Muscle,
+        treated: None,
+        in_anger: false,
+    });
+    w.agents[dead].mother = Some(ids[0]);
+    w.agents[pi].children.push(ids[1]);
+    w.agents[pi].partner = None;
+    for i in 0..w.agents.len() {
+        w.agents[i].rite = w.agents[pi].rite;
+    }
+    w.ensure_nav();
+    hf_sim::systems::life::die(&mut w, ids[1], "fever".into());
+    hf_sim::justice::offence(&mut w, pi, Some(ids[2]), "starting a fight", lying);
+    assert!(w.communities[0].accused.iter().any(|c| c.of == ids[0]));
+    let attacker = at(&w, ids[3]);
+    let mut rng = ChaCha8Rng::seed_from_u64(1);
+    hf_sim::systems::strain::fight(&mut w, attacker, ids[0], None, &mut rng);
+    assert!(matches!(
+        w.agents[attacker].activity,
+        Activity::Staying { .. }
+    ));
+    assert!(matches!(w.agents[pi].activity, Activity::Down { .. }));
+    while w.meta.tick + 1 < until {
+        // The day is a hard one from start to end.
+        let a = &mut w.agents[pi];
+        a.stress = 1.0;
+        a.last_break = 0;
+        a.needs.hunger = a.needs.hunger.max(0.5);
+        a.needs.thirst = a.needs.thirst.max(0.5);
+        w.step();
+        let a = &w.agents[pi];
+        assert!(a.alive, "{:?}", w.meta.tick);
+        assert!(
+            matches!(a.activity, Activity::Down { .. }) && a.pos == lying,
+            "{} hours in: {:?} at {:?}",
+            (w.meta.tick + 10 * TICKS_PER_HOUR - until) / TICKS_PER_HOUR,
+            a.activity,
+            a.pos
+        );
+    }
+    for _ in 0..TICKS_PER_HOUR {
+        w.step();
+    }
+    assert!(!matches!(w.agents[pi].activity, Activity::Down { .. }));
+}
+
+#[test]
+fn downed_in_cold_stays_down_and_kin_in_a_heated_room_come() {
+    let DownScene {
+        mut world,
+        patient,
+        partner,
+        ..
+    } = down_scene(true, 0.2, false);
+    let pi = world.agents.iter().position(|a| a.id == patient).unwrap();
+    let ki = world.agents.iter().position(|a| a.id == partner).unwrap();
+    // -8 C outdoors (as in tests/thermal.rs); a lit hearth inside a closed stone house at home.
+    world.weather.sky = hf_sim::systems::weather::Sky::Clear;
+    world.weather.temperature_c += -8.0 - world.temp_at(TilePos::new(30, 30, 2));
+    world.build_house(17, 17, 7, 7, 1, Material::STONE_BLOCK, Material::WOOD);
+    let hearth = TilePos::new(21, 20, 2);
+    world.place_structure(StructureKind::Hearth, hearth, Material::STONE_BLOCK, true);
+    world.ensure_nav();
+
+    // A downed person out in the cold does not get up on their own when freezing interrupts.
+    world.agents[pi].needs.warmth = 0.2;
+    world.agents[pi].activity_ticks = 400;
+    world.agents[ki].activity = Activity::Idle;
+    world.agents[ki].idle_ticks = 50;
+    decide::step(&mut world);
+    assert!(
+        matches!(world.agents[pi].activity, Activity::Down { .. }),
+        "freezing does not lift the downed: {:?}",
+        world.agents[pi].activity
+    );
+
+    // Inside the heated room a downed patient gains warmth rather than losing it, and a cold
+    // kin member is not pulled to `Goal::Warm` instead of coming to tend them.
+    let inside = hearth.offset(-1, 0, 0);
+    world.agents[pi].pos = inside;
+    world.agents[pi].from = inside;
+    world.agents[pi].needs.warmth = 0.2;
+    let partner_at = hearth.offset(0, 1, 0);
+    world.agents[ki].pos = partner_at;
+    world.agents[ki].from = partner_at;
+    world.agents[ki].activity = Activity::Idle;
+    world.agents[ki].idle_ticks = 0;
+    world.agents[ki].activity_ticks = 0;
+    world.agents[ki]
+        .knowledge
+        .note(Known::Agent(patient), inside, world.meta.tick, SEEN_DOWN);
+    hf_sim::systems::hazards::cold_step(&mut world);
+    assert!(
+        world.agents[pi].needs.warmth > 0.2,
+        "heated room keeps the downed warm: {}",
+        world.agents[pi].needs.warmth
+    );
+
+    world.agents[ki].needs.warmth = 0.3;
+    world.trace_why(Some(partner));
+    decide::step(&mut world);
+    assert_eq!(chosen_cycle(&world), "tend", "heated room is not freezing");
 }

@@ -101,10 +101,12 @@ fn no_longer_needed(kind: &DesignationKind, p: &crate::agents::Agent) -> bool {
     }
 }
 
-/// Still enough for a limb to be taken at their side (#407): asleep, or standing or sitting
-/// still rather than walking. Lying hurt (`Activity::Down`, #198) joins this once that lands.
+/// Still enough for a limb to be taken at their side (#407): asleep, lying hurt (#198), or
+/// standing or sitting still rather than walking.
 fn patient_still(p: &crate::agents::Agent) -> bool {
-    p.activity.is_asleep() || (!p.is_moving() && p.path.is_empty())
+    p.activity.is_asleep()
+        || matches!(p.activity, Activity::Down { .. })
+        || (!p.is_moving() && p.path.is_empty())
 }
 
 /// Where a walking patient lies down: their own bed, if it still stands finished.
@@ -2585,10 +2587,55 @@ fn apply_effect(
             if beside_patient(w, i, patient).is_none() {
                 return false;
             }
-            // The poultice in hand goes on the patient's wounds; a healer's care lingers a day.
             let poultice = w.items.iter().position(|it| {
                 it.place == ItemPlace::Carried(who) && it.kind == ItemKind::Poultice
             });
+            // Someone lying hurt who was already nursed within the day gets water and company
+            // (#198): no second poultice spent and no extension of `tended_until`. Medicine for
+            // what nobody has treated yet still goes on.
+            let company_only = w
+                .agents
+                .iter()
+                .find(|o| o.id == patient && o.alive)
+                .is_some_and(|p| {
+                    matches!(p.activity, Activity::Down { .. })
+                        && p.tended_until > tick
+                        && !(poultice.is_some() && p.body.wants_medicine())
+                });
+            if company_only {
+                if let Some(j) = w.agents.iter().position(|o| o.id == patient && o.alive) {
+                    let ppos = w.agents[j].pos;
+                    // Water within reach of where they lie (a stream, well or the barrel) can
+                    // be given at once; carrying water to the open field is #350's handoff.
+                    if crate::water::has_drink_at(w, ppos) {
+                        crate::water::drink(w, j);
+                    }
+                    let p = &mut w.agents[j];
+                    p.needs.comfort = (p.needs.comfort + 0.1).min(1.0);
+                    p.work_cooldowns.insert(
+                        super::decide::down_comfort_key(patient),
+                        tick + super::decide::DOWN_COMFORT_TICKS,
+                    );
+                    w.events.push(
+                        tick,
+                        Some(ppos),
+                        Severity::Notable,
+                        EventKind::Tended {
+                            healer: who,
+                            patient,
+                        },
+                    );
+                    crate::duties::credit(
+                        w,
+                        i,
+                        crate::society::Role::Healer,
+                        crate::duties::TEND_CREDIT,
+                    );
+                }
+                w.designations[dix].done = true;
+                return achieved;
+            }
+            // The poultice in hand goes on the patient's wounds; a healer's care lingers a day.
             if let Some(ix) = poultice {
                 let id = w.items[ix].id;
                 w.consume_item(id, 1, "poultice");
@@ -2678,6 +2725,14 @@ fn apply_effect(
                     i,
                     crate::society::Role::Healer,
                     crate::duties::TEND_CREDIT,
+                );
+            }
+            if let Some(j) = w.agents.iter().position(|o| {
+                o.id == patient && o.alive && matches!(o.activity, Activity::Down { .. })
+            }) {
+                w.agents[j].work_cooldowns.insert(
+                    super::decide::down_comfort_key(patient),
+                    tick + super::decide::DOWN_COMFORT_TICKS,
                 );
             }
             let _ = station;
