@@ -84,6 +84,10 @@ pub struct Site {
     // scaffold: forces a far place to hold what it knows as one record on the place, because a place beyond the territory has a head count (`people`) and no individual people to hold it in.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub word: Vec<RaidWord>,
+    /// W1373-F: held people who have slipped away and are on the road home, with the tick they
+    /// would arrive (or fall). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runners: Vec<(crate::ids::AgentId, u64)>,
 }
 
 /// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
@@ -445,6 +449,7 @@ impl Site {
             beaten: Vec::new(),
             grudge_set_aside_until: 0,
             word: Vec::new(),
+            runners: Vec::new(),
         }
     }
 

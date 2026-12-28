@@ -691,8 +691,6 @@ pub fn slip_away_daily(w: &mut World) {
         let weeks = tick.saturating_sub(since) as f32 / (7 * TICKS_PER_DAY) as f32;
         let fit = a.needs.hunger * a.needs.rest;
         let guard = s.people as f32 / (s.people as f32 + 10.0);
-        let own = a.community;
-        let way_known = own.is_some_and(|c| s.known_by.contains(&c));
         // scaffold: forces how a held person weighs slipping away and the road: a child counts a tenth, a way nobody of theirs has been along 0.6, the guard is the camp's head count against ten more, the days to walk count against ten, and one fixed factor of a twentieth a morning scales the wish into a day's weight.
         let child = if a.is_child(tick) { 0.1 } else { 1.0 };
         let bold = if a.traits.has(Trait::Cautious) {
@@ -700,6 +698,9 @@ pub fn slip_away_daily(w: &mut World) {
         } else {
             1.0
         };
+        if s.runners.iter().any(|(x, _)| *x == id) {
+            continue;
+        }
         let try_weight = fit
             * (1.0 / (1.0 + weeks))
             * (1.0 / (1.0 + 2.0 * ties))
@@ -707,8 +708,6 @@ pub fn slip_away_daily(w: &mut World) {
             * (1.0 - guard)
             * child
             * 0.05;
-        let get_through =
-            fit * if way_known { 1.0 } else { 0.6 } * (1.0 - guard) / (1.0 + s.days as f32 / 10.0);
         let mut r = stream(
             seed,
             &[
@@ -729,6 +728,51 @@ pub fn slip_away_daily(w: &mut World) {
         {
             continue;
         }
+        // They set out: on the road for the days it takes to walk home, and what comes of it is
+        // known only when they arrive or fall.
+        let arrives = tick + s.days.max(1) as u64 * TICKS_PER_DAY;
+        w.overworld.sites[si].runners.push((id, arrives));
+    }
+    arrive_runners(w);
+}
+
+/// W1373-F: those who set out and have walked the days to their home come to it: through, caught
+/// or lost, by their strength, whether the way is known, the guard and the days.
+fn arrive_runners(w: &mut World) {
+    let tick = w.meta.tick;
+    let seed = w.meta.seed;
+    let due: Vec<(usize, AgentId)> = w
+        .overworld
+        .sites
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| {
+            s.runners
+                .iter()
+                .filter(move |(_, t)| *t <= tick)
+                .map(move |(a, _)| (i, *a))
+        })
+        .collect();
+    for (si, id) in due {
+        w.overworld.sites[si].runners.retain(|(x, _)| *x != id);
+        let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
+            continue;
+        };
+        let s = &w.overworld.sites[si];
+        let fit = a.needs.hunger * a.needs.rest;
+        let guard = s.people as f32 / (s.people as f32 + 10.0);
+        let way_known = a.community.is_some_and(|c| s.known_by.contains(&c));
+        let get_through =
+            fit * if way_known { 1.0 } else { 0.6 } * (1.0 - guard) / (1.0 + s.days as f32 / 10.0);
+        let mut r = stream(
+            seed,
+            &[
+                purpose::AGENT_SOCIAL,
+                0x7E73,
+                id.0 as u64,
+                tick / TICKS_PER_DAY,
+            ],
+        );
         let through = crate::check::check(
             w,
             "captive_rescue.slip_away.through",

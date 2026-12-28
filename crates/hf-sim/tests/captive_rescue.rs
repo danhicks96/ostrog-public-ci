@@ -1564,3 +1564,17 @@ fn a_short_handed_fed_camp_takes_in_more_than_a_full_hungry_one_and_the_long_hel
         "long held against newly held"
     );
 }
+
+#[test]
+fn a_runaway_spends_the_days_of_the_road_before_they_are_home() {
+    let site_days = |w: &mut World, _c: AgentId, site: u32| {
+        let s = w.overworld.sites.iter_mut().find(|x| x.id == site).unwrap();
+        s.people = 3;
+        s.days = 6;
+    };
+    // Mornings are one apart: the first morning sets out, the last of five is still short of six.
+    let (early, _) = got_home(site_days, 5, 300);
+    let (late, _) = got_home(site_days, 25, 300);
+    assert_eq!(early, 0, "nobody is home before the road is walked");
+    assert!(late > 0, "control: some are home by the end");
+}
