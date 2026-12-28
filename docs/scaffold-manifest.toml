@@ -1667,7 +1667,7 @@ function = "choose"
 category = "bypass"
 off_class = "deliberation-bypass"
 decision_row = "OST-539"
-forces = "watch_post() unconditionally returns Goal::Watch before goal scoring (except threat.rs:414-415 WATCH_REST_BAR)"
+forces = "watch_post() unconditionally returns Goal::Watch before goal scoring (unless threat::watch_pull is at or below zero)"
 
 [[site]]
 id = "A4-WAR-31"
@@ -2180,3 +2180,75 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"
+
+[[site]]
+id = "A4-INNER-538"
+file = "mind/night_drift.rs"
+function = "NightDrift::weigh"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "OST-538"
+forces = "feel constants for how fast a person's usual hours move and settle back (LIMIT_H, STEP_H, PER_HOUR, SETTLE_H), for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-60"
+file = "thefts.rs"
+function = "Known"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "a feel constant for how fast vigilance wears off (HALF_DAYS), for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-61"
+file = "thefts.rs"
+function = "Known"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "a feel constant for how much missing food worries somebody (HALF_PORTIONS), for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-62"
+file = "threat.rs"
+function = "weigh_watch"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "what the night watch is worth and costs, the same for everyone: duty 0.5, fear up to 0.6 (falling to nothing 40 tiles from home), known thefts up to 0.6, care for the neighbours 0.2; tiredness 1.0 times the fourth power of the lack; thirst 0.7, hunger 0.4 and cold 0.4, each times the square of the lack"
+
+[[site]]
+id = "A4-WAR-63"
+file = "raid_nerve.rs"
+function = "Watched"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "a feel constant for how long a place is remembered as watched (HALF_DAYS), for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-64"
+file = "raid_nerve.rs"
+function = "dread"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "how hard a shout holds a raider back (on edge, a watched place, another place, told of it, caution) are feel constants, for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-65"
+file = "raid_nerve.rs"
+function = "pull"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "W578 / #2014"
+forces = "the raider's pull (hunger, what the band still lacks, a lean to force) are feel constants, for the maintainer to set"
+
+[[site]]
+id = "A4-WAR-66"
+file = "threat.rs"
+function = "had_enough"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "#1599 / #2014"
+forces = "the shares of what they came for, boldness and hope are feel constants, for the maintainer to set"

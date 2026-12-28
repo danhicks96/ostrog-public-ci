@@ -1,5 +1,45 @@
 # Fix log
 
+<!-- fixlog:2026-12-28-w578-watch-and-thefts.md:98292ac24d3a7f769093d80bb0f184a9ccf128057569003715344abdd2d1111b -->
+## 2026-12-28 — The night watch is weighed, and a theft weighs on whoever knows of it (W578, #2014)
+
+- Symptom: a named watcher kept the post or was let off by two bars, rest and thirst. In the first form of this change everybody also felt a theft the moment the thief was back at camp, and feared a camp by its true distance, seen or not; an ordinary evening's tiredness was enough to leave the post for.
+- Cause: nothing weighed the post against the person's needs, and the camp's own running total stood in for what people know.
+- Fix: `threat::watch_pull` weighs duty, fear of the strangers this person has seen or been told of, thefts they know of and what they think of their neighbours against tiredness, thirst, hunger and cold; the same question decides who is named. Each want counts by the square of the lack, and tiredness is squared again, because everyone's rest is down to 0.17-0.36 by nine on an ordinary evening. Whoever is named is told why by someone within earshot who knows more. Each person has their own reckoning of thefts (`thefts::Known`), from seeing the thief, raising or waking to the alarm, noticing the gap in the stack, or being told in talk as far as they trust the teller. It wears down over quiet days.
+- Guard: `tests/watch_weighed.rs`, among them `someone_who_would_only_leave_the_post_is_not_named_to_it`, `nobody_fears_strangers_they_know_nothing_of`, `an_ordinary_evenings_tiredness_is_no_reason_to_leave` and `a_theft_weighs_on_whoever_saw_it_and_on_nobody_else`.
+
+<!-- fixlog:2026-12-28-pr-2014-raiders-weigh-the-watch.md:55b8e5cdc76bb8795395f839de149b8e9b67b2da0f35a950664ee4cbfd1150e8 -->
+## 2026-12-28 — A raider weighs going back once a watcher has shouted (#2014)
+
+- Symptom: the alarm went up every two and a half minutes for much of the night: up to thirty in one night on seed 1 without the watch change, and 611 by day 75 on seed 2 with it.
+- Cause: nothing in the choice to raid knew of a watcher who had just shouted. The next two raiders, or the same starving one, were sent for the same food or the next store at once.
+- Fix: each raider weighs going (`raid_nerve.rs`): their own hunger, what the band still lacks and a lean to force, against how on edge the last shout left them and whether that place is known to be watched. They know by being there, hearing it or being told at the camp. Somebody shouted off runs back to the camp first and counts as out until they are there. Until a first shout, what sends them out is unchanged. Seed 2 now has 58 alarms by day 75.
+- Guard: `tests/watch_weighed.rs`, among them `a_band_shouted_off_does_not_walk_straight_back_to_the_same_store` and `a_starving_raider_chased_off_runs_home_and_does_not_go_round_the_other_stores`.
+
+<!-- fixlog:2026-12-28-pr-1901-hidden-hunter.md:967dbaac90c81a7c69269db6429728c819ae6a3abf89ce22d09f96d316f7e0cc -->
+## 2026-12-28 — A deer does not run from a hunter it cannot see (#1901)
+
+- Symptom: a deer ran from a wolf behind a rise or a wall of stone.
+- Cause: a hunting predator in range counted as noticed, whether or not anything stood between them.
+- Fix: a hunting predator counts only with a line of sight to it (`systems/animals.rs`).
+- Guard: `tests/a_deer_runs_from_a_wolf_that_can_reach_it.rs`.
+
+<!-- fixlog:2026-12-28-ost-538-night-drift.md:63bf40b62cb33700e0a7e6f97de475bf0c340ab0015aaad7d31b1a168c77c4df -->
+## 2026-12-28 — A person's night moves with the hours they keep (OST-538, #529)
+
+- Symptom: each person's night was fixed at birth, whatever hours they kept.
+- Cause: nothing in a person answered to how they had been sleeping. The first form of the change also moved a night earlier whenever somebody went to bed worn out; in the opening days that was nearly everyone, so the evening hearth emptied.
+- Fix: at midday the night just past is weighed (`mind::night_drift`): each hour up before first going to bed moves the night 0.1 h later, each hour up for good before it was over 0.1 h earlier, at most a quarter hour a night, and a usual night settles it back a tenth. The most it moves is an hour and a half. Going to bed worn out moves nothing.
+- Guard: `tests/night_drift.rs`, among them `a_hard_week_of_dropping_into_bed_early_does_not_move_the_night`.
+
+<!-- fixlog:2026-12-28-issue-1599-hungry-band-goes-home.md:fe0bba1302abbc314185b7730617f7cc777abad340335e97f7ae5cdde00af144 -->
+## 2026-12-28 — A hungry raiding band goes home instead of starving in its camp (#1599, #2014)
+
+- Symptom: with the night watch better kept, eight raiders starved in their camps in 24 games of 100 days; none did before.
+- Cause: only a besieging host withdrew when its members were starving. Any other band stayed six days whatever its hunger, and food it had been shouted off no longer fed it.
+- Fix: `threat::had_enough`: each member weighs how near they are to dying of hunger or thirst against what they came for, their readiness to use force and the food they could still go for. Food they dread going for counts for less.
+- Guard: `tests/watch_weighed.rs`: `a_starving_band_with_nothing_to_hope_for_goes_home` and `food_they_could_still_go_for_keeps_a_hungry_band_and_a_watched_store_does_not`.
+
 ## 2026-12-27 OST-478: people go to someone lying hurt (#198)
 Symptom: someone lying hurt in the open was offered a tending only if they needed care (a wound of
 0.35, an illness of 0.4 or an infected wound) and had not been tended that day. With a lighter

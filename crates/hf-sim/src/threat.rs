@@ -327,6 +327,7 @@ pub fn step(w: &mut World) {
     if tick % BAND_STEP == 13 {
         bands_step(w);
     }
+    crate::thefts::hourly(w);
     if watch_call_due(tick) {
         let hour = (tick % TICKS_PER_DAY) / TICKS_PER_HOUR;
         let shift_change = tick % TICKS_PER_HOUR == 29 && matches!(hour, 21 | 2);
@@ -372,7 +373,7 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
                             && a.alive
                             && a.community == Some(cid)
                             && !a.activity.is_asleep()
-                            && able_to_watch(a)
+                            && able_to_watch(w, a)
                     })
             })
         {
@@ -393,6 +394,7 @@ fn set_watch(w: &mut World, hour: u64, shift_change: bool) {
         com.watch = Some((id, until));
         com.watched.retain(|x| x.0 != id);
         com.watched.push((id, tick));
+        tell_why(w, home, id);
     }
 }
 
@@ -432,6 +434,11 @@ pub fn watch_candidates(
                 && a.needs.thirst > 0.3
                 && (a.pos == post || w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, post)))
                 && Some(a.id) != prev
+                // The same question `decide` asks of a named watcher, once they have been told
+                // why: not named if they would only leave the post (W578).
+                && (able_to_watch(w, a)
+                    || word_of_strangers(w, a, c.home)
+                        .is_some_and(|word| weigh_watch(w, a, word.3) > 0.0))
         })
         .map(|a| (last(a.id).unwrap_or(0), a.id.0, a.id))
         .collect();
@@ -439,12 +446,151 @@ pub fn watch_candidates(
     pool.into_iter().map(|x| x.2).collect()
 }
 
-/// The rest and thirst bars a named watcher needs to stand the post (`decide`).
-const WATCH_REST_BAR: f32 = 0.15;
-const WATCH_THIRST_BAR: f32 = 0.3;
+/// What taking the post is worth to this person, against what it costs them (W578, S2-8). The
+/// watch is a duty a person accepted, so it is weighed like any other choice rather than forced
+/// by two bars. For it: the duty itself, their fear of the strangers they know of, the thefts they
+/// know of, and how much they think of the people they would be watching over. Against it: how
+/// tired, thirsty, hungry and cold they feel. An ordinary evening's tiredness makes nobody leave;
+/// being worn out does, and so do small wants together when there is little to fear.
+// scaffold: forces feel constants on the watch, the same for everyone: what duty, fear, a known theft and care for one's neighbours are worth, and what tiredness, thirst, hunger and cold cost.
+const WATCH_DUTY: f32 = 0.5;
+const WATCH_FEAR: f32 = 0.6;
+/// The most that knowing of thefts from the stores adds to fear (`thefts::Known::worry`).
+const WATCH_RAIDED: f32 = 0.6;
+const WATCH_CARE: f32 = 0.2;
+const WATCH_TIRED: f32 = 1.0;
+const WATCH_THIRST: f32 = 0.7;
+const WATCH_HUNGER: f32 = 0.4;
+const WATCH_COLD: f32 = 0.4;
+/// Strangers further from home than this are no fear for it (the same reach as naming a watch).
+const WATCH_FEAR_RANGE: f32 = 40.0;
 
-pub(crate) fn able_to_watch(a: &crate::agents::Agent) -> bool {
-    a.needs.rest >= WATCH_REST_BAR && a.needs.thirst > WATCH_THIRST_BAR
+/// How hard a need presses, 0 to 1: little while it is only half met, hard once it is nearly
+/// gone.
+fn presses(met: f32) -> f32 {
+    let lack = (1.0 - met).clamp(0.0, 1.0);
+    lack * lack
+}
+
+/// How hard tiredness presses, 0 to 1. Everyone's rest has run down to 0.17-0.36 by nine on an
+/// ordinary evening (OST-1314), which nobody leaves a duty for, so it presses later than the
+/// other needs and is felt in full only by someone who is worn out.
+fn tiredness(rest: f32) -> f32 {
+    let late = presses(rest);
+    late * late
+}
+
+/// How near home someone takes one of the strangers to be, 1 at its door and 0 at
+/// `WATCH_FEAR_RANGE`, times how sure of it they are.
+fn danger(home: TilePos, at: TilePos, sure: f32) -> f32 {
+    (1.0 - at.dist(home) as f32 / WATCH_FEAR_RANGE).clamp(0.0, 1.0) * sure.clamp(0.0, 1.0)
+}
+
+/// The strangers camped near `home` who have not been told they may eat, one entry a member.
+fn camped_near(w: &World, home: TilePos) -> impl Iterator<Item = AgentId> + '_ {
+    w.bands
+        .iter()
+        .filter(move |b| {
+            matches!(b.state, BandState::Camped(_)) && !b.welcomed && b.camp.dist(home) <= 40
+        })
+        .flat_map(|b| b.members.iter().copied())
+}
+
+/// The nearest danger to `home` this person knows of themselves: a stranger they saw, or were
+/// told of, where they last had them. Nothing for someone who has neither seen nor heard.
+fn known_danger(w: &World, a: &crate::agents::Agent, home: TilePos) -> f32 {
+    camped_near(w, home)
+        .filter_map(|m| a.knowledge.get(crate::mind::Known::Agent(m)))
+        .map(|b| danger(home, b.pos, b.confidence))
+        .fold(0.0, f32::max)
+}
+
+/// The worst that anyone near enough to say it could tell `a` of the strangers, when that is
+/// more than `a` knows already: who tells it, which stranger, what they saw, and how great a
+/// danger it would be to `a`. Being asked to watch is being told why.
+fn word_of_strangers(
+    w: &World,
+    a: &crate::agents::Agent,
+    home: TilePos,
+) -> Option<(usize, AgentId, crate::mind::knowledge::Belief, f32)> {
+    let mut worst = known_danger(w, a, home);
+    let mut word = None;
+    let near = w.agents.iter().enumerate().filter(|(_, o)| {
+        o.alive
+            && o.id != a.id
+            && o.community == a.community
+            && !o.activity.is_asleep()
+            && crate::systems::perceive::hears_call(&w.grid, o.pos, a, WORD_REACH)
+    });
+    for (k, o) in near {
+        for m in camped_near(w, home) {
+            let key = crate::mind::Known::Agent(m);
+            let Some(b) = o.knowledge.get(key) else {
+                continue;
+            };
+            // What `a` has seen of that stranger since stands.
+            if a.knowledge
+                .get(key)
+                .is_some_and(|own| own.seen_tick >= b.seen_tick)
+            {
+                continue;
+            }
+            let d = danger(home, b.pos, crate::experience::hearsay(w, o.id, a, key, b));
+            if d > worst {
+                worst = d;
+                word = Some((k, m, *b, d));
+            }
+        }
+    }
+    word
+}
+
+/// Whoever is named asks why, and someone near who knows more of the strangers tells them.
+fn tell_why(w: &mut World, home: TilePos, named: AgentId) {
+    let Some(i) = idx(w, named) else { return };
+    if let Some((teller, m, b, _)) = word_of_strangers(w, &w.agents[i], home) {
+        crate::experience::tell(w, teller, i, crate::mind::Known::Agent(m), b);
+    }
+}
+
+/// The post weighed by someone who knows of `danger` (0 to 1) to their home.
+fn weigh_watch(w: &World, a: &crate::agents::Agent, danger: f32) -> f32 {
+    // Someone who holds that strangers bring harm fears the same camp more than someone who
+    // holds that they are welcome.
+    let fear = WATCH_FEAR
+        * danger
+        * a.beliefs
+            .weight(crate::mind::beliefs::Topic::Strangers, 1.0)
+        // They came for the stores before: this person saw it, found the food gone or was told.
+        + WATCH_RAIDED * a.known_thefts.worry(w.meta.tick);
+    // What they themselves think of their neighbours. What the neighbours think of them is
+    // nobody's to know.
+    let (sum, n) = w
+        .agents
+        .iter()
+        .filter(|o| o.alive && o.id != a.id && a.community.is_some() && o.community == a.community)
+        .fold((0.0, 0u32), |(s, n), o| (s + a.opinion_of(o.id), n + 1));
+    let care = WATCH_CARE * (sum / n.max(1) as f32).clamp(-1.0, 1.0);
+    let need = &a.needs;
+    let cost = WATCH_TIRED * tiredness(need.rest)
+        + WATCH_THIRST * presses(need.thirst)
+        + WATCH_HUNGER * presses(need.hunger)
+        + WATCH_COLD * presses(need.warmth);
+    WATCH_DUTY + fear + care - cost
+}
+
+/// Positive when the person weighs the post worth keeping, negative when they would rather
+/// leave it. Reads only; no rolls.
+pub fn watch_pull(w: &World, a: &crate::agents::Agent) -> f32 {
+    let danger = a
+        .community
+        .and_then(|cid| w.communities.iter().find(|c| c.id == cid))
+        .map_or(0.0, |c| known_danger(w, a, c.home));
+    weigh_watch(w, a, danger)
+}
+
+pub(crate) fn able_to_watch(w: &World, a: &crate::agents::Agent) -> bool {
+    watch_pull(w, a) > 0.0
 }
 
 /// A fit sleeper has a reason to wake when they are named, before choosing the watch post.
@@ -470,6 +616,8 @@ pub fn watch_post(w: &World, a: &crate::agents::Agent, now: u64) -> Option<TileP
 const ALARM_REACH: i32 = 15;
 /// How far a raider's step among the houses carries in the open, in tiles (#2026).
 const STEP_REACH: i32 = 4;
+/// How far someone telling another why they are asked to watch is heard, in tiles (W578).
+const WORD_REACH: i32 = 8;
 
 /// A watcher near a raider calls out: sleepers wake, the raider drops what they carry and runs.
 fn alarm(w: &mut World, k: usize) {
@@ -514,6 +662,7 @@ fn alarm(w: &mut World, k: usize) {
                 what: "a stranger".to_string(),
             },
         );
+        let mut know = vec![by];
         let grid = &w.grid;
         for o in w.agents.iter_mut() {
             if o.alive
@@ -521,11 +670,18 @@ fn alarm(w: &mut World, k: usize) {
                 && o.activity.is_asleep()
                 && crate::systems::perceive::hears_call(grid, call, o, ALARM_REACH)
             {
+                know.push(o.id);
                 o.activity = Activity::Idle;
                 o.activity_ticks = 0;
                 o.idle_ticks = 0;
             }
         }
+        let held = w
+            .items
+            .iter()
+            .filter(|it| it.place == ItemPlace::Carried(r));
+        let held = held.map(|it| it.count).sum();
+        crate::thefts::caught(w, &know, held);
         // The raid fails: what they held is put down where they stand, and they go back.
         for it in w.items.iter_mut() {
             if it.place == ItemPlace::Carried(r) {
@@ -534,6 +690,8 @@ fn alarm(w: &mut World, k: usize) {
         }
         w.bands[k].raiders.retain(|x| x.0 != r);
         let _ = (item, band_id);
+        let members = w.bands[k].members.clone();
+        crate::raid_nerve::shouted_off(w, &members, r, (rp, call), ALARM_REACH);
         go(w, ri, camp);
         pursue(w, by, r);
     }
@@ -1221,7 +1379,12 @@ fn bands_step(w: &mut World) {
                 let lifted = band.host && crate::siege::lifts(w, k, since);
                 // A host with nothing left to share whose members are starving withdraws before
                 // the deaths, not after them (#1599).
-                let starved = band.host && !fed && out_of_food(w, k);
+                let starved = !fed
+                    && if band.host {
+                        out_of_food(w, k)
+                    } else {
+                        had_enough(w, k)
+                    };
                 if fed || broken || tired || lifted || starved {
                     if w.bands[k].host {
                         // How it ended, on record (#402): sated before driven off before the
@@ -1370,6 +1533,55 @@ fn out_of_food(w: &World, k: usize) -> bool {
         .filter_map(|m| w.agents.iter().find(|a| a.id == *m && a.alive))
         .collect();
     !alive.is_empty() && alive.iter().filter(|a| a.needs.starving()).count() * 2 >= alive.len()
+}
+
+/// Whether a camped band that is no host has had enough of going without (#1599). Each member
+/// weighs how near they are to dying of hunger or thirst, which they feel, against what keeps
+/// them: what they came for, how ready they are to take it by force, and the food they know of,
+/// which is worth less to them the more they dread going for it. The band goes when the first
+/// outweighs the second over all of them.
+pub fn had_enough(w: &World, k: usize) -> bool {
+    let b = &w.bands[k];
+    let here: Vec<&crate::agents::Agent> = b
+        .members
+        .iter()
+        .filter_map(|m| idx(w, *m).map(|i| &w.agents[i]))
+        .collect();
+    let near_death = |a: &crate::agents::Agent| {
+        let starved = a.starving_ticks as f32 / crate::systems::life::starves_in(a);
+        let parched = a.needs.parched_ticks as f32
+            / (TICKS_PER_DAY as f32 * crate::mind::needs::PARCHED_DAYS);
+        starved.max(parched).min(1.0)
+    };
+    if here.iter().all(|a| near_death(a) <= 0.0) {
+        return false;
+    }
+    let known: Vec<(TilePos, f32)> = b
+        .seen
+        .iter()
+        .filter_map(|(id, p)| {
+            w.items
+                .iter()
+                .find(|it| it.id == *id && it.place == ItemPlace::Ground(*p))
+                .map(|it| (*p, it.count as f32))
+        })
+        .collect();
+    let in_camp = b.taken.saturating_sub(b.eaten) as f32;
+    let still = 1.0 - (b.taken as f32 / b.want.max(1) as f32).min(1.0);
+    let (go, stay) = here.iter().fold((0.0, 0.0), |(go, stay), a| {
+        let worth = known.iter().fold(in_camp, |n, (p, count)| {
+            n + count * (1.0 - crate::raid_nerve::dread(a, *p, w.meta.tick).min(1.0))
+        });
+        // Four portions each is plenty to hope for.
+        let hope = (worth / here.len() as f32 / 4.0).min(1.0);
+        let bold = (a.beliefs.lean(Topic::Violence) + 1.0) / 2.0;
+        // scaffold: the shares of what they came for, boldness and hope are feel constants, for the maintainer to set.
+        (
+            go + near_death(a),
+            stay + 0.2 * still + 0.2 * bold + 0.4 * hope,
+        )
+    });
+    go > stay
 }
 
 /// A member at the camp who is going hungry eats from what the band has taken.
@@ -1582,6 +1794,11 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                 }
                 if in_hand {
                     let take = w.items[ti].count.min(4);
+                    let (food, own) = (
+                        w.items[ti].kind.is_food(),
+                        band.rations.contains(&w.items[ti].id),
+                    );
+                    let left = w.items[ti].count - take;
                     if take == w.items[ti].count {
                         // Taken from the hands that held it, who feel the loss.
                         if let (Some(h), Some(s)) = (held_by, w.items[ti].story.clone()) {
@@ -1602,6 +1819,9 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
                         part.story = None;
                         w.items.push(part);
                     }
+                    if food && !open && !own {
+                        crate::thefts::took(w, p, take, left);
+                    }
                     let c = band.camp;
                     go(w, i, c);
                     still_out.push((r, item));
@@ -1617,6 +1837,7 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
     }
     w.bands[k].raiders = still_out;
     alarm(w, k);
+    crate::raid_nerve::tell_the_camp(w, &band.members);
     // A raider moving among the houses at night may wake someone.
     let mut rw = stream(
         w.meta.seed,
@@ -1670,8 +1891,22 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
     if !night && !open && !known_valid {
         scout(w, k, home);
     }
+    // Somebody shouted off is out until they are back: nobody takes their place before then.
+    let coming_back: Vec<AgentId> = band
+        .members
+        .iter()
+        .copied()
+        .filter(|&m| {
+            let Some(a) = idx(w, m).map(|i| &w.agents[i]) else {
+                return false;
+            };
+            a.pos.dist(band.camp) > 3
+                && !w.bands[k].raiders.iter().any(|x| x.0 == a.id)
+                && matches!(a.activity, Activity::Going { to, .. } if to == band.camp)
+        })
+        .collect();
     if !(night || open)
-        || w.bands[k].raiders.len() >= 2
+        || w.bands[k].raiders.len() + coming_back.len() >= 2
         || w.bands[k].night_taken + in_hand >= 3 * w.bands[k].size
     {
         return;
@@ -1722,10 +1957,11 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
     }
     let members = w.bands[k].members.clone();
     for m in members {
-        if w.bands[k].raiders.len() >= 2 {
+        if w.bands[k].raiders.len() + coming_back.len() >= 2 {
             break;
         }
-        if busy.contains(&m) {
+        // Nor does anybody shouted off turn round on the way.
+        if busy.contains(&m) || coming_back.contains(&m) {
             continue;
         }
         let Some(i) = idx(w, m) else { continue };
@@ -1736,10 +1972,12 @@ fn raids(w: &mut World, k: usize, night: bool, home: TilePos) {
         let taken: Vec<crate::ids::ItemId> = w.bands[k].raiders.iter().map(|x| x.1).collect();
         let pick = targets
             .iter()
-            .find(|(id, _)| !taken.contains(id))
+            .find(|(id, p)| !taken.contains(id) && (open || crate::raid_nerve::goes(w, k, i, *p)))
             .or_else(|| {
                 food.iter()
-                    .filter(|(id, _)| !taken.contains(id))
+                    .filter(|(id, p)| {
+                        !taken.contains(id) && (open || crate::raid_nerve::goes(w, k, i, *p))
+                    })
                     .min_by_key(|(_, p)| p.dist(me))
             });
         let Some(&(item, p)) = pick else {

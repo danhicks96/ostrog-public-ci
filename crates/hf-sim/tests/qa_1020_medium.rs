@@ -857,6 +857,8 @@ fn raiders_do_not_follow_a_figures_maker_about() {
     let mut went_to_the_telling = false;
     for _ in 0..TICKS_PER_HOUR * 12 {
         w.agents[maker].pos = away;
+        // The night is the band's: a watcher's shout would send them back to camp first (#2014).
+        w.communities[0].watch = None;
         w.step();
         went_to_the_telling |= targets(&w).contains(&figure);
         assert_eq!(

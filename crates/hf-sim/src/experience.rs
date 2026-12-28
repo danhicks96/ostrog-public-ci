@@ -266,17 +266,28 @@ pub fn source(w: &World, i: usize, kind: Known) -> Option<AgentId> {
         .map(|r| r.origin)
 }
 
+/// How sure `listener` would be of what `via` tells them: hearsay, a little surer from someone
+/// whose advice has held, and never surer than the teller is.
+pub(crate) fn hearsay(
+    w: &World,
+    via: AgentId,
+    listener: &crate::agents::Agent,
+    key: Known,
+    b: &Belief,
+) -> f32 {
+    if !w.policy.learning {
+        return w.policy.hearsay;
+    }
+    (w.policy.hearsay + listener.experience.trust(via, key, w.meta.tick)).min(b.confidence)
+}
+
 pub(crate) fn tell(w: &mut World, teller: usize, listener: usize, key: Known, b: Belief) {
     let via = w.agents[teller].id;
     let origin = source(w, teller, key).unwrap_or(via);
-    let now = w.meta.tick;
+    let weight = hearsay(w, via, &w.agents[listener], key, &b);
     let a = &mut w.agents[listener];
-    let mut weight = w.policy.hearsay;
-    if w.policy.learning {
-        if origin == a.id || a.experience.contradicted(key, &b) {
-            return;
-        }
-        weight = (weight + a.experience.trust(via, key, now)).min(b.confidence);
+    if w.policy.learning && (origin == a.id || a.experience.contradicted(key, &b)) {
+        return;
     }
     // News of food at a place, newer than their own note that they found it bare, clears the
     // note (#1950): the food has come back, or was never gone from where the teller stood.
