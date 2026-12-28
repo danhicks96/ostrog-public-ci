@@ -4042,9 +4042,9 @@ fn choose(
             })
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
             .filter(|(_, p)| {
-                !a.work_cooldowns
+                a.work_cooldowns
                     .get(&no_way_key(*p))
-                    .is_some_and(|until| *until > w.meta.tick)
+                    .is_none_or(|until| *until <= w.meta.tick)
             })
             // The nearest, but one clear of the flood before one they would not stay by.
             .min_by_key(|(d, p)| (super::hazards::flood_outweighs_cold(w, a, *p), *d))
@@ -4068,10 +4068,9 @@ fn choose(
                                     // A roof they just found no way to is not tried again
                                     // while they freeze: the next roof, or the camp, is
                                     // (FROZE-2).
-                                    && !a
-                                        .work_cooldowns
-                                        .get(&no_way_key(*p))
-                                        .is_some_and(|until| *until > w.meta.tick)
+                                    && a.work_cooldowns
+    .get(&no_way_key(*p))
+    .is_none_or(|until| *until <= w.meta.tick)
                             })
                             .min_by_key(|p| p.dist(me))
                     })
@@ -4131,10 +4130,9 @@ fn choose(
                         && !crate::systems::hazards::in_floods_way(w, *p)
                         && !unsafe_ground(w, *p)
                         && nav.reach(me, *p)
-                        && !a
-                            .work_cooldowns
+                        && a.work_cooldowns
                             .get(&no_way_key(*p))
-                            .is_some_and(|until| *until > w.meta.tick)
+                            .is_none_or(|until| *until <= w.meta.tick)
                 };
                 let stand = if dry(&edge) {
                     edge
