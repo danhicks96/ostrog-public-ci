@@ -2279,3 +2279,12 @@ category = "cutoff"
 off_class = "hard-cutoff-on-score"
 decision_row = "FROZE-3"
 forces = "the search for dry ground round a flooded camp: rings 2 to 16 tiles out in eight directions, nearest first, fixed"
+
+[[site]]
+id = "FROZE-SECOND-01"
+file = "systems/settlement.rs"
+function = "plan_community"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "FROZE-3b"
+forces = "where a second hearth is looked for when the flood has drowned the first: three tiles off the home, then eight and sixteen tiles out in eight directions, fixed"
