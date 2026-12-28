@@ -193,6 +193,8 @@ fn an_empty_tally_gives_every_key_as_zero() {
             "ice_witness_return",
             "ice_witness_before",
             "ice_fish",
+            "far_hands_limb_taken",
+            "far_hands_limb_taken_n",
             "glance_major_n",
             "glance_missed_major",
             "glance_eventful",

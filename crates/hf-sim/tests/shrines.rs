@@ -474,3 +474,58 @@ fn scorch_from_after_the_shrine_was_raised_is_the_cause_of_its_loss() {
     hf_sim::shrines::step(&mut w);
     assert_eq!(w.faith.lost.last().unwrap().2, "it burned");
 }
+
+/// W1285 (#1681): a shrine's loss says why it went by what the removing code recorded; ground
+/// scorched before the shrine was raised, or a fire on the ground beside it, does not make it
+/// "burned". Without any record only scorch from after it was raised does.
+#[test]
+fn a_shrine_loss_reads_the_recorded_cause_and_not_old_scorch() {
+    let why_after = |setup: &dyn Fn(&mut World, TilePos), removal: &dyn Fn(&mut World, TilePos)| {
+        let (mut w, _) = valley(2985, 6);
+        let at = raise_shrine(&mut w);
+        setup(&mut w, at);
+        w.events.drain();
+        removal(&mut w, at);
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::shrines::step(&mut w);
+        w.events
+            .pending
+            .iter()
+            .find_map(|e| match &e.kind {
+                EventKind::ShrineLost { why, .. } => Some(why.clone()),
+                _ => None,
+            })
+            .expect("the shrine's loss is on record")
+    };
+    let take_away = |w: &mut World, at: TilePos| {
+        w.structures.retain(|s| s.pos != at);
+    };
+    // Scorch from before the shrine was raised does not count.
+    let old_scorch = |w: &mut World, at: TilePos| {
+        w.scorched.insert(at.offset(0, 0, -1), 1);
+    };
+    assert_eq!(
+        why_after(&old_scorch, &take_away),
+        "it was broken down",
+        "an old mark is not a fire"
+    );
+    // Nothing scorched at all.
+    assert_eq!(why_after(&|_, _| {}, &take_away), "it was broken down");
+    // A recorded burning counts, with or without scorch.
+    let burned = |w: &mut World, at: TilePos| {
+        w.structures.retain(|s| s.pos != at);
+        w.note_end(at, hf_sim::structures::End::Burned);
+    };
+    assert_eq!(why_after(&|_, _| {}, &burned), "it burned");
+    // A recorded breaking down beats fresh scorch beside the cause.
+    let broken_on_scorch = |w: &mut World, at: TilePos| {
+        w.structures.retain(|s| s.pos != at);
+        let t = w.meta.tick;
+        w.scorched.insert(at.offset(0, 0, -1), t);
+        w.note_end(at, hf_sim::structures::End::BrokenDown);
+    };
+    assert_eq!(
+        why_after(&|_, _| {}, &broken_on_scorch),
+        "it was broken down"
+    );
+}

@@ -205,6 +205,10 @@ pub struct Agent {
     /// Work orders this person gave up on recently: designation id -> tick until retry.
     #[serde(default)]
     pub work_cooldowns: std::collections::BTreeMap<u32, u64>,
+    /// The community this person left (a walk-out), and what became of the wish to go back
+    /// (W1098, `homeward`). Not written while none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_from: Option<crate::homeward::LeftFrom>,
     /// Remembered meal sites this person walked to and found bare (#1950): place and the tick
     /// they found it so. Their own experience, not shared; a site is tried again once the food
     /// has had time to grow back. Newest last, a few kept.

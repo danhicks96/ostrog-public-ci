@@ -220,12 +220,53 @@ pub fn arrival_tile(w: &World, p: TilePos, side: usize, home: TilePos) -> Option
         .find_map(|k| crate::systems::expedition::edge_tile(w, edges[k], home))
 }
 
-/// Checks a leaver may find no way out before they turn back: a day at one every 200 ticks.
-const STUCK_LEAVER_CHECKS: u16 = (TICKS_PER_DAY / 200) as u16;
+/// What the pull to turn back is measured against (W1335): with this much, a try that fails
+/// turns them back about as often as it does not. Sized so a leaver with a neutral mind and
+/// nothing pressing gives up in about half a day of shut doors, one driven out by a deep hurt in
+/// about a day or more.
+const TURN_BACK_SCALE: f32 = 700.0;
+
+/// How likely a leaver who has just failed to find a way out is to turn back and stay (W1335).
+/// Weighed afresh at each failed try, by: the tries already made and found shut; what they
+/// need (hunger, thirst, cold, tiredness all pull towards a fire and a bed); how they stand with
+/// the people they left (warmth pulls back); and how deep the hurt is that drove them out
+/// (resentment holds them to it). No fixed number of tries, no timer.
+pub fn turn_back_chance(w: &World, i: usize) -> f32 {
+    let a = &w.agents[i];
+    let tries = f32::from(a.stuck_leaving);
+    let n = &a.needs;
+    let need = [n.hunger, n.thirst, n.warmth, n.rest]
+        .iter()
+        .map(|v| (1.0 - v).clamp(0.0, 1.0))
+        .fold(0.0_f32, f32::max);
+    let opinions: Vec<f32> = a
+        .relationships
+        .iter()
+        .filter(|(id, _)| w.agents.iter().any(|o| o.alive && o.id == **id))
+        .map(|(_, r)| r.opinion)
+        .collect();
+    let mean = if opinions.is_empty() {
+        0.0
+    } else {
+        opinions.iter().sum::<f32>() / opinions.len() as f32
+    };
+    let warm = mean.max(0.0);
+    let hurt = (-mean).max(0.0);
+    let pull = tries * (0.2 + 1.5 * need + 0.6 * warm);
+    let held = 1.0 + 1.5 * hurt;
+    let w = pull / held;
+    w / (w + TURN_BACK_SCALE)
+}
 
 /// The edge tile someone can walk to from `p`: the nearest reachable one over the four
 /// sides (OST-1315), else the straight-line surface tile of the nearest side.
 pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
+    leaver_target_try(w, p, 0)
+}
+
+/// `leaver_target` on the `k`-th try: a way found shut is not tried again and again. With no
+/// side reachable, each failed try turns to the next nearest side.
+fn leaver_target_try(w: &World, p: TilePos, k: usize) -> TilePos {
     use crate::expedition::Edge;
     let reachable = [Edge::North, Edge::East, Edge::South, Edge::West]
         .into_iter()
@@ -235,7 +276,7 @@ pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
         return t;
     }
     let (wd, ht) = (w.grid.width, w.grid.height);
-    [
+    let mut sides: Vec<TilePos> = [
         TilePos::new(p.x, 1, p.z),
         TilePos::new(1, p.y, p.z),
         TilePos::new(p.x, ht - 2, p.z),
@@ -243,8 +284,9 @@ pub fn leaver_target(w: &World, p: TilePos) -> TilePos {
     ]
     .into_iter()
     .map(|t| w.grid.surface(t.x, t.y))
-    .min_by_key(|t| t.dist(p))
-    .unwrap()
+    .collect();
+    sides.sort_by_key(|t| t.dist(p));
+    sides[k % sides.len()]
 }
 
 /// Route retries must not cut off a need action that the leaver has already chosen.
@@ -349,15 +391,26 @@ fn leavers(w: &mut World) {
             continue;
         }
         if a.path.is_empty() && !a.is_moving() && !leaver_tending_need(&a.activity) {
-            let target = leaver_target(w, p);
+            let target = leaver_target_try(w, p, usize::from(w.agents[i].stuck_leaving));
             w.agents[i].activity = Activity::Wandering { to: target };
             w.agents[i].idle_ticks = 0;
             if w.path_agent_to(i, target) {
                 w.agents[i].stuck_leaving = 0;
             } else {
                 w.agents[i].stuck_leaving = w.agents[i].stuck_leaving.saturating_add(1);
-                // No way out for a day: they turn back and stay, on record (OST-1316).
-                if w.agents[i].stuck_leaving >= STUCK_LEAVER_CHECKS {
+                // No way out: they weigh turning back, and stay if they do, on record
+                // (OST-1316, W1335).
+                let chance = turn_back_chance(w, i);
+                let mut r = stream(
+                    w.meta.seed,
+                    &[
+                        purpose::AGENT_DECISION,
+                        0x1EA7,
+                        u64::from(w.agents[i].id.0),
+                        tick,
+                    ],
+                );
+                if r.gen::<f32>() < chance {
                     let id = w.agents[i].id;
                     w.agents[i].leaving = false;
                     w.agents[i].stuck_leaving = 0;
@@ -611,6 +664,13 @@ fn judge_newcomers(w: &mut World) {
         // A band camped near the settlement is not asking to join (threat.rs), and nor is
         // anyone on their way out of the valley.
         .filter(|a| a.band.is_none() && !a.leaving)
+        // One who turned back is weighed by their own people (`homeward`), not as a stranger,
+        // until they have chosen to stay away.
+        .filter(|a| {
+            a.left_from
+                .as_ref()
+                .is_none_or(|l| l.choice == crate::homeward::Homeward::Away)
+        })
         // Nor is one kept after a fight (C76, siege.rs): ransomed or taken in in time.
         .filter(|a| a.held.is_none())
         // The lost are not strangers: they rejoin when they meet the others (opening::reunite).
@@ -633,6 +693,15 @@ fn judge_newcomers(w: &mut World) {
         else {
             continue;
         };
+        // One who chose to stay away from the community they left is not asking to join it again.
+        if w.agents.iter().any(|a| {
+            a.id == who
+                && a.left_from.as_ref().is_some_and(|l| {
+                    l.community == cid && l.choice == crate::homeward::Homeward::Away
+                })
+        }) {
+            continue;
+        }
         // Judged by this community recently? (three-day cooldown, kept on the agent)
         let key = 0x4000_0000 | cid.0;
         let already = w

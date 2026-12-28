@@ -1757,3 +1757,52 @@ mod threat_stamp {
         assert!(stamped(&w, b), "and the one nearest the fight");
     }
 }
+
+/// W1399: a welcome already under way is not chosen and recorded again. A settler sent out to
+/// the strangers' camp who is pulled off the walk (a drink, a meal) goes back to it, or drops
+/// it; the choice is on record once per errand, not once per interruption.
+#[test]
+fn an_interrupted_welcome_is_resumed_not_chosen_and_recorded_again() {
+    let mut most = 0;
+    let mut errands = 0;
+    for seed in [3u64, 11] {
+        let mut w = hungry_neighbour(seed);
+        hold_all(
+            &mut w,
+            &[
+                (Topic::Strangers, -0.9),
+                (Topic::Hunger, -0.9),
+                (Topic::Violence, -0.9),
+            ],
+        );
+        // One errand is one person to one band: a second band camping later is a new errand.
+        let mut chose: std::collections::BTreeMap<(hf_sim::ids::AgentId, u32), u32> =
+            Default::default();
+        for _ in 0..12 * TICKS_PER_DAY {
+            w.step();
+            for e in &w.last_events {
+                if let EventKind::Chose { agent, what, .. } = &e.kind {
+                    if what == "went out to the strangers' camp" {
+                        let band = w
+                            .bands
+                            .iter()
+                            .find(|b| b.envoys.contains(agent))
+                            .map_or(u32::MAX, |b| b.id);
+                        *chose.entry((*agent, band)).or_default() += 1;
+                    }
+                }
+            }
+            // Something pulls each envoy off the walk every hour (a drink, a meal, a word).
+            if w.meta.tick.is_multiple_of(TICKS_PER_HOUR) {
+                let envoys: Vec<_> = w.bands.iter().flat_map(|b| b.envoys.clone()).collect();
+                for a in w.agents.iter_mut().filter(|a| envoys.contains(&a.id)) {
+                    a.activity = hf_sim::mind::Activity::Idle;
+                }
+            }
+        }
+        errands += chose.len();
+        most = most.max(chose.values().copied().max().unwrap_or(0));
+    }
+    assert!(errands >= 1, "someone went out to the strangers");
+    assert!(most <= 1, "one errand is recorded once, not {most} times");
+}

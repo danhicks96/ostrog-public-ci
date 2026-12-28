@@ -363,3 +363,69 @@ fn a_critical_adult_at_the_edge_waits_for_the_departure_poll() {
     hf_sim::systems::society::step(&mut w);
     assert_eq!(left_on(&w, adult_id), Some(w.meta.tick));
 }
+
+/// W1335 (#1844): the pull to turn back is weighed, not counted. Same leaver, same number of
+/// shut doors, one thing changed.
+fn pull(change: impl Fn(&mut World, usize)) -> f32 {
+    let (mut w, idx) = leavers(4110, 2);
+    let i = idx[0];
+    let other = w.agents[idx[1]].id;
+    w.agents[i].relationships.clear();
+    w.agents[i].relate(other, 0.0, 0.0, 0);
+    w.agents[i].stuck_leaving = 40;
+    change(&mut w, i);
+    hf_sim::systems::society::turn_back_chance(&w, i)
+}
+
+#[test]
+fn a_leaver_with_little_reason_to_go_turns_back_sooner_than_one_driven_out() {
+    let other = |w: &World| w.agents[1].id;
+    let warm = pull(|w, i| {
+        let o = other(w);
+        w.agents[i].relate(o, 0.9, 0.5, 0);
+    });
+    let driven = pull(|w, i| {
+        let o = other(w);
+        w.agents[i].relate(o, -0.9, 0.5, 0);
+    });
+    assert!(warm > driven * 1.5, "warm {warm} vs driven out {driven}");
+}
+
+#[test]
+fn hunger_and_cold_make_turning_back_likelier_and_so_do_more_shut_doors() {
+    let fed = pull(|_, _| {});
+    let hungry = pull(|w, i| w.agents[i].needs.hunger = 0.2);
+    let cold = pull(|w, i| w.agents[i].needs.warmth = 0.2);
+    assert!(hungry > fed && cold > fed, "{fed} {hungry} {cold}");
+    let more = pull(|w, i| w.agents[i].stuck_leaving = 120);
+    assert!(more > fed, "{more} vs {fed}");
+    let none = pull(|w, i| w.agents[i].stuck_leaving = 0);
+    assert_eq!(none, 0.0, "no failed try, no pull");
+}
+
+#[test]
+fn a_blocked_leaver_who_turned_back_is_alive_and_has_not_left() {
+    let (mut w, idx) = leavers(4111, 1);
+    for y in 26..=34 {
+        for x in 26..=34 {
+            if x == 26 || x == 34 || y == 26 || y == 34 {
+                for z in 2..=3 {
+                    w.grid.set(TilePos::new(x, y, z), water_tile());
+                }
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+    let id = w.agents[idx[0]].id;
+    for _ in 0..TICKS_PER_DAY * 2 {
+        w.step();
+        assert!(!w
+            .last_events
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::Left { agent } if agent == id)));
+    }
+    let a = w.agents.iter().find(|a| a.id == id).unwrap();
+    assert!(a.alive && !a.leaving);
+}

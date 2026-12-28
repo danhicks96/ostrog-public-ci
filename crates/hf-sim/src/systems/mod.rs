@@ -65,6 +65,7 @@ pub const PIPELINE: &[Stage] = &[
     ("settlement", settlement::step),
     ("rescue", rescue::step), // a way dug down to someone cut off below (#439)
     ("society", society::step),
+    ("homeward", crate::homeward::step), // somebody who turned back is weighed on going home (W1098)
     ("exile_return", society::exiles_return), // an exile may come back, rarely, distrusted (OST-574)
     ("returned_meet", society::returned_meet), // a returned exile is judged at first meeting (W601)
     ("societies", crate::societies::step),    // secret societies, and betrayal (#322)
