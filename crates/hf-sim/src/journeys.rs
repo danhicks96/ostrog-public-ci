@@ -77,7 +77,15 @@ pub fn step(w: &mut World) {
                     &[purpose::AGENT_SOCIAL, 0x347A, a.id.0 as u64, day, 1],
                 );
                 let p = f64::from(ALONE_PER_DAY * (weight - ALONE_FROM)).min(1.0);
-                if s.gen_bool(p) {
+                if crate::check::check(
+                    w,
+                    "journeys.step",
+                    None,
+                    &mut s,
+                    crate::check::Mode::Bool(p),
+                )
+                .passed
+                {
                     if let Some(to) = nearest_known(w, cid) {
                         let why = format!("to be alone a while, {}", weighed_by(w, a, tick));
                         let days = (4.0 + 4.0 * weight.min(2.0)).round() as u64;
@@ -91,7 +99,15 @@ pub fn step(w: &mut World) {
             w.meta.seed,
             &[purpose::AGENT_SOCIAL, 0x347A, a.id.0 as u64, day],
         );
-        if !r.gen_bool(1.0 / 120.0) {
+        if !crate::check::check(
+            w,
+            "journeys.step.2",
+            None,
+            &mut r,
+            crate::check::Mode::Bool(1.0 / 120.0),
+        )
+        .passed
+        {
             continue;
         }
         let known: Vec<String> = w
