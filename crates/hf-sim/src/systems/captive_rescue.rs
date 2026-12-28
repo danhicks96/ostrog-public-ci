@@ -116,6 +116,13 @@ fn wants_to_go(
         .filter_map(|x| x.capture.as_ref())
         .map(|c| c.wed)
         .fold(0.0_f32, f32::max);
+    // Having let go of the hope of having them back, they stop going.
+    let let_go = p
+        .accounts
+        .iter()
+        .filter(|x| x.of == Some(captive))
+        .filter_map(|x| x.capture.as_ref())
+        .any(|c| c.let_go);
     ((0.05 + 0.9 * close)
         * bold
         * depend
@@ -124,8 +131,9 @@ fn wants_to_go(
         * supplies
         * trail
         * (1.0 + news)
-        * (1.0 - 0.5 * wed))
-        .clamp(0.0, 1.0)
+        * (1.0 - 0.5 * wed)
+        * if let_go { 0.1 } else { 1.0 })
+    .clamp(0.0, 1.0)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -992,6 +1000,7 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
                 tried_sites: Vec::new(),
                 news: 1.0,
                 wed: 0.0,
+                let_go: false,
             }),
         });
     }
@@ -1398,5 +1407,59 @@ pub fn married_in_daily(w: &mut World) {
                 site: name,
             },
         );
+    }
+}
+
+/// W1373-P: each person who holds an account of somebody carried off, still alive, weighs
+/// letting go of the hope of having them back: the less they hope, the less close they are,
+/// the more they are worn, the likelier. It is their own act; another's giving up does not
+/// make it for them (the talk of W1342 may ease or sore them). Once a day.
+pub fn let_go_daily(w: &mut World) {
+    let tick = w.meta.tick;
+    let seed = w.meta.seed;
+    for i in 0..w.agents.len() {
+        let id = w.agents[i].id;
+        let targets: Vec<(usize, AgentId)> = w.agents[i]
+            .accounts
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| x.said == crate::accounts::Said::Taken)
+            .filter(|(_, x)| x.capture.as_ref().is_some_and(|c| !c.let_go))
+            .filter_map(|(k, x)| x.of.map(|o| (k, o)))
+            .collect();
+        for (k, of) in targets {
+            if !w.overworld.away.iter().any(|c| c.id == of && c.alive) {
+                continue;
+            }
+            let a = &w.agents[i];
+            let hope = crate::accounts::hope_of(a, &a.accounts[k], of, tick);
+            let close = closeness(a, of);
+            let worn = a.stress.clamp(0.0, 1.0);
+            // scaffold: forces how somebody weighs letting go of hope of somebody carried off: how little they hope times how little close they are, widened by a third of how worn they are, and one fixed factor of a twentieth a morning scales it into a day's weight.
+            let weight = (1.0 - hope) * (1.0 - 0.7 * close) * (1.0 + worn / 3.0) * 0.05;
+            let mut r = stream(
+                seed,
+                &[
+                    purpose::AGENT_SOCIAL,
+                    0x7E76,
+                    id.0 as u64,
+                    of.0 as u64,
+                    tick / TICKS_PER_DAY,
+                ],
+            );
+            if crate::check::check(
+                w,
+                "captive_rescue.let_go",
+                None,
+                &mut r,
+                crate::check::Mode::Float32(weight.clamp(0.0, 1.0)),
+            )
+            .passed
+            {
+                if let Some(c) = w.agents[i].accounts[k].capture.as_mut() {
+                    c.let_go = true;
+                }
+            }
+        }
     }
 }

@@ -192,6 +192,10 @@ pub struct CaptureClue {
     /// believed as far as the way is. Not written while 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub wed: f32,
+    /// W1373-P: they have let go of the hope of having them back: their own act, kept in their
+    /// own account. Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub let_go: bool,
 }
 
 fn is_zero_f32(v: &f32) -> bool {
@@ -210,6 +214,7 @@ impl CaptureClue {
             tried_sites: Vec::new(),
             news: 0.0,
             wed: 0.0,
+            let_go: false,
         }
     }
 }

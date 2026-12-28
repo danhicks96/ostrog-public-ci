@@ -71,6 +71,7 @@ fn scene() -> Scene {
                 tried_sites: Vec::new(),
                 news: 0.0,
                 wed: 0.0,
+                let_go: false,
             }),
         });
     }
@@ -424,6 +425,7 @@ fn mornings_of(
                     tried_sites: Vec::new(),
                     news: 0.0,
                     wed: 0.0,
+                    let_go: false,
                 }),
             });
         }
@@ -1924,5 +1926,84 @@ fn somebody_married_into_a_big_camp_stays_more_than_one_married_into_a_small_one
     assert!(
         small as f32 > big as f32 * 1.3,
         "small {small} vs big {big}"
+    );
+}
+
+/// W1373-P: of `runs` worlds, after `mornings` mornings long after the taking, how many of the
+/// partner and of the friend have let go.
+fn let_go_counts(mornings: u64, runs: u64) -> (u32, u32) {
+    let s = scene();
+    let (mut partner, mut friend) = (0, 0);
+    for k in 0..runs {
+        let mut w = s.w.clone();
+        w.meta.seed = 7000 + k;
+        for d in 0..mornings {
+            w.meta.tick = (230 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::let_go_daily(&mut w);
+        }
+        let gone = |id: AgentId| {
+            w.agents.iter().find(|a| a.id == id).is_some_and(|a| {
+                a.accounts
+                    .iter()
+                    .filter_map(|x| x.capture.as_ref())
+                    .any(|c| c.let_go)
+            })
+        };
+        let friend_id = w
+            .agents
+            .iter()
+            .find(|a| {
+                a.id != s.partner
+                    && a.id != s.captive
+                    && a.accounts.iter().any(|x| x.capture.is_some())
+            })
+            .map(|a| a.id);
+        partner += u32::from(gone(s.partner));
+        friend += u32::from(friend_id.is_some_and(gone));
+    }
+    (partner, friend)
+}
+
+#[test]
+fn a_friend_lets_go_of_hope_of_the_captive_before_their_partner_does() {
+    let (partner, friend) = let_go_counts(20, 300);
+    assert!(friend > 20, "control: some let go ({friend})");
+    assert!(
+        friend as f32 > partner as f32 * 1.1,
+        "friend {friend} vs partner {partner}"
+    );
+}
+
+#[test]
+fn nobody_lets_go_of_hope_within_a_day_of_the_taking() {
+    let s = scene();
+    let mut w = s.w.clone();
+    hf_sim::systems::captive_rescue::let_go_daily(&mut w);
+    assert!(!w
+        .agents
+        .iter()
+        .flat_map(|a| a.accounts.iter())
+        .filter_map(|x| x.capture.as_ref())
+        .any(|c| c.let_go));
+}
+
+#[test]
+fn somebody_who_has_let_go_of_hope_does_not_go_to_fetch_the_captive() {
+    let going = |let_go: bool| {
+        let s = scene();
+        let n = goers(&s, 300, |w| {
+            for a in &mut w.agents {
+                for clue in a.accounts.iter_mut().filter_map(|x| x.capture.as_mut()) {
+                    clue.let_go = let_go;
+                }
+            }
+        });
+        n.get(&s.partner).copied().unwrap_or(0)
+    };
+    let (hope, gone) = (going(false), going(true));
+    assert!(hope > 20, "control: some go ({hope})");
+    assert!(
+        hope as f32 > gone as f32 * 3.0,
+        "hope {hope} vs let go {gone}"
     );
 }

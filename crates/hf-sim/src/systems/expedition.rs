@@ -38,6 +38,7 @@ pub fn step(w: &mut World) {
         crate::systems::captive_rescue::slip_away_daily(w);
         crate::systems::captive_rescue::taken_in_daily(w);
         crate::systems::captive_rescue::married_in_daily(w);
+        crate::systems::captive_rescue::let_go_daily(w);
     }
 }
 
