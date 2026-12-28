@@ -2261,3 +2261,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "FROZE-1"
 forces = "how much sooner a cold person takes the order to feed a dead hearth: nothing above warmth 0.5, rising to 4x at none, fixed"
+
+[[site]]
+id = "FROZE-WAKE-01"
+file = "systems/decide.rs"
+function = "choose"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-2"
+forces = "how far the cold takes away the wish to sleep: none above warmth 0.25, fading to nothing at warmth 0, fixed"

@@ -2917,9 +2917,13 @@ fn flee_stand(w: &World, nav: &crate::nav::Nav, me: TilePos, away: (i32, i32)) -
 /// Where this person would stand to be warmed by the hearth at `at`: the first side that can be
 /// stood on and walked to from where they are.
 fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) -> Option<TilePos> {
-    warming_sides(at)
-        .into_iter()
-        .find(|p| w.grid.walkable(*p) && nav.reach(me, *p))
+    warming_sides(at).into_iter().find(|p| {
+        w.grid.walkable(*p)
+                // A side with water on it is no place to warm up; the next side is (FROZE-2).
+                && !w.grid.get(*p).is_water()
+                && !crate::systems::hazards::under_water(w, *p)
+                && nav.reach(me, *p)
+    })
 }
 
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
@@ -2931,7 +2935,13 @@ fn warm_gate(w: &World, a: &crate::agents::Agent, heat: &mut super::hazards::Hea
     if a.needs.warmth >= 0.6 {
         return None;
     }
-    let hard = heat.cold_by(w, a)?;
+    // Standing by a fire the air no longer takes warmth, but a body at the edge of frostbite
+    // is still not warm: they do not wander off from the fire at warmth nothing (FROZE-2).
+    let hard = match heat.cold_by(w, a) {
+        Some(h) => h,
+        None if a.needs.warmth < 0.25 => 0.0,
+        None => return None,
+    };
     let gate = (0.4 + (hard / 12.0).min(1.0) * 0.2).min(0.6);
     (a.needs.warmth < gate).then_some(gate)
 }
@@ -3987,6 +3997,11 @@ fn choose(
                     && s.hearth_status(&w.grid).is_ok()
             })
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
+            .filter(|(_, p)| {
+                !a.work_cooldowns
+                    .get(&no_way_key(*p))
+                    .is_some_and(|until| *until > w.meta.tick)
+            })
             // The nearest, but one clear of the flood before one they would not stay by.
             .min_by_key(|(d, p)| (super::hazards::flood_outweighs_cold(w, a, *p), *d))
             .map(|(_, p)| p)
@@ -4006,6 +4021,13 @@ fn choose(
                                 w.grid.walkable(*p)
                                     && crate::systems::hazards::indoors(w, *p)
                                     && nav.reach(me, *p)
+                                    // A roof they just found no way to is not tried again
+                                    // while they freeze: the next roof, or the camp, is
+                                    // (FROZE-2).
+                                    && !a
+                                        .work_cooldowns
+                                        .get(&no_way_key(*p))
+                                        .is_some_and(|until| *until > w.meta.tick)
                             })
                             .min_by_key(|p| p.dist(me))
                     })
@@ -4253,14 +4275,17 @@ fn choose(
     // until night.
     let early = roofless && rest_p > 0.6 && w.temp_at(a.pos) >= 2.0;
     if rest_p > 0.92 || (night && rest_p > 0.15) || sick || early {
-        let urgency = rest_p * 2.5
+        // scaffold: a body near frostbite wakes and cannot be lulled: bed urgency fades linearly to nothing as warmth falls from 0.25 to 0 (FROZE-2).
+        let cold_wakes = (a.needs.warmth / 0.25).clamp(0.0, 1.0);
+        let urgency = (rest_p * 2.5
             + if sick {
                 1.5
             } else if night {
                 0.8
             } else {
                 0.0
-            };
+            })
+            * cold_wakes;
         let sleeping_places = sleeping_places.get_or_insert_with(|| SleepingPlaces::build(w));
         // The beds of their own home are known to all of it, as its hearths are: a person
         // knows where the village's beds are without having seen each one finished. Before
