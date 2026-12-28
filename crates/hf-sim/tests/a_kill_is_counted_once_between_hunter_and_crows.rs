@@ -249,3 +249,91 @@ fn a_crows_pick_the_carcass_clean_and_it_stops_drawing_them() {
         "a picked-clean carcass draws no crow"
     );
 }
+
+/// Every animal in the meadow but the people is put down, so what a test spawns is all there is.
+fn only_people_left(w: &mut World) {
+    for a in w.agents.iter_mut().filter(|a| a.species != Species::Person) {
+        a.alive = false;
+    }
+}
+
+#[test]
+fn two_carcasses_on_one_tile_keep_each_its_own_stock() {
+    // A stock is read by the carcass's own place in the list, never by its tile (#1691): with a
+    // whole carcass and an emptied one on one tile, in either order, the whole one is found and
+    // fed on, one meal comes off it alone, and the emptied one stays empty.
+    for whole_first in [true, false] {
+        let (mut w, _) = meadow();
+        only_people_left(&mut w);
+        w.meta.tick = 5 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR;
+        let at = w.grid.surface(46, 45);
+        let deer = w.spawn_agent(Species::Deer, at);
+        let whole = meat_units(&w, idx(&w, deer));
+        assert!(whole >= 3, "the deer carries enough for more than one meal");
+        let cpos = w.grid.surface(47, 45);
+        let c = crow(&mut w, cpos);
+        let ci = idx(&w, c);
+        let fed_before = w.agents[ci].fed;
+        w.ensure_nav();
+        w.last_events.clear();
+
+        let lasts = 2 * TICKS_PER_DAY;
+        let (first, second) = if whole_first { (whole, 0) } else { (0, whole) };
+        hf_sim::creatures::leave_carrion(&mut w, at, lasts, first);
+        hf_sim::creatures::leave_carrion(&mut w, at, lasts, second);
+        assert_eq!(w.creatures.carrion_left, vec![first, second]);
+
+        // The whole one is found, whichever way round the two lie.
+        assert_eq!(
+            hf_sim::creatures::carrion_near(&w, cpos, 40),
+            Some(at),
+            "whole carcass {} the list",
+            if whole_first { "first in" } else { "second in" }
+        );
+
+        // One crow, one round: one meal comes off the whole carcass and none off the empty one.
+        hf_sim::creatures::step(&mut w);
+        let expect = if whole_first {
+            vec![whole - 1, 0]
+        } else {
+            vec![0, whole - 1]
+        };
+        assert_eq!(
+            w.creatures.carrion_left, expect,
+            "one meal off the whole carcass alone (whole first: {whole_first})"
+        );
+        assert_eq!(w.agents[ci].fed, w.meta.tick);
+        assert_ne!(w.agents[ci].fed, fed_before);
+    }
+}
+
+/// Days of the valley with a carcass kept on the ground, no crow anywhere: how many crows come
+/// over the edge in `days`.
+fn crows_over_the_edge(left: u32, days: u64) -> usize {
+    let (mut w, _) = meadow();
+    only_people_left(&mut w);
+    let at = w.grid.surface(46, 45);
+    for d in 1..=days {
+        w.meta.tick = d * TICKS_PER_DAY + 4 * TICKS_PER_HOUR + 1;
+        // The carcass is laid fresh each day, so it is there for every daily round.
+        w.creatures.carrion.clear();
+        w.creatures.carrion_left.clear();
+        hf_sim::creatures::leave_carrion(&mut w, at, TICKS_PER_DAY, left);
+        hf_sim::ecology::step(&mut w);
+    }
+    w.agents
+        .iter()
+        .filter(|a| a.alive && a.species == Species::Crow)
+        .count()
+}
+
+#[test]
+fn an_emptied_carcass_brings_no_crow_over_the_edge_and_a_stocked_one_does() {
+    // With no crow left, a kill the hunter emptied draws none in from over the hills in forty
+    // days; the same carcass with meat on it does (#1691).
+    assert_eq!(crows_over_the_edge(0, 40), 0, "an emptied carcass");
+    assert!(
+        crows_over_the_edge(8, 40) > 0,
+        "a stocked carcass brings a crow within forty days"
+    );
+}

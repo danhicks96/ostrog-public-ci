@@ -1957,6 +1957,14 @@ now takes the head off the same place.
   draws no crow and feeds none; a death on its own leaves its whole and feeds the crow standing over
   it; a snare leaves the whole less two. The existing carrion, crow reach, ecology, wildlife, livestock
   and beast-hunt tests pass unchanged.
+- Correction before the train merged: a carcass's stock is read by its own place in the carrion
+  list and not by its tile (`stock_of`), so two carcasses lying on one tile no longer share the
+  first one's meat; and a crow comes in from over the edge (`ecology::incomers`) only when some
+  carcass still has meat on it (`creatures::any_carrion_left`), not for a kill the hunter emptied.
+  Tests: `two_carcasses_on_one_tile_keep_each_its_own_stock` (whole one first and second, the whole
+  one found and fed on, one meal off it alone) and
+  `an_emptied_carcass_brings_no_crow_over_the_edge_and_a_stocked_one_does` (no crow in forty days
+  for an emptied carcass, one for a stocked carcass).
 - Not measured: how much this moves what the crows eat over a whole game; no soak was run for it.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)

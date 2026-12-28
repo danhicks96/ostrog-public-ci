@@ -1759,17 +1759,17 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | cooperation.rs:1353 | Shared food with {other} |
 | cooperation.rs:1354 | Received food from {other} |
 | cooperation.rs:1357 | Day {} · {what} |
-| creatures.rs:170 | snared |
-| creatures.rs:467 | the White Hart |
-| creatures.rs:495 | trophy |
-| creatures.rs:501 | the White Hart's hide |
-| creatures.rs:503 | {name}'s pelt |
-| creatures.rs:506 | taken from the White Hart, brought down by {hname} |
-| creatures.rs:509 | taken from {name}, who had hurt {hurt} {}, by {hname} |
-| creatures.rs:510 | person |
-| creatures.rs:510 | people |
-| creatures.rs:513 | taken from {name} by {hname} |
-| creatures.rs:644 | eaten by a beast in the stores |
+| creatures.rs:176 | snared |
+| creatures.rs:473 | the White Hart |
+| creatures.rs:501 | trophy |
+| creatures.rs:507 | the White Hart's hide |
+| creatures.rs:509 | {name}'s pelt |
+| creatures.rs:512 | taken from the White Hart, brought down by {hname} |
+| creatures.rs:515 | taken from {name}, who had hurt {hurt} {}, by {hname} |
+| creatures.rs:516 | person |
+| creatures.rs:516 | people |
+| creatures.rs:519 | taken from {name} by {hname} |
+| creatures.rs:650 | eaten by a beast in the stores |
 | crossing.rs:299 | followed a lead about the missing |
 | crossing.rs:300 | someone had been seen that way |
 | crossing.rs:304 | went looking for the others |
@@ -2032,7 +2032,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | ecology.rs:99 | starved, the game gone |
 | ecology.rs:120 | ecology.starves |
 | ecology.rs:262 | ecology.clearing |
-| ecology.rs:353 | ecology.predator_arrives |
+| ecology.rs:354 | ecology.predator_arrives |
 | economy.rs:20 | +{cause} |
 | economy.rs:24 | -{cause} |
 | engine.rs:27 | steady |

@@ -97,14 +97,17 @@ pub fn carrion_near(w: &World, p: TilePos, reach: i32) -> Option<TilePos> {
     w.creatures
         .carrion
         .iter()
-        .filter(|(c, until, _)| {
+        .enumerate()
+        .filter(|(_, (c, until, _))| {
             *until > now && c.z == p.z && c.dist(p) <= reach && nav.reach(p, *c)
         })
-        // #1691: a site the crows can reach but that holds nothing edible is not worth the
-        // flight; only stock (or a site of unknown stock from an older save) draws them.
-        .filter(|(c, _, _)| stock_at(w, *c) > 0)
-        .min_by_key(|(c, _, _)| c.dist(p))
-        .map(|(c, _, _)| *c)
+        // #1691: a carcass the crows can reach but that holds nothing edible is not worth the
+        // flight; only stock (or a carcass of unknown stock from an older save) draws them.
+        // Each carcass is read by its own place in the list, so two on one tile do not share
+        // the first one's meat.
+        .filter(|(k, _)| stock_of(w, *k) > 0)
+        .min_by_key(|(_, (c, _, _))| c.dist(p))
+        .map(|(_, (c, _, _))| *c)
 }
 
 /// How long what a hunter leaves of a harvested kill lasts (#1691).
@@ -132,15 +135,18 @@ pub fn meat_units(w: &World, i: usize) -> u32 {
         .max(u32::from(base > 0))
 }
 
-/// The meat units still at the carrion site `at` (#1691). A site with no entry in the stock
-/// list comes from a save older than the field and counts as whole, as it always did.
-fn stock_at(w: &World, at: TilePos) -> u32 {
-    w.creatures
-        .carrion
-        .iter()
-        .position(|(c, _, _)| *c == at)
-        .and_then(|k| w.creatures.carrion_left.get(k).copied())
-        .unwrap_or(u32::MAX)
+/// The meat units still on the carcass at place `k` in the carrion list (#1691). Read by the
+/// carcass's own place, never by its tile: two carcasses can lie on one tile and each keeps its
+/// own stock. A carcass with no entry in the stock list comes from a save older than the field
+/// and counts as whole, as it always did.
+fn stock_of(w: &World, k: usize) -> u32 {
+    w.creatures.carrion_left.get(k).copied().unwrap_or(u32::MAX)
+}
+
+/// Whether any carcass still has meat on it (#1691). A kill the hunter emptied brings no
+/// crow in from over the edge (ecology.rs); a carcass of unknown stock counts as whole.
+pub(crate) fn any_carrion_left(w: &World) -> bool {
+    (0..w.creatures.carrion.len()).any(|k| stock_of(w, k) > 0)
 }
 
 /// Lays a carcass at `at` with `left` units of meat on it, lasting `lasts` ticks. The one way
@@ -228,7 +234,7 @@ fn crows_gathered(w: &mut World) {
         // Each crow that eats takes one unit of meat off the lot (#1691 conservation): the
         // stock falls with the feeding, and a site picked clean stops drawing crows. A site of
         // unknown stock (an older save) has no lot to debit, so it feeds as it always did.
-        let mut left = stock_at(w, c);
+        let mut left = stock_of(w, k);
         let at: Vec<usize> = if left > 0 {
             (0..w.agents.len())
                 .filter(|&j| {
