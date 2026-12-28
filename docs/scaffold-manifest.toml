@@ -2288,3 +2288,12 @@ category = "cutoff"
 off_class = "hard-cutoff-on-score"
 decision_row = "FROZE-3b"
 forces = "where a second hearth is looked for when the flood has drowned the first: three tiles off the home, then eight and sixteen tiles out in eight directions, fixed"
+
+[[site]]
+id = "CAMPFIRE-01"
+file = "systems/fuel.rs"
+function = "light_campfire"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-3c"
+forces = "a campfire burns one hour per piece of firewood (a hearth three), however dry the fuel or windy the night"

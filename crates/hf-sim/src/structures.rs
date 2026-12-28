@@ -49,6 +49,9 @@ pub enum StructureKind {
     LeanTo,
     /// A lean-to roofed with overlapping sheets stripped from extra poles.
     BarkShelter,
+    /// Appended (FROZE-3c): a small open fire laid on bare ground from fuel to hand, no stone.
+    /// It burns only as long as the fuel put on it (`World::heat_until`) and warms those near.
+    Campfire,
 }
 
 impl StructureKind {
@@ -62,6 +65,7 @@ impl StructureKind {
             Self::Chest => "chest",
             Self::Shelf => "shelf",
             Self::Hearth => "hearth",
+            Self::Campfire => "campfire",
             Self::Workbench => "workbench",
             Self::Loom => "loom",
             Self::Anvil => "anvil",

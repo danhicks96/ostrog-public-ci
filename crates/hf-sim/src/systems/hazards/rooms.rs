@@ -55,7 +55,14 @@ impl Rooms {
             .iter()
             // A hearth that is lit, finished and not under water (#1680): the check the cook
             // and the hearth fuel already ask, not the stored flag alone.
-            .filter(|s| s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok())
+            .filter(|s| match s.kind {
+                StructureKind::Hearth => s.hearth_status(&w.grid).is_ok(),
+                // A campfire warms while it burns and not under water (FROZE-3c).
+                StructureKind::Campfire => {
+                    s.active && s.progress >= 1.0 && !w.grid.over_head(s.pos)
+                }
+                _ => false,
+            })
             .map(|s| s.pos)
             .collect();
         // A camped band keeps a fire at its camp.
