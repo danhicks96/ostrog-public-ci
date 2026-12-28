@@ -2431,3 +2431,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "how a held grown person weighs marrying into the camp: a husband or wife at home counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and a tenth a morning scales it into a day's weight"
+
+[[site]]
+id = "W1373O-WED-GO-01"
+file = "captive_rescue.rs"
+function = "at_site"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "how somebody who married in weighs going with a party that came for them: how dear they are to them less the harm a rescue would bring to the people they live with, against a half and that harm, the same for every person"

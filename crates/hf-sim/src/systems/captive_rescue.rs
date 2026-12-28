@@ -474,7 +474,47 @@ pub fn at_site(
     let Purpose::Rescue { captive, .. } = c.purpose else {
         return String::new();
     };
-    if !site.captives.iter().any(|(a, _)| *a == captive) {
+    // They may have married in: then they are there, and they weigh going or staying (W1373-O).
+    let mut present = site.captives.iter().any(|(a, _)| *a == captive);
+    if !present {
+        let spouse_at = w
+            .overworld
+            .sites
+            .iter()
+            .find(|s| s.id == site.id)
+            .and_then(|s| s.members.iter().position(|m| m.spouse == Some(captive)));
+        if let Some(mi) = spouse_at {
+            let n = members.len().max(1) as f32;
+            let dear = members
+                .iter()
+                .filter_map(|m| w.overworld.away.iter().find(|a| a.id == *m))
+                .map(|a| closeness(a, captive))
+                .sum::<f32>()
+                / n;
+            let people = site.people as f32;
+            // scaffold: forces how somebody who married in weighs going with a party that came for them: going is how dear they are to them, less the harm a rescue would bring to the people they now live with (their numbers against the party's, people over people plus 8 a head); staying is a half and that harm.
+            let harm = people / (people + 8.0 * n);
+            let go = dear * (1.0 - harm);
+            let stay = 0.5 + 0.5 * harm;
+            if r.gen::<f32>() * (go + stay) < go {
+                if let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == site.id) {
+                    st.members[mi].spouse = None;
+                    if !st.captives.iter().any(|(a, _)| *a == captive) {
+                        st.captives.push((captive, w.meta.tick));
+                    }
+                    st.people = st.people.saturating_sub(1);
+                }
+                present = true;
+            } else {
+                return format!(
+                    "at {}: found {} married there, who chose to stay",
+                    site.name,
+                    captive_name(w, captive)
+                );
+            }
+        }
+    }
+    if !present {
         // Arrival supplies actual negative knowledge; only members who carried the account
         // can update their own route record, not people who stayed home.
         for a in w

@@ -1892,3 +1892,37 @@ fn kin_told_the_captive_married_in_go_less_to_fetch_them_than_kin_told_nothing()
         "told nothing {none} vs told wed {told}"
     );
 }
+
+/// W1373-O: the captive has married into the camp; a party that came for them arrives.
+fn married_host(people: u32) -> impl Fn(&mut hf_sim::expedition::Site) {
+    move |s| {
+        let captive = scene().captive;
+        s.captives.clear();
+        s.people = people;
+        s.members = vec![hf_sim::camp_members::Member {
+            age: 30,
+            female: false,
+            parent: None,
+            temper: 0.5,
+            want: hf_sim::camp_members::Want::Hands,
+            spouse: Some(captive),
+        }];
+    }
+}
+
+#[test]
+fn a_party_that_comes_for_somebody_who_married_in_finds_them_and_they_choose() {
+    let (freed, _) = at_camp(married_host(3), 4, 200);
+    assert!(freed > 10, "some go with the party that came: {freed}");
+    assert!(freed < 190, "some stay where they are married: {freed}");
+}
+
+#[test]
+fn somebody_married_into_a_big_camp_stays_more_than_one_married_into_a_small_one() {
+    let (small, _) = at_camp(married_host(3), 4, 300);
+    let (big, _) = at_camp(married_host(60), 4, 300);
+    assert!(
+        small as f32 > big as f32 * 1.3,
+        "small {small} vs big {big}"
+    );
+}
