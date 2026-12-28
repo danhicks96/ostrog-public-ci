@@ -1,5 +1,142 @@
 # Fix log
 
+## 2026-12-27 — A pick nobody will fetch is carried, and rotten food fouls water by how much of it there is
+
+- Symptom: people fell ill from water with a few rotten berries on its bank. On seeds 14 and 15 nearly every fouling came from small berry stacks, the usual one of three berries.
+- Cause: (1) someone gathering for the store set the pick down at the bush for the haulers, though haulers are ordered only within the community's reach of a finished stockpile, so many picks lay there and rotted. (2) Any rotten stack touching water fouled it for a whole day, whatever its size, and every fouled tile gave the same chance of the flux.
+- Fix: a pick is set down only where haulers will come for it (`act::haulers_reach`), and is carried otherwise. Someone holding food may take it to the store, weighed with their other chores by how much of what they can carry it is, over all its stacks (`systems/bring.rs`); the hourly planner leaves such a trip alone. Rotten food fouls a tile by its units for each tile of the water it lies in, a cave pool's tiles counted from tile to tile, and the chance of the flux follows how foul the tile is (`water_quality::strength`). A body still fouls whole.
+- Tests: `tests/forage_carry.rs`, `tests/bring_home.rs` and `tests/foul_amount.rs` are new. The rot in `foul_barrier`, `foul_sickens`, `foul_water` and `water_refusal` is now a full stack of 25, since one piece no longer fouls a pond; `autonomy_choices` and `normal_person` get a finished store in reach, and `fishing` sizes its larder by the headcount of the moment. Their assertions are unchanged.
+- Not changed: people still see, smell and avoid lightly fouled water as if it were wholly foul, and a unit of rotten meat counts the same as a berry.
+
+## 2026-12-17 — Say why someone needled or comforted another (OST-832, #317)
+
+The Why? lens explained why a person sought someone out (`talk with Galan won
+at …`), but not why a talk became a barbed word or a comfort. A watcher clicking
+someone who needled a rival or sat with a grieving friend had no recorded motive
+to read, and the social-acts stack that will add more verbs (OST-407 to OST-418)
+is still unlanded.
+
+`mind::interactions::choose` now weighs `Chat`, `Needle` and `Console` purely
+from existing state — the initiator's opinion and anger toward the other, warmth
+and irritability, and grief the initiator can actually perceive (rule 8: an
+account of the loss of a partner or kin, a loss the other is seen weeping over, or
+mourning watched at the grave) — and returns the chosen act with
+its named weight terms, strongest first. At the end of a talk that does not sour
+into a quarrel, `social::resolve_interaction` applies the small effect (a comfort
+eases the perceived grief by a quarter, eases the bereavement bond by a twentieth
+as a grave visit does, and warms the bereaved; a needle stings opinion and
+sparks a little anger) and pushes
+`EventKind::Interacted` with the top two terms as `because`.
+
+To keep the feed from flooding, `Interacted` is always `Severity::Minor` — even
+for a first-of-kind pair — and ordinary `Chat` emits no `Interacted` row
+at all. The variant is appended at the end of `EventKind` and `because` carries
+`#[serde(default)]`, so old saves load unchanged; rows saved without `because`
+render "no recorded reason" rather than inventing a motive from faded feelings
+(D9). The Why? lens keeps the trace on the originating talk cycle, so a mid-talk
+rethink to `Loiter` never lends its reasons to the act.
+
+Repair after review (2026-12-18): `Goal::Talk` now stores the weighed
+`ChosenAct` on `Agent.talk_act` (defaulted, skipped while `None`, cleared on any
+non-talk commit or blocked walk), and `social::resolve_interaction` consumes
+that choice-time record instead of re-running `choose` after the walk; only a
+spontaneous talk or pulled-in partner with no stored choice weighs once at
+completion. `why::social_act_reason` also takes `Option<&Chronicle>` and reads
+the persisted `Interacted` row (newest first for `a` → `b`) once the tick buffer
+has moved on or the world has reloaded. The Godot bridge exposes
+`social_act_reason(a, b)` on an explicit click and a live-only `social_why`
+field in `inspect` (no SQLite read in the refresh loop). Guards:
+`old_interacted_row_is_answered_from_chronicle_after_reload` and
+`recorded_motive_matches_choice_time_trace_even_if_feelings_change_mid_talk`
+(both fail on `d66f1818`).
+
+Guard tests in `crates/hf-sim/tests/why.rs`:
+`a_chosen_interaction_has_a_reason`,
+`a_needle_names_the_grudge_and_temperament`,
+`old_interacted_row_without_because_invents_no_motive`,
+`routine_first_of_kind_interaction_stays_minor`,
+`comfort_reason_uses_only_perceived_grief`, and
+`interaction_reason_comes_from_the_originating_talk_cycle`.
+
+Corrected on joining main (2026-12-27). A widow was comforted in every talk for the rest of
+her life by anyone who had heard of the death: a known loss had no age. It now eases as
+mourning does, by half every third of forty days for a partner and twenty for other kin, from
+when the talker heard of it, so a warm close friend comforts for weeks and an acquaintance for
+days. Seen weeping, or at the grave, it counts in full. Three more faults went with it: kin
+were looked up among the living, so a dead child or parent never counted
+(`accounts::kin_of` does); any trace of grief within eight tiles was read as weeping, where
+the rest of the game asks for half strength; and a stranger knew whose kin the dead was
+without being told. Guards: `an_old_loss_stops_drawing_comfort_unless_it_shows` and
+`a_trace_of_grief_or_a_strangers_tie_is_not_known`. The flat sizes of a comfort and a needle
+are tagged as scaffold.
+
+## 2026-12-27 OST-502: a partner carried off left their kin at +1.00
+Symptom: when a host carried someone off, their partner's mood stayed at or near +1.00 for the
+whole captivity (seed 1, days 170-180: Eiskoo carried off to Gloogli, partner Nial at +1.00 with
+no thought or feeling about them; Stianae's partner Iastpei likewise).
+Cause: `siege::carry_off` removed the captive from `w.agents` into `overworld.away` before
+pushing `Captured`, so `feel::observe` found nobody to grieve and gave only nearby witnesses a
+generic `Fear` (0.3, about nobody), under the 0.5 threshold for a thought; `strain::observe` had
+no `Captured` arm, and `social::longing` treated a captive like a trader away on business.
+Fix: a new `ThoughtKind::Taken` (-0.6 for 1.5 days, appended, naming the captive in `about`,
+counted person by person at one copy per captive and up to four) for the living partner, parents
+and children on the map who know of the capture. Those who saw it, children too, feel it at once
+(`strain::observe`); the others within the hour of holding an account of this capture, seen or told
+(`captive_kin`, on the accounts of `accounts::saw_carried_off`). Nobody else does, and no camp memory
+is laid on kin who never saw it (rule 8). `strain::step` keeps `Taken` fresh hourly through
+`Thoughts::refresh_about` while the captive is held, preserving the onset `since`. On `Returned`,
+only the returned captive's copy is dropped, and kin left with no captive kin gain `Relieved` (+0.3
+for 2 days). `Taken` is not a routine good thought, so it does not wear off (OST-210).
+With it, three readers that took every account for one of a death: `BrokeTheNews` has a `taken` flag,
+so the feed says a captive was carried off, not dead; `accounts::name` finds someone who is off the
+map; and `mind/interactions.rs` counts no loss for someone alive, so nobody is comforted for a
+captive who is home.
+Guard: `tests/sieges.rs::a_capture_drags_a_partners_mood_below_the_valley_within_a_day` (seeds 1
+to 4), `kin_who_neither_saw_nor_heard_feel_nothing_until_told`,
+`a_child_who_sees_a_parent_carried_off_feels_it`,
+`word_of_an_earlier_capture_is_not_word_of_a_new_one`, `a_returned_captive_relieves_their_kin`,
+`an_old_save_mid_captivity_loads_and_kin_take_up_the_loss`,
+`taken_upkeep_preserves_onset_across_hours_and_reload`,
+`two_captives_keep_both_distresses_until_each_returns`, and
+`tests/why.rs::someone_home_from_captivity_is_no_loss`.
+The first scene stages its contented settlement: everyone lets go of their bad thoughts and has one
+glad day behind them, and the partner is picked by the same mean the scene then checks them against.
+
+## 2026-12-27 — The leisure count leaves out pauses that serve a need (#497)
+
+- The count behind rule 7 (`examples/normal_person.rs`) knew four kinds of leisure by hand. A pause
+  by the hearth was in none of them, and a new pastime would have been missed.
+- `Activity::leisure_class` now sorts every activity: wandering, resting, talking, idle, pastime,
+  chore, hearth, or not leisure. The match has no catch-all, so a new activity or pause doesn't
+  compile until someone has sorted it.
+- Warming, cooling off, keeping watch, a blocked way and the other pauses that serve a need are
+  listed by name beside the leisure hours. Nothing in play changes.
+- Tests: `leisure_class_matches_the_old_census_for_old_variants` in `tests/activity_reasons.rs`, and
+  two in the example itself.
+
+## 2026-12-27 — Food shut away from everyone starts no cellar (#2144, #1783)
+
+- Symptom: six stacks of food behind a wall nobody can pass gave no days of food in the ledger, but still had the settlement begin the stairs of a cellar.
+- Cause: the count that starts a cellar asked only whether the community holds the food. The food ledger had since learnt to ask whether anybody can walk to it.
+- Fix: the starting count asks the same (`Fetch::stack`). A cellar already begun is carried on as before.
+- Test: `food_shut_away_from_everyone_starts_no_cellar` (`tests/cellar_needs_a_reason.rs`); fails without the fix, with three controls.
+- Not changed: the number of stacks, and the size of the room.
+
+## 2026-12-27 — A fishing order ends when its water is gone (#1612)
+
+- Symptom: an order posted over floodwater still gave a catch, and could still drown the fisher through ice, after the water had gone down.
+- Cause: nothing asked whether the target was still water when the order was planned, taken up, worked or finished.
+- Fix: `fish::has_water` is asked by `planner::target_gone`, which the sweep, the planner and the worker already use, again before the work is credited, and in `fish::caught` before the ice is tried or any stock is taken.
+- Tests: `tests/fish_dry_order.rs`, 6. In `communities::a_neighbours_queue_cannot_meet_local_needs` the staged fishing order now lies over the test's own pond; its checks are unchanged.
+
+## 2026-12-27 — The settlement's ring leaves ramps out (#1946)
+
+- Symptom: on seed 3 a hundred-day opening game had 2,685 refused walls. The ring round the houses took natural ramps on its outline into its line, ordered a wall on each, and ordered it again after every refusal.
+- Cause: the ring grows onto any walkable ground on its outline, where the first laying takes open ground only. Since a wall is no longer raised over a ramp, those orders could never be done.
+- Fix: `palisade` takes only open ground into the ring. Seed 3: 2 refusals in a hundred days.
+- Test: `defence::a_ramp_on_the_outline_is_not_taken_into_the_ring` (fails without the change).
+- Not solved: a ramp on the outline stays a way in, so such a ring never counts as closed.
+
 ## 2026-12-26 — The grief test keeps the partner in the settlement until the staged loss
 
 - Symptom: with train 62 merged in, `strain::grief_changes_a_week` failed at "grief is a thought".
@@ -396,6 +533,47 @@ and one or none now. News of food at the place that is newer than the note clear
 ## 2026-12-25 — A freezing person weighs the flood against the cold instead of lying in bed (W691-S3)
 
 On seed 5 three people froze with Warm at the only lit hearth as their top want (4.7 to 5.1) and nothing else to do about it: `unreachable` rejected it as "in the flood's way" (flood water within two tiles of the stand), and `finish_walks` refused any walk with a wet tile on the way, so they lay in bed. Weighing the flood in the choice to go was not enough: `hazards::flee_step` still sent anyone awake within two tiles of the water to clear ground, so someone who reached the fire ran from it and came back, 79 times in a day, and ended it frozen. Now going and staying ask one question, `hazards::flood_outweighs_cold`: whether the water is at the fire's side, or its danger times their own warmth weighs more than the cold. In the same scene they warm for an hour or two, leave when they are warm enough to mind the river, and come back hours later when they are cold again. Guards (`tests/warm_flood.rs`): someone at warmth 0.1 heads for the hearth, is followed for a day and ends it warmer; water at their side moves them however cold; someone warm leaves; the flood weighs less the nearer to freezing and calm water less than a spate; a dead hearth is not worth it; no flood changes nothing.
+## 2026-12-26 — A warding stone is ordered on dry ground
+
+- Symptom: on seed 12 three of the four wards about the portal stone stood and the fourth never came,
+  so the stone never went quiet.
+- Cause: `thin::order_wards` took any walkable tile. Shallow water is walkable, but no structure is
+  raised in it, so the order was let go as a bad site and that quarter was never ordered again.
+- Fix: a tile in or under water is passed over. A quarter with no dry ground is looked at again each
+  morning until it has some.
+- Tests (`tests/thin.rs`): `a_ward_is_set_on_dry_ground_past_shallow_water` and
+  `a_quarter_all_under_shallow_water_waits_until_it_dries`; both fail on the old code.
+- Not covered: a ward order let go for another reason, such as too many failed tries, is still not
+  placed again.
+
+## 2026-12-26 — A home tile shut in does not stop the cooking
+
+- Symptom: while a settlement's home tile was shut in (a house round it whose door is not hung yet),
+  no cooking or crafting was ordered, though everybody outside could walk to the hearth and bench.
+- Cause: the hearth and station choices of #2071 and #2073 asked only whether a way leads there from
+  the home tile.
+- Fix: `settlement::someone_stands_at` asks it from the home tile, or from where any living member
+  stands, as `reachable_from` judges ground.
+- Tests: one each in `the_planner_posts_a_cook_order_at_a_hearth_a_cook_can_reach.rs` and
+  `the_planner_posts_a_craft_order_at_a_station_a_worker_can_reach.rs`; both fail on the old code.
+
+## 2026-12-24 — A fire in sight stops someone at a task (#440 slice 3)
+
+- Symptom: only an idle person re-decided, so someone talking, hauling or sitting at the hearth
+  did not look up for a fire in plain sight; and a task they owned shut them out of answering it.
+- Fix: `Interrupt::Fire`. A person who is awake, not at a meal or a drink, and has a live fire in
+  sight within 18 tiles (`hazards::can_locate_flame`) re-decides, at most once an hour (their own
+  `work_cooldowns` slot, no new saved state). A task they own no longer blocks answering the fire
+  for that rethink; unless they flee it or go to it, they carry on with what they were doing
+  (a stand-in for the 1.5x hysteresis until scores are comparable; scaffold). Sleepers are not changed.
+- Review changes: the alarm leaves out people at fire-fighting, tending, taking a limb, lifting a
+  curse or a hunt (as `answerable` does for a cry), and an open order to fight a fire still counts as owned, so someone on
+  the way to a fire keeps that order and takes no second one (`someone_on_the_way_to_a_fire_keeps_their_one_order`);
+  the debug log records an abandoned task only when they really leave it.
+- Someone already getting away from a fire is not alarmed by that same fire: a second alarm sent
+  them to a new place while the first escape was still being judged, so they learned nothing from
+  it (`hazards::getting_clear_of_a_fire_teaches_safety`). Any other fire can still alarm them.
+- Test: `a_fire_in_sight_stops_a_long_talk` (`tests/techniques.rs`) fails without the change.
 
 ## 2026-12-26 — A deer that perceives an approaching wolf runs from it (#1695)
 
@@ -435,6 +613,30 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   roll in a single 04:00 pass. Without the fix all ten queue and the valley ends the pass at
   thirty-three hares, nine over; with it the pass fills the one slot and stops at twenty-four.
 
+## 2026-12-24 — The alive report measures the idle pose from the one pose map (OST-457)
+
+- Symptom: `standing_share` counted a hearth sitter or a person at prayer as standing about, though
+  they are now drawn sitting, and nothing measured the share of awake hours drawn in the plain idle
+  pose that OST-811 exists to lower.
+- Fix: the pose for an activity is `view::pose::pose_of`, used by the bridge and by the report; the
+  new key `pose_zero_share` is the share of awake sampled hours drawn idle (a person walking
+  between steps is not idle), with `idle_hours`, `idle_cause_*` (rest hours, bad weather, tired, no
+  open work, work out of reach, work waiting on materials, work open but unchosen) and
+  `idle_time_*` (night, morning, afternoon, evening) as shares of them. No change to the game.
+  Guard test: `pose_zero_share_counts_idle_hours`.
+  Reading the causes: an order is in reach when its tile or one beside it, on its level, is in the
+  person's region (so rock and walls are worked from beside); an order in reach is "open but
+  unchosen" when `work::planner::plan_for` gives the person a plan for it and nobody else holds
+  anything that plan needs, and "waiting on materials" when not (it names the planner's refusal,
+  not a guess from the requirement list). An order somebody else has taken up is not open work, as
+  in the chooser. A person between steps holding something other than food is drawn carrying it and is not
+  counted idle. Guard tests: `a_job_in_rock_beside_the_person_is_reachable_and_planned`,
+  `a_job_sealed_in_rock_is_out_of_reach`, `a_job_with_no_material_to_hand_is_waiting_on_materials`,
+  `a_person_standing_with_a_load_is_not_idle`,
+  `an_order_somebody_else_has_taken_up_is_not_open_work`,
+  `an_order_whose_tree_is_in_use_is_waiting_not_open`. The tick or two between two steps is a walk
+  for the report and is still drawn standing: `someone_between_two_steps_is_drawn_as_before`.
+
 ## 2026-12-24 — People sitting or warming at a hearth face it (OST-815)
 
 - Symptom: sitters at a hearth faced whichever way they last moved, often away from the fire.
@@ -460,6 +662,20 @@ On seed 5 three people froze with Warm at the only lit hearth as their top want 
   uses so nobody thrashes. The triggers (fire, fight, raider, long leisure) and the once-an-hour
   spacing are later slices.
 - Test: `interrupt_reasons_have_words_and_a_goal_holds_against_a_near_tie` (`tests/autonomy_intent.rs`).
+## 2026-12-26 — Only the wolves at a kill feed from it (#1692)
+
+- Symptom: one deer kill fed every wolf in the valley. The reward loop stamped every living
+  wolf as fed and gave it a two-day hunting cooldown, whether it had taken part in the kill
+  or stood sixty tiles away — or on another level.
+- Cause: the feeding set was "every living wolf", while the pack that actually brought the
+  deer down was the wolves within two tiles of it (`brings_down`).
+- Fix: the feeding set is now the same pack `brings_down` counted — wolves within two tiles
+  of the deer. `dist` carries a vertical penalty, so a wolf on another level is nowhere near
+  the carcass and does not feed.
+- Guard: `one_deer_kill_feeds_only_the_wolves_at_it` stages a pack at a deer in a full
+  flattened valley, holds the wary deer at its post each tick, and scans seeds for the first
+  pack whose roll lands. The pack feeds and rests two days; a wolf sixty tiles off and a wolf
+  one level above the kill neither feed nor rest.
 ## 2026-12-23 — The food count of a community no longer scans every agent for every member (performance, no change to the game)
 
 - Measured on a 500-person colony (callgrind, seed 1, 1,500 ticks): `food_days` was about 14 percent
@@ -485,6 +701,31 @@ Put on Train 67, with three corrections:
 - The fear of another attack was read from the place's own grudge, which nobody in the settlement can know. It now comes from what the settlement has seen of that place's people: how many came at most, whether armed, and how long ago (`tribute::fear_of`). Guard: `the_leader_fears_what_the_settlement_has_seen_and_not_a_hidden_grudge`.
 - A paid place was to let its grudge lie for two years, but the span was written as 730 days. A year has 20 days, so that was more than 36 years. It is now two years, 40 days.
 - `three_defeats_can_send_an_envoy_who_comes_home_with_the_answer` played one scene and asked for a payment, which a check can't promise. It now follows up to eight envoys: each answer must get home and move the grudge as it should, a payment must be among them, and the two years are checked. The payment and refusal scenes look for a day when the roll falls that way.
+
+## 2026-12-24 — A verdict is given at the hearth, with the judge and the accused there (#204, OST-521)
+
+- Symptom (#204): every verdict was given at 18:15, wherever the judge and the accused stood,
+  asleep, across the valley or underground, and placed where the accused stood.
+- Fix: at 18:00 the judge, the accused and the accuser of each waiting case walk to the hearth
+  (home when there is none); the accuser only if food and shelter are in hand, the judge and
+  accused unless hungry, thirsty or hurt. From 18:30 to 21:00, every quarter hour, a case is
+  judged once the judge and the accused are both awake within four tiles of the hearth; the
+  `Judged` row is placed at the hearth, followed by a `Hearing` row (appended, Trace) listing
+  who stood within six tiles. An accused who keeps away two evenings is judged on the second
+  without them, the verdict reading "(did not come)" and the absence counting as a prior
+  offence. A case waiting for kin away is brought as before and then joins the evening hearing.
+- Tests (`tests/justice.rs`): `a_verdict_waits_for_the_accused_to_come_to_the_hearth` and
+  `one_who_never_comes_is_judged_in_their_absence`. The tests that staged a verdict at 18:05
+  (justice, deep_gate, feuds, feud_away_kin) now bring the judge and accused to the hearth with
+  `justice::convene_and_judge`.
+
+- A summons is answered until the case is judged: it rouses a sleeping judge or accused unless a need is critical (starving, parched, rest under 0.05, freezing), absentees are called again every quarter hour, and standing a step up or down from the hearth still counts as being there. Per-case logs of the absences showed sleepers (rest 0.1 to 0.5) and a judge on a ledge below the hearth, never counted present.
+- If the judge is the one who does not come (hurt, away, or still missing at nine), the eldest adult at the hearth sits in their place; the accused who came is never judged "(did not come)" or charged the extra offence for the judge's absence.
+- An accused who cannot come (hurt, in critical need, away, a child) is never judged in absence: the case is kept, no evening is counted and no absence is held against them (`justice.rs::a_hurt_accused_is_not_judged_in_absence`).
+- Review follow-ups: a summons does not outrank a post (sheltering from fire, waiting on high ground, keeping watch, standing against someone, tending a patient, dousing a fire); one who is called puts down their work properly (`decide::leave_work`: loads laid down, the job's reservation released); a judge at their meal is waited for, not replaced; a stand-in is never the accuser, and an accuser is never their own judge; an accused child is called like anyone (only an adult can accuse). The wake-and-send is tagged `// scaffold:` at its site.
+- Nobody to sit: when the judge is the accuser and no other adult is at the hearth, the case waits; after a second such evening it is let go (`HearingLapsed`, a line in the record) and nobody is judged (`a_case_with_no_one_to_sit_lapses_after_two_evenings`).
+- Those evenings and the evenings the accused missed are counted apart (`Accusation::unsat`, `evenings`). One counter held both, so an accused who came to an evening nobody could judge and missed the next was judged "(did not come)" with an extra offence, and one missed evening and one with nobody to sit let a case go. An evening the accused could not have come to counts as neither. Guards, all three failing on one counter: `an_evening_with_nobody_to_sit_is_not_one_the_accused_missed`, `an_evening_the_accused_missed_is_not_one_with_nobody_to_sit`, `a_case_does_not_lapse_while_the_accused_is_hurt`.
+- Someone lifting a curse is left to it, like someone tending a patient.
 
 ## 2026-12-23 — Chunks are found through a dense index, not a tree search (performance, no change to the game)
 
@@ -1808,6 +2049,21 @@ Put on Train 67, with three corrections:
   and a person nearby are told; a person far off is not; no beast nearby (a deer, hare, crow, duck,
   goat and fox) holds a record; a beast carries no knowledge at all. Old code: two fail, three
   controls pass.
+## 2026-12-26 — A light behind a wall does not keep the night dark off (#2029, D375)
+
+- `underground::night_dark` took any lit light-giving structure or fire within six tiles on the
+  same level as reason for an awake person out of doors at night to feel no dark. A hearth sealed
+  in stone, or inside a closed house, kept the dark off someone outside it as a hearth beside them
+  did.
+- Change (`underground.rs`): a light counts only if the ray from it to the person is not shut off
+  by solid rock or a wall (the rule `glow` follows below ground); a light on the person's own tile
+  counts as before. The six-tile reach and the thought and fear it gives are unchanged.
+- Not changed: the flat six-tile reach, and whether a window shows a house's light to the yard.
+- Tests (`tests/a_light_behind_a_wall_does_not_keep_the_night_dark_off.rs`, 7): with no light the
+  open night is dark; a lit hearth beside them in the open keeps it off; a hearth sealed in stone
+  does not; a hearth behind a wall across the way does not; a wall off to the side changes nothing;
+  six tiles in the open still keeps the dark off and seven does not; a ring with one tile opened
+  on the person's side still lights the way. Old code: two fail, five controls pass.
 ## 2026-12-26 — A raid alarm wakes only the sleepers who can hear it (#2026, D376)
 
 - `threat::alarm` woke every sleeping community member on the raider's level within fifteen tiles
@@ -1816,7 +2072,9 @@ Put on Train 67, with three corrections:
   a sleeper behind a wall, or with both ears lost, woke as one in the open.
 - Change (`systems/perceive.rs`, `threat.rs`): a new `perceive::hears_call` applies the hearing
   pass's own terms (ear share, same level, `WALL_COST` tiles of reach per solid tile on the line)
-  to a call of a given reach in the open; the alarm uses fifteen tiles and the step four. The
+  to a call of a given reach in the open; the alarm uses fifteen tiles
+  from where the watcher stands (not from the raider: a raider inside a store does not put the
+  store's walls between the watcher and the sleepers) and the step four from the raider. The
   footstep wake picks the first sleeper who can hear it, not the first in range.
 - Not changed: the reaches in the open, the roll, the watcher's conditions, and what a woken
   sleeper does.
@@ -1829,6 +2087,21 @@ Put on Train 67, with three corrections:
   wall off the line changes nothing; both ears lost is not woken; one ear lost hears three
   quarters as far; a raider's step wakes a sleeper in earshot in the open, not through a wall,
   not one with no ears, and skips the unhearing sleeper for one who can hear.
+## 2026-12-22 — The planner reaches for what the settlement's people can walk to, not its marker tile (#1857)
+
+- Symptom (#1857, as the issue reports): with only the settlement's coordinate made solid, and the same members standing on open ground beside it, the irrigation cut found no route (20 tiles with a walkable marker), no tree was a felling candidate, a hungry settlement with three kept goats posted no cull, and no house or flat site was proposed, although a member could reach all of them.
+- Cause: these queries asked the navigation map whether the home tile (or, for building ground, the founding tile) reaches the target. A solid marker has no region, so nothing reached from it.
+- Fix: `settlement::Reach` takes the navigation components of the home tile and of every living member where they stand, once per query (the meaning `reachable_from` already had, which now uses it). `channels::route`, `chop_candidates`, the goat cull, `houses::new_house` and the two flat-ground searches use it; the searches pick the living community whose home is nearest the search point and fall back to the founding tile when there is none. Radii, ordering, thresholds and execution-time checks are unchanged.
+- Tests (`tests/marker_reach.rs`, a flat meadow, the marker made solid with the members beside it): the four marker-blocked arms (timber, cull, cut, house site and flat ground) fail on the old code and pass now, with the walkable-marker controls and the shut-in arms (every member walled into a cell, a stranger of no community outside on the meadow) passing on both.
+- `lamp_fuel::even_a_loaded_lamp_waits_for_a_real_visit` starts two hours before dark, not at noon: the settlers' work now goes in another order, and in an afternoon they raised a hearth that burned the yard's two pieces of firewood before the lamp was due. What it checks is unchanged.
+- Not shown: how often a blocked marker happens in play (the issue measured none), and the other readers of the founding tile.
+## 2026-12-22 — Fire ash fades after ten days by its own age (#1681)
+
+- Symptom (#1681, small flat seed 5611): one shrub burned through ignition and the fire step left its tile "scorched by fire", and the mark and its first timestamp were still there after 11 days, a year and ten game years of hazard steps; padded to 4,000 marks, one fresh burn erased every older mark together. A shrine taken down on day 200 was said to have burned if any mark of day 10 or 99 lay beneath it.
+- Cause: `burn_out` trimmed marks older than ten days only when the map held more than 4,000, on the next fire; nothing aged a mark otherwise.
+- Fix: `hazards::fade_scorch` at the hourly hazards point drops marks older than `SCORCH_DAYS` (ten) by their own timestamp; the size-gated trim is removed. A shrine is read as burned (`shrines::losses`) only if its ground was scorched at or after the time it was raised (added on review).
+- Tests (`tests/scorch_fades.rs`): a fresh burn marks only its tile, still there nine days on with its first timestamp; gone at eleven days, a year and ten years (fails on the old code); fifty twelve-day-old marks go at the next hazards step with no later fire (fails on the old code); a map past 4,000 marks five days old loses none to a fresh burn; with them twelve days old only the fresh mark remains (both pass on the old code as controls); and (`tests/shrines.rs`, added on review) a shrine taken down with no fire is read as broken down whether there was no ash, ash from an hour before it was raised, or ash from eleven days before (the middle case fails without the dating), while ash from after it was raised still reads as burned.
+- Not shown: the ten-day limit is a fixed one, a mark one tick under it standing and one tick over it gone; old char is not retained as an older kind of mark; a ruin read more than ten days after the fire no longer reads fire from the ground.
 
 ## 2026-12-26 — A brew is proposed only on a store for every living mouth (#2093, D377)
 
@@ -1919,6 +2192,18 @@ Follow-up (OST-602): sending someone out counts them at the nearest inhabited pl
 (`justice.rs`), and a return never took them off, so that place stayed one head high. The return
 now takes the head off the same place.
 
+Follow-up (W601, the settled answers W593 to W597): coming back is now the exile's own weighed
+attempt, from what they know and not from what people at home really feel. The daily chance is
+drawn from whom they miss (their own warm ties to people still in a community), how near the place
+that took them in is, and the anger they expect, which fades with the years and more slowly when
+they hold more grudges. There is no minimum time away. Nobody's mind about them changes when they
+come back, only at each person's first meeting with them (within eight tiles); the size of that
+change stays a tagged scaffold. The place that took them in is kept on the person
+(`exile_note.went_to`), so that place loses the head; a save from before falls back to the
+nearest. The camp's welcome weighs the opinion of the members who already know a newcomer, so an
+exile held in doubt is not taken as readily; strangers hold no opinion, so ordinary newcomers are
+judged as before.
+
 ## 2026-12-27 — A settlement whose home tile is built over still fishes water its people can reach (#1618, D404)
 
 - Symptom: `fish::surface_spot_where` judged a bank by whether the settlement's home tile could reach
@@ -1966,6 +2251,13 @@ now takes the head off the same place.
   `an_emptied_carcass_brings_no_crow_over_the_edge_and_a_stocked_one_does` (no crow in forty days
   for an emptied carcass, one for a stocked carcass).
 - Not measured: how much this moves what the crows eat over a whole game; no soak was run for it.
+## 2026-12-24 — A vessel of water is filled at the water, never from the barrel it is for (#1937, D324)
+
+- Symptom (#1937): where the nearest water was more than twelve tiles off, or frozen, the household's own barrel was the nearest place to drink, so an order to fill it sent someone to the barrel itself and credited six drinks. Another household's barrel gave a vessel and lost nothing. D387 had already stopped the credit when the barrel, the water or the vessel was gone by the end.
+- Cause: the planner took the nearest place to drink, whatever it was, and nothing recorded that the vessel was ever filled.
+- Fix: the planner takes its water from the nearest place that is not the household's own barrel (`water::nearest_for_store`). The plan has a filling step at the source (`Step::Fill`, `water::fill`) that takes water only where the source still gives it and the household still has a vessel, and records what was drawn; the pour adds that. This replaces `fetch_can_complete`, which asked at the end whether water was in reach, so water already drawn is no longer lost when its source has gone since. As before, a barrel gone for good retires the order and anything else puts it back and counts it. The hourly sweep lets go of an order nobody holds for a barrel that is gone. Another household's barrel is drawn down by what a vessel takes. It is only a last resort, when no other water can be reached, or two households would fill from each other for ever.
+- Tests (`tests/fetch_water_needs_water.rs`): `a_barrel_is_filled_from_the_far_well_and_not_from_itself` and twelve more. The three of D387 in `systems/work.rs` now fill the vessel at the well first and check the same things.
+- Not shown: how often these happen in play, and whether stores last longer or shorter without the false credit.
 
 ## 2026-12-21 — Water over a muddy bed washes the feet and loads no mud (#1761, D231)
 
@@ -2067,6 +2359,18 @@ now takes the head off the same place.
   old code (ends on the ground at the meal) and passes now;
   `the_nearest_seat_in_reach_is_still_the_one_and_a_far_one_alone_is_not` (far seat alone: no table;
   open seat alone; wall gone: nearer seat) passes on both.
+## 2026-12-21 — Funeral weather respects cover and the kind of rite (#1795)
+
+- Symptom: an exposed pyre could be marred in steady rain but spared in a storm, while a
+  sheltered burial or a hall rite could leave the dead unrested with a claim about a fire.
+- Cause: the rite outcome treated all rain and snow alike, omitted storms and did not
+  consider the chosen rite or its cover.
+- Fix: weather weighs exposed rites only, with storms sharing the steady-rain ceiling and
+  drizzle contributing less. If weather tips the outcome, the account names the effect on
+  that rite. Non-weather risk, existing outcome draws and the Unrested consequence stay.
+- Guards (rite_outcomes.rs): matched weather, cover and rite cases keep the draw fixed and
+  check both the recorded cause and whether the dead are unrested.
+
 ## 2026-12-21 — A returned rival goes for a foe they can see, not for one they cannot (#1757, D227)
 
 - Symptom (staged, seed 48721): a returning rival with no line of sight to their foe, 28 tiles off
@@ -2147,6 +2451,25 @@ now takes the head off the same place.
   fails on the old code (Safety from the starting tile) and passes now; one tile
   farther still teaches safety in the same fixture.
 
+## 2026-12-21 — A taming order goes to a goat the settlement can reach (#1787)
+
+- Symptom (#1787, staged at seed 2851): with goats 5 and 12 tiles from home, both reachable, the
+  nearer got the order. Sealed in granite, 31 planner passes kept exactly one order, for the sealed
+  goat, which no one could be sent to; the farther goat alone got a valid plan. Two settlements 40
+  tiles apart, a reachable goat by each: only the one planned first got an order, and reversing the
+  order reversed the result.
+- Cause: `livestock::plan` posted the tame order only when no taming order stood anywhere in the
+  valley, and chose the nearest wild goat by distance and id with no reach check (the cull path got
+  one in #1678).
+- Fix: the one-order limit is per settlement (the order records who posted it); the goat is the
+  nearest unkept one within 40 tiles that the settlement's people can walk to (from home or from
+  where any of them stands, #1857) and no open taming order already names. No reachable goat means
+  no order.
+- Tests (`tests/livestock.rs`): `a_sealed_nearer_goat_does_not_displace_a_reachable_one_to_tame`,
+  `no_taming_is_ordered_when_no_wild_goat_can_be_reached`,
+  `each_settlement_orders_a_taming_whichever_is_planned_first` and
+  `two_settlements_do_not_post_two_orders_for_one_goat` fail on the old code and pass now;
+  `the_nearest_reachable_goat_and_a_lone_far_one_are_tamed_as_before` passes on both.
 ## 2026-12-20 — Clear a plot before sowing (OST-872, part of #433)
 
 A shrub stays on the plot until a worker reaches it and pulls it up.
@@ -2439,6 +2762,30 @@ planning pass can order sowing once the ground is clear.
   `no_order_is_made_for_a_band_that_is_unknown_welcomed_leaving_or_gone` fail on the old planner.
 - Left: the snare's trigger still catches a welcomed guest standing on it (`traps::step`
   checks band membership, not welcome); that is the capture-policy question the issue keeps apart.
+## 2026-12-21 — A carver carves only what they know of (#1671)
+
+- Symptom (from review of #1671): a death of a community member, nobody alive remembering it, was
+  chosen by a carver born five years after it, and the finished engraving gave its cause verbatim;
+  it also beat a fight all three living members remembered. Take the member out of the community,
+  or empty the culture log, and it was no longer a candidate.
+- Cause: `engrave::choose` admitted any event of the culture log that was about the community
+  (`about_us`) and scored a death highest, whether or not anyone remembered it or was told of it.
+- Fix: a candidate needs someone who took part in it or has a memory of it (the carver, or a
+  living member), an account of the death held by the carver (`a.accounts`), or the dead's own
+  unrest. Taking part counts because no memory names a pairing or a birth: asked for a memory
+  alone, eight opening worlds went from 24 carvings in twenty days to one. Being about the community still
+  adds a point to the score but no longer admits the event. The weights and the haunting rule
+  are as before.
+- Guard tests (`engrave.rs`): `a_death_nobody_learned_is_not_carved_from_the_raw_log` (with the
+  remembered and the told controls), `an_unlearned_death_does_not_beat_a_fight_everyone_remembers`;
+  both fail on the old code. `a_pairing_or_a_birth_is_known_to_those_who_took_part_in_it` fails when
+  only a memory counts.
+- Staging repaired in four existing tests that put a bare event in the log and expected it to be
+  carved by someone who knew nothing of it: `masterworks::happen` now gives those the event
+  happened to a memory of it, and `projects::a_carving_is_proposed_by_one_who_remembers` does the
+  same for the two of the pairing. Their assertions are unchanged.
+- Left: a told account that drifted is not yet carved in the teller's words; the haunting rule when
+  its log entry ages out (#1664).
 ## 2026-12-21 — The three deities give a valley threat points at three different rates (OST-113, #30, D205)
 
 - Symptom: Aun, Hask and Mirre differed only in what they lean, not in how much trouble they let
@@ -2659,6 +3006,31 @@ planning pass can order sowing once the ground is clear.
   living in a community by day seven is on record as having died or gone. No threshold is added or
   moved; the counts appear in the failure message. Checked to fire by making a member vanish
   with no event.
+## 2026-12-20 — A break from pain does not end in leaving for someone who needs care (OST-477, #197)
+
+- Symptom: with pain weighed in bands a person with a wound gone bad broke in great pain
+  as "walking out" and left the valley, on seed 7's arrival week (Ulasin, wound rot 0.47
+  rising to 0.63, pain 0.55 to 0.61; `Broke "walking out"` on day 3, `Left` 300 ticks
+  later). On main the same person broke later with a tantrum and died of the fever on
+  day 3.4: their end came sooner, and by leaving, not by the illness. A second person
+  in that week (Ormar) also left, with no pain (0.03 to 0.08) and five `Quarrel`
+  thoughts: a break "walking out because they were quarrelled", where main's was a
+  withdrawal a day later. That one is a changed path through quarrels, not pain, and
+  is not touched here.
+- Cause: the break kind is a weighted bag, and "walking out" is on it for anyone with
+  nobody close who has been here over a day. Pain breaks are about four times as common
+  with the bands (seeds 1 to 8, 30 days: 4 on main, 15 on the branch), so the bag was
+  drawn on by people in a state where a normal person goes to bed.
+- Fix: `strain::step` turns the "walking out" pick into a withdrawal for anyone for whom
+  `Body::needs_care` holds (a wound of 0.35 or more or gone bad, illness of 0.4 or more).
+  The roll is unchanged, so every other pick is the same as before. Guard test:
+  `strain::someone_who_needs_care_withdraws_instead_of_walking_out` takes one person
+  twice, well and with a wound gone bad, over 400 hours of the same rolls: on every roll
+  where the well one walks out the other withdraws, and the other never leaves.
+- The arrival test (`qa_1026`) reads the living only at its last check: a person who walked
+  out or died in the week is never pruned and still holds the shock they had when they
+  went. With the other fixes on main (#196) the pinned week no longer repeats Ulasin's
+  walk-out; it loses one person, Ulric, who walks out after quarrels with no pain.
 
 ## 2026-12-20 — A mourner is drawn to a fellow mourner by what they know, not by what the other feels (OST-251, #388, D175)
 
@@ -2850,6 +3222,40 @@ New test: two deaths held by the whole circle, four evenings at the hearth;
 one rest day stands, and none of the other proposals is left open. It showed
 the second rest day on the second evening before the change.
 
+## 2026-12-19 — Pain weighs by its band (OST-477, #197)
+
+- Symptom: a shattered leg and a 0.3 cut gave the same half-day thought, so a
+  terrible wound weighed like a bruise, and treatment and tending never
+  eased what was felt.
+- Cause: `strain::step` added `Hurt` (-0.3 for half a day) when
+  `worst_wound() >= 0.3`: nothing under 0.3 was felt, nothing over it was felt
+  more, and a dressed, tended wound hurt as much as a raw one.
+- Fix: the hourly pass reads what the wounds hurt, `Body::wound_pain`: the body's
+  one agreed pain (#1344) with treatment and tending counted as `Body::pain`
+  counts them (the same number choices read, `Agent::felt_pain`, OST-476), less
+  an illness (it has `Sick`, and counting it again weighed one hurt twice) and
+  less scars, lost parts and a bad back (they ache for good, and three scars
+  would have held `Hurt` over a person for the rest of their life). The bands:
+  `Hurt` (-0.3) from 0.15, `InPain` (-0.5, "in great pain") from 0.4, `Agony`
+  (-0.8, "in agony") from 0.7, each lasting half a day, and one held at a time:
+  a pass that holds one clears the other two (a hurt that eased from agony was
+  carried as agony and great pain together for up to half a day). `InPain` and `Agony` are appended to `ThoughtKind`
+  (save order kept; `tools/enum_order.py` passes). The `Hurt` that fights and
+  strikes add directly is untouched. Guard test:
+  `strain::agony_weighs_more_than_a_graze` (a 0.8 bone break carries `Agony`, a
+  0.3 muscle cut `Hurt`, a 0.55 cut `InPain`, a dressed and tended 0.3 cut
+  nothing; agony weighs below -0.7). Checks from the review, each failing on the
+  first version of the branch: `one_pain_band_is_held_at_a_time`,
+  `an_illness_is_sick_and_not_also_in_pain`, `old_harm_is_no_standing_pain_thought`,
+  `the_bands_read_the_pain_that_choices_read`.
+- This moves mood, and with it strain and breaks, for every wounded person, so
+  worlds with fights and injuries run differently from here. A wound of 0.3 on
+  skin (pain 0.18) is still felt; a 0.3 cut once dressed and tended is not.
+  The bands and weights are the ones the issue proposed.
+- `strain::grief_changes_a_week` is staged again: this party sleeps on the ground and comes to
+  blows, and in two of twelve seeds the one who was to grieve was now exiled for it before their
+  partner died. Nobody is brought to judgment in either week, and the test checks that both are
+  there when the loss comes.
 ## 2026-12-19 — Mirre turns a neighbour's luck in turn (OST-168, #83, D171)
 
 Mirre answered a neighbour's hunger or full stores on a 3-in-10 roll, with a harvest strength
@@ -19741,3 +20147,12 @@ witnesses, omen witnesses, flame location, fear and feeling by sight,
 resonance witnesses, justice witnesses and a band's food lookout. What a
 person remembers or is told is unaffected. Guard:
 `a_sightless_person_is_not_named_as_the_witness`.
+## 2026-12-24 — a lasting change of the core is kept and announced (OST-805, #201)
+
+Nothing could change a person's core for good, and nothing could say so. A small record of
+lasting changes now sits on the person (`mind::core_shift`): the axis, how far it moved, the
+event behind it and when, capped at 0.15 per axis over a life. Each change pushes a `Changed`
+event, narrated as "X has grown quieter". The first cause is a loss: a partner, parent or child
+dying quiets the survivor a little on sociability. Nothing else changes; the inspect lines for
+these records are the work of #201, #163 and #219 and come next.
+

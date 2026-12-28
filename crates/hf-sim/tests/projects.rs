@@ -98,6 +98,18 @@ fn a_carving_is_proposed_by_one_who_remembers() {
     );
     hf_sim::systems::flush::step(&mut w);
     hf_sim::systems::culture::observe(&mut w);
+    // The two it happened to remember it, as in play (#1671).
+    for who in [ids[0], ids[1]] {
+        let a = w.agents.iter_mut().find(|a| a.id == who).unwrap();
+        a.remember(
+            tick,
+            hf_sim::mind::MemKind::Hardship,
+            hf_sim::mind::Subject::Place(TilePos::new(30, 30, 2)),
+            0.0,
+            0.6,
+            Some(paired),
+        );
+    }
     for i in members(&w) {
         w.agents[i].skills = Default::default();
     }

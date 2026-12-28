@@ -161,9 +161,14 @@ fn they_study_it_and_the_wards_quiet_it() {
     // #486 changed the seed's trajectory and produced a curious chooser who left the stone
     // open. Stage non-curious people so this guard always exercises its studying/warding case;
     // every construction and quieting assertion below remains unchanged.
-    for a in &mut w.agents {
-        a.traits.list.retain(|t| *t != hf_sim::mind::Trait::Curious);
-    }
+    // Those who arrive later are staged the same way, each day until the stone is quiet: a curious
+    // newcomer who learned the lore first left it open just as well (#1692).
+    let not_curious = |w: &mut World| {
+        for a in &mut w.agents {
+            a.traits.list.retain(|t| *t != hf_sim::mind::Trait::Curious);
+        }
+    };
+    not_curious(&mut w);
     let mut log = Vec::new();
     // With a single witness, a later learner chose to keep the stone open. Stage
     // the same echo for the three arriving founders. Nobody is given lore, a
@@ -189,6 +194,7 @@ fn they_study_it_and_the_wards_quiet_it() {
     };
     let mut day = 0;
     while day < CEILING && !w.thin.quieted {
+        not_curious(&mut w);
         run_days(&mut w, 1, &mut log);
         learned |= knows(&w);
         day += 1;
@@ -548,7 +554,7 @@ mod wards {
     use hf_sim::structures::StructureKind;
     use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
     use hf_sim::work::DesignationKind;
-    use hf_sim::world::{Material, Tile};
+    use hf_sim::world::{Material, Shape, Tile, TileFlags};
     use hf_sim::World;
 
     /// Wards ordered or standing about the stone.
@@ -648,6 +654,59 @@ mod wards {
             next_morning(&mut w);
         }
         assert_eq!(warded(&w), 4, "and not again");
+    }
+
+    /// Shallow water, which people can wade, on the south-east quarter's tiles out to `reach`.
+    fn wade(w: &mut World, reach: i32) {
+        let s = hf_sim::thin::stone(w).unwrap();
+        for dx in 1..=reach {
+            for dy in 1..=reach {
+                w.grid.set(
+                    s.offset(dx, dy, 0),
+                    Tile {
+                        material: Material::WATER,
+                        shape: Shape::Floor,
+                        flags: TileFlags(TileFlags::WATER),
+                    },
+                );
+            }
+        }
+        w.rebuild_caches();
+        w.ensure_nav();
+        assert!(w.grid.walkable(s.offset(2, 1, 0)), "it can be waded");
+    }
+
+    fn ordered_in_water(w: &World) -> usize {
+        w.designations
+            .iter()
+            .filter(|d| {
+                matches!(
+                    d.kind,
+                    DesignationKind::BuildStructure(StructureKind::WardStone, _)
+                ) && w.grid.get(d.pos).is_water()
+            })
+            .count()
+    }
+
+    #[test]
+    fn a_ward_is_set_on_dry_ground_past_shallow_water() {
+        let (mut w, was) = chosen(false, true);
+        clear(&mut w, &was);
+        wade(&mut w, 3);
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 4, "the quarter has dry ground four tiles out");
+        assert_eq!(ordered_in_water(&w), 0, "no stone is raised in water");
+    }
+
+    #[test]
+    fn a_quarter_all_under_shallow_water_waits_until_it_dries() {
+        let (mut w, was) = chosen(false, true);
+        wade(&mut w, 5);
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 3, "nowhere dry to set it");
+        clear(&mut w, &was);
+        next_morning(&mut w);
+        assert_eq!(warded(&w), 4, "ordered once there is dry ground");
     }
 
     #[test]

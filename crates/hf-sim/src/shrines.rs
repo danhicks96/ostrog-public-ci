@@ -182,7 +182,13 @@ fn losses(w: &mut World) {
             continue;
         };
         let why = if !standing(w, s.pos) {
-            if w.scorched.contains_key(&s.pos.offset(0, 0, -1)) {
+            // Burned only if the ground was scorched while the shrine stood (#1681): ash from
+            // before it was raised says nothing of what became of it.
+            let burned = w
+                .scorched
+                .get(&s.pos.offset(0, 0, -1))
+                .is_some_and(|t| *t >= s.since);
+            if burned {
                 "it burned"
             } else {
                 "it was broken down"

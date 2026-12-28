@@ -487,6 +487,17 @@ fn a_provisioning_trip_still_supplies_the_store_when_hunger_changes() {
     w.agents[0].community = Some(cid);
     w.agents[0].born = -(30 * TICKS_PER_YEAR as i64);
     w.policy.intentions = true;
+    // A finished store in the community's reach: haulers are ordered, so the pick is left for
+    // them (W852-J: with none, a pick is carried).
+    w.place_structure(
+        hf_sim::structures::StructureKind::Stockpile,
+        at(31),
+        hf_sim::world::Material::AIR,
+        false,
+    );
+    for s in w.structures.iter_mut().filter(|s| s.pos == at(31)) {
+        s.progress = 1.0;
+    }
     bush(&mut w, at(32), 0.5);
     let cycle = choose(&mut w);
     assert!(
@@ -1170,4 +1181,82 @@ fn an_order_on_a_face_with_nowhere_to_stand_is_set_aside() {
     let (rejected, score) = work(&c).expect("the order is offered");
     assert_eq!(rejected, None, "{c:#?}");
     assert!(score > 0.0, "{c:#?}");
+}
+
+/// #1820: the clean part and remembered room layout are the same; hidden dirt alone
+/// cannot make the settler choose a personal sweep. A standing order needs no new sighting.
+#[test]
+fn sweeping_is_prompted_by_visible_dirt_or_a_known_order() {
+    use hf_sim::society::HousePlan;
+    use hf_sim::systems::{perceive, settlement};
+    let visible = at(33);
+    let behind_wall = at(37);
+    let fixture = |visible_dirt, hidden_dirt, posted| {
+        let mut w = meadow();
+        let cid = w.found_community(at(30));
+        let person = w.agents[0].id;
+        w.agents[0].community = Some(cid);
+        let floor = vec![visible, behind_wall];
+        assert_eq!(hf_sim::houses::heart(&floor), Some(visible));
+        w.communities[0].house_plans.push(HousePlan {
+            floor,
+            ..Default::default()
+        });
+        for y in 28..=32 {
+            w.grid
+                .set(TilePos::new(34, y, 2), Tile::solid(Material::GRANITE));
+        }
+        w.floor_dirt.insert(visible, visible_dirt);
+        w.floor_dirt.insert(behind_wall, hidden_dirt);
+        w.rebuild_caches();
+        w.nav = None;
+        w.ensure_nav();
+        let a = &w.agents[0];
+        let nav = w.nav.as_ref().unwrap();
+        assert!(nav.reach(a.pos, behind_wall));
+        assert!(hf_sim::mind::perception::line_of_sight(
+            &w.grid, a.pos, visible
+        ));
+        assert!(!hf_sim::mind::perception::line_of_sight(
+            &w.grid,
+            a.pos,
+            behind_wall
+        ));
+        assert!(perceive::sight_radius(&w, a, w.meta.tick) >= behind_wall.dist(a.pos));
+        if posted {
+            let mut d = settlement::make(&mut w, DesignationKind::Sweep(visible), visible, 7);
+            d.community = Some(cid);
+            d.owner = Some(person);
+            w.designations.push(d);
+        }
+        choose(&mut w)
+    };
+    let wants_sweep = |cycle: &Cycle| {
+        cycle.options.iter().any(|o| {
+            o.cycle == "chore" && o.what.contains("sweep the floor") && o.rejected.is_none()
+        })
+    };
+    assert!(
+        !wants_sweep(&fixture(0.1, 0.0, false)),
+        "clean visible floor"
+    );
+    assert!(
+        wants_sweep(&fixture(0.5, 0.0, false)),
+        "visible dirt still prompts a sweep"
+    );
+    let known = fixture(0.1, 0.5, true);
+    assert!(
+        known
+            .options
+            .iter()
+            .any(|o| { o.cycle == "work" && o.what.contains("sweeping") && o.rejected.is_none() }),
+        "{known:#?}"
+    );
+    // Run the positive controls first so a red baseline specifically diagnoses the leak.
+    for hidden in [0.35, 0.5] {
+        assert!(
+            !wants_sweep(&fixture(0.1, hidden, false)),
+            "hidden dirt must not put a personal sweep over its trigger threshold"
+        );
+    }
 }

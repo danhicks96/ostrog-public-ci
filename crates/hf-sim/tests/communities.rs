@@ -259,6 +259,10 @@ fn a_neighbours_queue_cannot_meet_local_needs() {
                     // Hold the kitchen fixed while changing only the queue owner.
                     let pos = if kind == D::Cook && usable {
                         home.offset(-3, -3, 0)
+                    } else if kind == D::Fish {
+                        // Keep the order over the same pond for either owner. A dry
+                        // target would be swept before the queue is counted (#1612).
+                        home.offset(0, 8, 0)
                     } else {
                         other.offset(4 + k, 4, 0)
                     };

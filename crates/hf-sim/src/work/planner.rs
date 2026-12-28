@@ -409,6 +409,7 @@ pub(crate) fn ready(w: &World, a: &crate::agents::Agent, d: &Designation) -> boo
 /// it makes any progress, and the sweep lets go of an order nobody holds for which it says so.
 pub(crate) fn target_gone(w: &World, d: &Designation) -> Option<&'static str> {
     match d.kind {
+        DesignationKind::Fish if !crate::fish::has_water(w, d.pos) => Some("the water has gone"),
         DesignationKind::Harvest if harvest_target(w, d.pos).is_none() => {
             Some("nothing there is ready to cut")
         }
@@ -721,8 +722,18 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
                 (from.dist(at_water) + at_water.dist(stand)) as u32 * 6 + d.work_left * 2 + 100;
         }
         DesignationKind::FetchWater => {
-            // To the nearest water (#433), fill the vessel, then to the store and pour.
-            let src = crate::water::nearest(w, d.pos, 40)?;
+            // To the nearest water (#433), fill the vessel, then to the store and pour. The
+            // order is for a barrel that stands (#1937), and the water is not that barrel's own.
+            let cid = d.community.or(a.community)?;
+            let home = w
+                .communities
+                .iter()
+                .find(|c| c.id == cid && !c.dissolved)?
+                .home;
+            if crate::water::barrel(w, home) != Some(d.pos) {
+                return None;
+            }
+            let src = crate::water::nearest_for_store(w, d.pos, 40, cid)?;
             let at_water = src.stand;
             let stand = stand_tile(w, at_water, d.pos)?;
             if !nav.reach(from, at_water) || !nav.reach(at_water, stand) {
@@ -731,6 +742,10 @@ pub fn plan_for(w: &World, who: AgentId, d: &Designation) -> Option<Planned> {
             steps.push(Step::GoTo {
                 to: at_water,
                 adjacent: false,
+            });
+            steps.push(Step::Fill {
+                source: src.drink_from,
+                drawn: 0,
             });
             steps.push(Step::GoTo {
                 to: stand,
@@ -1178,7 +1193,7 @@ pub fn stockpile_takes(
 /// A stockpile tile that is empty or already holds the same kind with room, nearest to `near`.
 /// A thing with a story never stacks (legend.rs): it wants an empty tile, and a tile holding
 /// one takes nothing else.
-fn stockpile_slot(
+pub(crate) fn stockpile_slot(
     w: &World,
     who: AgentId,
     kind: crate::items::ItemKind,

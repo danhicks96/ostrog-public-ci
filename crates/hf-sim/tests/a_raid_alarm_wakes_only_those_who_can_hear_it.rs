@@ -253,6 +253,53 @@ fn a_sleeper_with_one_ear_lost_hears_three_quarters_as_far() {
     );
 }
 
+/// The raider shut in a store walled all round, and the watcher `out` tiles west of them.
+fn raider_in_a_store(r: &mut Raid, out: i32) {
+    for dx in -1..=1 {
+        for dy in -1..=1 {
+            for dz in 0..=1 {
+                if (dx, dy) != (0, 0) {
+                    r.w.grid
+                        .set(r.at.offset(dx, dy, dz), Tile::solid(Material::GRANITE));
+                }
+            }
+        }
+    }
+    let by = r.w.communities[0].watch.unwrap().0;
+    let at = r.at.offset(-out, 0, 0);
+    let a = r.w.agents.iter_mut().find(|a| a.id == by).unwrap();
+    a.pos = at;
+    a.from = at;
+}
+
+#[test]
+fn the_call_is_heard_from_the_watcher_not_from_the_raider() {
+    // The store's wall stands between the raider and the sleeper, none between the watcher and
+    // the sleeper, who is nine tiles from them in the open.
+    let mut r = raid(true);
+    let s = sleeper(&mut r, 14);
+    raider_in_a_store(&mut r, 5);
+    step_once(&mut r.w);
+    assert!(alarm_raised(&r.w), "the watcher did not call out");
+    assert!(
+        !asleep(&r.w, s),
+        "nine tiles from the watcher in the open, and slept through the call"
+    );
+}
+
+#[test]
+fn a_wall_between_the_watcher_and_the_sleeper_still_shuts_the_call_out() {
+    // Control: the same store and watcher, two walls between the watcher and the sleeper.
+    let mut r = raid(true);
+    let s = sleeper(&mut r, 14);
+    raider_in_a_store(&mut r, 5);
+    wall(&mut r, 8, -2, 2);
+    wall(&mut r, 10, -2, 2);
+    step_once(&mut r.w);
+    assert!(alarm_raised(&r.w), "the watcher did not call out");
+    assert!(asleep(&r.w, s), "the call went through two walls");
+}
+
 // ---- the raider's step among the houses ----
 
 /// How many band steps are tried for a step to rouse a sleeper in earshot (each is a one-in-four

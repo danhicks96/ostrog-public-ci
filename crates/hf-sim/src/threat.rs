@@ -489,16 +489,21 @@ fn alarm(w: &mut World, k: usize) {
             .iter()
             .filter(|c| !c.dissolved)
             .filter_map(|c| c.watch.filter(|x| tick < x.1).map(|x| x.0))
-            .find(|id| {
-                w.agents.iter().any(|o| {
-                    o.id == *id
-                        && o.alive
-                        && !o.activity.is_asleep()
-                        && o.pos.z == rp.z
-                        && o.pos.dist(rp) <= 8
-                })
+            .find_map(|id| {
+                w.agents
+                    .iter()
+                    .find(|o| {
+                        o.id == id
+                            && o.alive
+                            && !o.activity.is_asleep()
+                            && o.pos.z == rp.z
+                            && o.pos.dist(rp) <= 8
+                    })
+                    .map(|o| (id, o.pos))
             });
-        let Some(by) = watcher else { continue };
+        // The call is heard from where the watcher stands, not from the raider's tile: a raider
+        // inside a store does not put the store's walls between the watcher and the sleepers.
+        let Some((by, call)) = watcher else { continue };
         w.events.push(
             tick,
             Some(rp),
@@ -514,9 +519,7 @@ fn alarm(w: &mut World, k: usize) {
             if o.alive
                 && o.community.is_some()
                 && o.activity.is_asleep()
-                && o.pos.z == rp.z
-                && o.pos.dist(rp) <= ALARM_REACH
-                && crate::systems::perceive::hears_call(grid, rp, o, ALARM_REACH)
+                && crate::systems::perceive::hears_call(grid, call, o, ALARM_REACH)
             {
                 o.activity = Activity::Idle;
                 o.activity_ticks = 0;

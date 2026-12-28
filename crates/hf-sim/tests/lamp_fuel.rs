@@ -129,7 +129,9 @@ fn dawn_keeps_unspent_fuel_through_reload() {
 
 #[test]
 fn even_a_loaded_lamp_waits_for_a_real_visit() {
-    let mut w = yard(12, ItemKind::Firewood);
+    // Two hours before dark: given a whole afternoon the party raises a hearth, which burns the
+    // yard's two pieces before the lamp is due (#1857).
+    let mut w = yard(20, ItemKind::Firewood);
     w.designations.clear();
     let home = w.agents[0].pos;
     let at = w.structures[0].pos;

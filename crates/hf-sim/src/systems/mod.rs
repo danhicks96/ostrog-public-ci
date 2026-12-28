@@ -7,6 +7,7 @@ pub mod act; //      carry out the committed activity (eat, sleep, forage, talk,
 pub mod animals; //  wildlife: graze, flee, hunt, breed
 pub mod arms; //     spears and armour taken up when strangers threaten, laid by after
 pub mod beliefs; //  talk spreads beliefs, outcomes confirm or shake them
+pub mod bring;
 pub mod childhood; // children learn by watching, play, and come of age (#296)
 pub mod combat; //   blows, nerve, standing together against beasts and raiders (C75)
 pub mod conscience; // a quarrel judged afterwards: regret or rationalising (#568)
@@ -65,6 +66,7 @@ pub const PIPELINE: &[Stage] = &[
     ("rescue", rescue::step), // a way dug down to someone cut off below (#439)
     ("society", society::step),
     ("exile_return", society::exiles_return), // an exile may come back, rarely, distrusted (OST-574)
+    ("returned_meet", society::returned_meet), // a returned exile is judged at first meeting (W601)
     ("societies", crate::societies::step),    // secret societies, and betrayal (#322)
     ("social", crate::social::step),          // good turns repaid (#295)
     ("crafts", crafts::step),                 // crafts as personal knowledge: loss, lessons (C70)

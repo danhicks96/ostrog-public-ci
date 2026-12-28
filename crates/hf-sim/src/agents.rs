@@ -79,6 +79,21 @@ pub enum Parted {
     Separated,
 }
 
+/// What is kept of a person's exile (see `Agent::exile_note`).
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct ExileNote {
+    /// The overworld place that took them in, if known.
+    #[serde(default)]
+    pub went_to: Option<u32>,
+    /// The tick they were sent out.
+    #[serde(default)]
+    pub since: u64,
+    /// People who knew them and have not met them since their return: each one's opinion of them
+    /// changes at that first meeting, not before.
+    #[serde(default)]
+    pub unmet: Vec<AgentId>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Agent {
     pub id: AgentId,
@@ -122,6 +137,9 @@ pub struct Agent {
     /// Persistent dimensional dispositions (#488). `None` in an old save keeps its legacy traits.
     #[serde(default)]
     pub dispositions: Option<crate::mind::Dispositions>,
+    /// Lasting changes to the core above, newest last (OST-805, `mind::core_shift`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub core_shifts: Vec<crate::mind::core_shift::CoreShift>,
     /// Set when a new person enters the world. Older residents keep their
     /// original rest schedule and their saved representation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -237,6 +255,10 @@ pub struct Agent {
     /// Appended (OST-425): sent out of the valley by justice, not walked out on their own.
     #[serde(default)]
     pub exiled: bool,
+    /// Where an exile went, when, and who knew them and has not yet met them since they came
+    /// back (W601, #1989). An old save has none of it: the nearest place is taken.
+    #[serde(default)]
+    pub exile_note: ExileNote,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
@@ -498,6 +520,12 @@ pub struct Agent {
     /// written while empty, so an old save and a quiet world encode as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard_cry: Option<HeardCry>,
+    /// Appended (OST-832, #317): the social act weighed when the current or intended talk
+    /// (`Goal::Talk`) was chosen, consumed when that talk completes. Cleared on any other
+    /// decision or blocked walk; not written while `None`, so an old save and a world with
+    /// no pending social act encode as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub talk_act: Option<crate::mind::interactions::ChosenAct>,
 }
 
 /// A cry heard from someone of one's own (OST-464, D117): who cried out, where it came from,

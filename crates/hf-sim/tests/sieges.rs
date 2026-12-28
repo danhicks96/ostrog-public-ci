@@ -1758,7 +1758,8 @@ fn an_envoy_who_gives_up_unanswered_leaves_the_grudge_as_it_was() {
 
 /// Review of #1993: a place waiting for an answer to its demand sends no band meanwhile. The
 /// valley sleeps so the envoy waits, and the place's grudge is deep enough to send a host on any
-/// day the daily roll allows it.
+/// day the daily roll allows it. If something wakes the one they came to see (a flood, a cry) and
+/// the envoy is answered, the place sends another: what counts is the days spent waiting.
 #[test]
 fn a_place_waiting_for_an_answer_sends_no_band() {
     use hf_sim::mind::Activity;
@@ -1766,19 +1767,13 @@ fn a_place_waiting_for_an_answer_sends_no_band() {
     for _ in 0..3 * TICKS_PER_DAY {
         w.step();
     }
-    hf_sim::tribute::send(&mut w, site);
-    let envoy = w.heralds[0].agent;
-    let t0 = w.meta.tick;
+    let mut waited = 0;
     for _ in 0..20 * TICKS_PER_DAY {
         let tick = w.meta.tick;
         if w.heralds.is_empty() {
-            // The test has power only if the envoy lasted several rolls of the daily dice.
-            assert!(
-                tick - t0 >= 5 * TICKS_PER_DAY,
-                "the envoy was lost too soon"
-            );
-            break;
+            hf_sim::tribute::send(&mut w, site);
         }
+        let envoy = w.heralds[0].agent;
         w.heralds[0].since = tick;
         for a in w.agents.iter_mut().filter(|a| a.alive) {
             a.needs.hunger = 1.0;
@@ -1798,11 +1793,25 @@ fn a_place_waiting_for_an_answer_sends_no_band() {
             s.last_band = 0;
         }
         w.step();
+        // An envoy lost or home in this very step no longer holds the place back.
+        if w.heralds.is_empty() {
+            w.bands.retain(|b| b.site != site);
+            continue;
+        }
+        waited += 1;
         assert!(
             !w.bands.iter().any(|b| b.site == site),
             "a band set out while the envoy was waiting for an answer"
         );
+        if waited >= 10 * TICKS_PER_DAY {
+            break;
+        }
     }
+    // The test has power only if the place waited through several rolls of the daily dice.
+    assert!(
+        waited >= 10 * TICKS_PER_DAY,
+        "an envoy was waiting for only {waited} ticks"
+    );
 }
 
 /// Review of #1993: an envoy does not bargain with someone asleep; they wait until they wake.
@@ -1959,4 +1968,697 @@ fn the_leader_fears_what_the_settlement_has_seen_and_not_a_hidden_grudge() {
     assert!(fear((100, false, 1)) < host, "unarmed is less than armed");
     assert!(fear((100, true, 20)) < host, "a year ago is less than now");
     assert_eq!(fear((100, true, 41)), 0.0, "two years on, nothing is left");
+}
+
+/// OST-502: in a settled, contented territory, a staged capture of a partner leaves the survivor
+/// with `Taken` about them and pulls the survivor's mood at least 0.4 below both their own
+/// pre-capture mood and the rest of the territory within a day.
+///
+/// Whether the territory is contented at day twelve depends on how the twelve days went, so the
+/// scene stages it: everyone in the community lets go of their bad thoughts and is given one
+/// glad day (`Wedding`) before the partner is picked, and the partner is picked by the precondition's own yardstick. It runs on
+/// seeds 1 to 4, fixed in advance. Each world asserts the precondition (a partner above 0.2 and
+/// within 0.15 of the territory mean) and the 0.4 drag unchanged; none is skipped.
+#[test]
+fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
+    std::thread::scope(|sc| {
+        let runs: Vec<_> = [1u64, 2, 3, 4]
+            .into_iter()
+            .map(|seed| sc.spawn(move || a_capture_drags_a_partner_down_in_world(seed)))
+            .collect();
+        for run in runs {
+            run.join().unwrap();
+        }
+    });
+}
+
+fn a_capture_drags_a_partner_down_in_world(seed: u64) {
+    use hf_sim::items::ItemKind;
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(seed);
+    w.meta.autoplan = true;
+    let home = w.communities[0].home;
+    w.drop_item(ItemKind::Meal, 500, home);
+    w.run(12 * TICKS_PER_DAY);
+    // A contented territory, staged: everyone in the community lets go of the troubles of the twelve
+    // days (nights slept rough, hunger, quarrels), has one glad day behind them, and an hour
+    // passes for the moods to settle. The territory's own twelve days no longer decide whether the
+    // scene starts contented.
+    let now = w.meta.tick;
+    for a in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.alive && a.community.is_some())
+    {
+        a.thoughts.list.retain(|t| t.kind.shape().0 >= 0.0);
+        a.thoughts.add(ThoughtKind::Wedding, now, None);
+    }
+    w.run(TICKS_PER_HOUR);
+    let noon = w.meta.tick - w.meta.tick % TICKS_PER_DAY + 10 * TICKS_PER_HOUR;
+    w.meta.tick = noon;
+    let valley_mean = |w: &World, victim, partner| {
+        let others: Vec<f32> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && a.community.is_some() && a.id != victim && a.id != partner)
+            .map(|a| a.mood)
+            .collect();
+        others.iter().sum::<f32>() / others.len() as f32
+    };
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| {
+            let a = &w.agents[j];
+            a.alive && a.community.is_some() && a.band.is_none() && !a.is_child(noon)
+        })
+        .collect();
+    // The partner is a contented one (above 0.2), the nearest of them to the territory's mean as the
+    // precondition below takes it: everyone's, children too.
+    let nobody = hf_sim::ids::AgentId(u32::MAX);
+    let mean_all = valley_mean(&w, nobody, nobody);
+    let pi = *grown
+        .iter()
+        .filter(|&&j| w.agents[j].mood > 0.2)
+        .min_by(|&&x, &&y| {
+            (w.agents[x].mood - mean_all)
+                .abs()
+                .total_cmp(&(w.agents[y].mood - mean_all).abs())
+        })
+        .expect("someone contented");
+    let vi = *grown.iter().find(|&&j| j != pi).unwrap();
+    let victim = w.agents[vi].id;
+    let partner = w.agents[pi].id;
+    for a in w.agents.iter_mut() {
+        if a.partner == Some(victim) || a.partner == Some(partner) {
+            a.partner = None;
+        }
+    }
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(victim);
+
+    // A host camped beside open ground, one raider standing over the downed victim.
+    let spot = (4..40)
+        .map(|d| w.grid.surface(home.x + d, home.y))
+        .find(|&p| {
+            w.grid.walkable(p)
+                && !hf_sim::systems::settlement::in_walls(&w, p)
+                && !hf_sim::systems::hazards::indoors(&w, p)
+        })
+        .expect("open ground outside the houses");
+    let camp = w.grid.surface(spot.x + 2, spot.y);
+    let (site_id, site_name) = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .map(|s| (s.id, s.name.clone()))
+        .unwrap();
+    let raider = w.spawn_agent(hf_sim::agents::Species::Person, camp);
+    let ri = w.agents.iter().position(|a| a.id == raider).unwrap();
+    w.agents[ri].band = Some(1);
+    w.bands.push(hf_sim::threat::Band {
+        id: 1,
+        site: site_id,
+        site_name,
+        members: vec![raider],
+        size: 4,
+        camp,
+        state: hf_sim::threat::BandState::Camped(noon),
+        formed: noon,
+        want: 32,
+        taken: 0,
+        lost: 0,
+        sighted: true,
+        welcomed: false,
+        pursuits: Vec::new(),
+        raiders: Vec::new(),
+        envoys: Vec::new(),
+        eaten: 0,
+        night: 0,
+        night_taken: 0,
+        remembered: false,
+        seen: Vec::new(),
+        host: true,
+        captives: Vec::new(),
+        rations: Vec::new(),
+        heard: Vec::new(),
+    });
+    let k = w.bands.len() - 1;
+    w.agents[vi].pos = spot;
+    w.agents[ri].pos = spot;
+    // The partner is awake and sees it from a little way off: kin feel a capture they know of.
+    let lookout = (-7..=7)
+        .flat_map(|dx| (-7..=7).map(move |dy| (dx, dy)))
+        .filter(|&(dx, dy): &(i32, i32)| dx.abs().max(dy.abs()) >= 4)
+        .map(|(dx, dy)| w.grid.surface(spot.x + dx, spot.y + dy))
+        .find(|&p| {
+            p.z == spot.z
+                && w.grid.walkable(p)
+                && p.dist(spot) <= hf_sim::accounts::WITNESS_WITHIN
+                && hf_sim::mind::perception::line_of_sight(&w.grid, p, spot)
+        })
+        .expect("a place to see it from");
+    w.agents[pi].pos = lookout;
+    w.agents[pi].activity = hf_sim::mind::Activity::Idle;
+    hf_sim::systems::health::wound(
+        &mut w,
+        vi,
+        hf_sim::body::Part::LEG_L,
+        hf_sim::body::WoundKind::Cut,
+        0.7,
+        0.0,
+        "a test",
+        None,
+    );
+    let partner_before = w.agents[pi].mood;
+    let mean_before = valley_mean(&w, victim, partner);
+    assert!(
+        partner_before > 0.2 && (partner_before - mean_before).abs() < 0.15,
+        "seed {seed}: the partner starts contented and typical of the valley: {partner_before} (valley {mean_before})"
+    );
+    for n in 0..24u64 {
+        w.meta.tick = noon + n * 17;
+        hf_sim::siege::besiege(&mut w, k, noon);
+        if w.overworld.away.iter().any(|a| a.id == victim) {
+            break;
+        }
+    }
+    assert!(
+        w.overworld.away.iter().any(|a| a.id == victim),
+        "seed {seed}: carried off"
+    );
+    let e = w
+        .events
+        .pending
+        .iter()
+        .find(|e| matches!(e.kind, EventKind::Captured { agent, .. } if agent == victim))
+        .expect("captured row")
+        .clone();
+    w.last_events = vec![e];
+    hf_sim::systems::strain::observe(&mut w);
+    w.events.drain();
+    // No second capture while we watch the territory for a day.
+    w.bands[k].state = hf_sim::threat::BandState::Leaving;
+
+    let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
+    assert_eq!(
+        w.agents[pi].thoughts.about_of(ThoughtKind::Taken),
+        Some(victim)
+    );
+
+    let mut worst_gap = 0.0_f32;
+    let mut worst_drop = 0.0_f32;
+    for _ in 0..24 {
+        w.run(TICKS_PER_DAY / 24);
+        let a = &w.agents[pi];
+        worst_gap = worst_gap.max(valley_mean(&w, victim, partner) - a.mood);
+        worst_drop = worst_drop.max(partner_before - a.mood);
+    }
+    let mood_after = w.agents[pi].mood;
+    let mean_after = valley_mean(&w, victim, partner);
+    assert!(
+        worst_gap >= 0.4 && worst_drop >= 0.4,
+        "seed {seed}: partner mood {partner_before} -> {mood_after} vs valley mean {mean_before} -> {mean_after} \
+         a day on (worst gap {worst_gap}, worst drop {worst_drop})"
+    );
+    assert!(
+        w.agents[pi]
+            .thoughts
+            .has_about(ThoughtKind::Taken, Some(victim), w.meta.tick),
+        "seed {seed}: still grieved a day on"
+    );
+}
+
+/// OST-502: when the captive is let go and `Returned` is observed, kin lose `Taken` and gain
+/// `Relieved`, and the hourly upkeep does not bring `Taken` back.
+#[test]
+fn a_returned_captive_relieves_their_kin() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let (mut w, site) = aggrieved(3);
+    let vi = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    let who = w.agents[vi].id;
+    let pi = (0..w.agents.len())
+        .find(|&j| j != vi && w.agents[j].alive && w.agents[j].community.is_some())
+        .unwrap();
+    let partner = w.agents[pi].id;
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(who);
+    let tick = w.meta.tick;
+    w.agents[pi]
+        .thoughts
+        .add_about(ThoughtKind::Taken, Some(who), tick, None);
+    let mut a = w.agents.remove(vi);
+    a.caravan = None;
+    w.overworld.away.push(a);
+    for s in w.overworld.sites.iter_mut().filter(|s| s.id == site) {
+        s.captives.push((who, tick - 9 * TICKS_PER_DAY));
+    }
+    let mut returned = None;
+    for d in 0..30 {
+        w.meta.tick = tick + d * TICKS_PER_DAY;
+        hf_sim::siege::daily(&mut w);
+        if let Some(row) = w
+            .events
+            .pending
+            .iter()
+            .find(|e| matches!(e.kind, EventKind::Returned { agent, .. } if agent == who))
+            .cloned()
+        {
+            returned = Some(row);
+            break;
+        }
+    }
+    let row = returned.expect("let go within a month");
+    let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Taken));
+    w.last_events = vec![row];
+    hf_sim::systems::strain::observe(&mut w);
+    assert!(
+        !w.agents[pi].thoughts.has(ThoughtKind::Taken),
+        "Taken cleared"
+    );
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Relieved), "relieved");
+
+    w.meta.tick = w.meta.tick - w.meta.tick % TICKS_PER_HOUR + 899;
+    w.step();
+    assert!(!w.agents[pi].thoughts.has(ThoughtKind::Taken));
+    assert!(w.agents[pi].thoughts.has(ThoughtKind::Relieved));
+}
+
+/// OST-502: `Taken` is appended (old variants keep their indices) and no saved field is added;
+/// a pre-`Taken` save mid-captivity loads, and kin who have word of the capture take it up.
+#[test]
+fn an_old_save_mid_captivity_loads_and_kin_take_up_the_loss() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let old_thought = serde_json::json!({
+        "kind": "SleptInBed",
+        "weight": 0.1,
+        "since": 10,
+        "until": 20,
+        "source": null,
+    });
+    let mut buf = Vec::new();
+    let mut ser = rmp_serde::Serializer::new(&mut buf).with_struct_map();
+    serde::Serialize::serialize(&old_thought, &mut ser).unwrap();
+    let t: hf_sim::mind::thoughts::Thought = rmp_serde::from_slice(&buf).unwrap();
+    assert_eq!(t.kind, ThoughtKind::SleptInBed);
+    assert_eq!(t.about, None);
+
+    let (mut w, site) = aggrieved(3);
+    let vi = w
+        .agents
+        .iter()
+        .position(|a| a.alive && a.community.is_some())
+        .unwrap();
+    let who = w.agents[vi].id;
+    let pi = (0..w.agents.len())
+        .find(|&j| j != vi && w.agents[j].alive && w.agents[j].community.is_some())
+        .unwrap();
+    let partner = w.agents[pi].id;
+    w.agents[vi].partner = Some(partner);
+    w.agents[pi].partner = Some(who);
+    let tick = w.meta.tick;
+    let a = w.agents.remove(vi);
+    w.overworld.away.push(a);
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .unwrap()
+        .captives
+        .push((who, tick));
+    // The partner had word of it before the save; nobody else did.
+    let at = w.agents.iter().find(|a| a.id == partner).unwrap().pos;
+    let word = hf_sim::accounts::Account {
+        death: hf_sim::ids::EventId(0),
+        of: Some(who),
+        at,
+        said: hf_sim::accounts::Said::Taken,
+        teller: None,
+        how: hf_sim::accounts::How::Told,
+        heard: tick,
+    };
+    let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
+    w.agents[pi].accounts.push(word);
+    for a in w.agents.iter_mut() {
+        a.thoughts.drop_kind(ThoughtKind::Taken);
+    }
+    let bytes = encode(&Snapshot::capture(&w)).unwrap();
+    let mut back = decode(&bytes).unwrap().restore();
+    assert!(!back
+        .agents
+        .iter()
+        .any(|a| a.thoughts.has(ThoughtKind::Taken)));
+
+    let day = back.meta.tick / TICKS_PER_DAY + 1;
+    back.meta.tick = day * TICKS_PER_DAY + 6 * TICKS_PER_HOUR + 899;
+    back.step();
+    let pi = back.agents.iter().position(|a| a.id == partner).unwrap();
+    assert_eq!(
+        back.agents[pi].thoughts.about_of(ThoughtKind::Taken),
+        Some(who),
+        "an old save mid-captivity takes up `Taken` within the hour"
+    );
+}
+
+/// OST-502 test helper: `who` is moved off the map into `site`'s captives, those who saw it hold
+/// an account, as `siege::carry_off` does, and `Captured` is observed at `at`.
+fn observe_carry_off(
+    w: &mut World,
+    site: u32,
+    who: hf_sim::ids::AgentId,
+    at: hf_sim::ids::TilePos,
+) {
+    let tick = w.meta.tick;
+    let ix = w.agents.iter().position(|a| a.id == who).unwrap();
+    let mut a = w.agents.remove(ix);
+    a.caravan = None;
+    w.overworld.away.push(a);
+    let name = w
+        .overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .map(|s| {
+            s.captives.push((who, tick));
+            s.name.clone()
+        })
+        .unwrap();
+    let eid = w.events.push(
+        tick,
+        Some(at),
+        hf_sim::events::Severity::Major,
+        EventKind::Captured {
+            agent: who,
+            site: name,
+        },
+    );
+    hf_sim::accounts::saw_carried_off(w, who, at, eid);
+    let row = w
+        .events
+        .pending
+        .iter()
+        .find(|e| e.id == eid)
+        .unwrap()
+        .clone();
+    w.last_events = vec![row];
+    hf_sim::systems::strain::observe(w);
+}
+
+/// OST-502 (rule 8): kin who neither saw the capture nor heard of it feel nothing and hold no
+/// memory or aversion for the unseen camp. Once someone who saw it has told them, they feel it
+/// within the hour, and the feed says the captive was carried off, not that they are dead.
+#[test]
+fn kin_who_neither_saw_nor_heard_feel_nothing_until_told() {
+    use hf_sim::mind::{Activity, Subject, ThoughtKind};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(3);
+    let home = w.communities[0].home;
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| w.agents[j].community.is_some() && !w.agents[j].is_child(w.meta.tick))
+        .collect();
+    let [captive, kin, witness] = [0, 1, 2].map(|j| w.agents[grown[j]].id);
+    w.agents[grown[0]].partner = Some(kin);
+    w.agents[grown[1]].partner = Some(captive);
+    let camp = w.grid.surface(home.x + 40, home.y);
+    w.agents[grown[1]].pos = home;
+    w.agents[grown[2]].pos = camp;
+    w.agents[grown[2]].activity = Activity::Idle;
+    let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+    let ix = |w: &World, id| w.agents.iter().position(|a| a.id == id).unwrap();
+    let hourly = |w: &mut World| {
+        w.meta.tick += TICKS_PER_HOUR - w.meta.tick % TICKS_PER_HOUR + 900;
+        hf_sim::systems::strain::step(w);
+    };
+    observe_carry_off(&mut w, site, captive, camp);
+    hf_sim::systems::feel::observe(&mut w);
+    hourly(&mut w);
+
+    let a = &w.agents[ix(&w, kin)];
+    assert!(!a.thoughts.has(ThoughtKind::Taken), "nobody has told them");
+    assert!(
+        a.memories
+            .short
+            .iter()
+            .all(|r| r.subject != Subject::Place(camp))
+            && a.memories
+                .long
+                .iter()
+                .all(|m| m.subject != Subject::Place(camp)),
+        "no memory of an unseen camp"
+    );
+    assert_eq!(a.memories.aversion(camp, w.meta.tick, false), 0.0);
+
+    let (t, l) = (ix(&w, witness), ix(&w, kin));
+    assert!(hf_sim::accounts::break_news(&mut w, t, l), "told");
+    let row = w.events.pending.last().unwrap().clone();
+    let line = hf_sim::view::narrate::line(&w, &row);
+    assert!(
+        line.contains("was carried off") && !line.contains("dead"),
+        "{line}"
+    );
+    hourly(&mut w);
+    assert_eq!(
+        w.agents[ix(&w, kin)].thoughts.about_of(ThoughtKind::Taken),
+        Some(captive),
+        "felt within the hour of being told"
+    );
+}
+
+/// OST-502: a small child is told nothing of such things, and holds no account, but one who sees
+/// their parent carried off feels it. The same child a long way off does not.
+#[test]
+fn a_child_who_sees_a_parent_carried_off_feels_it() {
+    use hf_sim::mind::{Activity, ThoughtKind};
+
+    for (near, felt) in [(true, true), (false, false)] {
+        let mut w = World::opening_world(3);
+        let home = w.communities[0].home;
+        let grown: Vec<usize> = (0..w.agents.len())
+            .filter(|&j| w.agents[j].community.is_some() && !w.agents[j].is_child(w.meta.tick))
+            .collect();
+        let (parent, child) = (w.agents[grown[0]].id, w.agents[grown[1]].id);
+        let c = &mut w.agents[grown[1]];
+        c.born = w.meta.tick as i64;
+        c.mother = Some(parent);
+        c.activity = Activity::Idle;
+        c.pos = if near {
+            home
+        } else {
+            w.grid.surface(home.x + 40, home.y)
+        };
+        assert!(w.agents[grown[1]].is_child(w.meta.tick));
+        w.agents[grown[0]].children = vec![child];
+        let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+        observe_carry_off(&mut w, site, parent, home);
+        let a = w.agents.iter().find(|a| a.id == child).unwrap();
+        assert!(a.accounts.is_empty());
+        assert_eq!(a.thoughts.has(ThoughtKind::Taken), felt, "near {near}");
+    }
+}
+
+/// OST-502: an account of an earlier capture is not word of a new one.
+#[test]
+fn word_of_an_earlier_capture_is_not_word_of_a_new_one() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(3);
+    let home = w.communities[0].home;
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| w.agents[j].community.is_some() && !w.agents[j].is_child(w.meta.tick))
+        .collect();
+    let (captive, kin) = (w.agents[grown[0]].id, w.agents[grown[1]].id);
+    w.agents[grown[0]].partner = Some(kin);
+    w.agents[grown[1]].partner = Some(captive);
+    w.agents[grown[1]].pos = home;
+    let camp = w.grid.surface(home.x + 40, home.y);
+    let before = w.meta.tick;
+    w.agents[grown[1]].accounts.push(hf_sim::accounts::Account {
+        death: hf_sim::ids::EventId(0),
+        of: Some(captive),
+        at: home,
+        said: hf_sim::accounts::Said::Taken,
+        teller: None,
+        how: hf_sim::accounts::How::Saw,
+        heard: before,
+    });
+    w.meta.tick += TICKS_PER_DAY;
+    let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+    observe_carry_off(&mut w, site, captive, camp);
+    w.meta.tick += TICKS_PER_HOUR - w.meta.tick % TICKS_PER_HOUR + 900;
+    hf_sim::systems::strain::step(&mut w);
+    let a = w.agents.iter().find(|a| a.id == kin).unwrap();
+    assert!(!a.thoughts.has(ThoughtKind::Taken));
+}
+
+/// OST-502: hourly upkeep of `Taken` keeps its shaped weight and expiry fresh without moving
+/// `since`, across six or more hours and across a save/reload.
+#[test]
+fn taken_upkeep_preserves_onset_across_hours_and_reload() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(3);
+    let home = w.communities[0].home;
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| w.agents[j].community.is_some() && !w.agents[j].is_child(w.meta.tick))
+        .collect();
+    let (captive, kin) = (w.agents[grown[0]].id, w.agents[grown[1]].id);
+    w.agents[grown[0]].partner = Some(kin);
+    w.agents[grown[1]].partner = Some(captive);
+    w.meta.tick = 10 * TICKS_PER_DAY + 8 * TICKS_PER_HOUR;
+    let onset = w.meta.tick;
+    // They see it.
+    w.agents[grown[1]].pos = home;
+    w.agents[grown[1]].activity = hf_sim::mind::Activity::Idle;
+    let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;
+    observe_carry_off(&mut w, site, captive, home);
+    let ki = w.agents.iter().position(|a| a.id == kin).unwrap();
+    let held = w.agents[ki]
+        .thoughts
+        .list
+        .iter()
+        .find(|t| t.kind == ThoughtKind::Taken)
+        .expect("Taken on capture");
+    assert_eq!(held.about, Some(captive));
+    assert_eq!(held.since, onset);
+
+    for h in 1..=8u64 {
+        if h == 4 {
+            let bytes = encode(&Snapshot::capture(&w)).unwrap();
+            w = decode(&bytes).unwrap().restore();
+        }
+        let target = onset + h * TICKS_PER_HOUR;
+        w.meta.tick = target - target % TICKS_PER_HOUR + 899;
+        w.step();
+        let ki = w.agents.iter().position(|a| a.id == kin).unwrap();
+        let t = *w.agents[ki]
+            .thoughts
+            .list
+            .iter()
+            .find(|t| t.kind == ThoughtKind::Taken)
+            .expect("Taken still held");
+        assert_eq!(t.since, onset, "hour {h}: onset must not move");
+        assert_eq!(
+            t.weight,
+            ThoughtKind::Taken.shape().0,
+            "hour {h}: shaped weight"
+        );
+        assert!(t.until > target + TICKS_PER_HOUR, "hour {h}: refreshed");
+    }
+}
+
+/// OST-502: two captives held at once leave kin with two distinct `Taken` thoughts; returning
+/// one clears only that captive's copy and leaves the other's intact.
+#[test]
+fn two_captives_keep_both_distresses_until_each_returns() {
+    use hf_sim::mind::ThoughtKind;
+    use hf_sim::time::TICKS_PER_HOUR;
+
+    let mut w = World::opening_world(3);
+    let home = w.communities[0].home;
+    let grown: Vec<usize> = (0..w.agents.len())
+        .filter(|&j| w.agents[j].community.is_some() && !w.agents[j].is_child(w.meta.tick))
+        .collect();
+    let (kin, first, second) = (
+        w.agents[grown[0]].id,
+        w.agents[grown[1]].id,
+        w.agents[grown[2]].id,
+    );
+    w.agents[grown[0]].children = vec![first, second];
+    w.agents[grown[1]].mother = Some(kin);
+    w.agents[grown[2]].mother = Some(kin);
+    let (site, site_name) = w
+        .overworld
+        .sites
+        .iter()
+        .find(|s| s.people > 0)
+        .map(|s| (s.id, s.name.clone()))
+        .unwrap();
+
+    // They see both.
+    w.agents[grown[0]].pos = home;
+    w.agents[grown[0]].activity = hf_sim::mind::Activity::Idle;
+    let t1 = w.meta.tick;
+    observe_carry_off(&mut w, site, first, home);
+    w.meta.tick = t1 + 2 * TICKS_PER_HOUR;
+    let t2 = w.meta.tick;
+    observe_carry_off(&mut w, site, second, home);
+
+    let copies = |w: &World| -> Vec<(hf_sim::ids::AgentId, u64)> {
+        let mut v: Vec<_> = w
+            .agents
+            .iter()
+            .find(|a| a.id == kin)
+            .unwrap()
+            .thoughts
+            .list
+            .iter()
+            .filter(|t| t.kind == ThoughtKind::Taken && t.live(w.meta.tick))
+            .map(|t| (t.about.unwrap(), t.since))
+            .collect();
+        v.sort();
+        v
+    };
+    let mut want = vec![(first, t1), (second, t2)];
+    want.sort();
+    assert_eq!(
+        copies(&w),
+        want,
+        "one Taken per captive, with its own onset"
+    );
+
+    let next = t2 + TICKS_PER_HOUR;
+    w.meta.tick = next - next % TICKS_PER_HOUR + 899;
+    w.step();
+    assert_eq!(copies(&w), want, "hourly upkeep keeps both copies");
+
+    let back = w.overworld.away.iter().position(|a| a.id == first).unwrap();
+    let mut a = w.overworld.away.remove(back);
+    a.pos = home;
+    w.agents.push(a);
+    w.overworld
+        .sites
+        .iter_mut()
+        .find(|s| s.id == site)
+        .unwrap()
+        .captives
+        .retain(|(id, _)| *id != first);
+    let tick = w.meta.tick;
+    let eid = w.events.push(
+        tick,
+        Some(home),
+        hf_sim::events::Severity::Major,
+        EventKind::Returned {
+            agent: first,
+            site: site_name,
+        },
+    );
+    let row = w
+        .events
+        .pending
+        .iter()
+        .find(|e| e.id == eid)
+        .unwrap()
+        .clone();
+    w.last_events = vec![row];
+    hf_sim::systems::strain::observe(&mut w);
+    assert_eq!(
+        copies(&w),
+        vec![(second, t2)],
+        "the second captive is still grieved after the first returns"
+    );
 }

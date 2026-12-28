@@ -219,3 +219,38 @@ fn the_pot_for_the_fire_is_posted_by_the_hearth_that_is_cooked_at() {
         t[0]
     );
 }
+
+#[test]
+fn cooking_is_ordered_when_only_the_home_tile_is_shut_in() {
+    // A house going up round the home, its door not yet hung: the people and the hearth are
+    // outside it, and every one of them can walk to the hearth.
+    let (mut w, cid, t) = staged(6713, &[(0, 8, false)]);
+    let h = home(&w, cid);
+    seal(&mut w, h);
+    w.create_item(
+        ItemKind::RawMeat,
+        6,
+        ItemPlace::Ground(h.offset(0, 6, 0)),
+        0.6,
+        "test",
+    );
+    for (k, a) in w
+        .agents
+        .iter_mut()
+        .filter(|a| a.community == Some(cid))
+        .enumerate()
+    {
+        a.pos = h.offset(4 + k as i32 % 4, 4 + k as i32 / 4, 0);
+        a.from = a.pos;
+        a.path.clear();
+    }
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert!(!reaches(&w, cid, t[0]), "no way from the home itself");
+    for _ in 0..3 {
+        pass(&mut w);
+    }
+    let at = cooks(&w);
+    assert!(!at.is_empty(), "a Cook order is posted: {at:?}");
+    assert!(at.iter().all(|p| *p == t[0]), "{at:?}");
+}

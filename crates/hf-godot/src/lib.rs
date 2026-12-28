@@ -119,19 +119,10 @@ fn personal_past(s: &Session, id: AgentId) -> Option<Vec<String>> {
 /// Where the settlement is: the centroid of built structures, else the founding site.
 use hf_sim::view::director::settlement_centre;
 
-const POSE_TALK: i32 = 10;
-const POSE_EAT: i32 = 11;
-/// #485: drinking (Activity::Drinking only): bent to the water, cupped hands to the mouth.
-const POSE_DRINK: i32 = 12;
-/// OST-812: standing still for a reason. Sat (hearth, prayer, rite, withdrawn), looking round
-/// (searching), dazed or sulking, and warming at a fire. Presentation only.
-const POSE_SIT: i32 = 13;
-const POSE_LOOK: i32 = 14;
-const POSE_DAZED: i32 = 15;
-const POSE_WARM: i32 = 16;
 /// #485: the work-sound code of a Tend order; the client draws the tending cycle for it. It has
 /// no sound or work accent of its own (sound.gd and effects.gd take codes 1 to 7).
 const WORK_TEND: i32 = 8;
+use hf_sim::view::pose::POSE_TALK;
 
 fn rendered_shape(w: &World, a: &hf_sim::agents::Agent) -> hf_sim::agents::Species {
     // C75: Beast-hunger changes the rendered creature, not just the person's body sheet.
@@ -162,41 +153,20 @@ fn person_pose(w: &World, a: &hf_sim::agents::Agent, carrying: bool, body: Optio
         } else {
             1
         }
+    } else if rendered_shape(w, a) == hf_sim::agents::Species::Person {
+        // The map calls a journey a walk, so the report leaves it out of the idle time. The tick
+        // or two between two steps is drawn standing, as it was before the map was shared.
+        match hf_sim::view::pose::pose_of(&a.activity, carrying) {
+            hf_sim::view::pose::POSE_WALK => hf_sim::view::pose::POSE_IDLE,
+            pose => pose,
+        }
     } else {
         match &a.activity {
             hf_sim::mind::Activity::Sleeping { .. } => 4,
             hf_sim::mind::Activity::Foraging { .. } => 2,
-            hf_sim::mind::Activity::Eating { .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                POSE_EAT
-            }
             // Rendered animals, including beast-shaped people, keep the established eating bob.
             hf_sim::mind::Activity::Eating { .. } => 5,
             hf_sim::mind::Activity::Talking { .. } => POSE_TALK,
-            hf_sim::mind::Activity::Drinking { .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                POSE_DRINK
-            }
-            hf_sim::mind::Activity::Staying { why, .. }
-                if rendered_shape(w, a) == hf_sim::agents::Species::Person =>
-            {
-                use hf_sim::mind::Stay;
-                match why {
-                    Stay::AtHearth
-                    | Stay::Withdrawn
-                    | Stay::Praying
-                    | Stay::StudyingThin
-                    | Stay::CatchingBreath
-                    | Stay::AtObservance => POSE_SIT,
-                    Stay::Searching | Stay::LookingAbout => POSE_LOOK,
-                    Stay::Dazed | Stay::Sulking => POSE_DAZED,
-                    Stay::Warming => POSE_WARM,
-                    Stay::Parleying => POSE_TALK,
-                    _ => 0,
-                }
-            }
             hf_sim::mind::Activity::Working { plan } => match plan.current() {
                 Some(hf_sim::work::Step::Work { .. }) => 2,
                 _ => {
@@ -2180,6 +2150,27 @@ impl SimHost {
         }
     }
 
+    /// Why inhabitant `a` chose to needle or comfort `b` (OST-832, #317): from the live talk's
+    /// choice-time motive, or the recorded `Interacted` row in the chronicle (D9). Read on an
+    /// explicit click, like `personal_moments`.
+    #[func]
+    fn social_act_reason(&mut self, a: i32, b: i32) -> GString {
+        self.settle();
+        let said = self
+            .session
+            .as_ref()
+            .and_then(|s| {
+                hf_sim::why::social_act_reason(
+                    &s.world,
+                    Some(&s.chronicle),
+                    AgentId(a as u32),
+                    AgentId(b as u32),
+                )
+            })
+            .unwrap_or_default();
+        GString::from(said.as_str())
+    }
+
     /// Inspect an inhabitant by id.
     #[func]
     fn inspect(&mut self, id: i32) -> VarDictionary {
@@ -2530,6 +2521,19 @@ impl SimHost {
             "why",
             &GString::from(hf_sim::view::why::because(w, a).as_str()),
         );
+        // Live talk motive only here (no chronicle read in the refresh loop, #2042); the
+        // `social_act_reason` bridge method reads the persisted record on an explicit click.
+        let social_why = match &a.activity {
+            hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+            hf_sim::mind::Activity::Going { then, .. } => match &**then {
+                hf_sim::mind::Activity::Talking { with, .. } => Some(*with),
+                _ => None,
+            },
+            _ => None,
+        }
+        .and_then(|b| hf_sim::why::social_act_reason(w, None, a.id, b))
+        .unwrap_or_default();
+        d.set("social_why", &GString::from(social_why.as_str()));
         let mut thoughts = VarArray::new();
         let mut tl: Vec<&hf_sim::mind::Thought> = a
             .thoughts
@@ -4754,6 +4758,8 @@ mod tests {
     use super::*;
     use hf_sim::ids::ItemId;
     use hf_sim::mind::Activity;
+    use hf_sim::view::pose::{POSE_DAZED, POSE_DRINK, POSE_EAT, POSE_LOOK};
+    use hf_sim::view::pose::{POSE_SIT, POSE_WARM};
 
     /// FIXLOG 2026-12-16 (#1460): a load asked for while the worker is still writing reads what
     /// it writes, not the copy before it, and the write's outcome is still there to report.
@@ -5095,6 +5101,35 @@ mod tests {
             2,
             "a watcher keeps their facing"
         );
+    }
+
+    /// OST-457: sharing the pose map with the report changes nothing on the screen. The map calls a
+    /// journey a walk; the bridge still draws the tick or two between two steps standing.
+    #[test]
+    fn someone_between_two_steps_is_drawn_as_before() {
+        let mut w = World::opening_world(812);
+        let to = {
+            let a = &mut w.agents[0];
+            a.path.clear();
+            a.from = a.pos;
+            a.move_ticks = 0;
+            a.move_total = 0;
+            a.fought_at = 0;
+            a.body.wounds.clear();
+            hf_sim::ids::TilePos::new(a.pos.x + 5, a.pos.y, a.pos.z)
+        };
+        let then = Box::new(Activity::Idle);
+        for activity in [Activity::Going { to, then }, Activity::Wandering { to }] {
+            w.agents[0].activity = activity;
+            for carrying in [false, true] {
+                assert_eq!(person_pose(&w, &w.agents[0], carrying, None), 0);
+            }
+            // In a step they walk, or carry what they hold.
+            w.agents[0].move_total = 10;
+            assert_eq!(person_pose(&w, &w.agents[0], false, None), 1);
+            assert_eq!(person_pose(&w, &w.agents[0], true, None), 3);
+            w.agents[0].move_total = 0;
+        }
     }
 
     #[test]

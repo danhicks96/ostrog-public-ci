@@ -798,7 +798,11 @@ fn order_wards(
             })
             .map(|(dx, dy)| s.offset(dx, dy, 0))
             .find(|q| {
+                // Shallow water is walkable, but no structure is raised in it: an order there
+                // would be let go as a bad site and its quarter left without a ward.
                 w.grid.walkable(*q)
+                    && !w.grid.get(*q).is_water()
+                    && !crate::systems::hazards::under_water(w, *q)
                     && !w.structures.iter().any(|x| x.pos == *q)
                     && !w.designations.iter().any(|d| !d.done && d.pos == *q)
                     && w.nav
