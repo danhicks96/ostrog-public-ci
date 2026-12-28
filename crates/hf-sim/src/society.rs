@@ -210,6 +210,9 @@ pub struct Community {
     /// Appended (OST-539): the ticks each member last started a watch, to pass it round.
     #[serde(default)]
     pub watched: Vec<(AgentId, u64)>,
+    /// Appended (#2014): food thieves took from the stores, there to be noticed (thefts.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<crate::thefts::Gap>,
     /// Appended (OST-546): dead members' tales told at the hearth: (teller, the dead, tick).
     #[serde(default)]
     pub told_dead: Vec<(AgentId, AgentId, u64)>,
@@ -360,6 +363,7 @@ impl Community {
             hollows: Vec::new(),
             watch: None,
             watched: Vec::new(),
+            gaps: Vec::new(),
             told_dead: Vec::new(),
             suggestions: Vec::new(),
             last_survival_order_day: None,

@@ -3222,7 +3222,7 @@ fn choose(
     // scaffold: forces joy, grief and shame already modify talk.
     // scaffold: forces hunger pressure below .6 and rest below .85 to consider a visit.
     // scaffold: forces win requires an unpartnered eligible actor.
-    // scaffold: forces watch_post() unconditionally returns Goal::Watch before goal scoring (except threat.rs:414-415 WATCH_REST_BAR).
+    // scaffold: forces watch_post() unconditionally returns Goal::Watch before goal scoring (unless threat::watch_pull is at or below zero).
     // scaffold: forces a.band.is_some() exits weighted deliberation into hard if/else (Loiter, thirst<0.45, hunger>0.55, rest<0.3, radius<=25).
     w: &World,
     i: usize,
@@ -3256,9 +3256,10 @@ fn choose(
     let rest_p = 1.0 - a.needs.rest;
     let social_p = 1.0 - a.needs.social;
     let night = a.rest_time_at(now);
-    // Named for the night watch (OST-539): they stay up beside the stores unless worn out.
+    // Named for the night watch (OST-539): they stay up beside the stores while they weigh it
+    // worth keeping (`threat::watch_pull`).
     if let Some(at) = crate::threat::watch_post(w, a, now) {
-        if crate::threat::able_to_watch(a) && nav.reach(me, at) {
+        if crate::threat::able_to_watch(w, a) && nav.reach(me, at) {
             return Some(Goal::Watch(at));
         }
     }

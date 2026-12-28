@@ -117,7 +117,8 @@ pub fn step(w: &mut World) {
         // the list: one further off on the far side must not send them towards a closer one.
         // #1695: a predator that hunts this species counts too, on the same terms — a deer
         // that perceives an approaching wolf runs, as it runs from a person. The pairs are the
-        // deliberate ones in agents::hunted_by, not every animal against every other.
+        // deliberate ones in agents::hunted_by, not every animal against every other. It must have
+        // the hunter in sight: one behind rock is not one it can run from.
         let wary = if species == Species::Hart { 14 } else { 6 };
         let threat = w
             .agents
@@ -125,7 +126,8 @@ pub fn step(w: &mut World) {
             .filter(|o| {
                 o.alive
                     && (o.species == Species::Person
-                        || crate::agents::hunted_by(o.species, species))
+                        || (crate::agents::hunted_by(o.species, species)
+                            && crate::mind::perception::line_of_sight(&w.grid, me, o.pos)))
                     && o.pos.z == me.z
                     && me.dist(o.pos) <= wary
             })

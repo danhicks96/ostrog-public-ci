@@ -259,6 +259,12 @@ pub struct Agent {
     /// back (W601, #1989). An old save has none of it: the nearest place is taken.
     #[serde(default)]
     pub exile_note: ExileNote,
+    /// Appended (OST-538): how this person's own night has moved with their life.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::mind::night_drift::NightDrift::is_default"
+    )]
+    pub night: crate::mind::night_drift::NightDrift,
     #[serde(default)]
     pub children: Vec<AgentId>,
     /// Ticks spent at zero hunger (starvation clock) and days without sleep.
@@ -506,6 +512,12 @@ pub struct Agent {
     /// What they were told, by whom, and whether they took it (#487, mind/telling.rs).
     #[serde(default)]
     pub told: Vec<crate::mind::telling::Told>,
+    /// Appended (#2014): what they know of food strangers took from the stores (thefts.rs).
+    #[serde(default, skip_serializing_if = "crate::thefts::Known::is_none")]
+    pub known_thefts: crate::thefts::Known,
+    /// Appended (#2014): where a watcher shouted at them or at one of their band (raid_nerve.rs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub watched: Vec<crate::raid_nerve::Watched>,
     /// The tick they last came home from the road: a journey of their own, a caravan, or
     /// captivity (OST-275). For an hour after, those who hold them dear and see them go to
     /// greet them (systems/decide.rs `back_in_sight`). 0: never; old saves load as 0.
@@ -596,7 +608,7 @@ impl Agent {
         crate::time::Calendar::rest_time_for(
             tick,
             self.species_def().nocturnal(),
-            self.rhythm.map_or(0.0, |r| r.offset_h),
+            self.rhythm.map_or(0.0, |r| r.offset_h) + self.night.drift_h,
         )
     }
 

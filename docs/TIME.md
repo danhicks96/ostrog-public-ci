@@ -59,7 +59,7 @@ walker is a feel question left open for the maintainer (WP-05 5.5); D90 records 
 | Need | Rate | Meaning |
 |---|---|---|
 | Hunger | full → empty in ~6 game-hours of activity | about four meals a day, each a visible event |
-| Rest | ~16 h awake, ~8 h asleep | Someone who sleeps at night and has a saved rhythm keeps a personal rest window shifted by −2 to +1.5 hours (morning 04:00–07:30, nightfall 20:00–23:30). Waking, going to bed, dusk shelter, and night gates on work, chores, investigations and proposals all read that window; without a rhythm they keep 06:00 and 22:00. Nocturnal people keep 08:00–18:00, and daylight is unchanged. |
+| Rest | ~16 h awake, ~8 h asleep | Someone who sleeps at night and has a saved rhythm keeps a personal rest window shifted by −2 to +1.5 hours (morning 04:00–07:30, nightfall 20:00–23:30). Waking, going to bed, dusk shelter, and night gates on work, chores, investigations and proposals all read that window; without a rhythm they keep 06:00 and 22:00. Nocturnal people keep 08:00–18:00, and daylight is unchanged. The window also drifts with a person's life (OST-538, `mind::night_drift`): at midday the night just past is weighed. Each hour up before first going to bed moves the window later by 0.1 h, each hour up for good before the night was over moves it earlier by 0.1 h, by at most 0.25 h a night; a usual night settles it back 0.1 h. Dropping into bed early worn out moves nothing. The drift is held to 1.5 h either way. |
 | Warmth | driven by season, shelter, fire | |
 | Safety | event-driven | |
 | Social | decays over a day | |
