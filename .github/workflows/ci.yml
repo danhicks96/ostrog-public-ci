@@ -69,6 +69,17 @@ jobs:
       - run: python3 -I tools/tests/changes_job_test.py
       - run: python3 -I tools/tests/rust_shard_gate_test.py
       - run: python3 -I tools/tests/digest_job_test.py
+      - run: python3 -I tools/tests/fixlog_test.py
+      - name: Validate fix-log entries
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [[ "$EVENT" != pull_request || "$BRANCH" == chore/train-* ]]; then
+            python3 -I tools/docs/fixlog.py --require-folded
+          else
+            python3 -I tools/docs/fixlog.py
+          fi
 
   export-structure:
     # Structural absence check only; not privacy, rights, build or publication clearance.

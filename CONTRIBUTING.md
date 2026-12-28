@@ -24,13 +24,17 @@ Thanks for your interest in Ostrog. Read [docs/VISION.md](docs/VISION.md) and
 ## Workflow
 
 1. Open or pick an issue; one change per pull request, branched from `main`.
-2. Every behaviour fix adds a guard test that fails without it and an entry in
-   [docs/history/FIXLOG.md](docs/history/FIXLOG.md) (symptom, cause, fix).
+2. Every behaviour fix adds a guard test that fails without it and a uniquely named
+   [fix-log fragment](docs/history/fixlog.d/README.md) (symptom, cause, fix, guard).
+   The drain folds these into [FIXLOG.md](docs/history/FIXLOG.md) once per train;
+   ordinary PRs do not regenerate the shared log. Existing legacy PR entries count.
 3. Run `cargo fmt --all` before committing, then `tools/ci.sh` (fmt, clippy `-D warnings`, tests,
    asset provenance, generated-docs checks). When a code change alters the strings or flags the
    game shows, regenerate the tables with `python3 tools/docs/readme_tables.py`.
 4. Every file under `godot/assets/` needs a row in `tools/art/provenance.toml`.
-5. Decisions that change how the game works go in [docs/DECISIONS.md](docs/DECISIONS.md).
+5. A decision that changes how the game works is proposed in the PR description;
+   the drain assigns its number and records it in [docs/DECISIONS.md](docs/DECISIONS.md).
+   Do not allocate a decision number or update the shared decision table in an ordinary PR.
 
 ## Linux package rehearsal
 
