@@ -2173,24 +2173,6 @@ decision_row = "#198"
 forces = "+1.0 on tending someone lying hurt, +1.5 for kin, however badly they are hurt and whoever else is with them"
 
 [[site]]
-id = "W1098-HOM-01"
-file = "homeward.rs"
-function = "decide"
-category = "hard-coded norm"
-off_class = "norm-needs-design"
-decision_row = "—"
-forces = "fixed weights for the pull of those at home, of kin and of a low mood on whether somebody who left their community goes back to it"
-
-[[site]]
-id = "W1098-HOM-02"
-file = "homeward.rs"
-function = "arrive"
-category = "hard-coded norm"
-off_class = "norm-needs-design"
-decision_row = "—"
-forces = "fixed weights for what those at home think of somebody who comes back, and for kin among them, on whether they are taken back"
-
-[[site]]
 id = "W1335-TURN-01"
 file = "systems/society.rs"
 function = "turn_back_chance"

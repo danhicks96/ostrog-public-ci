@@ -293,7 +293,7 @@ fn leaver_target_try(w: &World, p: TilePos, k: usize) -> TilePos {
 /// Route retries must not cut off a need action that the leaver has already chosen.
 /// Include the approach so the stripe at the end of the walk can start the action.
 /// Nor do they get somebody up who lies hurt where they fell (#198).
-pub(crate) fn leaver_tending_need(activity: &Activity) -> bool {
+fn leaver_tending_need(activity: &Activity) -> bool {
     match activity {
         Activity::Eating { .. }
         | Activity::Foraging { .. }
@@ -553,9 +553,6 @@ pub fn exiles_return(w: &mut World) {
         a.leaving = false;
         a.bound_for = None;
         a.community = None;
-        // Coming back was their answer: `homeward` does not ask again whether they want to, and
-        // those at home judge them with their doubts (`judge_newcomers`, W601).
-        a.left_from = None;
         a.pos = at;
         a.from = at;
         a.path.clear();
@@ -670,15 +667,6 @@ fn judge_newcomers(w: &mut World) {
         // A band camped near the settlement is not asking to join (threat.rs), and nor is
         // anyone on their way out of the valley.
         .filter(|a| a.band.is_none() && !a.leaving)
-        // One who turned back is weighed by their own people (`homeward`), not as a stranger,
-        // until they have chosen to stay away. `homeward` leaves out those who were sent away, so
-        // an exile who found no way out is judged here.
-        .filter(|a| {
-            a.exiled
-                || a.left_from
-                    .as_ref()
-                    .is_none_or(|l| l.choice == crate::homeward::Homeward::Away)
-        })
         // Nor is one kept after a fight (C76, siege.rs): ransomed or taken in in time.
         .filter(|a| a.held.is_none())
         // The lost are not strangers: they rejoin when they meet the others (opening::reunite).
@@ -701,15 +689,6 @@ fn judge_newcomers(w: &mut World) {
         else {
             continue;
         };
-        // One who chose to stay away from the community they left is not asking to join it again.
-        if w.agents.iter().any(|a| {
-            a.id == who
-                && a.left_from.as_ref().is_some_and(|l| {
-                    l.community == cid && l.choice == crate::homeward::Homeward::Away
-                })
-        }) {
-            continue;
-        }
         // Judged by this community recently? (three-day cooldown, kept on the agent)
         let key = 0x4000_0000 | cid.0;
         let already = w

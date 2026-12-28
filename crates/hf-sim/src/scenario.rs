@@ -103,7 +103,6 @@ impl World {
             cooperation: Default::default(),
             work_cooldowns: Default::default(),
             empty_meal_sites: Vec::new(),
-            left_from: None,
             tool: None,
             weapon: None,
             armour: None,
@@ -308,7 +307,6 @@ impl World {
             cooperation: Default::default(),
             work_cooldowns: Default::default(),
             empty_meal_sites: Vec::new(),
-            left_from: None,
             tool: None,
             weapon: None,
             armour: None,
@@ -686,17 +684,11 @@ impl World {
 
     /// Relinquish the seats as well as the place on the roll. Another
     /// decision may be made before the next leadership election.
-    pub fn leave_community(&mut self, i: usize) {
+    pub(crate) fn leave_community(&mut self, i: usize) {
         let a = &mut self.agents[i];
         let Some(old) = a.community.take() else {
             return;
         };
-        // Remember whose they were, so that turning back can lead home (W1098).
-        a.left_from = Some(crate::homeward::LeftFrom {
-            community: old,
-            at: self.meta.tick,
-            choice: crate::homeward::Homeward::Undecided,
-        });
         if let Some(c) = self.communities.iter_mut().find(|c| c.id == old) {
             c.members.retain(|m| *m != a.id);
             for seat in &mut c.leaders {
@@ -711,7 +703,6 @@ impl World {
         if let Some(i) = self.agents.iter().position(|a| a.id == who) {
             if self.agents[i].community != Some(cid) {
                 self.leave_community(i);
-                self.agents[i].left_from = None;
                 self.agents[i].community = Some(cid);
             }
         }

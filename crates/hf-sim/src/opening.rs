@@ -503,7 +503,6 @@ impl Identity {
             cooperation: Default::default(),
             work_cooldowns: Default::default(),
             empty_meal_sites: Vec::new(),
-            left_from: None,
             tool: None,
             weapon: None,
             armour: None,
