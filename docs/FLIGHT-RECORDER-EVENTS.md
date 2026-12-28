@@ -82,7 +82,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `LeftTheValley` | `systems/moving.rs` | no | raised |
 | `CommunityEnded` | `systems/moving.rs` | no | raised |
 | `Traded` | `systems/society.rs` | no | raised |
-| `Chose` | `aquifer.rs`, `archives.rs`, `channels.rs`, `cooperation.rs`, `initiative.rs`, `left_sites.rs`, `shrines.rs`, `social.rs`, `systems/conscience.rs`, `systems/crafts.rs`, `systems/decide.rs`, `systems/hazards.rs`, `systems/moving.rs`, `systems/rescue.rs`, `systems/settlement.rs`, `systems/society.rs`, `systems/strain.rs`, `systems/work.rs`, `thin.rs`, `vocation.rs`, `wells.rs` | no | raised |
+| `Chose` | `aquifer.rs`, `archives.rs`, `channels.rs`, `cooperation.rs`, `homeward.rs`, `initiative.rs`, `left_sites.rs`, `shrines.rs`, `social.rs`, `systems/conscience.rs`, `systems/crafts.rs`, `systems/decide.rs`, `systems/hazards.rs`, `systems/moving.rs`, `systems/rescue.rs`, `systems/settlement.rs`, `systems/society.rs`, `systems/strain.rs`, `systems/work.rs`, `thin.rs`, `vocation.rs`, `wells.rs` | no | raised |
 | `RoleTaken` | `duties.rs` | no | raised |
 | `Left` | `systems/society.rs` | no | raised |
 | `Paired` | `systems/life.rs` | no | raised |
