@@ -223,6 +223,7 @@ fn account_of(dead: AgentId, at: TilePos, tick: u64) -> Account {
         teller: None,
         how: How::Saw,
         heard: tick,
+        capture: None,
     }
 }
 

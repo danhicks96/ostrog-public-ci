@@ -2432,6 +2432,7 @@ fn an_old_save_mid_captivity_loads_and_kin_take_up_the_loss() {
         teller: None,
         how: hf_sim::accounts::How::Told,
         heard: tick,
+        capture: None,
     };
     let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
     w.agents[pi].accounts.push(word);
@@ -2618,6 +2619,7 @@ fn word_of_an_earlier_capture_is_not_word_of_a_new_one() {
         teller: None,
         how: hf_sim::accounts::How::Saw,
         heard: before,
+        capture: None,
     });
     w.meta.tick += TICKS_PER_DAY;
     let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;

@@ -14,7 +14,6 @@ use crate::ids::{AgentId, EventId, TilePos};
 use crate::mind::{MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::world_state::World;
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// How far a death is seen from, on the same level, in sight.

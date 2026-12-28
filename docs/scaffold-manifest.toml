@@ -2377,6 +2377,8 @@ category = "timer or threshold"
 off_class = "timer-or-threshold"
 decision_row = "—"
 forces = "how a held person is taken in: a child 2.5 times a grown person, a bold one half, want of hands against ten, a twentieth a morning"
+
+[[site]]
 id = "SWP-1-01"
 file = "taken.rs"
 function = "seek_chance"
@@ -2393,3 +2395,12 @@ category = "cutoff"
 off_class = "flat-fate-roll"
 decision_row = "—"
 forces = "0.9 and 0.4 as the chance a parent or sibling is known, 0.7 and 0.5 as the chance they go back, scaled by how much they remember and how rooted they are"
+
+[[site]]
+id = "W1342-HOPE-01"
+file = "accounts.rs"
+function = "hope_of"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "the weights of how fond, warm, stubborn and worn two kin are when they disagree whether to hope for someone carried off, the same for every pair"

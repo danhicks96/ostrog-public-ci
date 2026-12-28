@@ -1123,6 +1123,8 @@ fn a_party_more_bonded_to_the_child_waits_longer_at_a_walled_in_way() {
     let warm = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
     assert!(warm > cool, "warm {warm} vs cool {cool}");
     assert!(warm <= 8 * TICKS_PER_HOUR && cool >= 2 * TICKS_PER_HOUR);
+}
+
 /// SWP-1 (from the helper's picture): who comes up to seek their family is weighed by what they
 /// remember, whether they have any kin to find, a life of their own below, and the years; the
 /// flat one in sixty is only the base.

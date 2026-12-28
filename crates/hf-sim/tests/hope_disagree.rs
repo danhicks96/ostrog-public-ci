@@ -49,6 +49,7 @@ fn scene(told_days_ago: u64) -> Scene {
         teller: None,
         how,
         heard,
+        capture: None,
     };
     let (pi, ki, si) = (ix(&w, partner), ix(&w, parent), ix(&w, stranger));
     w.agents[pi].accounts.push(acc(How::Saw, t));
