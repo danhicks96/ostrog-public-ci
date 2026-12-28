@@ -14,6 +14,7 @@ use crate::ids::{AgentId, EventId, TilePos};
 use crate::mind::{MemKind, Subject};
 use crate::rng::{purpose, stream};
 use crate::world_state::World;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// How far a death is seen from, on the same level, in sight.
@@ -1229,6 +1230,121 @@ fn unsettled(w: &mut World) {
     for (i, of, v, sal) in out {
         w.agents[i].remember(tick, MemKind::Company, Subject::Person(of), v, sal, None);
     }
+}
+
+/// W1342: how much `a` still hopes that the carried-off `c` lives, from their own account `x`
+/// of the taking: the hope fades with the days without word, a little less if they saw it than
+/// if they were told, more for the cheerful and for love, less for the worn (stress). 0..1.
+/// scaffold: the weights.
+pub fn hope_of(a: &crate::agents::Agent, x: &Account, of: AgentId, now: u64) -> f32 {
+    let days = now.saturating_sub(x.heard) as f32 / crate::time::TICKS_PER_DAY as f32;
+    let fade = crate::fmath::Det::d_exp(-days / HOPE_DAYS);
+    let seen = if x.how == How::Saw { 1.0 } else { 0.8 };
+    let cheer = a.current_dispositions().map_or(0.5, |d| d.cheerfulness);
+    let bond = a.opinion_of(of).clamp(0.0, 1.0);
+    (fade * seen * (0.6 + 0.8 * cheer) + 0.25 * bond - 0.3 * a.stress.clamp(0.0, 1.0))
+        .clamp(0.0, 1.0)
+}
+
+/// W1342: two who both care about the same carried-off person and whose hope for them lies far
+/// apart (the least a quarter of the way across) may speak of it when they talk. How it ends is
+/// weighed, not rolled: how fond they are of each other and how warm, against how stubborn and
+/// how worn they are. Closer: each thinks better of the other (the less hopeful is eased and
+/// the one who hopes is no longer alone in it). Otherwise it leaves a sore place. Once a day
+/// for each of them about the same person. Nobody else (a stranger, or two who agree) is
+/// touched. scaffold: the weights.
+pub fn disagree_on_hope(w: &mut World, i: usize, j: usize) {
+    let tick = w.meta.tick;
+    let (ai, aj) = (w.agents[i].id, w.agents[j].id);
+    let mut found = None;
+    for x in w.agents[i]
+        .accounts
+        .iter()
+        .filter(|x| x.said == Said::Taken)
+    {
+        let Some(of) = x.of else { continue };
+        let Some(y) = w.agents[j]
+            .accounts
+            .iter()
+            .find(|y| y.said == Said::Taken && y.of == Some(of))
+        else {
+            continue;
+        };
+        let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
+            continue;
+        };
+        let cares = |a: &crate::agents::Agent| {
+            a.opinion_of(of).max(0.0) + if kin_of(c, a) { 0.4 } else { 0.0 } >= 0.3
+        };
+        if !cares(&w.agents[i]) || !cares(&w.agents[j]) {
+            continue;
+        }
+        let (hi, hj) = (
+            hope_of(&w.agents[i], x, of, tick),
+            hope_of(&w.agents[j], y, of, tick),
+        );
+        if (hi - hj).abs() >= 0.25 {
+            found = Some((of, hi, hj, c.name.clone()));
+            break;
+        }
+    }
+    let Some((of, hi, hj, name)) = found else {
+        return;
+    };
+    let key = 0xC000_0000 | (of.0 & 0x0FFF_FFFF);
+    if [i, j].iter().any(|&k| {
+        w.agents[k]
+            .work_cooldowns
+            .get(&key)
+            .is_some_and(|&t| t > tick)
+    }) {
+        return;
+    }
+    for k in [i, j] {
+        w.agents[k]
+            .work_cooldowns
+            .insert(key, tick + crate::time::TICKS_PER_DAY);
+    }
+    let gap = (hi - hj).abs();
+    let dis = |k: usize| w.agents[k].current_dispositions().unwrap_or_default();
+    let (di, dj) = (dis(i), dis(j));
+    let fond = (w.agents[i].opinion_of(aj) + w.agents[j].opinion_of(ai)) / 2.0;
+    let warm = di.warmth.min(dj.warmth);
+    let stubborn = (di.independence + dj.independence) / 2.0;
+    let worn = (w.agents[i].stress + w.agents[j].stress).clamp(0.0, 2.0) / 2.0;
+    let score = 0.6 * fond + 0.3 * warm - 0.4 * stubborn - 0.3 * worn;
+    let closer = score > 0.0;
+    let delta = if closer {
+        0.06 + 0.1 * gap
+    } else {
+        -(0.05 + 0.1 * gap)
+    };
+    w.agents[i].relate(aj, delta, 0.02, tick);
+    w.agents[j].relate(ai, delta, 0.02, tick);
+    if closer {
+        // The one who hopes less is eased; both are less alone in it.
+        let (low, high) = if hi < hj { (i, j) } else { (j, i) };
+        w.agents[low].remember(tick, MemKind::Company, Subject::Person(of), 0.1, 0.3, None);
+        w.agents[high].remember(tick, MemKind::Company, Subject::Person(of), 0.05, 0.3, None);
+    }
+    let (who, other) = if hi >= hj { (ai, aj) } else { (aj, ai) };
+    w.events.push(
+        tick,
+        Some(w.agents[i].pos),
+        Severity::Minor,
+        EventKind::Chose {
+            agent: who,
+            what: format!(
+                "spoke with {} of whether {name} lives",
+                w.agents[w.agents.iter().position(|a| a.id == other).unwrap_or(i)].name
+            ),
+            because: if closer {
+                "one still hopes and one has given up, and it drew them closer".into()
+            } else {
+                "one still hopes and one has given up, and it left a sore place".into()
+            },
+        },
+    );
 }
 
 /// Hourly: a grown person standing by a grave of someone they never knew, who came after the

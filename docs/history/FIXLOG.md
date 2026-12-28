@@ -351,6 +351,8 @@ glad day behind them, and the partner is picked by the same mean the scene then 
 - Fix: `palisade` takes only open ground into the ring. Seed 3: 2 refusals in a hundred days.
 - Test: `defence::a_ramp_on_the_outline_is_not_taken_into_the_ring` (fails without the change).
 - Not solved: a ramp on the outline stays a way in, so such a ring never counts as closed.
+## 2026-12-28 — Kin of somebody carried off may disagree whether to hope, and talk of it (W1342, on W715 + W765 + W1029)
+`accounts::hope_of` gives each person's hope that a carried-off one lives, from their own account: it fades with the days without word, a little less for one who saw it than one who was told, more for the cheerful and for love, less for the worn. `accounts::disagree_on_hope` runs when two talk (act.rs, beside `on_talk`): if both care for the same captive (liking or kin) and their hopes lie a quarter apart or more, the talk ends weighed, not rolled: fondness and warmth against stubbornness and tiredness. Closer: each thinks better of the other and the less hopeful is eased. Otherwise a sore place. A Minor Chronicle line either way; once a day for each about the same person; two who agree, a stranger, and a captive back home are untouched. Hand-set, `scaffold`. Not built (named rest): the rite without a body, and the hoper staying away from it. Hope is read in the talk but does not yet change the daily hope or dread draw of W765-F. Guards in `tests/hope_disagree.rs` (4).
 
 ## 2026-12-26 — The grief test keeps the partner in the settlement until the staged loss
 
