@@ -1181,3 +1181,41 @@ fn a_seeker_with_kin_in_sight_keeps_looking_past_two_days() {
         "a sight of kin keeps them looking"
     );
 }
+
+/// SWP-21: a grown child knows a parent, and goes back with them, by how old they were when
+/// taken and what they have now, not by flat chances.
+#[test]
+fn a_grown_child_knows_and_follows_by_what_they_remember_and_have() {
+    let (w, _mother, child, _keeper, _opener) = grown_below();
+    let born = w
+        .overworld
+        .away
+        .iter()
+        .find(|a| a.id == child)
+        .map(|a| a.born.max(0) as u64)
+        .unwrap();
+    let mut young = w.clone();
+    young.gone_below[0].taken = born + 2 * hf_sim::time::TICKS_PER_YEAR;
+    let mut old = w.clone();
+    old.gone_below[0].taken = born + 9 * hf_sim::time::TICKS_PER_YEAR;
+    let (ky, sy) = hf_sim::taken::meeting_chances(&young, 0, true);
+    let (ko, so) = hf_sim::taken::meeting_chances(&old, 0, true);
+    assert!(
+        ky < ko,
+        "taken young, a parent is not known: {ky} against {ko}"
+    );
+    assert!(
+        sy < so,
+        "taken young, they have no pull home: {sy} against {so}"
+    );
+    // A parent's claim is the stronger than a sibling's.
+    let (kp, sp) = hf_sim::taken::meeting_chances(&old, 0, true);
+    let (kb, sb) = hf_sim::taken::meeting_chances(&old, 0, false);
+    assert!(kp > kb && sp > sb);
+    // A child of their own below holds them.
+    let mut rooted = old.clone();
+    if let Some(a) = rooted.overworld.away.iter_mut().find(|a| a.id == child) {
+        a.children.push(hf_sim::ids::AgentId(999_999));
+    }
+    assert!(hf_sim::taken::meeting_chances(&rooted, 0, true).1 < so);
+}

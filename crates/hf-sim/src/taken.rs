@@ -850,24 +850,57 @@ fn seeking(w: &mut World, k: usize) {
     meet(w, k, met.map(|x| x.0), m);
 }
 
+/// The chances a grown child met by a parent (or a brother or sister) is known, and goes back
+/// with them if so.
+pub fn meeting_chances(w: &World, k: usize, parent: bool) -> (f64, f64) {
+    let rec = &w.gone_below[k];
+    let years = (w.meta.tick.saturating_sub(rec.taken) / crate::time::TICKS_PER_YEAR) as f64;
+    let me = w
+        .overworld
+        .away
+        .iter()
+        .chain(w.agents.iter())
+        .find(|a| a.id == rec.child);
+    let (remembers, rooted) = match me {
+        Some(me) => {
+            let age_taken = rec.taken.saturating_sub(me.born.max(0) as u64) as f64
+                / crate::time::TICKS_PER_YEAR as f64;
+            (
+                (age_taken / 6.0).clamp(0.2, 1.0),
+                if me.children.is_empty() { 1.0 } else { 0.5 },
+            )
+        }
+        None => (1.0, 1.0),
+    };
+    let known = remembers
+        * if parent {
+            (0.9 - 0.02 * years).max(0.5)
+        } else {
+            0.4
+        };
+    let stays = rooted * remembers * if parent { 0.7 } else { 0.5 };
+    (known, stays)
+}
+
 /// Whether a grown child met by `met` (a parent when true) is known, and whether they stay:
-/// a parent knows them the more the fewer years since, a brother or sister less often, and
-/// nobody met nobody knows.
+/// by how old they were when taken (a child of four knows no face, one of ten knows home), the
+/// years since (a parent is known the more the fewer), and, for staying, how much of a life
+/// they have now (children of their own hold them) against the pull of the one who found them.
+/// A parent's claim is the stronger; nobody met nobody knows.
+// scaffold: 0.9 and 0.4 as the chance a parent or a brother or sister is known to one who
+// remembers well, 0.7 and 0.5 as the chance they go back to one who is known and has nothing to
+// hold them, a tenth less a year (to a floor of half) and a sixth of the age taken as how much
+// they remember, as first guesses until measured (SWP-21).
 pub fn meeting(w: &World, k: usize, met: Option<(AgentId, bool)>) -> Meeting {
     let rec = &w.gone_below[k];
     let Some((_, parent)) = met else {
         return Meeting::NotKnown;
     };
-    let years = (w.meta.tick.saturating_sub(rec.taken) / crate::time::TICKS_PER_YEAR) as f64;
+    let (known, stays) = meeting_chances(w, k, parent);
     let mut r = stream(
         w.meta.seed,
         &[purpose::AGENT_SOCIAL, 0x3225, rec.child.0 as u64, rec.taken],
     );
-    let known = if parent {
-        (0.9 - 0.02 * years).max(0.5)
-    } else {
-        0.4
-    };
     if !crate::check::check(
         w,
         "taken.meeting",
@@ -879,7 +912,6 @@ pub fn meeting(w: &World, k: usize, met: Option<(AgentId, bool)>) -> Meeting {
     {
         return Meeting::NotKnown;
     }
-    let stays = if parent { 0.7 } else { 0.5 };
     if crate::check::check(
         w,
         "taken.meeting.2",

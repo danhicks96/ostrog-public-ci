@@ -2384,3 +2384,12 @@ category = "hard-coded norm"
 off_class = "flat-fate-roll"
 decision_row = "—"
 forces = "the base daily chance a grown child taken below seeks their family, how much memory, kin, a life of their own and the years weigh it, and the days a seeker keeps looking"
+
+[[site]]
+id = "SWP-21-01"
+file = "taken.rs"
+function = "meeting"
+category = "cutoff"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "0.9 and 0.4 as the chance a parent or sibling is known, 0.7 and 0.5 as the chance they go back, scaled by how much they remember and how rooted they are"
