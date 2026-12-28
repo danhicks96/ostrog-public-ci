@@ -2404,3 +2404,21 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "the weights of how fond, warm, stubborn and worn two kin are when they disagree whether to hope for someone carried off, the same for every pair"
+
+[[site]]
+id = "W1373J-MEMBERS-CAP-01"
+file = "camp_members.rs"
+function = "MOST"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "no far camp is given more than twelve named members however large it is; the true answer is places with people of their own"
+
+[[site]]
+id = "W1373J-MEMBERS-LAZY-01"
+file = "camp_members.rs"
+function = "ensure"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a far camp's members are made the first time anyone needs them (a captive held, a trade envoy, a band leader), from the place's seed, and not before"

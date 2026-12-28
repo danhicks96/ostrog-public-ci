@@ -61,6 +61,7 @@ fn setup() -> (World, CommunityId) {
         word: Vec::new(),
         runners: Vec::new(),
         watch: 0.0,
+        members: Vec::new(),
     });
     w.overworld.sites.push(Site {
         id: 2,
@@ -88,6 +89,7 @@ fn setup() -> (World, CommunityId) {
         word: Vec::new(),
         runners: Vec::new(),
         watch: 0.0,
+        members: Vec::new(),
     });
     (w, cid)
 }

@@ -92,6 +92,9 @@ pub struct Site {
     /// to react with, easing off as there are fewer still held to watch.
     #[serde(default, skip_serializing_if = "f32_is_zero")]
     pub watch: f32,
+    /// Who lives there, made the first time it holds somebody (W1373-J). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<crate::camp_members::Member>,
 }
 
 /// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
@@ -455,6 +458,7 @@ impl Site {
             word: Vec::new(),
             runners: Vec::new(),
             watch: 0.0,
+            members: Vec::new(),
         }
     }
 

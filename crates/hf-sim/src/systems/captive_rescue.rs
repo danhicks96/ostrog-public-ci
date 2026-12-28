@@ -597,6 +597,11 @@ pub fn at_site(
 /// from the territory: they are mourned in their absence by their own people, and anyone who
 /// saw it holds that as an account.
 pub fn captive_life_daily(w: &mut World) {
+    for si in 0..w.overworld.sites.len() {
+        if !w.overworld.sites[si].captives.is_empty() {
+            crate::camp_members::ensure(w, si);
+        }
+    }
     let tick = w.meta.tick;
     let seed = w.meta.seed;
     let held: Vec<(usize, AgentId)> = w
