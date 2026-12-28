@@ -1578,3 +1578,93 @@ fn a_runaway_spends_the_days_of_the_road_before_they_are_home() {
     assert_eq!(early, 0, "nobody is home before the road is walked");
     assert!(late > 0, "control: some are home by the end");
 }
+
+fn watched(w: &mut World, site: u32, watch: f32) {
+    let s = w.overworld.sites.iter_mut().find(|x| x.id == site).unwrap();
+    s.people = 3;
+    s.watch = watch;
+}
+
+#[test]
+fn a_camp_that_just_lost_somebody_keeps_those_it_holds_in_more_than_one_that_did_not() {
+    // One morning: how many of the held set out.
+    let set_out = |watch: f32| {
+        let s = scene();
+        let mut n = 0;
+        for k in 0..3000u64 {
+            let mut w = s.w.clone();
+            w.meta.seed = 7000 + k;
+            watched(&mut w, s.site, watch);
+            w.meta.tick = 30 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+            let site = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
+            if !site.runners.is_empty() || w.agents.iter().any(|a| a.id == s.captive) {
+                n += 1;
+            }
+        }
+        n
+    };
+    let (calm, burnt) = (set_out(0.0), set_out(8.0));
+    assert!(
+        calm > 20,
+        "control: some try when the camp is calm ({calm})"
+    );
+    assert!(
+        calm as f32 > burnt as f32 * 1.1,
+        "calm camp {calm} vs watchful {burnt}"
+    );
+}
+
+#[test]
+fn a_big_camp_that_loses_somebody_watches_harder_than_a_small_one() {
+    let after = |people: u32| {
+        let s = scene();
+        let mut w = s.w.clone();
+        let si = w
+            .overworld
+            .sites
+            .iter()
+            .position(|x| x.id == s.site)
+            .unwrap();
+        w.overworld.sites[si].people = people;
+        w.overworld.sites[si].watch = 0.0;
+        w.overworld.sites[si].runners.push((s.captive, 0));
+        w.meta.tick = 31 * TICKS_PER_DAY;
+        for k in 0..60 {
+            let mut w2 = w.clone();
+            w2.meta.seed = 9000 + k;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w2);
+            if w2.agents.iter().any(|a| a.id == s.captive && a.alive) {
+                return w2.overworld.sites[si].watch;
+            }
+        }
+        0.0
+    };
+    let (small, big) = (after(2), after(40));
+    assert!(big > small, "big {big} vs small {small}");
+}
+
+#[test]
+fn watchfulness_eases_off_faster_when_few_are_left_to_watch() {
+    let mut w = scene().w.clone();
+    for s in w.overworld.sites.iter_mut() {
+        s.watch = 1.0;
+        s.runners.clear();
+    }
+    let id = scene().site;
+    let ix = w.overworld.sites.iter().position(|x| x.id == id).unwrap();
+    let many = {
+        let mut w = w.clone();
+        let c = w.overworld.sites[ix].captives[0];
+        w.overworld.sites[ix].captives = vec![c; 5];
+        hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        w.overworld.sites[ix].watch
+    };
+    let one = {
+        let mut w = w.clone();
+        w.overworld.sites[ix].captives.truncate(1);
+        hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        w.overworld.sites[ix].watch
+    };
+    assert!(one < many, "one left {one} vs five {many}");
+}

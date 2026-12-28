@@ -677,6 +677,11 @@ pub fn slip_away_daily(w: &mut World) {
         .enumerate()
         .flat_map(|(i, s)| s.captives.iter().map(move |(a, t)| (i, *a, *t)))
         .collect();
+    // A camp that is watching closely tires of it as there are fewer left to watch.
+    for s in w.overworld.sites.iter_mut() {
+        let others = s.captives.len() as f32;
+        s.watch *= others / (others + 1.0);
+    }
     for (si, id, since) in held {
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
             continue;
@@ -691,6 +696,7 @@ pub fn slip_away_daily(w: &mut World) {
         let weeks = tick.saturating_sub(since) as f32 / (7 * TICKS_PER_DAY) as f32;
         let fit = a.needs.hunger * a.needs.rest;
         let guard = s.people as f32 / (s.people as f32 + 10.0);
+        let watched = 1.0 + s.watch;
         // scaffold: forces how a held person weighs slipping away and the road: a child counts a tenth, a way nobody of theirs has been along 0.6, the guard is the camp's head count against ten more, the days to walk count against ten, and one fixed factor of a twentieth a morning scales the wish into a day's weight.
         let child = if a.is_child(tick) { 0.1 } else { 1.0 };
         let bold = if a.traits.has(Trait::Cautious) {
@@ -701,13 +707,11 @@ pub fn slip_away_daily(w: &mut World) {
         if s.runners.iter().any(|(x, _)| *x == id) {
             continue;
         }
-        let try_weight = fit
-            * (1.0 / (1.0 + weeks))
-            * (1.0 / (1.0 + 2.0 * ties))
-            * bold
-            * (1.0 - guard)
-            * child
-            * 0.05;
+        let try_weight =
+            fit * (1.0 / (1.0 + weeks)) * (1.0 / (1.0 + 2.0 * ties)) * bold * (1.0 - guard)
+                / watched
+                * child
+                * 0.05;
         let mut r = stream(
             seed,
             &[
@@ -762,8 +766,9 @@ fn arrive_runners(w: &mut World) {
         let fit = a.needs.hunger * a.needs.rest;
         let guard = s.people as f32 / (s.people as f32 + 10.0);
         let way_known = a.community.is_some_and(|c| s.known_by.contains(&c));
-        let get_through =
-            fit * if way_known { 1.0 } else { 0.6 } * (1.0 - guard) / (1.0 + s.days as f32 / 10.0);
+        let get_through = fit * if way_known { 1.0 } else { 0.6 } * (1.0 - guard)
+            / (1.0 + s.days as f32 / 10.0)
+            / (1.0 + s.watch);
         let mut r = stream(
             seed,
             &[
@@ -782,6 +787,9 @@ fn arrive_runners(w: &mut World) {
         )
         .passed;
         if through {
+            // The camp has lost somebody: the more hands it has, the harder it reacts.
+            let hands = w.overworld.sites[si].people as f32;
+            w.overworld.sites[si].watch += hands / (hands + 5.0);
             come_home(w, si, id);
             continue;
         }

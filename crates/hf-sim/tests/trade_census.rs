@@ -60,6 +60,7 @@ fn setup() -> (World, CommunityId) {
         grudge_set_aside_until: 0,
         word: Vec::new(),
         runners: Vec::new(),
+        watch: 0.0,
     });
     w.overworld.sites.push(Site {
         id: 2,
@@ -86,6 +87,7 @@ fn setup() -> (World, CommunityId) {
         grudge_set_aside_until: 0,
         word: Vec::new(),
         runners: Vec::new(),
+        watch: 0.0,
     });
     (w, cid)
 }

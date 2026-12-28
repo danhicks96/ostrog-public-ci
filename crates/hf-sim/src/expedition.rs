@@ -88,6 +88,10 @@ pub struct Site {
     /// would arrive (or fall). Not written while empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub runners: Vec<(crate::ids::AgentId, u64)>,
+    /// How closely the camp watches those it holds, after somebody got away: the hands it had
+    /// to react with, easing off as there are fewer still held to watch.
+    #[serde(default, skip_serializing_if = "f32_is_zero")]
+    pub watch: f32,
 }
 
 /// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
@@ -450,6 +454,7 @@ impl Site {
             grudge_set_aside_until: 0,
             word: Vec::new(),
             runners: Vec::new(),
+            watch: 0.0,
         }
     }
 
@@ -494,4 +499,8 @@ pub fn road_incident(line: &str) -> Option<RoadIncident> {
         .iter()
         .find(|(s, _)| line.contains(s))
         .map(|(_, k)| *k)
+}
+
+fn f32_is_zero(x: &f32) -> bool {
+    *x == 0.0
 }
