@@ -152,10 +152,14 @@ fn decide(w: &mut World, i: usize, id: AgentId, lf: &LeftFrom, day: u64) {
     }
 }
 
-/// On foot toward home, when not already on the way.
+/// On foot toward home, when not already on the way. A meal, a drink or a sleep is finished
+/// first, and somebody lying hurt stays down.
 fn walk_home(w: &mut World, i: usize, home: TilePos) {
     let a = &w.agents[i];
-    if !a.path.is_empty() || a.is_moving() {
+    if !a.path.is_empty()
+        || a.is_moving()
+        || crate::systems::society::leaver_tending_need(&a.activity)
+    {
         return;
     }
     let target = w.grid.surface(home.x, home.y);
@@ -199,6 +203,7 @@ fn arrive(w: &mut World, i: usize, id: AgentId, lf: &LeftFrom, home: TilePos, da
             .sum::<f32>()
             / there.len() as f32;
         let kin = if kin_at_home(w, i, cid) { 0.3 } else { 0.0 };
+        // scaffold: the pull of what those there think of them, and of kin, on being taken back.
         (0.5 + 0.5 * mean + kin).clamp(0.05, 0.95)
     };
     let mut r = stream(w.meta.seed, &[purpose::THREATS, 0x80_11F, id.0 as u64, day]);

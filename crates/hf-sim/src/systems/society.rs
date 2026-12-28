@@ -252,6 +252,7 @@ pub fn turn_back_chance(w: &World, i: usize) -> f32 {
     };
     let warm = mean.max(0.0);
     let hurt = (-mean).max(0.0);
+    // scaffold: how much need, warmth and hurt count for, against `TURN_BACK_SCALE`.
     let pull = tries * (0.2 + 1.5 * need + 0.6 * warm);
     let held = 1.0 + 1.5 * hurt;
     let w = pull / held;
@@ -291,12 +292,14 @@ fn leaver_target_try(w: &World, p: TilePos, k: usize) -> TilePos {
 
 /// Route retries must not cut off a need action that the leaver has already chosen.
 /// Include the approach so the stripe at the end of the walk can start the action.
-fn leaver_tending_need(activity: &Activity) -> bool {
+/// Nor do they get somebody up who lies hurt where they fell (#198).
+pub(crate) fn leaver_tending_need(activity: &Activity) -> bool {
     match activity {
         Activity::Eating { .. }
         | Activity::Foraging { .. }
         | Activity::Drinking { .. }
-        | Activity::Sleeping { .. } => true,
+        | Activity::Sleeping { .. }
+        | Activity::Down { .. } => true,
         Activity::Going { then, .. } => leaver_tending_need(then),
         _ => false,
     }
@@ -550,6 +553,9 @@ pub fn exiles_return(w: &mut World) {
         a.leaving = false;
         a.bound_for = None;
         a.community = None;
+        // Coming back was their answer: `homeward` does not ask again whether they want to, and
+        // those at home judge them with their doubts (`judge_newcomers`, W601).
+        a.left_from = None;
         a.pos = at;
         a.from = at;
         a.path.clear();
@@ -665,11 +671,13 @@ fn judge_newcomers(w: &mut World) {
         // anyone on their way out of the valley.
         .filter(|a| a.band.is_none() && !a.leaving)
         // One who turned back is weighed by their own people (`homeward`), not as a stranger,
-        // until they have chosen to stay away.
+        // until they have chosen to stay away. `homeward` leaves out those who were sent away, so
+        // an exile who found no way out is judged here.
         .filter(|a| {
-            a.left_from
-                .as_ref()
-                .is_none_or(|l| l.choice == crate::homeward::Homeward::Away)
+            a.exiled
+                || a.left_from
+                    .as_ref()
+                    .is_none_or(|l| l.choice == crate::homeward::Homeward::Away)
         })
         // Nor is one kept after a fight (C76, siege.rs): ransomed or taken in in time.
         .filter(|a| a.held.is_none())

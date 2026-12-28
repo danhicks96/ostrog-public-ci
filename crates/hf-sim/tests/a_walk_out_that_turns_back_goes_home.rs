@@ -3,7 +3,9 @@
 //! strangers; or they stay away and a line says so.
 
 use hf_sim::events::EventKind;
+use hf_sim::homeward::{self, Homeward};
 use hf_sim::ids::TilePos;
+use hf_sim::mind::Activity;
 use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
 use hf_sim::world::gen::GenParams;
 use hf_sim::world::{Material, Tile};
@@ -194,4 +196,103 @@ fn a_small_child_with_a_parent_at_home_is_taken_back() {
     opinions(&mut w, i, -0.9);
     let (home, _) = follow_days(&mut w, i, at, 12);
     assert!(home, "the child was left belonging nowhere");
+}
+
+/// Somebody already on the way home, far off, with nothing in the way, doing `what` when the
+/// hourly look comes round; what they are doing after it.
+fn on_the_way_home(what: impl Fn(u64) -> Activity) -> (Activity, Activity) {
+    let at = TilePos::new(HOME.x + 28, HOME.y + 28, 2);
+    let (mut w, i) = walker(9830, at);
+    ring(&mut w, at, false);
+    w.agents[i].leaving = false;
+    w.agents[i].left_from.as_mut().unwrap().choice = Homeward::Heading;
+    w.meta.tick = TICKS_PER_HOUR * 22 + 700;
+    let before = what(w.meta.tick);
+    w.agents[i].activity = before.clone();
+    homeward::step(&mut w);
+    (before, w.agents[i].activity.clone())
+}
+
+#[test]
+fn nobody_going_home_is_got_up_from_sleep_a_meal_a_drink_or_a_hurt() {
+    for what in [
+        |t: u64| Activity::Sleeping {
+            bed: None,
+            until: t + 5 * TICKS_PER_HOUR,
+        },
+        |t: u64| Activity::Down {
+            until: t + 5 * TICKS_PER_HOUR,
+        },
+        |_| Activity::Drinking {
+            ticks_left: 50,
+            back: None,
+            source: None,
+        },
+        |_| Activity::Foraging {
+            plant: TilePos::new(HOME.x + 28, HOME.y + 28, 2),
+            ticks_left: 50,
+        },
+    ] {
+        let (before, after) = on_the_way_home(what);
+        assert_eq!(before, after);
+    }
+    // With nothing else to do, they walk on.
+    let (_, after) = on_the_way_home(|_| Activity::Idle);
+    assert!(matches!(after, Activity::Wandering { .. }), "{after:?}");
+}
+
+/// Three hours of standing at `at`, near enough for those at home to judge them.
+fn stand(w: &mut World, i: usize, at: TilePos) {
+    for _ in 0..3 * TICKS_PER_HOUR {
+        w.agents[i].path.clear();
+        w.agents[i].pos = at;
+        w.agents[i].from = at;
+        w.step();
+    }
+}
+
+/// Whether the camp has judged them as it judges a newcomer (`society::judge_newcomers`).
+fn judged(w: &World, i: usize) -> bool {
+    let cid = w.communities[0].id.0;
+    w.agents[i].community.is_some()
+        || w.agents[i]
+            .work_cooldowns
+            .contains_key(&(0x4000_0000 | cid))
+}
+
+#[test]
+fn an_exile_who_finds_no_way_out_is_still_judged_by_those_at_home() {
+    let at = TilePos::new(HOME.x + 5, HOME.y, 2);
+    let (mut w, i) = walker(9831, at);
+    ring(&mut w, at, false);
+    // Sent out, and turned back.
+    w.agents[i].exiled = true;
+    w.agents[i].leaving = false;
+    stand(&mut w, i, at);
+    assert!(judged(&w, i), "left belonging nowhere, and nobody asks");
+}
+
+#[test]
+fn an_exile_who_came_back_is_judged_by_those_at_home() {
+    let at = TilePos::new(HOME.x + 5, HOME.y, 2);
+    let (mut w, i) = walker(9832, at);
+    ring(&mut w, at, false);
+    // Gone from the territory, missing one of those at home and at odds with the rest.
+    opinions(&mut w, i, -0.6);
+    let dear = w.agents.iter().find(|a| a.community.is_some()).unwrap().id;
+    w.agents[i].relationships.entry(dear).or_default().opinion = 0.9;
+    w.agents[i].alive = false;
+    w.agents[i].exiled = true;
+    w.agents[i].leaving = false;
+    let mut day = 1;
+    while !w.agents[i].alive {
+        assert!(day < 20 * 400, "never came back");
+        w.meta.tick = day * TICKS_PER_DAY + 5_000;
+        hf_sim::systems::society::exiles_return(&mut w);
+        day += 1;
+    }
+    // They have walked home. Nobody asks them again whether they want to.
+    w.agents[i].activity = Activity::Idle;
+    stand(&mut w, i, at);
+    assert!(judged(&w, i), "back home, and nobody judges them");
 }

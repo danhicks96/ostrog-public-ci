@@ -301,6 +301,10 @@ fn active_food_water_and_rest_actions_are_not_replaced_by_an_exit_route() {
             bed: None,
             until: w.meta.tick + TICKS_PER_HOUR,
         },
+        // Lying hurt where they fell: nobody walks out on that (#198).
+        Activity::Down {
+            until: w.meta.tick + TICKS_PER_HOUR,
+        },
     ];
     for activity in actions {
         w.agents[i].activity = activity.clone();
