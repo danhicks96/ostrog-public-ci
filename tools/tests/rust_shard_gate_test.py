@@ -23,23 +23,26 @@ class RustShardGate(unittest.TestCase):
         self.assertIn("fail-fast: false", shard)
         self.assertIn('nextest run --workspace --profile default --test-threads 2 --partition "slice:$NEXTEST_SLICE/3"', shard)
         self.assertIn("Generate required ephemeral test PNGs", shard)
-        self.assertIn("needs: [changes, rust-shards]", job("rust"))
+        self.assertIn("needs: [changes, docs-flags, rust-shards]", job("rust"))
         self.assertIn("SHARDS: ${{ needs.rust-shards.result }}", job("rust"))
+        self.assertIn("REFERENCE: ${{ needs.docs-flags.result }}", job("rust"))
 
     def test_only_a_complete_success_passes_the_verdict(self):
         shell = textwrap.dedent(job("rust").split("        run: |\n", 1)[1])
-        for classifier, shards, expected in (
-            ("success", "success", 0),
-            ("success", "failure", 1),
-            ("success", "cancelled", 1),
-            ("success", "skipped", 1),
-            ("failure", "skipped", 1),
-            ("", "", 1),
+        for classifier, reference, shards, expected in (
+            ("success", "success", "success", 0),
+            ("success", "success", "failure", 1),
+            ("success", "success", "cancelled", 1),
+            ("success", "success", "skipped", 1),
+            ("failure", "success", "skipped", 1),
+            ("success", "failure", "success", 1),
+            ("success", "cancelled", "success", 1),
+            ("", "", "", 1),
         ):
-            with self.subTest(classifier=classifier, shards=shards):
+            with self.subTest(classifier=classifier, reference=reference, shards=shards):
                 proc = subprocess.run(
                     ["bash", "-ec", shell],
-                    env={"CLASSIFIER": classifier, "SHARDS": shards},
+                    env={"CLASSIFIER": classifier, "REFERENCE": reference, "SHARDS": shards},
                     check=False,
                     capture_output=True,
                     text=True,

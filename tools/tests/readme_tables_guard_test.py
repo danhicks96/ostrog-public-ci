@@ -4,6 +4,7 @@ from pathlib import Path
 import importlib.util
 import tempfile
 import unittest
+from unittest import mock
 
 GENERATOR = Path(__file__).resolve().parents[1] / "docs" / "readme_tables.py"
 
@@ -61,6 +62,71 @@ class VanishedSourceTest(unittest.TestCase):
             any("AGENT_STRIDE const not found" in w for w in self.rt.WARNINGS),
             f"warnings were: {self.rt.WARNINGS}",
         )
+
+
+class ReferencePolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.rt = load_generator()
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.reference = Path(self.temp.name) / "REFERENCE.md"
+        self.rt.README = str(self.reference)
+        self.names = ("strings-sim", "strings-client", "assets", "bridge", "pipeline")
+        self.initial = "hand written\n" + "".join(
+            f"<!-- BEGIN GENERATED: {name} -->\nold\n<!-- END GENERATED: {name} -->\n"
+            for name in self.names
+        )
+        self.reference.write_text(self.initial)
+
+    def run_policy(self, args, event="pull_request", head="fix/example", warn=False, maps_ok=True):
+        with mock.patch.dict(self.rt.os.environ, {"GITHUB_EVENT_NAME": event, "GITHUB_HEAD_REF": head}), \
+             mock.patch.object(self.rt.sys, "argv", ["readme_tables.py", *args]), \
+             mock.patch.object(self.rt, "update_save_map", return_value=maps_ok) as maps, \
+             mock.patch.object(self.rt, "strings_sim", return_value="new sim"), \
+             mock.patch.object(self.rt, "strings_client", return_value="new client"), \
+             mock.patch.object(self.rt, "assets", return_value="new assets"), \
+             mock.patch.object(self.rt, "bridge", return_value="new bridge"), \
+             mock.patch.object(self.rt, "pipeline", return_value="new pipeline"):
+            self.rt.WARNINGS[:] = ["missing source"] if warn else []
+            self.rt.main()
+            maps.assert_called_once_with(True)
+
+    def test_ordinary_pr_permits_only_generated_drift(self):
+        self.run_policy(["--ci"])
+        self.assertEqual(self.reference.read_text(), self.initial)
+        self.run_policy(["--validate-reference"])
+        self.assertEqual(self.reference.read_text(), self.initial)
+
+    def test_train_main_and_explicit_strict_reject_stale_text(self):
+        for args, event, head in (
+                (["--ci"], "pull_request", "chore/train-75"),
+                (["--ci"], "push", ""),
+                (["--ci"], "schedule", ""),
+                (["--check"], "pull_request", "fix/example")):
+            with self.subTest(event=event, head=head, args=args), self.assertRaises(SystemExit):
+                self.run_policy(args, event, head)
+            self.assertEqual(self.reference.read_text(), self.initial)
+
+    def test_real_warning_rejects_both_modes_and_never_writes(self):
+        for head in ("fix/example", "chore/train-75"):
+            with self.subTest(head=head), self.assertRaises(SystemExit):
+                self.run_policy(["--ci"], head=head, warn=True)
+            self.assertEqual(self.reference.read_text(), self.initial)
+
+    def test_save_map_strict_even_on_ordinary_pr(self):
+        with self.assertRaises(SystemExit):
+            self.run_policy(["--ci"], maps_ok=False)
+        self.assertEqual(self.reference.read_text(), self.initial)
+
+    def test_ci_reference_gate_is_unconditional_and_not_in_rust_shard(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+        docs = workflow.split("\n  docs-flags:\n", 1)[1].split("\n  export-structure:\n", 1)[0]
+        self.assertNotIn("\n    if:", docs)
+        self.assertIn("readme_tables.py --check-maps", docs)
+        self.assertIn("readme_tables.py --ci", docs)
+        self.assertIn("tools/ci_source_assets.py", docs)
+        rust = workflow.split("\n  rust-shards:\n", 1)[1].split("\n  rust:\n", 1)[0]
+        self.assertNotIn("README tables", rust)
 
 
 if __name__ == "__main__":

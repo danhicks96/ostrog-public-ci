@@ -56,19 +56,42 @@ jobs:
           echo "code=$c" >> "$GITHUB_OUTPUT"
 
   docs-flags:
+    # Always runs, including docs-only PRs. Validate source contracts before
+    # spending hours on the Rust suite; train PRs also require exact table bytes.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: python3 -I tools/docs/readme_flags.py
+      - run: python3 -I tools/docs/readme_tables.py --check-maps
+      - run: python3 -I tools/tests/readme_tables_guard_test.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r tools/requirements-ci-art.txt
+      - name: Generate reference test assets
+        run: python3 tools/ci_source_assets.py
+      - name: Validate reference contracts
+        run: python3 -I tools/docs/readme_tables.py --ci
       - run: python3 -I tools/tests/event_inventory_test.py
       - run: python3 -I tools/docs/event_inventory.py --check
       - run: python3 -I tools/tests/ci_changes_test.py
       - run: python3 -I tools/tests/changes_job_test.py
       - run: python3 -I tools/tests/rust_shard_gate_test.py
       - run: python3 -I tools/tests/digest_job_test.py
+      - run: python3 -I tools/tests/fixlog_test.py
+      - name: Validate fix-log entries
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [[ "$EVENT" != pull_request || "$BRANCH" == chore/train-* ]]; then
+            python3 -I tools/docs/fixlog.py --require-folded
+          else
+            python3 -I tools/docs/fixlog.py
+          fi
 
   export-structure:
     # Structural absence check only; not privacy, rights, build or publication clearance.
@@ -151,17 +174,12 @@ jobs:
           }
       - run: cargo test --workspace --doc
         if: matrix.shard == 1
-      - name: README tables
-        if: matrix.shard == 1
-        run: |
-          python3 -I tools/tests/readme_tables_guard_test.py
-          python3 -I tools/docs/readme_tables.py --check || {
-            python3 -I tools/docs/readme_tables.py && git --no-pager diff docs/REFERENCE.md; exit 1; }
 
   rust:
     # Preserve one verdict for the complete Rust suite, even if a slice fails
-    # or is cancelled. Docs-only changes still follow the existing cheap path.
-    needs: [changes, rust-shards]
+    # or is cancelled. Docs-only changes still follow the existing cheap path. `rust` is a required
+    # check and `docs-flags` is not, so the reference tables count here too.
+    needs: [changes, docs-flags, rust-shards]
     if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -169,10 +187,11 @@ jobs:
       - name: Check that every slice and required preflight passed
         env:
           CLASSIFIER: ${{ needs.changes.result }}
+          REFERENCE: ${{ needs.docs-flags.result }}
           SHARDS: ${{ needs.rust-shards.result }}
         run: |
-          if [ "$CLASSIFIER" != success ] || [ "$SHARDS" != success ]; then
-            printf 'Rust evidence incomplete: classifier=%s shards=%s\n' "$CLASSIFIER" "$SHARDS" >&2
+          if [ "$CLASSIFIER" != success ] || [ "$REFERENCE" != success ] || [ "$SHARDS" != success ]; then
+            printf 'Rust evidence incomplete: classifier=%s reference=%s shards=%s\n' "$CLASSIFIER" "$REFERENCE" "$SHARDS" >&2
             exit 1
           fi
 
