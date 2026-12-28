@@ -2252,3 +2252,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"
+
+[[site]]
+id = "FROZE-HEARTH-01"
+file = "systems/decide.rs"
+function = "consider_work"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-1"
+forces = "how much sooner a cold person takes the order to feed a dead hearth: nothing above warmth 0.5, rising to 4x at none, fixed"

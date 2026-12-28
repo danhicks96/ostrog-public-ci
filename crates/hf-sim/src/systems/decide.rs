@@ -5180,6 +5180,13 @@ fn choose(
                 | K::Chop => base * survive * if roofless { 1.6 } else { 1.0 },
                 K::Sow | K::Harvest | K::Cook => base * survive * if short { 1.4 } else { 1.0 },
                 K::Hunt(_) | K::Fish | K::Snare => base * survive * if short { 1.4 } else { 1.0 },
+                // A cold person feeds the dead hearth sooner, the colder they are: nobody
+                // freezes beside a fire they could have lit (FROZE-1; the weight grows to
+                // four times as warmth falls from 0.5 to nothing).
+                K::FuelHearth(_) => {
+                    // scaffold: forces the cold person's pull to a dead hearth: nothing above warmth 0.5, rising to 4x at none.
+                    base * survive * (1.0 + 6.0 * (0.5 - a.needs.warmth).max(0.0))
+                }
                 _ => base,
             };
             // Some go toward a fire and some away from it, by what they believe about fire.
