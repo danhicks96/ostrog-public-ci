@@ -6915,11 +6915,13 @@ Tracking issue: [#1693](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1662 · Natural wildlife deaths skip carrion creation
 
-**Milestone:** Living world · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Living world · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2087](https://github.com/danhicks96/ostrog-public-ci/pull/2087)
 
 Tracking issue: [#1694](https://github.com/danhicks96/ostrog-public-ci/issues/1694). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** Compare a staged natural death and a death that currently creates carrion. Both create at most one set of remains, while unnamed old-age deaths need not add watcher feed noise. Keep scavenger and decay controls.
+
+**Verification:** #2087 merged in train 62 (#2113, `0e33e499`), and the staged comparison the acceptance asks for was added in train 63 (#2127, `b28545bb`). `a_quiet_old_age_death_leaves_one_carrion_and_no_public_death_event.rs::a_quiet_old_age_death_leaves_one_carrion_and_no_public_death_event`, `a_quiet_death_and_a_snared_death_each_leave_one_set_of_remains.rs::a_quiet_death_and_a_snared_death_each_leave_one_set_of_remains`, with `both_carcasses_decay_the_same_way` and `a_crow_is_drawn_to_the_quiet_death_while_it_lies_and_not_after` in the same file as the decay and scavenger controls, passed on those trains' four required checks. The issue (#1694) is closed.
 
 ### OST-1663 · Surface grazers ignore approaching animal predators in the flee check
 
