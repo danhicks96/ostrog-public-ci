@@ -2007,3 +2007,38 @@ fn somebody_who_has_let_go_of_hope_does_not_go_to_fetch_the_captive() {
         "hope {hope} vs let go {gone}"
     );
 }
+
+// ---- What the camp does and what people at home and on the road can know, through the calls the
+// game itself makes ----
+
+fn holding(w: &mut World, site: u32) -> &mut hf_sim::expedition::Site {
+    w.overworld.sites.iter_mut().find(|x| x.id == site).unwrap()
+}
+
+#[test]
+fn a_captive_whose_partner_is_held_beside_them_marries_in_no_more_than_one_whose_partner_is_home() {
+    let beside = |w: &mut World, c: AgentId, site: u32| {
+        wed_scene(w, c, site, 30, true);
+        let p = w
+            .overworld
+            .away
+            .iter()
+            .find(|a| a.id == c)
+            .and_then(|a| a.partner)
+            .unwrap();
+        let i = w.agents.iter().position(|a| a.id == p).unwrap();
+        let a = w.agents.remove(i);
+        w.overworld.away.push(a);
+        let st = holding(w, site);
+        let since = st.captives.iter().find(|(x, _)| *x == c).unwrap().1;
+        st.captives.push((p, since));
+    };
+    let single = marries(|w, c, s| wed_scene(w, c, s, 30, false), 3000);
+    let home = marries(|w, c, s| wed_scene(w, c, s, 30, true), 3000);
+    let held = marries(beside, 3000);
+    assert!(single > 20, "control: some do ({single})");
+    assert!(
+        held <= home,
+        "beside them {held}, at home {home}, single {single}"
+    );
+}

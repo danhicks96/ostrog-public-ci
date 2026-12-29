@@ -1309,8 +1309,8 @@ pub fn ask_at(
 }
 
 /// W1373-K: a grown person held long enough may marry an unwed member of the camp. They weigh
-/// the weeks held, a husband or wife at home, kin held with them, how bold they are; the camp
-/// weighs its want of hands and the member's own temper. They are then no longer held.
+/// the weeks held, a husband or wife at home or held too, kin held with them, how bold they are;
+/// the camp weighs its want of hands and the member's own temper. They are then no longer held.
 pub fn married_in_daily(w: &mut World) {
     let tick = w.meta.tick;
     let seed = w.meta.seed;
@@ -1328,12 +1328,8 @@ pub fn married_in_daily(w: &mut World) {
         if a.is_child(tick) {
             continue;
         }
-        let at_home = a.partner.is_some_and(|p| {
-            !w.overworld
-                .sites
-                .iter()
-                .any(|s| s.captives.iter().any(|(x, _)| *x == p))
-        });
+        // A husband or wife holds them back wherever they are: at home, or held too.
+        let married = a.partner.is_some();
         let kin_held = a
             .children
             .iter()
@@ -1355,8 +1351,8 @@ pub fn married_in_daily(w: &mut World) {
             continue;
         };
         let m = &s.members[mi];
-        // scaffold: forces how a held person weighs marrying in: a husband or wife at home counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and one fixed factor of a tenth a morning scales it into a day's weight.
-        let loyal = if at_home { 0.2 } else { 1.0 };
+        // scaffold: forces how a held person weighs marrying in: a husband or wife counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and one fixed factor of a tenth a morning scales it into a day's weight.
+        let loyal = if married { 0.2 } else { 1.0 };
         let want = 1.0 / (1.0 + s.people as f32 / 10.0);
         let kind = 1.0 - m.temper * 0.5;
         let weight =

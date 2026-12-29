@@ -2431,7 +2431,7 @@ function = "married_in_daily"
 category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
-forces = "how a held grown person weighs marrying into the camp: a husband or wife at home counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and a tenth a morning scales it into a day's weight"
+forces = "how a held grown person weighs marrying into the camp: a husband or wife counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and a tenth a morning scales it into a day's weight"
 
 [[site]]
 id = "W1373O-WED-GO-01"
