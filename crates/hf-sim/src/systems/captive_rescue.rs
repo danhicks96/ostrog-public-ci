@@ -100,7 +100,8 @@ fn wants_to_go(
     let depend = 1.0 / (1.0 + 0.4 * dependants);
     let strain = (1.0 - 0.6 * (1.0 - p.needs.hunger)) * (1.0 - 0.4 * (1.0 - p.needs.rest));
     let supplies = 0.4 + 0.6 * food;
-    // Word of whether they live: believed dead, the going slackens; told alive, it quickens.
+    // Word of whether they live: believed dead, the going slackens; told alive, it quickens, but
+    // not by the word that they have made a life there, which says that they live as well.
     let news = p
         .accounts
         .iter()
@@ -130,7 +131,12 @@ fn wants_to_go(
         * strain
         * supplies
         * trail
-        * (1.0 + news)
+        * (1.0
+            + if news > 0.0 {
+                (news - wed).max(0.0)
+            } else {
+                news
+            })
         * (1.0 - 0.5 * wed)
         * if let_go { 0.1 } else { 1.0 })
     .clamp(0.0, 1.0)

@@ -2620,3 +2620,25 @@ fn a_party_finds_somebody_who_was_taken_in_and_lives_there() {
     }
     assert_eq!((met, missed), (60, 0), "they live there and are seen");
 }
+
+#[test]
+fn kin_told_of_the_marriage_as_word_of_it_comes_go_less_than_kin_told_nothing() {
+    let s = scene();
+    // Whoever says that they married there says that they live (`ask_at`).
+    let going = |said: f32| {
+        let n = goers(&s, 400, |w| {
+            for a in &mut w.agents {
+                for clue in a.accounts.iter_mut().filter_map(|x| x.capture.as_mut()) {
+                    (clue.news, clue.wed) = (said, said);
+                }
+            }
+        });
+        n.get(&s.partner).copied().unwrap_or(0)
+    };
+    let (none, told) = (going(0.0), going(0.8));
+    assert!(none > 40, "control: some go ({none})");
+    assert!(
+        none as f32 > told as f32 * 1.2,
+        "told nothing {none} against told of the marriage {told}"
+    );
+}
