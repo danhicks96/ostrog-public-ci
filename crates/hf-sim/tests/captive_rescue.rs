@@ -2042,3 +2042,34 @@ fn a_captive_whose_partner_is_held_beside_them_marries_in_no_more_than_one_whose
         "beside them {held}, at home {home}, single {single}"
     );
 }
+
+#[test]
+fn nobody_under_eighteen_marries_in_and_no_member_under_eighteen_is_married() {
+    let aged = |years: u64, member: u8| {
+        marries(
+            move |w, c, site| {
+                wed_scene(w, c, site, 30, false);
+                let now = 30 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+                if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == c) {
+                    let year =
+                        (hf_sim::time::TICKS_PER_YEAR as f64 / w.meta.life_speed as f64) as i64;
+                    a.born = now as i64 - year * years as i64 - year / 2;
+                    assert_eq!(a.age_years(now), years);
+                }
+                holding(w, site).members = vec![hf_sim::camp_members::Member {
+                    age: member,
+                    female: false,
+                    parent: None,
+                    temper: 0.5,
+                    want: hf_sim::camp_members::Want::Hands,
+                    spouse: None,
+                }];
+            },
+            3000,
+        )
+    };
+    let grown = aged(18, 18);
+    assert!(grown > 20, "control: at eighteen some do ({grown})");
+    assert_eq!(aged(17, 30), 0, "a captive of seventeen");
+    assert_eq!(aged(30, 17), 0, "a member of seventeen");
+}

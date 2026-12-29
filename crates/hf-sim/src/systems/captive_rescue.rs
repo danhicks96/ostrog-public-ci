@@ -1308,6 +1308,10 @@ pub fn ask_at(
     }
 }
 
+/// Neither the held person nor the member of the camp marries before this age, in years: a floor
+/// meant to stay, whatever the weights below become.
+const WED_FROM: u64 = 18;
+
 /// W1373-K: a grown person held long enough may marry an unwed member of the camp. They weigh
 /// the weeks held, a husband or wife at home or held too, kin held with them, how bold they are;
 /// the camp weighs its want of hands and the member's own temper. They are then no longer held.
@@ -1325,7 +1329,7 @@ pub fn married_in_daily(w: &mut World) {
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
             continue;
         };
-        if a.is_child(tick) {
+        if a.is_child(tick) || a.age_years(tick) < WED_FROM {
             continue;
         }
         // A husband or wife holds them back wherever they are: at home, or held too.
@@ -1345,9 +1349,11 @@ pub fn married_in_daily(w: &mut World) {
         let fit = a.needs.hunger * a.needs.rest;
         crate::camp_members::ensure(w, si);
         let s = &w.overworld.sites[si];
-        let Some(mi) = s.members.iter().position(|m| {
-            m.spouse.is_none() && m.age >= 16 && m.parent.is_none_or(|_| m.age >= 18)
-        }) else {
+        let Some(mi) = s
+            .members
+            .iter()
+            .position(|m| m.spouse.is_none() && u64::from(m.age) >= WED_FROM)
+        else {
             continue;
         };
         let m = &s.members[mi];
