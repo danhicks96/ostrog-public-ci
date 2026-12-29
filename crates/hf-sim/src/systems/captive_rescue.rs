@@ -1123,11 +1123,18 @@ pub fn pass_word(w: &mut World, from: usize, to: usize) {
     let (from_id, to_id) = (w.overworld.sites[from].id, w.overworld.sites[to].id);
     let words = w.overworld.sites[from].word.clone();
     for word in words {
+        // What they hold of it already: nothing new to hear unless this is of a later taking, or
+        // of what became of them since.
+        let held = w.overworld.sites[to]
+            .word
+            .iter()
+            .position(|x| x.captive == word.captive);
         if word.by == to_id
-            || w.overworld.sites[to]
-                .word
-                .iter()
-                .any(|x| x.captive == word.captive)
+            || held.is_some_and(|k| {
+                let had = &w.overworld.sites[to].word[k];
+                had.at > word.at
+                    || (had.at == word.at && had.dead >= word.dead && had.wed >= word.wed)
+            })
         {
             continue;
         }
@@ -1156,14 +1163,30 @@ pub fn pass_word(w: &mut World, from: usize, to: usize) {
         )
         .passed
         {
-            w.overworld.sites[to]
-                .word
-                .push(crate::expedition::RaidWord {
-                    told_by: Some(from_id),
-                    ..word
-                });
+            let told = crate::expedition::RaidWord {
+                told_by: Some(from_id),
+                ..word
+            };
+            match held.map(|k| &mut w.overworld.sites[to].word[k]) {
+                Some(had) if had.at == told.at => {
+                    had.dead |= told.dead;
+                    had.wed |= told.wed;
+                }
+                Some(had) => *had = told,
+                None => w.overworld.sites[to].word.push(told),
+            }
         }
     }
+}
+
+/// Whether `who`, carried off at `since`, has come home after it.
+fn home_since(w: &World, who: AgentId, since: u64) -> bool {
+    w.agents.iter().any(|a| a.id == who && a.alive)
+        || w.overworld
+            .away
+            .iter()
+            .chain(w.agents.iter())
+            .any(|a| a.id == who && a.home_from_road > since)
 }
 
 fn opposite(e: crate::expedition::Edge) -> crate::expedition::Edge {
@@ -1197,12 +1220,7 @@ pub fn ask_at(
     };
     let words = w.overworld.sites[si].word.clone();
     for word in words {
-        let held = w
-            .overworld
-            .sites
-            .iter()
-            .any(|s| s.captives.iter().any(|(a, _)| *a == word.captive));
-        if word.by == site.id || !held {
+        if word.by == site.id {
             continue;
         }
         let Some(raiders) = w.overworld.site(word.by).cloned() else {
@@ -1217,10 +1235,14 @@ pub fn ask_at(
                     .iter()
                     .chain(w.agents.iter())
                     .find(|a| a.id == *m)?;
-                let knows = p
-                    .accounts
-                    .iter()
-                    .any(|a| a.of == Some(word.captive) && a.capture.is_some());
+                // They ask while the one taken has not come home that they know of, whatever has
+                // become of them where they were held.
+                let knows = p.accounts.iter().any(|a| {
+                    a.of == Some(word.captive)
+                        && a.capture
+                            .as_ref()
+                            .is_some_and(|c| !home_since(w, word.captive, c.captured_at))
+                });
                 let dear = closeness(p, word.captive);
                 (knows && dear > 0.0).then_some((dear, p.id))
             })

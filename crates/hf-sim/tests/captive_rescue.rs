@@ -2318,3 +2318,103 @@ fn a_traveller_gives_only_what_the_road_home_can_spare() {
     }
     assert!(told >= 15, "control: some are told all the same ({told})");
 }
+
+/// The captive has married into the camp, as `married_in_daily` leaves it: off the held roll, on
+/// the member's record, and known to the camp's own people.
+fn marry_in(s: &Scene, w: &mut World) {
+    let mut word = own_word(s, w);
+    word.wed = true;
+    let site = holding(w, s.site);
+    site.captives.retain(|(a, _)| *a != s.captive);
+    site.word.retain(|x| x.captive != s.captive);
+    site.word.push(word);
+    site.members = vec![hf_sim::camp_members::Member {
+        age: 30,
+        female: false,
+        parent: None,
+        temper: 0.5,
+        want: hf_sim::camp_members::Want::Hands,
+        spouse: Some(s.captive),
+    }];
+}
+
+#[test]
+fn a_traveller_is_told_that_the_captive_married_there_once_they_are_off_the_held_roll() {
+    let s = scene();
+    let (_, dead, wed) = a_trader_asks(&s, 60, |w, neighbour| {
+        marry_in(&s, w);
+        holding(w, neighbour)
+            .word
+            .iter_mut()
+            .for_each(|x| x.wed = true);
+    });
+    assert!(wed >= 20, "told they married: {wed} of 60");
+    assert_eq!(dead, 0);
+}
+
+#[test]
+fn a_traveller_is_told_that_the_captive_died_there() {
+    let s = scene();
+    let (_, dead, wed) = a_trader_asks(&s, 60, |w, neighbour| {
+        let ix = w
+            .overworld
+            .away
+            .iter()
+            .position(|a| a.id == s.captive)
+            .unwrap();
+        let mut a = w.overworld.away.remove(ix);
+        a.alive = false;
+        w.agents.push(a);
+        holding(w, s.site).captives.clear();
+        holding(w, neighbour)
+            .word
+            .iter_mut()
+            .for_each(|x| x.dead = true);
+    });
+    assert!(dead >= 20, "told they died: {dead} of 60");
+    assert_eq!(wed, 0);
+}
+
+#[test]
+fn a_place_that_heard_of_the_taking_hears_later_that_they_married_or_died() {
+    let s = scene();
+    let (mut wed, mut dead, mut undone) = (0, 0, 0);
+    for k in 0..200u64 {
+        let mut w = s.w.clone();
+        w.meta.tick = (30 + k) * TICKS_PER_DAY;
+        let of = |w: &World, own: bool| {
+            w.overworld
+                .sites
+                .iter()
+                .position(|x| (x.id == s.site) == own)
+                .unwrap()
+        };
+        let (a, b) = (of(&w, true), of(&w, false));
+        let first = own_word(&s, &w);
+        w.overworld.sites[b].word = vec![hf_sim::expedition::RaidWord {
+            told_by: Some(s.site),
+            ..first.clone()
+        }];
+        dealings_with(&mut w.overworld.sites[b], s.site, 6);
+        let b_id = w.overworld.sites[b].id;
+        dealings_with(&mut w.overworld.sites[a], b_id, 6);
+        w.overworld.sites[a].word = vec![hf_sim::expedition::RaidWord {
+            wed: k % 2 == 0,
+            dead: k % 2 == 1,
+            ..first
+        }];
+        // The old word going the other way takes nothing back.
+        hf_sim::systems::captive_rescue::pass_word(&mut w, b, a);
+        undone +=
+            u32::from(!w.overworld.sites[a].word[0].wed && !w.overworld.sites[a].word[0].dead);
+        hf_sim::systems::captive_rescue::pass_word(&mut w, a, b);
+        assert_eq!(w.overworld.sites[b].word.len(), 1, "one word of one taking");
+        wed += u32::from(w.overworld.sites[b].word[0].wed);
+        dead += u32::from(w.overworld.sites[b].word[0].dead);
+    }
+    assert!(
+        wed > 50 && dead > 50,
+        "married {wed}, died {dead}, of 100 each"
+    );
+    assert_eq!(undone, 0);
+}
