@@ -713,6 +713,8 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Held | held | Major | {agent}, hurt in the fight, was taken and kept at the houses. |
 | Ransomed | ransomed | Major | {site} paid {food} meals for {agent}, who went home to them. |
 | TookIn | took_in | Major | Nobody came for {agent}, and the region took them in as one of its own. |
+| BecameTheirOwn | became_their_own | Major | {agent} was held at {site} so long that they became one of its own. |
+| MarriedIn | married_in | Major | {agent} was held at {site} so long that they married one of its people. |
 | Returned | returned | Major | {agent} came home, let go by {site}. |
 | Followed | followed | Notable | The region looked to {agent} {domain}. |
 | Accused | accused | Notable | {by} accused {of} of {what}. |
@@ -1413,7 +1415,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4829 strings (click to open)</summary>
+<details><summary>4859 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -1466,6 +1468,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | accounts.rs | accounts.on_talk.2 |
 | accounts.rs | {}, {phrase} |
 | accounts.rs | accounts.unsettled |
+| accounts.rs | spoke with {} of whether {name} lives |
+| accounts.rs | one still hopes and one has given up, and it drew them closer |
+| accounts.rs | one still hopes and one has given up, and it left a sore place |
 | accounts.rs | someone |
 | accounts.rs | someone |
 | accounts.rs | saw it |
@@ -3920,6 +3925,29 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/arms.rs | worn out |
 | systems/beliefs.rs | starvation |
 | systems/bring.rs | take what they picked to the store |
+| systems/captive_rescue.rs | to go after one carried off to {} |
+| systems/captive_rescue.rs | set out {label} |
+| systems/captive_rescue.rs | at {}: found {} married there, who chose to stay |
+| systems/captive_rescue.rs | at {}: the one they came for was not there |
+| systems/captive_rescue.rs | at {}: watched, counted about {} there, saw {} alive, and turned for home with word of where |
+| systems/captive_rescue.rs | spoke for them, with food to offer |
+| systems/captive_rescue.rs | crept in |
+| systems/captive_rescue.rs | fought their way in |
+| systems/captive_rescue.rs | at {}: {} and brought {} out |
+| systems/captive_rescue.rs | at {}: {} and could not get {} out |
+| systems/captive_rescue.rs | captive_rescue.captive_life |
+| systems/captive_rescue.rs | died among those who held them |
+| systems/captive_rescue.rs | captive_rescue.slip_away.try |
+| systems/captive_rescue.rs | captive_rescue.slip_away.through |
+| systems/captive_rescue.rs | captive_rescue.slip_away.lost |
+| systems/captive_rescue.rs | lost on the road |
+| systems/captive_rescue.rs | captive_rescue.taken_in |
+| systems/captive_rescue.rs | them |
+| systems/captive_rescue.rs | captive_rescue.pass_word |
+| systems/captive_rescue.rs | captive_rescue.ask_at |
+| systems/captive_rescue.rs | captive_rescue.ask_at.rival |
+| systems/captive_rescue.rs | captive_rescue.married_in |
+| systems/captive_rescue.rs | captive_rescue.let_go |
 | systems/childhood.rs | childhood.step |
 | systems/combat.rs | on the hunt |
 | systems/combat.rs | combat.blow_lands |
@@ -4163,6 +4191,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/expedition.rs | to trade {} at {} |
 | systems/expedition.rs | to find {} |
 | systems/expedition.rs | to fetch {} from {} |
+| systems/expedition.rs | to go after one carried off to {} |
 | systems/expedition.rs | set out {label} |
 | systems/expedition.rs | nobody came to the gathering; the journey was given up |
 | systems/expedition.rs | returned |
@@ -5331,6 +5360,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs | ransomed |
 | view/history.rs | took_in |
 | view/history.rs | returned |
+| view/history.rs | became_their_own |
+| view/history.rs | married_in |
 | view/history.rs | divided |
 | view/history.rs | exiled |
 | view/history.rs | followed |
@@ -5710,6 +5741,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/known_world.rs | to trade |
 | view/known_world.rs | to look |
 | view/known_world.rs | to fetch what is wanted |
+| view/known_world.rs | to go after one carried off |
 | view/known_world.rs | A caravan of {} gone to {to} {what} /  |
 | view/known_world.rs | {} gone to {to}, {why} /  |
 | view/known_world.rs | Nobody is away. /  |

@@ -2253,6 +2253,7 @@ off_class = "norm-needs-design"
 decision_row = "—"
 forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"
 
+[[site]]
 id = "W1373-SIGNS-LORE-01"
 file = "systems/captive_rescue.rs"
 function = "daily"
