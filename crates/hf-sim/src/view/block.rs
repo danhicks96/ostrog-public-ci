@@ -564,14 +564,12 @@ fn describe_temperature(w: &World, p: TilePos, surface_z: i32) -> String {
     }
 
     let near_hearth = w.structures.iter().any(|s| {
-        s.active_on(&w.grid)
-            && matches!(
-                s.kind,
-                StructureKind::Hearth
-                    | StructureKind::Smelter
-                    | StructureKind::Furnace
-                    | StructureKind::Kiln
-            )
+        (s.gives_heat(&w.grid)
+            || s.active
+                && matches!(
+                    s.kind,
+                    StructureKind::Smelter | StructureKind::Furnace | StructureKind::Kiln
+                ))
             && s.pos.z == p.z
             && s.pos.dist(p) <= 5
     });

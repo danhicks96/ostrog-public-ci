@@ -1270,6 +1270,17 @@ pub(crate) fn idx(w: &World, id: AgentId) -> Option<usize> {
     w.agents.iter().position(|a| a.id == id && a.alive)
 }
 
+/// Whether `a` is drinking or eating, or walking to do it: what they chose to do for a need.
+fn on_need_errand(a: &crate::agents::Agent) -> bool {
+    match &a.activity {
+        Activity::Drinking { .. } | Activity::Eating { .. } => true,
+        Activity::Going { then, .. } => {
+            matches!(**then, Activity::Drinking { .. } | Activity::Eating { .. })
+        }
+        _ => false,
+    }
+}
+
 /// Set them walking to `to`; false when there is no way there (#197 case 12: callers that
 /// must get somewhere need to know).
 pub(crate) fn go(w: &mut World, i: usize, to: TilePos) -> bool {
@@ -1450,6 +1461,12 @@ fn bands_step(w: &mut World) {
                 let mut gone = Vec::new();
                 for m in &alive {
                     let Some(i) = idx(w, *m) else { continue };
+                    // One on the way to drink or eat, or at it, goes on with it: the walk home is
+                    // for those with nothing they need to do first, and a parched leaver sent on
+                    // to the edge every step never reached water (W1455 seed 2).
+                    if on_need_errand(&w.agents[i]) {
+                        continue;
+                    }
                     match edge {
                         Some(e) if w.agents[i].pos.dist(e) > 2 => {
                             // One with no way to the edge (walled in, the way dug out) goes as

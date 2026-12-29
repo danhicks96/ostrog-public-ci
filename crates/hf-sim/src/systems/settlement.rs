@@ -409,6 +409,11 @@ fn camp_hearth_stands(w: &World, cid: crate::ids::CommunityId, here: &Here) -> b
     w.structures.iter().any(|s| {
         s.kind == StructureKind::Hearth
             && here.holds_at_home(s.pos)
+            // A hearth the flood has drowned or stands in the way of is not a hearth they have
+            // tonight: the camp plans another on dry ground, as a band does the same evening,
+            // and the old one counts again when the water is gone (FROZE-3b).
+            && !crate::systems::hazards::under_water(w, s.pos)
+            && !crate::systems::hazards::in_floods_way(w, s.pos)
             && (!judge
                 || std::iter::once(home)
                     .chain(people.iter().copied())
@@ -791,7 +796,36 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             matches!(k, DesignationKind::BuildStructure(StructureKind::Hearth, _))
         })
     {
-        if let Some(spot) = find_flat_area(w, home.offset(-3, -3, 0), 1, 1, 1) {
+        // scaffold: forces where a hearth is looked for: three tiles off the home first, then eight and sixteen tiles out in eight directions, and the first spot clear of a flood's way (FROZE-3b).
+        let tries = [
+            (-3, -3),
+            (8, 8),
+            (-8, 8),
+            (8, -8),
+            (-8, -8),
+            (16, 0),
+            (-16, 0),
+            (0, 16),
+            (0, -16),
+        ];
+        let spots: Vec<TilePos> = tries
+            .iter()
+            .filter_map(|(dx, dy)| find_flat_area(w, home.offset(*dx, *dy, 0), 1, 1, 1))
+            .collect();
+        let dry = spots
+            .iter()
+            .copied()
+            .find(|p| !crate::systems::hazards::in_floods_way(w, *p));
+        // With no dry spot, a camp that has a hearth by the flood already waits for the water to go:
+        // another set by the flood would not count either, and they would order one every hour.
+        let waits = w.structures.iter().any(|s| {
+            s.kind == StructureKind::Hearth
+                && here.holds_at_home(s.pos)
+                && (crate::systems::hazards::under_water(w, s.pos)
+                    || crate::systems::hazards::in_floods_way(w, s.pos))
+        });
+        let wet = spots.first().copied().filter(|_| !waits);
+        if let Some(spot) = dry.or(wet) {
             post(
                 w,
                 DesignationKind::BuildStructure(StructureKind::Hearth, Material::STONE_BLOCK),
