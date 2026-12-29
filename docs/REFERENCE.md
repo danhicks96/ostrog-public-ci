@@ -1393,7 +1393,7 @@ The inspect panel and arrival cards print traits and skills by their Rust names 
 | MemKind (mind/memory.rs) | Meal, Company, Rest, Work, Hardship, Discovery |
 | Species (agents.rs) | Person, Deer, Boar, Wolf, Hare, Fox, Crow, Bear, Duck, Goat, Hart, Bat, Crawler, Burrower, Slime, Rats, Centipede, BlindCaveBear, CaveCroc |
 | PlantKind (plants.rs) | Tree, Shrub, BerryBush, Reed, Grain, Root, Mushroom, Herbs, Fern, Vine, RootCrops, FloweringPlant, Wildflowers, Stump, FallenLog, FungusTree, BoneTree, Alder, Ash, Yew, Willow, CrabApple, Hazel, Bilberry, WildStrawberry, Bramble, WildGarlic, Chanterelle, Cattail, DeathCap, Hemlock, Nightshade, LilyOfTheValley, Nettle, Woad, Madder, Weld, Yarrow, Comfrey, Barley, Oats, Rye, Peas, Flax, Thistle |
-| StructureKind (structures.rs) | Bed, Table, Chair, Stool, Chest, Shelf, Hearth, Workbench, Loom, Anvil, CookingPot, Barrel, Crate, Well, FencePost, Lamp, Stockpile, CarpenterBench, Smelter, Furnace, Kiln, Grave, Support, PortalStone, WardStone, Tent, Nest, Shrine, LeanTo, BarkShelter |
+| StructureKind (structures.rs) | Bed, Table, Chair, Stool, Chest, Shelf, Hearth, Workbench, Loom, Anvil, CookingPot, Barrel, Crate, Well, FencePost, Lamp, Stockpile, CarpenterBench, Smelter, Furnace, Kiln, Grave, Support, PortalStone, WardStone, Tent, Nest, Shrine, LeanTo, BarkShelter, Campfire |
 
 #### Name parts (`names.rs`)
 
@@ -1413,7 +1413,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4829 strings (click to open)</summary>
+<details><summary>4835 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -3053,6 +3053,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | structures.rs | chest |
 | structures.rs | shelf |
 | structures.rs | hearth |
+| structures.rs | campfire |
 | structures.rs | workbench |
 | structures.rs | loom |
 | structures.rs | anvil |
@@ -4015,6 +4016,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | rest out of the heat at {at} |
 | systems/decide.rs | keep_warm |
 | systems/decide.rs | get warm or under a roof at {at} |
+| systems/decide.rs | keep_warm |
+| systems/decide.rs | light a fire at {at} |
 | systems/decide.rs | fight_fire |
 | systems/decide.rs | fight the fire at {at} by {} |
 | systems/decide.rs | flee_fire |
@@ -4077,6 +4080,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | sought out {name} |
 | systems/decide.rs | a good friend |
 | systems/decide.rs | went after the strangers |
+| systems/decide.rs | campfire fuel |
+| systems/decide.rs | lit a small fire |
+| systems/decide.rs | cold, with no fire or roof to go to |
 | systems/decide.rs | went out to the strangers' camp |
 | systems/decide.rs | someone |
 | systems/decide.rs | set out to look for {name} |
@@ -9892,6 +9898,7 @@ The bridge sends enum values as integers and the client looks the name up by ind
 | STRUCT_NAME | 27 | Shrine | shrine | ok |
 | STRUCT_NAME | 28 | LeanTo | lean_to | ok |
 | STRUCT_NAME | 29 | BarkShelter | bark_shelter | ok |
+| STRUCT_NAME | 30 | Campfire | campfire | ok |
 | PLANT_KIND | 0 | Tree | tree | ok |
 | PLANT_KIND | 1 | Shrub | shrub | ok |
 | PLANT_KIND | 2 | BerryBush | berry_bush | ok |

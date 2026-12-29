@@ -1,5 +1,61 @@
 # Fix log
 
+<!-- fixlog:2026-12-29-leaving-band-does-not-walk-the-parched-past-water.md:be3e438268bc756b3bb39366636f525a88a45106c07b3c263b6d84dc6b5f369f -->
+## 2026-12-29 — A leaving band does not walk its parched members past water
+
+- Symptom: strangers of a visiting band died of thirst far from where they were first seen, already leaving, in a region where the same visit on main ended with the band going home alive (W1455 seed 2).
+- Cause: each band step re-sent every member of a leaving band to the map edge unless they were already walking to the edge, so a member who had chosen to drink and was walking to water (or drinking) was overridden every fifty ticks and never reached it.
+- Fix: a leaving member who is drinking, eating, or walking to do either goes on with it; the walk to the edge is for those with nothing they need to do first. No new constant.
+- Guard: `tests/leaving_band_parched.rs`, a parched member of a leaving band still reaches water on the way (water 20 tiles off; before, they walked off the map at the next band step).
+
+<!-- fixlog:2026-12-28-froze-3c-slice-2-a-cold-person-with-firewood-and-know-how-li.md:2719fdd7c2d75b653cd7bf86757d8986743c88ed5a342b1ee086c6e0461386ce -->
+## 2026-12-28 — A cold person with firewood and know-how lights a fire where they stand (FROZE-3c, slice 2)
+
+- Symptom: A person at warmth under a quarter, with no lit hearth or roof they knew of, froze with firewood in their arms: the walk back to camp was all they had.
+- Cause: Nobody weighed lighting a fire for themselves.
+- Fix: On open dry ground they weigh a small fire beside them (`Goal::LightFire`) against the walk. The pull is 1.8 times their know-how (a novice a fifth, a tenth more per cooking level), times the fuel (a third per piece), times how far camp is (nearer favours the walk, farther the fire). The pieces they lay, at most four, are used up and burn as long as they last (scaffolds LIGHTFIRE-PULL-01 and LIGHTFIRE-PIECES-01). The fire is laid on a free tile next to them, not on a crop or a building site. A campfire they know of counts as a fire to go to, as a hearth does: whoever lit it stays by it and lights no second one while it burns, and another cold person who has seen it goes there.
+- Guard: `tests/a_cold_person_with_firewood_lights_a_fire_where_they_stand.rs` and `tests/a_campfire_is_shared_kept_to_one_and_gone_when_out.rs` (someone with twelve pieces laid a second fire on the first; another cold person never went to it). Not yet: shelter from the wind (row 2154) and a way to light as an item; know-how stands for the old skill of making a spark.
+
+<!-- fixlog:2026-12-28-froze-3c-slice-1-a-campfire-a-small-fire-from-fuel-to-hand-b.md:7d11f978deba05269efb85c3f09c510351392fc4966ddb1529ca4895755db1d4 -->
+## 2026-12-28 — A campfire: a small fire from fuel to hand, burning only as long as the fuel (FROZE-3c, slice 1)
+
+- Symptom: People caught out in the cold far from a hearth had no way to make warmth for themselves.
+- Cause: A fire in this game was only a built stone hearth, ordered by the camp.
+- Fix: A new structure kind, the campfire, is laid on bare ground from firewood to hand (`fuel::light_campfire`): no fuel, no fire. It burns one hour per piece of firewood (a hearth burns three; scaffold CAMPFIRE-01) and warms those within three tiles in line of sight, like any open fire. When its fuel is gone or water stands over it, nothing is left of it and the ground is free again. `Structure::gives_heat` is the one check, for a hearth or a campfire, that it warms now. The tile inspector goes by it too.
+- Guard: `tests/a_campfire_warms_while_its_fuel_lasts_and_not_after.rs` (the warming test fails with the campfire not counted as a heat source); `tests/a_campfire_is_shared_kept_to_one_and_gone_when_out.rs` (a dead or drowned campfire stood for good before).
+
+<!-- fixlog:2026-12-28-froze-3b-a-drowned-hearth-is-no-hearth-tonight-the-camp-plan.md:fa4b3379b8cfdbe3db2986dbc9014705190a7db80aee8af83c1aaad0a4ef302f -->
+## 2026-12-28 — A drowned hearth is no hearth tonight: the camp plans another on dry ground (FROZE-3b)
+
+- Symptom: On seed 5 the camp's one hearth lay under a flood, no second fire was planned, and people froze on dry ground beside a camp with no fire.
+- Cause: A hearth under water, or in a flood's way, still counted as the camp's hearth.
+- Fix: It no longer counts until the water is gone. Meanwhile the planner orders another at the first spot clear of a flood's way: three tiles off the home, then eight and sixteen tiles out (scaffold FROZE-SECOND-01). A camp with a hearth by the flood and no dry spot for another waits for the water to go; before, it ordered one by the water every hour, 12 in 12 hours, until its stone ran out.
+- Guard: `tests/a_drowned_hearth_is_not_the_camps_hearth.rs` (fails before; a_camp_with_no_dry_ground_does_not_order_hearth_after_hearth for the wait). Seed 5 (whimsical) to day 113: no one froze, against six before (one seed; run noise cannot be ruled out). Not done: those caught out far from camp huddling, or a windbreak.
+
+<!-- fixlog:2026-12-28-froze-3-partly-a-freezing-person-goes-to-dry-ground-round-a.md:b94628ed692427d9904c34ddd173e7421a0bb58733f0bd8a603d4f26a13031f1 -->
+## 2026-12-28 — A freezing person goes to dry ground round a flooded camp (FROZE-3, partly)
+
+- Symptom: On seed 5 about day 60 the camp lay in a flood's way and its one hearth was out. A person out on dry ground at warmth nothing loitered there until they froze.
+- Cause: They weighed the walk back to the camp edge at 1.8, but it was thrown out "in the flood's way", and nothing else was on offer.
+- Fix: When the edge is wet, they weigh the nearest dry ground they can reach round the camp (rings 2 to 16 tiles out, scaffold FROZE-DRY-01), and a spot they just found no way to is skipped.
+- Guard: `tests/a_freezing_person_goes_to_dry_ground_when_the_camp_is_flooded.rs` (fails before). What it left open, a camp whose only hearth is drowned and nobody lighting a fire where they stand, is mended by FROZE-3b and FROZE-3c.
+
+<!-- fixlog:2026-12-28-froze-2-four-ways-a-freezing-person-was-kept-from-the-fire-f.md:0f851f8ad2759daf9e913c3980c8611c44840cf166ed02e4cd6674cf51af902e -->
+## 2026-12-28 — Four ways a freezing person was kept from the fire (FROZE-2)
+
+- Symptom: On seed 5 (whimsical) people stood at warmth nothing with a fire to go to, and did not go to it or did not stay by it.
+- Cause: Tracing one of them found four. (1) Beside a lit fire the air no longer takes warmth, so the cold goal never opened and a body at the edge of frostbite walked off hauling. (2) Cold sleepers kept the bed's pull. (3) A roof they had just found no way to was offered again, and the next roof or the camp never was. (4) The one side of the lit hearth they would stand at had water on it, and the walk was thrown out "under water" while it scored 5.
+- Fix: (1) The cold goal stays open below warmth 0.25. (2) The wish to sleep fades to nothing as warmth falls from 0.25 to 0 (scaffold FROZE-WAKE-01). (3) A target in that cool-down is skipped. (4) A wet side is skipped and the next side used.
+- Guard: `tests/a_frozen_person_by_a_lit_fire_does_not_walk_off_from_it.rs` (fails before, both the fire and the water-side tests) and `tests/a_person_freezing_in_bed_gets_up.rs`. Not finished: a freezing person 40 tiles out still got no walk back offered in the trace. `examples/cold_trace.rs` follows the first person frozen four hours and prints what they weighed.
+
+<!-- fixlog:2026-12-28-froze-1-partly-somebody-freezing-feeds-a-dead-hearth-sooner.md:426abe447d4551b56235f7ad2be270b7cba11ca49f60627d755efbe10dc3e723 -->
+## 2026-12-28 — Somebody freezing feeds a dead hearth sooner (FROZE-1, partly)
+
+- Symptom: On seed 5 (whimsical, 90 days) three young people froze, each at warmth nothing for nine hours, doing the day's chores; the camp's one hearth was unlit at the first deaths.
+- Cause: The order to feed a hearth was weighed the same by everyone, however cold they were.
+- Fix: A cold person now weighs it the more, the colder they are (nothing above warmth 0.5, rising to four times at none; scaffold FROZE-HEARTH-01).
+- Guard: `tests/a_cold_person_takes_the_order_to_feed_a_dead_hearth_sooner.rs` (fails before). Not finished: later runs still lose people to the cold with a lit hearth known and reachable, so a second cause remains (see the row's report). `deaths_probe` prints each frozen person's needs, nearest hearths and whether they know and can reach them.
+
 <!-- fixlog:2026-12-28-w1399-one-errand-one-record.md:1da4e4b02004b1f3781ac48dfbeea30a98bc9855fb846340f5ce634d45949ce1 -->
 ## 2026-12-28 — Going out to welcome strangers is chosen once, not again after every pause (W1399)
 

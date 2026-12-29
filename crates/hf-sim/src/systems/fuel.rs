@@ -19,8 +19,10 @@ pub fn step(w: &mut World) {
     }
     let mut changed_below = false;
     for s in &mut w.structures {
-        if matches!(s.kind, StructureKind::Hearth | StructureKind::Smelter)
-            && s.active
+        if matches!(
+            s.kind,
+            StructureKind::Hearth | StructureKind::Smelter | StructureKind::Campfire
+        ) && s.active
             && w.heat_until
                 .get(&s.id)
                 .map_or(now.is_multiple_of(TICKS_PER_HOUR), |&end| end <= now)
@@ -33,6 +35,11 @@ pub fn step(w: &mut World) {
         crate::underground::rebuild_lights(w);
     }
     w.heat_until.retain(|_, end| *end > now);
+    // A campfire is only its fuel: out, or drowned, there is nothing left standing, and the
+    // ground is free again.
+    let grid = &w.grid;
+    w.structures
+        .retain(|s| s.kind != StructureKind::Campfire || s.gives_heat(grid));
 }
 
 fn usable(w: &World, s: &Structure) -> bool {
@@ -258,4 +265,31 @@ pub(super) fn smelt(w: &mut World, id: StructureId, at: TilePos) -> bool {
         crate::underground::rebuild_lights(w);
     }
     true
+}
+
+/// How long one piece of firewood keeps a campfire going: an hour, where a hearth's stone ring
+/// holds a piece three. Open fire burns its fuel fast (FROZE-3c).
+// scaffold: forces a campfire to burn one hour per piece of firewood (a hearth burns three), however dry or windy.
+pub const CAMPFIRE_HOURS_PER_FIREWOOD: u64 = 1;
+
+/// A person lays a small fire at `at` from `firewood` pieces they hold: the pieces are used up and
+/// the fire burns that many hours, and then it is gone (`step`). Nothing is made from nothing: no fuel, no fire. Returns the
+/// fire's id.
+pub fn light_campfire(w: &mut World, at: TilePos, firewood: u32) -> Option<StructureId> {
+    if firewood == 0 || w.grid.over_head(at) {
+        return None;
+    }
+    w.place_structure(
+        StructureKind::Campfire,
+        at,
+        crate::world::Material::AIR,
+        true,
+    );
+    let id = w.structures.last()?.id;
+    w.structures.last_mut()?.progress = 1.0;
+    w.heat_until.insert(
+        id,
+        w.meta.tick + firewood as u64 * CAMPFIRE_HOURS_PER_FIREWOOD * TICKS_PER_HOUR,
+    );
+    Some(id)
 }

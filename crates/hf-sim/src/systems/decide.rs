@@ -54,6 +54,10 @@ pub const GROUP_RANGE: i32 = 24;
 /// How near camp one with no bed or roof beds down for the night (#415).
 pub const SETTLE_RANGE: i32 = 8;
 
+/// The most pieces of firewood one person lays on a small fire.
+// scaffold: forces the most firewood laid on one small fire to 4 pieces (an armful), four hours of burning.
+const LAY_PIECES_MAX: u32 = 4;
+
 #[derive(Clone, Debug)]
 #[allow(dead_code)]
 enum Goal {
@@ -118,6 +122,9 @@ enum Goal {
     /// Appended (#1819): go and see whose grave it is, for someone who mourns a person they
     /// cannot place.
     LookAtGrave(TilePos),
+    /// Lay a small fire at this tile, beside where they stand, from firewood they carry
+    /// (FROZE-3c): the cold with no fire or roof to go to.
+    LightFire(TilePos),
 }
 
 impl Goal {
@@ -149,6 +156,7 @@ impl Goal {
             | Goal::Work(_)
             | Goal::Shade(_)
             | Goal::Warm(_)
+            | Goal::LightFire(_)
             | Goal::Respond(..)
             | Goal::Flee(_)
             | Goal::Tend(..)
@@ -251,6 +259,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
         }
         Goal::Shade(at) => ("cool_off", format!("rest out of the heat at {at}")),
         Goal::Warm(at) => ("keep_warm", format!("get warm or under a roof at {at}")),
+        Goal::LightFire(at) => ("keep_warm", format!("light a fire at {at}")),
         Goal::Respond(at, t) => (
             "fight_fire",
             format!("fight the fire at {at} by {}", t.name()),
@@ -995,6 +1004,51 @@ pub fn step(w: &mut World) {
                 },
             );
         }
+        if let Some(Goal::LightFire(at)) = &goal {
+            // Lay the pieces they carry and light them: the pieces are used up and the fire
+            // burns as long as they last (FROZE-3c). No pieces, no fire.
+            let held: Vec<(crate::ids::ItemId, u32)> = w
+                .items
+                .iter()
+                .filter(|it| {
+                    it.kind == crate::items::ItemKind::Firewood
+                        && it.place == ItemPlace::Carried(a_id)
+                })
+                .map(|it| (it.id, it.count))
+                .collect();
+            let total: u32 = held.iter().map(|h| h.1).sum();
+            let laid = total.min(LAY_PIECES_MAX);
+            let lit = (laid > 0)
+                .then(|| crate::systems::fuel::light_campfire(w, *at, laid))
+                .flatten();
+            if let Some(fire) = lit {
+                // Whoever lit it knows of it.
+                let (kind, now) = (
+                    crate::structures::StructureKind::Campfire as u16,
+                    w.meta.tick,
+                );
+                w.agents[i]
+                    .knowledge
+                    .note(Known::Structure(fire), *at, now, kind);
+                let mut left = laid;
+                for (id, n) in held {
+                    let take = n.min(left);
+                    w.consume_item(id, take, "campfire fuel");
+                    left -= take;
+                }
+                let tick_now = w.meta.tick;
+                w.events.push(
+                    tick_now,
+                    Some(*at),
+                    Severity::Notable,
+                    EventKind::Chose {
+                        agent: a_id,
+                        what: "lit a small fire".to_string(),
+                        because: "cold, with no fire or roof to go to".to_string(),
+                    },
+                );
+            }
+        }
         if let Some(Goal::Welcome(band, _)) = &goal {
             // Setting out is chosen once per errand; picking the errand up again after an
             // interruption is the same errand, not a new choice on record (W1399).
@@ -1162,11 +1216,13 @@ pub fn step(w: &mut World) {
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
             Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
+            // They stay where they are: the fire is laid beside them.
+            Some(Goal::LightFire(_)) => pause(a.pos, TICKS_PER_HOUR as u32, Stay::Warming),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
-                // Only a known hearth at the end of this walk warrants the fire label.
+                // Only a known hearth or campfire at the end of this walk warrants the fire label.
                 let fire = w.structures.iter().any(|s| {
-                    s.kind == StructureKind::Hearth
+                    matches!(s.kind, StructureKind::Hearth | StructureKind::Campfire)
                         && s.progress >= 1.0
                         && warming_sides(s.pos).contains(&to)
                         && a.knowledge.get(Known::Structure(s.id)).is_some()
@@ -1836,12 +1892,12 @@ fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool
     }
 }
 
-/// Whether someone standing at `p` is beside a hearth that gives heat now.
+/// Whether someone standing at `p` is beside a hearth or a campfire that gives heat now.
 pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     warming_sides(p).into_iter().any(|q| {
-        w.structures.iter().any(|s| {
-            s.pos == q && s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok()
-        })
+        w.structures
+            .iter()
+            .any(|s| s.pos == q && s.gives_heat(&w.grid))
     })
 }
 
@@ -2888,6 +2944,21 @@ fn warming_sides(at: TilePos) -> [TilePos; 4] {
     [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| at.offset(dx, dy, 0))
 }
 
+/// Where someone at `me` lays a small fire: the first tile beside them with bare dry ground under
+/// the open sky. Not on a crop or a thing somebody built, nor on a site marked out for one.
+fn fire_bed(w: &World, me: TilePos) -> Option<TilePos> {
+    use crate::systems::hazards;
+    warming_sides(me).into_iter().find(|p| {
+        w.grid.walkable(*p)
+            && !w.grid.get(*p).is_water()
+            && !hazards::under_water(w, *p)
+            && !hazards::indoors(w, *p)
+            && !w.structures.iter().any(|s| s.pos == *p)
+            && !w.plants.iter().any(|q| q.alive && q.pos == *p)
+            && !w.designations.iter().any(|d| !d.done && d.pos == *p)
+    })
+}
+
 /// Where a person flees to from a fire (#2067): the first usable stand from a small set, the
 /// straight-away tile at eight, six and four tiles and then the two tiles eight off to either
 /// side of straight away, each on the surface, clamped to the map, walkable and reachable from
@@ -2917,9 +2988,13 @@ fn flee_stand(w: &World, nav: &crate::nav::Nav, me: TilePos, away: (i32, i32)) -
 /// Where this person would stand to be warmed by the hearth at `at`: the first side that can be
 /// stood on and walked to from where they are.
 fn warming_stance(w: &World, nav: &crate::nav::Nav, me: TilePos, at: TilePos) -> Option<TilePos> {
-    warming_sides(at)
-        .into_iter()
-        .find(|p| w.grid.walkable(*p) && nav.reach(me, *p))
+    warming_sides(at).into_iter().find(|p| {
+        w.grid.walkable(*p)
+                // A side with water on it is no place to warm up; the next side is (FROZE-2).
+                && !w.grid.get(*p).is_water()
+                && !crate::systems::hazards::under_water(w, *p)
+                && nav.reach(me, *p)
+    })
 }
 
 /// How low warmth may fall before the Warm goal opens, in the cold they are in (#467):
@@ -2931,7 +3006,13 @@ fn warm_gate(w: &World, a: &crate::agents::Agent, heat: &mut super::hazards::Hea
     if a.needs.warmth >= 0.6 {
         return None;
     }
-    let hard = heat.cold_by(w, a)?;
+    // Standing by a fire the air no longer takes warmth, but a body at the edge of frostbite
+    // is still not warm: they do not wander off from the fire at warmth nothing (FROZE-2).
+    let hard = match heat.cold_by(w, a) {
+        Some(h) => h,
+        None if a.needs.warmth < 0.25 => 0.0,
+        None => return None,
+    };
     let gate = (0.4 + (hard / 12.0).min(1.0) * 0.2).min(0.6);
     (a.needs.warmth < gate).then_some(gate)
 }
@@ -3978,15 +4059,16 @@ fn choose(
         let target = w
             .structures
             .iter()
-            // A hearth they know of (seen, or told): not every fire in the valley. It must give
-            // heat now (finished, lit, not under water) and have a side to stand at that they
-            // can reach (#1627): the nearest such one, not the nearest of all.
-            .filter(|s| {
-                s.kind == StructureKind::Hearth
-                    && a.knowledge.get(Known::Structure(s.id)).is_some()
-                    && s.hearth_status(&w.grid).is_ok()
-            })
+            // A hearth or a campfire they know of (seen, or told): not every fire there is. It
+            // must give heat now (finished, lit, not under water) and have a side to stand at
+            // that they can reach (#1627): the nearest such one, not the nearest of all.
+            .filter(|s| s.gives_heat(&w.grid) && a.knowledge.get(Known::Structure(s.id)).is_some())
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
+            .filter(|(_, p)| {
+                a.work_cooldowns
+                    .get(&no_way_key(*p))
+                    .is_none_or(|until| *until <= w.meta.tick)
+            })
             // The nearest, but one clear of the flood before one they would not stay by.
             .min_by_key(|(d, p)| (super::hazards::flood_outweighs_cold(w, a, *p), *d))
             .map(|(_, p)| p)
@@ -4006,6 +4088,12 @@ fn choose(
                                 w.grid.walkable(*p)
                                     && crate::systems::hazards::indoors(w, *p)
                                     && nav.reach(me, *p)
+                                    // A roof they just found no way to is not tried again
+                                    // while they freeze: the next roof, or the camp, is
+                                    // (FROZE-2).
+                                    && a.work_cooldowns
+    .get(&no_way_key(*p))
+    .is_none_or(|until| *until <= w.meta.tick)
                             })
                             .min_by_key(|p| p.dist(me))
                     })
@@ -4016,6 +4104,39 @@ fn choose(
                 Goal::Warm(t),
             );
         } else if a.needs.warmth < 0.25 {
+            // Cold with no fire or roof to go to: pieces of firewood in hand and the know-how
+            // to light them make a small fire beside where they stand. The nearer the camp, the
+            // more the walk wins; the farther, the more the fire does; a novice lights
+            // badly (FROZE-3c slice 2).
+            let pieces: u32 = w
+                .items
+                .iter()
+                .filter(|it| {
+                    it.kind == crate::items::ItemKind::Firewood
+                        && it.place == ItemPlace::Carried(a.id)
+                })
+                .map(|it| it.count)
+                .sum();
+            let bed = (pieces > 0
+                && !w.grid.over_head(me)
+                && w.grid.walkable(me)
+                && !crate::systems::hazards::in_floods_way(w, me)
+                && !crate::systems::hazards::indoors(w, me))
+            .then(|| fire_bed(w, me))
+            .flatten();
+            if let Some(bed) = bed {
+                let to_camp = a
+                    .community
+                    .and_then(|c| w.communities.iter().find(|x| x.id == c))
+                    .map_or(32, |c| c.home.dist(me));
+                // scaffold: forces the pull of lighting a fire where they stand: 1.8 (a walk's worth) times ignition know-how (0.2 for a novice, plus a tenth per cooking level, to 1), times fuel (a third per piece to 1), times distance to camp over 16 tiles, between 0.3 and 1.6.
+                let know_how = (0.2 + a.skills.level(crate::mind::Skill::Cooking) / 10.0).min(1.0);
+                let fuel = (pieces as f32 / 3.0).min(1.0);
+                let far = (to_camp as f32 / 16.0).clamp(0.3, 1.6);
+                consider(1.8 * survive * know_how * fuel * far, Goal::LightFire(bed));
+            }
+        }
+        if target.is_none() && a.needs.warmth < 0.25 {
             // No lit hearth or roof they know of: walk back toward the camp and the
             // others; close bodies lose less warmth (hazards.rs huddling). #467.
             if let Some(home) = a
@@ -4024,10 +4145,43 @@ fn choose(
                 .map(|c| c.home)
                 .filter(|h| w.grid.walkable(*h))
             {
-                consider(
-                    1.8 * survive,
-                    Goal::Seek(edge_of_camp(w, home, me, GROUP_RANGE / 2)),
-                );
+                // The edge of camp on their side. When the camp is in a flood's way (the flood
+                // that put the hearth out), the nearest dry ground round it that they can reach
+                // instead, where the others will have gone: people with no fire go toward the
+                // group and the old place, not stand still in the cold (FROZE-2/3, seed 5).
+                let edge = edge_of_camp(w, home, me, GROUP_RANGE / 2);
+                let dry = |p: &TilePos| {
+                    w.grid.walkable(*p)
+                        && !crate::systems::hazards::in_floods_way(w, *p)
+                        && !unsafe_ground(w, *p)
+                        && nav.reach(me, *p)
+                        && a.work_cooldowns
+                            .get(&no_way_key(*p))
+                            .is_none_or(|until| *until <= w.meta.tick)
+                };
+                let stand = if dry(&edge) {
+                    edge
+                } else {
+                    // scaffold: forces the search for dry ground round a flooded camp to rings 2, 4, ... 16 tiles out in eight directions, nearest ring first.
+                    (1..=8)
+                        .flat_map(|k| {
+                            let r = 2 * k;
+                            [
+                                (r, 0),
+                                (-r, 0),
+                                (0, r),
+                                (0, -r),
+                                (r, r),
+                                (-r, r),
+                                (r, -r),
+                                (-r, -r),
+                            ]
+                            .map(|(dx, dy)| w.grid.surface(home.x + dx, home.y + dy))
+                        })
+                        .find(dry)
+                        .unwrap_or(edge)
+                };
+                consider(1.8 * survive, Goal::Seek(stand));
             }
         }
     }
@@ -4253,14 +4407,17 @@ fn choose(
     // until night.
     let early = roofless && rest_p > 0.6 && w.temp_at(a.pos) >= 2.0;
     if rest_p > 0.92 || (night && rest_p > 0.15) || sick || early {
-        let urgency = rest_p * 2.5
+        // scaffold: a body near frostbite wakes and cannot be lulled: bed urgency fades linearly to nothing as warmth falls from 0.25 to 0 (FROZE-2).
+        let cold_wakes = (a.needs.warmth / 0.25).clamp(0.0, 1.0);
+        let urgency = (rest_p * 2.5
             + if sick {
                 1.5
             } else if night {
                 0.8
             } else {
                 0.0
-            };
+            })
+            * cold_wakes;
         let sleeping_places = sleeping_places.get_or_insert_with(|| SleepingPlaces::build(w));
         // The beds of their own home are known to all of it, as its hearths are: a person
         // knows where the village's beds are without having seen each one finished. Before
@@ -5180,6 +5337,13 @@ fn choose(
                 | K::Chop => base * survive * if roofless { 1.6 } else { 1.0 },
                 K::Sow | K::Harvest | K::Cook => base * survive * if short { 1.4 } else { 1.0 },
                 K::Hunt(_) | K::Fish | K::Snare => base * survive * if short { 1.4 } else { 1.0 },
+                // A cold person feeds the dead hearth sooner, the colder they are: nobody
+                // freezes beside a fire they could have lit (FROZE-1; the weight grows to
+                // four times as warmth falls from 0.5 to nothing).
+                K::FuelHearth(_) => {
+                    // scaffold: forces the cold person's pull to a dead hearth: nothing above warmth 0.5, rising to 4x at none.
+                    base * survive * (1.0 + 6.0 * (0.5 - a.needs.warmth).max(0.0))
+                }
                 _ => base,
             };
             // Some go toward a fire and some away from it, by what they believe about fire.

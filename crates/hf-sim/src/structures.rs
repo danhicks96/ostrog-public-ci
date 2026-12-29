@@ -49,6 +49,9 @@ pub enum StructureKind {
     LeanTo,
     /// A lean-to roofed with overlapping sheets stripped from extra poles.
     BarkShelter,
+    /// Appended (FROZE-3c): a small open fire laid on bare ground from fuel to hand, no stone.
+    /// It burns only as long as the fuel put on it (`World::heat_until`) and warms those near.
+    Campfire,
 }
 
 impl StructureKind {
@@ -62,6 +65,7 @@ impl StructureKind {
             Self::Chest => "chest",
             Self::Shelf => "shelf",
             Self::Hearth => "hearth",
+            Self::Campfire => "campfire",
             Self::Workbench => "workbench",
             Self::Loom => "loom",
             Self::Anvil => "anvil",
@@ -175,6 +179,18 @@ impl Structure {
             self.hearth_status(grid).is_ok()
         } else {
             self.active
+        }
+    }
+
+    /// Whether it warms whoever is by it now: a hearth that is lit, finished and not under water,
+    /// or a campfire that still burns.
+    pub fn gives_heat(&self, grid: &crate::world::WorldGrid) -> bool {
+        match self.kind {
+            StructureKind::Hearth => self.hearth_status(grid).is_ok(),
+            StructureKind::Campfire => {
+                self.active && self.progress >= 1.0 && !grid.over_head(self.pos)
+            }
+            _ => false,
         }
     }
 
