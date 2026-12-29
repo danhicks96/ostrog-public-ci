@@ -161,6 +161,7 @@ fn hope_told(news: f32, wed: f32) -> f32 {
         tried_sites: Vec::new(),
         news,
         wed,
+        news_at: 0,
         let_go: false,
     });
     hope_of(a, &x, captive, w.meta.tick)

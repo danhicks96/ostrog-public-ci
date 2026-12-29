@@ -192,6 +192,10 @@ pub struct CaptureClue {
     /// believed as far as the way is. Not written while 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub wed: f32,
+    /// When whoever brought `news` and `wed` heard it or saw it for themselves: later word is
+    /// news to somebody who holds earlier. Not written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub news_at: u64,
     /// W1373-P: they have let go of the hope of having them back: their own act, kept in their
     /// own account. Not written while false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -200,6 +204,10 @@ pub struct CaptureClue {
 
 fn is_zero_f32(v: &f32) -> bool {
     *v == 0.0
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
 }
 
 impl CaptureClue {
@@ -214,8 +222,24 @@ impl CaptureClue {
             tried_sites: Vec::new(),
             news: 0.0,
             wed: 0.0,
+            news_at: 0,
             let_go: false,
         }
+    }
+}
+
+impl CaptureClue {
+    /// Told at `at` that the one taken lives (above 0) or died (below 0), and how far that they
+    /// married there, each as far as it is believed: word that agrees with what they held is
+    /// believed more, word against it leaves both in doubt.
+    pub fn hear(&mut self, news: f32, wed: f32, at: u64) {
+        self.news = if self.news * news >= 0.0 {
+            (self.news + news * (1.0 - self.news.abs())).clamp(-1.0, 1.0)
+        } else {
+            (self.news + news).clamp(-1.0, 1.0)
+        };
+        self.wed = self.wed.max(wed);
+        self.news_at = self.news_at.max(at);
     }
 }
 
@@ -228,8 +252,19 @@ fn relayed_capture(
     clue.seen_members.clear();
     clue.tried_sites.clear();
     clue.direct_direction = false;
-    clue.confidence *= crate::mind::telling::trust(listener, teller).clamp(0.0, 1.0);
+    let trust = crate::mind::telling::trust(listener, teller).clamp(0.0, 1.0);
+    clue.confidence *= trust;
+    clue.news *= trust;
+    clue.wed *= trust;
+    // Having let go of the hope is the teller's own.
+    clue.let_go = false;
     Some(clue)
+}
+/// Whether `new` says something later than `old` holds of what became of the one taken.
+fn later_word(old: &Account, new: &CaptureClue) -> bool {
+    old.capture
+        .as_ref()
+        .is_some_and(|had| new.news_at > had.news_at)
 }
 
 fn improves_capture(old: &Account, new: &CaptureClue) -> bool {
@@ -323,11 +358,15 @@ fn keep(w: &mut World, i: usize, acc: Account) {
             .iter_mut()
             .find(|x| x.death == acc.death && x.capture.is_some())
         {
-            if improves_capture(old, clue) {
-                let had = old.capture.as_mut().unwrap();
+            let (way, word) = (improves_capture(old, clue), later_word(old, clue));
+            let had = old.capture.as_mut().unwrap();
+            if way {
                 had.direction = clue.direction;
                 had.direct_direction = clue.direct_direction;
                 had.confidence = clue.confidence;
+            }
+            if word {
+                had.hear(clue.news, clue.wed, clue.news_at);
             }
             return;
         }
@@ -821,8 +860,9 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                             && !(y.how == How::Told
                                 && !y.said.carries_cause()
                                 && x.said.carries_cause())
-                            && !relayed_capture(x, &w.agents[l], w.agents[t].id)
-                                .is_some_and(|clue| improves_capture(y, &clue))
+                            && !relayed_capture(x, &w.agents[l], w.agents[t].id).is_some_and(
+                                |clue| improves_capture(y, &clue) || later_word(y, &clue),
+                            )
                     })
             })
             .min_by_key(|x| !x.said.carries_cause())

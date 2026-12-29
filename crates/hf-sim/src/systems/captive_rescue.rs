@@ -1041,6 +1041,7 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
                 tried_sites: Vec::new(),
                 news: 1.0,
                 wed: 0.0,
+                news_at: tick,
                 let_go: false,
             }),
         });
@@ -1356,14 +1357,7 @@ pub fn ask_at(
             };
             // What they are told of whether the captive lives, believed as far as the way is.
             let told = if word.dead { -said } else { said };
-            clue.news = if clue.news * told >= 0.0 {
-                (clue.news + told * (1.0 - clue.news.abs())).clamp(-1.0, 1.0)
-            } else {
-                (clue.news + told).clamp(-1.0, 1.0)
-            };
-            if word.wed {
-                clue.wed = clue.wed.max(said);
-            }
+            clue.hear(told, if word.wed { said } else { 0.0 }, tick);
             match clue.direction {
                 None => {
                     clue.direction = Some(edge);

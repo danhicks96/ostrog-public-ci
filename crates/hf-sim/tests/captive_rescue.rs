@@ -71,6 +71,7 @@ fn scene() -> Scene {
                 tried_sites: Vec::new(),
                 news: 0.0,
                 wed: 0.0,
+                news_at: 0,
                 let_go: false,
             }),
         });
@@ -425,6 +426,7 @@ fn mornings_of(
                     tried_sites: Vec::new(),
                     news: 0.0,
                     wed: 0.0,
+                    news_at: 0,
                     let_go: false,
                 }),
             });
@@ -2495,4 +2497,64 @@ fn nobody_goes_after_somebody_who_has_been_home_since_and_is_off_on_a_journey() 
         a.home_from_road = now + 1;
     });
     assert_eq!(n.len(), 0, "{n:?}");
+}
+
+/// The partner and the friend stand together at home, each with an account of the taking, and the
+/// friend has heard since what became of the captive.
+fn with_word(s: &Scene, news: f32, wed: f32, news_at: u64) -> (World, usize, usize) {
+    let mut w = s.w.clone();
+    let ix = |w: &World, id: AgentId| w.agents.iter().position(|a| a.id == id).unwrap();
+    let (p, f) = (ix(&w, s.partner), ix(&w, s.friend));
+    w.agents[p].relate(s.friend, 0.8, 0.8, 0);
+    let clue = w.agents[f].accounts[0].capture.as_mut().unwrap();
+    (clue.news, clue.wed, clue.news_at) = (news, wed, news_at);
+    (w, p, f)
+}
+
+#[test]
+fn kin_who_knew_of_the_taking_are_told_what_a_traveller_heard() {
+    let s = scene();
+    let heard = s.w.meta.tick + 20 * TICKS_PER_DAY;
+    let told = |news: f32, wed: f32, before: (f32, u64)| {
+        let mut out = Vec::new();
+        for k in 0..60u64 {
+            let (mut w, p, f) = with_word(&s, news, wed, heard);
+            let clue = w.agents[p].accounts[0].capture.as_mut().unwrap();
+            (clue.news, clue.news_at) = before;
+            w.meta.tick = heard + (5 + k) * TICKS_PER_DAY;
+            hf_sim::accounts::on_talk(&mut w, p, f);
+            if before.1 < heard {
+                let own = clue_of(&w, s.friend, s.captive).news;
+                assert_eq!(own, news, "the teller's own word is not told back to them");
+            }
+            let c = clue_of(&w, s.partner, s.captive);
+            assert!(c.direct_direction, "what they saw for themselves stands");
+            out.push((c.news, c.wed));
+        }
+        out
+    };
+    let n = |v: &[(f32, f32)], f: fn(&(f32, f32)) -> bool| v.iter().filter(|x| f(x)).count();
+    let dead = n(&told(-0.8, 0.0, (0.0, 0)), |x| x.0 < 0.0);
+    let wed = n(&told(0.8, 0.8, (0.0, 0)), |x| x.0 > 0.0 && x.1 > 0.0);
+    assert!(dead > 15 && wed > 15, "told dead {dead}, wed {wed}, of 60");
+    let since = n(&told(-0.8, 0.0, (0.9, heard + 1)), |x| x.0 != 0.9);
+    assert_eq!(since, 0, "older word does not undo later word");
+}
+
+#[test]
+fn nobody_gives_up_hope_because_the_teller_has() {
+    let s = scene();
+    let mut told = 0;
+    for k in 0..60u64 {
+        let (mut w, _, f) = with_word(&s, 0.0, 0.0, 0);
+        w.agents[f].accounts[0].capture.as_mut().unwrap().let_go = true;
+        let i = w.agents.iter().position(|a| a.id == s.stranger).unwrap();
+        w.meta.tick += k * TICKS_PER_DAY;
+        hf_sim::accounts::on_talk(&mut w, i, f);
+        if let Some(c) = w.agents[i].accounts.iter().find_map(|x| x.capture.as_ref()) {
+            told += 1;
+            assert!(!c.let_go, "their hope is their own");
+        }
+    }
+    assert!(told > 15, "control: some are told ({told} of 60)");
 }
