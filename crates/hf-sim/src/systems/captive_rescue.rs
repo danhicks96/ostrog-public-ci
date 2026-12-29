@@ -192,6 +192,50 @@ fn believed_route(w: &World, p: &Agent, cid: CommunityId, captive: AgentId) -> O
         })
 }
 
+/// When `who` was carried off and by which place, while they have not come home since: from the
+/// place's held roll, or, when they have left the roll for a life there (married in, taken in),
+/// from the captors' own word of it.
+pub fn taken_since(w: &World, who: AgentId) -> Option<(u64, u32)> {
+    let on_roll = w.overworld.sites.iter().find_map(|s| {
+        s.captives
+            .iter()
+            .find(|(a, _)| *a == who)
+            .map(|(_, t)| (*t, s.id))
+    });
+    on_roll.or_else(|| {
+        let a = w.overworld.away.iter().find(|a| a.id == who && a.alive)?;
+        w.overworld
+            .sites
+            .iter()
+            .flat_map(|s| s.word.iter().filter(|x| x.by == s.id && x.captive == who))
+            .map(|x| (x.at, x.by))
+            .max()
+            .filter(|(at, _)| a.home_from_road <= *at)
+    })
+}
+
+/// Everyone carried off who has not come home since (`taken_since`). Nobody at home sees the
+/// held roll change, so what they feel and do about a taking goes by this; what has become of
+/// the one taken reaches them only as word.
+pub fn carried_off(w: &World) -> std::collections::BTreeMap<AgentId, (u64, u32)> {
+    let mut who: Vec<AgentId> = w
+        .overworld
+        .sites
+        .iter()
+        .flat_map(|s| {
+            s.captives
+                .iter()
+                .map(|(a, _)| *a)
+                .chain(s.word.iter().filter(|x| x.by == s.id).map(|x| x.captive))
+        })
+        .collect();
+    who.sort();
+    who.dedup();
+    who.into_iter()
+        .filter_map(|a| taken_since(w, a).map(|t| (a, t)))
+        .collect()
+}
+
 /// A route is selected from an actual person's word; a conflicting route stays a different
 /// possible search, not automatically a member of the party heading another way.
 pub fn daily(w: &mut World) {
@@ -199,15 +243,7 @@ pub fn daily(w: &mut World) {
     let seed = w.meta.seed;
     let day = tick / TICKS_PER_DAY;
     // Lifecycle gate only (existing expedition model); never disclose the true holding site.
-    let mut held: Vec<AgentId> = w
-        .overworld
-        .sites
-        .iter()
-        .flat_map(|s| s.captives.iter().map(|(a, _)| *a))
-        .collect();
-    held.sort();
-    held.dedup();
-    for captive in held {
+    for (captive, (_, by)) in carried_off(w) {
         if w.overworld.caravans.iter().any(|c| {
             matches!(c.purpose, Purpose::Rescue { captive: x, .. } if x == captive)
                 && !matches!(c.state, CaravanState::Done | CaravanState::Lost)
@@ -236,12 +272,7 @@ pub fn daily(w: &mut World) {
         // Whoever holds the captive dear and goes to where it happened reads from the signs
         // which way they went, while the signs are fresh and as well as they know the outdoors
         // (W1373). A trail goes cold with the days; nobody is told where it leads.
-        let holding = w
-            .overworld
-            .sites
-            .iter()
-            .find(|s| s.captives.iter().any(|(a, _)| *a == captive))
-            .map(|s| s.edge);
+        let holding = w.overworld.site(by).map(|s| s.edge);
         if let Some(edge) = holding {
             for id in &free {
                 let Some(pi) = w.agents.iter().position(|a| a.id == *id && a.id != captive) else {
@@ -1475,7 +1506,7 @@ pub fn let_go_daily(w: &mut World) {
             .filter_map(|(k, x)| x.of.map(|o| (k, o)))
             .collect();
         for (k, of) in targets {
-            if !w.overworld.away.iter().any(|c| c.id == of && c.alive) {
+            if taken_since(w, of).is_none() {
                 continue;
             }
             let a = &w.agents[i];

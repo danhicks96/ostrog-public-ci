@@ -41,6 +41,10 @@ fn scene(told_days_ago: u64) -> Scene {
     let at = w.agents[ci].pos;
     let c = w.agents.remove(ci);
     w.overworld.away.push(c);
+    // Carried off is held somewhere, as `siege::carry_off` leaves it.
+    w.overworld.sites[0]
+        .captives
+        .push((captive, t - told_days_ago * TICKS_PER_DAY));
     let acc = |how, heard| Account {
         death: EventId(0),
         of: Some(captive),
@@ -180,4 +184,22 @@ fn word_that_the_captive_lives_holds_hope_up_and_word_of_a_death_cuts_it() {
 fn word_that_she_married_in_leaves_them_less_hopeful_of_having_her_back_than_word_that_she_lives() {
     let (alive, wed) = (hope_told(1.0, 0.0), hope_told(1.0, 1.0));
     assert!(wed < alive, "married {wed} vs alive {alive}");
+}
+
+#[test]
+fn nobody_argues_over_somebody_who_came_home_and_is_off_on_a_journey() {
+    let mut s = scene(50);
+    let (a, b) = (s.partner, s.parent);
+    let captive = s.w.agents[a].partner.unwrap();
+    s.w.overworld.sites[0].captives.clear();
+    let since = s.w.meta.tick;
+    let away = &mut s.w.overworld.away;
+    away.iter_mut()
+        .find(|x| x.id == captive)
+        .unwrap()
+        .home_from_road = since;
+    let (ra, rb) = (regard(&s, a, b), regard(&s, b, a));
+    disagree_on_hope(&mut s.w, a, b);
+    assert_eq!((regard(&s, a, b), regard(&s, b, a)), (ra, rb));
+    assert!(spoke(&mut s).is_none(), "there is nobody to hope for");
 }

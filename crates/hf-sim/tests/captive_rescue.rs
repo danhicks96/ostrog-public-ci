@@ -2418,3 +2418,81 @@ fn a_place_that_heard_of_the_taking_hears_later_that_they_married_or_died() {
     );
     assert_eq!(undone, 0);
 }
+
+#[test]
+fn nobody_at_home_stops_searching_because_of_a_marriage_they_have_not_heard_of() {
+    let s = scene();
+    let held = goers(&s, 300, |_| {});
+    let wed = goers(&s, 300, |w| marry_in(&s, w));
+    let (held, wed) = (
+        held.get(&s.partner).copied().unwrap_or(0),
+        wed.get(&s.partner).copied().unwrap_or(0),
+    );
+    assert!(held > 20, "control: some go ({held})");
+    assert_eq!(held, wed, "nothing they know of differs");
+}
+
+#[test]
+fn what_the_partner_feels_does_not_change_because_of_a_marriage_they_have_not_heard_of() {
+    use hf_sim::mind::thoughts::ThoughtKind;
+    use hf_sim::mind::{MemKind, Subject};
+    let s = scene();
+    let feels = |wed: bool| {
+        let mut w = s.w.clone();
+        if wed {
+            marry_in(&s, &mut w);
+        }
+        let (mut turns, mut taken) = (Vec::new(), 0);
+        for d in 31..=60u64 {
+            w.meta.tick = d * TICKS_PER_DAY;
+            let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+            w.agents[i].memories.short.clear();
+            hf_sim::accounts::step(&mut w);
+            turns.extend(
+                w.agents[i]
+                    .memories
+                    .short
+                    .iter()
+                    .filter(|m| {
+                        m.kind == MemKind::Company && m.subject == Subject::Person(s.captive)
+                    })
+                    .map(|m| m.valence > 0.0),
+            );
+            w.meta.tick += 900;
+            hf_sim::systems::strain::step(&mut w);
+            let now = w.meta.tick;
+            taken += u32::from(w.agents[i].thoughts.has_about(
+                ThoughtKind::Taken,
+                Some(s.captive),
+                now,
+            ));
+        }
+        (turns, taken)
+    };
+    let (held, wed) = (feels(false), feels(true));
+    assert!(
+        held.0.contains(&true) && held.0.contains(&false) && held.1 == 30,
+        "control: they hope and dread, and hold that the captive is taken: {held:?}"
+    );
+    assert_eq!(held, wed, "nothing they know of differs");
+}
+
+#[test]
+fn nobody_goes_after_somebody_who_has_been_home_since_and_is_off_on_a_journey() {
+    let s = scene();
+    let n = goers(&s, 200, |w| {
+        let word = own_word(&s, w);
+        let now = w.meta.tick;
+        let site = holding(w, s.site);
+        site.captives.clear();
+        site.word = vec![word];
+        let a = w
+            .overworld
+            .away
+            .iter_mut()
+            .find(|a| a.id == s.captive)
+            .unwrap();
+        a.home_from_road = now + 1;
+    });
+    assert_eq!(n.len(), 0, "{n:?}");
+}

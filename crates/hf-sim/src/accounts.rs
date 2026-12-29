@@ -1193,12 +1193,11 @@ fn unsettled(w: &mut World) {
             let Some(of) = x.of else { continue };
             // Still held since the capture this account is of. Someone who came home and is away
             // on a journey of their own is not a captive.
-            let held = w.overworld.sites.iter().any(|s| {
-                s.captives
-                    .iter()
-                    .any(|(id, since)| *id == of && x.heard >= *since)
-            });
-            if !held {
+            // One who has left the held roll for a life there has not come home either, and
+            // nobody here has heard of it.
+            let gone = crate::systems::captive_rescue::taken_since(w, of)
+                .is_some_and(|(since, _)| x.heard >= since);
+            if !gone {
                 continue;
             }
             let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
@@ -1292,6 +1291,10 @@ pub fn disagree_on_hope(w: &mut World, i: usize, j: usize) {
         let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
             continue;
         };
+        // Someone who came home and is off on a journey of their own is nobody to hope for.
+        if crate::systems::captive_rescue::taken_since(w, of).is_none() {
+            continue;
+        }
         let cares = |a: &crate::agents::Agent| {
             a.opinion_of(of).max(0.0) + if kin_of(c, a) { 0.4 } else { 0.0 } >= 0.3
         };
