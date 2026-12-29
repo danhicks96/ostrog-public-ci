@@ -149,7 +149,6 @@ fn the_world_turns_back_to_the_valley() {
     let staged = w.arrive_party(3, home, Some(cid));
     let settled = w.meta.tick;
     w.meta.arrived = settled;
-    w.fallow = None;
     w.dry_hours = 72;
     w.drop_item(ItemKind::Meal, 60, home);
 
@@ -213,4 +212,86 @@ fn the_world_turns_back_to_the_valley() {
         deity_of_the_valley,
         "the deity should answer something of the valley in the new chapter"
     );
+}
+
+/// An opened world emptied of everyone, the clock started at the next midnight.
+fn emptied(seed: u64) -> World {
+    let mut w = World::opening_world(seed);
+    for a in w.agents.iter_mut() {
+        a.alive = false;
+    }
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 3) * TICKS_PER_DAY;
+    hf_sim::systems::moving::endings(&mut w);
+    hf_sim::resettle::step(&mut w);
+    assert!(w.fallow.is_some(), "the clock started");
+    w
+}
+
+fn told(w: &mut World) -> usize {
+    w.events
+        .drain()
+        .into_iter()
+        .filter(|e| matches!(e.kind, EventKind::ValleyFallow { .. }))
+        .count()
+}
+
+#[test]
+fn a_second_emptying_starts_its_own_clock_once_people_have_settled_again() {
+    // #48: the clock of the first emptying stayed set for ever, so a second emptying was never
+    // recorded. Settling again spends it; the next emptying gives exactly one new line.
+    let mut w = emptied(11);
+    let first = w.fallow.clone().unwrap();
+    // Past the due day a new community stands, at the old home.
+    w.meta.tick = (first.due / TICKS_PER_DAY + 1) * TICKS_PER_DAY;
+    let home = w
+        .communities
+        .iter()
+        .find(|c| c.ended.is_some())
+        .map(|c| c.home)
+        .unwrap();
+    let cid = w.found_community(home);
+    w.arrive_party(4, home, Some(cid));
+    hf_sim::resettle::step(&mut w);
+    assert!(
+        w.fallow.is_none(),
+        "the old clock was kept over a living community"
+    );
+    // They die out in their turn.
+    w.meta.tick += 20 * TICKS_PER_DAY;
+    for a in w.agents.iter_mut() {
+        a.alive = false;
+    }
+    hf_sim::systems::moving::endings(&mut w);
+    assert!(w.communities.iter().all(|c| c.ended.is_some()));
+    w.meta.tick = (w.meta.tick / TICKS_PER_DAY + 1) * TICKS_PER_DAY;
+    let _ = told(&mut w);
+    hf_sim::resettle::step(&mut w);
+    let second = w.fallow.clone().expect("a second clock");
+    assert!(second.since > first.since);
+    assert_eq!(told(&mut w), 1, "one new line for the second emptying");
+}
+
+#[test]
+fn an_inhabited_valley_never_starts_a_clock() {
+    let mut w = World::opening_world(12);
+    for d in 1..=40 {
+        w.meta.tick = (w.meta.tick / TICKS_PER_DAY + d) * TICKS_PER_DAY;
+        hf_sim::resettle::step(&mut w);
+        assert!(w.fallow.is_none());
+    }
+}
+
+#[test]
+fn an_empty_valley_stepped_through_its_due_day_changes_nothing() {
+    // Nothing reads `due`: how a second party lands belongs to #1688. The clock stays as it
+    // was and no line is made, just before and through the day.
+    let mut w = emptied(13);
+    let f = w.fallow.clone().unwrap();
+    let _ = told(&mut w);
+    for off in [-1i64, 0, 1, 2] {
+        w.meta.tick = ((f.due / TICKS_PER_DAY) as i64 + off) as u64 * TICKS_PER_DAY;
+        hf_sim::resettle::step(&mut w);
+        assert_eq!(w.fallow.as_ref(), Some(&f));
+    }
+    assert_eq!(told(&mut w), 0);
 }

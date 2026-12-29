@@ -2243,3 +2243,12 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "#1599 / #2014"
 forces = "the shares of what they came for, boldness and hope are feel constants, for the maintainer to set"
+
+[[site]]
+id = "W1335-TURN-01"
+file = "systems/society.rs"
+function = "turn_back_chance"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"

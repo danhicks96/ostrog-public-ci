@@ -2159,6 +2159,19 @@ fn rout(w: &mut World, k: usize) {
     let at = b.camp;
     let credit = driven_off(w, b);
     let (fought, causes) = toll_for(w, b);
+    // A camped host that breaks has ended its siege, and that goes on record as any other end
+    // does (#159): the people under it are relieved, and remember the camp, by the siege's end.
+    // This step is the last that sees it camped: `bands_step` settles a rout before it looks at
+    // how a camped host fares.
+    if let (true, BandState::Camped(since)) = (b.host, b.state) {
+        use crate::siege::Ending;
+        let how = if credit {
+            Ending::DrivenOff
+        } else {
+            Ending::Dwindled
+        };
+        crate::siege::ended(w, k, since, how);
+    }
     w.bands[k].state = BandState::Leaving;
     w.bands[k].pursuits.clear();
     w.bands[k].raiders.clear();
@@ -2265,6 +2278,12 @@ fn envoys(w: &mut World, k: usize) {
                 }
             }
         } else if matches!(w.agents[i].activity, crate::mind::Activity::Going { to, .. } if to.dist(camp) <= 4)
+            // Pulled off the walk by a drink, a meal or a word, they still mean to go: the
+            // errand stands until they no longer think the strangers should be welcomed, or
+            // the band is welcomed or gone (W1399). Resuming it is not choosing it afresh.
+            || (w.agents[i].alive
+                && !w.bands[k].welcomed
+                && w.agents[i].beliefs.lean(crate::mind::beliefs::Topic::Strangers) < -0.1)
         {
             keep.push(e);
         }

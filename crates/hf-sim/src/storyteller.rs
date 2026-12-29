@@ -182,7 +182,10 @@ pub fn step(w: &mut World) {
     s.deaths_today = 0;
     // The day's threat points, by the deity's lean, up to its cap. With nobody grown there is
     // nothing to threaten and nothing is added or taken away.
-    if grown > 0 {
+    // Under Hask "the broken are let be" (#27): while the worst living community is failing or
+    // collapsed (fate 2 or 3) the read adds nothing; what is already held stays.
+    let broken_let_be = engine == crate::engine::Engine::Relentless && max_fate >= 2;
+    if grown > 0 && !broken_let_be {
         let (gain, cap) = accrual(engine, seed, tick / TICKS_PER_DAY, grown);
         s.points = (s.points + gain).min(cap);
     }

@@ -941,3 +941,98 @@ fn bedside_amputation_is_witnessed_at_patient_tile_and_blames_original_striker()
         .any(|a| a.by == patient && a.of == striker_id && a.what == hf_sim::justice::MAIMING));
     assert!(!accused.iter().any(|a| a.of == healer_id));
 }
+
+// ---- W1234 (#407): the walled-in patient, and how near the healer stood ----
+
+/// Granite two high on all eight tiles around `at`.
+fn seal(w: &mut World, at: TilePos) {
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            if (dx, dy) == (0, 0) {
+                continue;
+            }
+            for dz in 0..2 {
+                w.grid.set(
+                    at.offset(dx, dy, dz),
+                    hf_sim::world::Tile {
+                        material: hf_sim::world::Material::GRANITE,
+                        shape: hf_sim::world::Shape::Wall,
+                        flags: hf_sim::world::TileFlags(0),
+                    },
+                );
+            }
+        }
+    }
+    w.rebuild_caches();
+    w.nav = None;
+    w.ensure_nav();
+}
+
+/// Dec 19: the only healer was far off and the patient sealed behind two-high stone; the old code
+/// took the leg anyway. With no way to the patient the morning pass posts no cut, nobody takes
+/// the limb in the hours after, and the wound stays; the same scene unsealed is treated.
+#[test]
+fn a_patient_walled_in_loses_no_limb_where_no_healer_can_reach() {
+    let (mut w, p, healer) = bedside_scene(81219, Part::LEG_L);
+    let patient = w.agents[p].id;
+    let at = w.agents[p].pos;
+    seal(&mut w, at);
+    assert!(
+        !w.nav.as_ref().unwrap().reach(w.agents[healer].pos, at),
+        "ground truth of the staging: no way in"
+    );
+    hf_sim::systems::health::step(&mut w);
+    assert_eq!(open_take_limb(&w, patient), 0, "no cut is posted");
+    let mut taken = 0;
+    for _ in 0..8 * TICKS_PER_HOUR {
+        w.step();
+        taken += w
+            .last_events
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::LimbTaken { .. }))
+            .count();
+    }
+    assert_eq!(taken, 0, "no limb taken through the wall");
+    assert_ne!(
+        w.agents[p].body.parts.get(&Part::LEG_L),
+        Some(&PartState::Lost)
+    );
+    assert!(!w.agents[p].body.wounds.is_empty(), "the wound stays");
+
+    // Beside it: reachable, the cut is posted.
+    let (mut open, p2, _) = bedside_scene(81219, Part::LEG_L);
+    hf_sim::systems::health::step(&mut open);
+    assert_eq!(open_take_limb(&open, open.agents[p2].id), 1);
+}
+
+/// #407 / #410: a cut at the bedside is no far hand; one done from across the valley is.
+#[test]
+fn a_far_hand_at_a_limb_taken_is_counted() {
+    use hf_sim::events::{Event, Severity};
+    use hf_sim::view::alive::AliveTally;
+    let (mut w, p, healer) = bedside_scene(81219, Part::LEG_L);
+    let (patient, by) = (w.agents[p].id, w.agents[healer].id);
+    let cut = |tick: u64, at: TilePos| Event {
+        id: hf_sim::ids::EventId(900 + tick as u32),
+        tick,
+        at: Some(at),
+        severity: Severity::Major,
+        kind: EventKind::LimbTaken {
+            agent: patient,
+            by,
+            part: "left leg".into(),
+        },
+    };
+    let mut t = AliveTally::default();
+    // The healer is thirty tiles off: far.
+    t.observe_events(&w, &[cut(1, w.agents[p].pos)]);
+    let r = t.report();
+    assert_eq!(r.get("far_hands_limb_taken"), Some(1.0));
+    // Beside the patient: not far.
+    w.agents[healer].pos = w.agents[p].pos.offset(1, 0, 0);
+    let mut t = AliveTally::default();
+    t.observe_events(&w, &[cut(2, w.agents[p].pos)]);
+    let r = t.report();
+    assert_eq!(r.get("far_hands_limb_taken"), Some(0.0));
+    assert_eq!(r.get("far_hands_limb_taken_n"), Some(1.0));
+}

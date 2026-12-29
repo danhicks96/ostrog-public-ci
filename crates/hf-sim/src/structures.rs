@@ -219,3 +219,31 @@ pub fn note(w: &crate::world_state::World, p: TilePos) -> Option<String> {
     }
     Some(format!("A {words} of {}", def.name))
 }
+
+/// Why a structure stopped standing, kept by the code that removed it (W1285).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum End {
+    Burned,
+    BrokenDown,
+}
+
+/// The most endings kept; the oldest go first.
+pub const ENDS_KEPT: usize = 64;
+
+impl crate::World {
+    /// Record why the structure on `pos` ended, now.
+    pub fn note_end(&mut self, pos: crate::ids::TilePos, how: End) {
+        self.structure_ends.insert(pos, (self.meta.tick, how));
+        while self.structure_ends.len() > ENDS_KEPT {
+            let oldest = self
+                .structure_ends
+                .iter()
+                .min_by_key(|(_, (t, _))| *t)
+                .map(|(p, _)| *p);
+            match oldest {
+                Some(p) => self.structure_ends.remove(&p),
+                None => break,
+            };
+        }
+    }
+}

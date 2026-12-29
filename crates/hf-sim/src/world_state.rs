@@ -149,6 +149,9 @@ pub struct World {
     pub waters: crate::floods::Waters,
     /// Where fire burned (the ground under it) and when: ash for a while, then grown over.
     pub scorched: std::collections::BTreeMap<TilePos, u64>,
+    /// Why the last structures that went on each tile went, and when (W1285): burned or broken
+    /// down, kept by the code that removed them.
+    pub structure_ends: std::collections::BTreeMap<TilePos, (u64, crate::structures::End)>,
     /// Bands of outsiders in the valley (threat.rs).
     pub bands: Vec<crate::threat::Band>,
     /// How each band's losses came about (threat.rs, #1613).
@@ -396,6 +399,7 @@ impl World {
             flooded: Default::default(),
             waters: Default::default(),
             scorched: Default::default(),
+            structure_ends: Default::default(),
             bands: Vec::new(),
             band_tolls: Vec::new(),
             heralds: Vec::new(),

@@ -470,3 +470,53 @@ fn points_accrue_by_deity() {
     read_on(&mut w, day);
     assert_eq!(w.storyteller.points, 0.0);
 }
+
+/// W1128 (#27): under Hask the broken are let be: while a living community is failing or
+/// collapsed (fate 2 or 3) the daily read adds no threat points, and holds what it has; they
+/// rise again once the fate drops below 2. Aun and Mirre are not changed by fate. A dissolved
+/// community's old fate does not count.
+#[test]
+fn hask_adds_no_points_while_the_colony_is_broken() {
+    use hf_sim::engine::Engine;
+    let held = |engine: Engine, fate: u8| -> (f32, f32) {
+        let (mut w, cid, _, day) = valley(5128, 20);
+        w.meta.engine = engine;
+        for d in 0..3 {
+            read_on(&mut w, day + d);
+        }
+        let before = w.storyteller.points;
+        assert!(before > 0.0, "{engine} gathers points at fate 0");
+        w.communities.iter_mut().find(|c| c.id == cid).unwrap().fate = fate;
+        for d in 3..10 {
+            read_on(&mut w, day + d);
+        }
+        (before, w.storyteller.points)
+    };
+    for fate in [2, 3] {
+        let (before, after) = held(Engine::Relentless, fate);
+        assert_eq!(before, after, "Hask holds its points at fate {fate}");
+    }
+    let (before, after) = held(Engine::Relentless, 1);
+    assert!(after > before, "Hask gathers again below fate 2");
+    for engine in [Engine::Steady, Engine::Whimsical] {
+        let (before, after) = held(engine, 3);
+        assert!(after > before, "{engine} is not changed by fate");
+    }
+    // A dissolved community keeps the fate it died with and does not count.
+    let (mut w, cid, _, day) = valley(5129, 20);
+    w.meta.engine = Engine::Relentless;
+    let other = w.found_community(TilePos::new(50, 50, 2));
+    {
+        let c = w.communities.iter_mut().find(|c| c.id == other).unwrap();
+        c.fate = 3;
+        c.dissolved = true;
+    }
+    let _ = cid;
+    for d in 0..5 {
+        read_on(&mut w, day + d);
+    }
+    assert!(
+        w.storyteller.points > 0.0,
+        "a dissolved colony's fate is ignored"
+    );
+}

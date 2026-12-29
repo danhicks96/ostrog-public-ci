@@ -57,17 +57,40 @@ pub fn step(w: &mut World) {
     let mut events = Vec::new();
     // Heat dries a body faster (#433): half as fast again above 25 C, twice above 30.
     // Reckoned where the person stands (#268): the heights run hotter than the valley floor.
+    // Not below ground (#1638): the lapse's warmth by depth is the surface reading carried
+    // down a shaft, not a place that is hot, and heat discomfort (hazards.rs) leaves everyone
+    // below ground out of it; the two rules agree.
     let valley = w.weather.temperature_c;
     let base = w
         .grid
         .ground_z(w.meta.founding_site.x, w.meta.founding_site.y);
+    // Below ground only a real fire or furnace in sight warms the body past the surface rate
+    // (#1638); the rooms are searched once, and only if somebody down there is being stepped.
+    let mut hearths = super::hazards::Heat::default();
+    let by_fire: Vec<bool> = (0..w.agents.len())
+        .map(|i| {
+            let a = &w.agents[i];
+            a.alive
+                && i % STRIPE as usize == stripe
+                && a.species == crate::agents::Species::Person
+                && crate::underground::below_in(&w.grid, a.pos)
+                && hearths.beside_fire(w, a.pos)
+        })
+        .collect();
     for (i, a) in w.agents.iter_mut().enumerate() {
         if !a.alive || i % STRIPE as usize != stripe {
             continue;
         }
-        let heat = if crate::thermal::lapse_c(valley, base, a.pos.z) > 30.0 {
+        let air = crate::thermal::lapse_c(valley, base, a.pos.z);
+        let heat = if crate::underground::below_in(&w.grid, a.pos) {
+            if by_fire[i] {
+                1.5
+            } else {
+                1.0
+            }
+        } else if air > 30.0 {
             2.0
-        } else if crate::thermal::lapse_c(valley, base, a.pos.z) > 25.0 {
+        } else if air > 25.0 {
             1.5
         } else {
             1.0

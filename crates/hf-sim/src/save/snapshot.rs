@@ -61,6 +61,9 @@ pub struct Snapshot<'a> {
     #[serde(default)]
     pub scorched: Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, u64>>,
     #[serde(default)]
+    pub structure_ends:
+        Cow<'a, std::collections::BTreeMap<crate::ids::TilePos, (u64, crate::structures::End)>>,
+    #[serde(default)]
     pub bands: Cow<'a, Vec<crate::threat::Band>>,
     /// How each band's losses came about (#1613).
     #[serde(default, skip_serializing_if = "no_band_tolls")]
@@ -225,6 +228,7 @@ impl<'a> Snapshot<'a> {
             flooded: Cow::Borrowed(&w.flooded),
             waters: Cow::Borrowed(&w.waters),
             scorched: Cow::Borrowed(&w.scorched),
+            structure_ends: Cow::Borrowed(&w.structure_ends),
             bands: Cow::Borrowed(&w.bands),
             band_tolls: Cow::Borrowed(&w.band_tolls),
             heralds: Cow::Borrowed(&w.heralds),
@@ -314,6 +318,7 @@ impl<'a> Snapshot<'a> {
         w.flooded = self.flooded.into_owned();
         w.waters = self.waters.into_owned();
         w.scorched = self.scorched.into_owned();
+        w.structure_ends = self.structure_ends.into_owned();
         w.bands = self.bands.into_owned();
         w.band_tolls = self.band_tolls.into_owned();
         w.heralds = self.heralds.into_owned();

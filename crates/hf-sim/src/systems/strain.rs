@@ -839,10 +839,7 @@ pub fn step(w: &mut World) {
             let a = &w.agents[i];
             let t = |x| a.traits.has(x);
             use crate::mind::Trait as T;
-            let food_near = w.items.iter().any(|it| {
-                it.kind.is_food()
-                    && matches!(it.place, crate::items::ItemPlace::Ground(p) if p.dist(here) <= 6)
-            });
+            let food_near = w.items.iter().any(|it| binge_reach(w, i, it));
             let lonely = a.relationships.values().all(|r| r.opinion < 0.3);
             let violent = a.beliefs.lean(crate::mind::beliefs::Topic::Violence) > 0.4;
             // One who came through within the day has nowhere to walk out to (#395,
@@ -997,10 +994,7 @@ pub fn step(w: &mut World) {
                 let near: Vec<(crate::ids::ItemId, u32)> = w
                     .items
                     .iter()
-                    .filter(|it| {
-                        it.kind.is_food()
-                            && matches!(it.place, crate::items::ItemPlace::Ground(p) if p.dist(here) <= 6)
-                    })
+                    .filter(|it| binge_reach(w, i, it))
                     .map(|it| (it.id, it.count))
                     .collect();
                 for (id, n) in near {
@@ -1423,4 +1417,23 @@ enum Break {
 /// The stress at which this person breaks: the calmer, the higher.
 pub fn threshold(a: &Agent) -> f32 {
     0.55 + a.genome.calm() * 0.35
+}
+
+/// Food a breaking person can binge on (W1122): lying within six tiles AND something they see
+/// now or remember lying there (or at their feet). Food behind a wall they never looked past
+/// is not food they know of, so it neither raises the weight nor is eaten.
+fn binge_reach(w: &World, i: usize, it: &crate::items::Item) -> bool {
+    let a = &w.agents[i];
+    let crate::items::ItemPlace::Ground(p) = it.place else {
+        return false;
+    };
+    if !it.kind.is_food() || p.dist(a.pos) > 6 {
+        return false;
+    }
+    p.dist(a.pos) <= 1
+        || (crate::mind::perception::has_sight(a)
+            && crate::mind::perception::can_see(&w.grid, a.pos, p))
+        || a.knowledge
+            .get(crate::mind::Known::Item(it.id))
+            .is_some_and(|b| b.pos.dist(p) <= 1)
 }

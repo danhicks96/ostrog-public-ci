@@ -182,16 +182,20 @@ fn losses(w: &mut World) {
             continue;
         };
         let why = if !standing(w, s.pos) {
-            // Burned only if the ground was scorched while the shrine stood (#1681): ash from
-            // before it was raised says nothing of what became of it.
-            let burned = w
-                .scorched
-                .get(&s.pos.offset(0, 0, -1))
-                .is_some_and(|t| *t >= s.since);
-            if burned {
-                "it burned"
-            } else {
-                "it was broken down"
+            // The cause the removing code recorded, if it is of this shrine's time; else only
+            // scorch laid after the shrine was raised can say it burned: a mark from before
+            // does not prove a fire took it (W1285, #1681).
+            match w.structure_ends.get(&s.pos).filter(|(t, _)| *t >= s.since) {
+                Some((_, crate::structures::End::Burned)) => "it burned",
+                Some((_, crate::structures::End::BrokenDown)) => "it was broken down",
+                None if w
+                    .scorched
+                    .get(&s.pos.offset(0, 0, -1))
+                    .is_some_and(|t| *t >= s.since) =>
+                {
+                    "it burned"
+                }
+                None => "it was broken down",
             }
         } else if !Here::of(w, s.community, home).holds(s.pos) {
             "it was left behind at the old camp"
@@ -246,6 +250,7 @@ fn wear(w: &mut World) {
             let mat = st.material;
             w.structures
                 .retain(|x| !(x.pos == s.pos && x.kind == StructureKind::Shrine));
+            w.note_end(s.pos, crate::structures::End::BrokenDown);
             // OST-1302: a shrine that falls leaves its stone or timber lying on
             // its tile (a burned one leaves nothing, see `burn`).
             let (kind, n) = if mat == Material::STONE_BLOCK {
