@@ -5,7 +5,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::building::roofed;
 use crate::ids::TilePos;
-use crate::structures::StructureKind;
 use crate::threat::BandState;
 use crate::World;
 
@@ -54,15 +53,9 @@ impl Rooms {
             .structures
             .iter()
             // A hearth that is lit, finished and not under water (#1680): the check the cook
-            // and the hearth fuel already ask, not the stored flag alone.
-            .filter(|s| match s.kind {
-                StructureKind::Hearth => s.hearth_status(&w.grid).is_ok(),
-                // A campfire warms while it burns and not under water (FROZE-3c).
-                StructureKind::Campfire => {
-                    s.active && s.progress >= 1.0 && !w.grid.over_head(s.pos)
-                }
-                _ => false,
-            })
+            // and the hearth fuel already ask, not the stored flag alone. A campfire too, while
+            // it burns (FROZE-3c).
+            .filter(|s| s.gives_heat(&w.grid))
             .map(|s| s.pos)
             .collect();
         // A camped band keeps a fire at its camp.

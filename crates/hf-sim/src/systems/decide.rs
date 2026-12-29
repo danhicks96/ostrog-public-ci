@@ -122,8 +122,8 @@ enum Goal {
     /// Appended (#1819): go and see whose grave it is, for someone who mourns a person they
     /// cannot place.
     LookAtGrave(TilePos),
-    /// Lay a small fire where they stand from firewood they carry (FROZE-3c): the cold with no
-    /// fire or roof to go to.
+    /// Lay a small fire at this tile, beside where they stand, from firewood they carry
+    /// (FROZE-3c): the cold with no fire or roof to go to.
     LightFire(TilePos),
 }
 
@@ -1018,7 +1018,18 @@ pub fn step(w: &mut World) {
                 .collect();
             let total: u32 = held.iter().map(|h| h.1).sum();
             let laid = total.min(LAY_PIECES_MAX);
-            if laid > 0 && crate::systems::fuel::light_campfire(w, *at, laid).is_some() {
+            let lit = (laid > 0)
+                .then(|| crate::systems::fuel::light_campfire(w, *at, laid))
+                .flatten();
+            if let Some(fire) = lit {
+                // Whoever lit it knows of it.
+                let (kind, now) = (
+                    crate::structures::StructureKind::Campfire as u16,
+                    w.meta.tick,
+                );
+                w.agents[i]
+                    .knowledge
+                    .note(Known::Structure(fire), *at, now, kind);
                 let mut left = laid;
                 for (id, n) in held {
                     let take = n.min(left);
@@ -1205,12 +1216,13 @@ pub fn step(w: &mut World) {
             },
             Some(Goal::Gather(to)) => pause(to, 30 * TICKS_PER_MINUTE as u32, Stay::AtHearth),
             Some(Goal::Shade(to)) => pause(to, 90 * TICKS_PER_MINUTE as u32, Stay::CoolingOff),
-            Some(Goal::LightFire(at)) => pause(at, TICKS_PER_HOUR as u32, Stay::Warming),
+            // They stay where they are: the fire is laid beside them.
+            Some(Goal::LightFire(_)) => pause(a.pos, TICKS_PER_HOUR as u32, Stay::Warming),
             Some(Goal::Warm(to)) => {
                 // The same goal also sends a soaked or roofless person to cover.
-                // Only a known hearth at the end of this walk warrants the fire label.
+                // Only a known hearth or campfire at the end of this walk warrants the fire label.
                 let fire = w.structures.iter().any(|s| {
-                    s.kind == StructureKind::Hearth
+                    matches!(s.kind, StructureKind::Hearth | StructureKind::Campfire)
                         && s.progress >= 1.0
                         && warming_sides(s.pos).contains(&to)
                         && a.knowledge.get(Known::Structure(s.id)).is_some()
@@ -1880,12 +1892,12 @@ fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool
     }
 }
 
-/// Whether someone standing at `p` is beside a hearth that gives heat now.
+/// Whether someone standing at `p` is beside a hearth or a campfire that gives heat now.
 pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     warming_sides(p).into_iter().any(|q| {
-        w.structures.iter().any(|s| {
-            s.pos == q && s.kind == StructureKind::Hearth && s.hearth_status(&w.grid).is_ok()
-        })
+        w.structures
+            .iter()
+            .any(|s| s.pos == q && s.gives_heat(&w.grid))
     })
 }
 
@@ -2930,6 +2942,21 @@ fn nearby_shade(w: &World, a: &crate::agents::Agent) -> Option<TilePos> {
 /// have always stood, then the north, east and west, in that order (#1627).
 fn warming_sides(at: TilePos) -> [TilePos; 4] {
     [(0, 1), (0, -1), (1, 0), (-1, 0)].map(|(dx, dy)| at.offset(dx, dy, 0))
+}
+
+/// Where someone at `me` lays a small fire: the first tile beside them with bare dry ground under
+/// the open sky. Not on a crop or a thing somebody built, nor on a site marked out for one.
+fn fire_bed(w: &World, me: TilePos) -> Option<TilePos> {
+    use crate::systems::hazards;
+    warming_sides(me).into_iter().find(|p| {
+        w.grid.walkable(*p)
+            && !w.grid.get(*p).is_water()
+            && !hazards::under_water(w, *p)
+            && !hazards::indoors(w, *p)
+            && !w.structures.iter().any(|s| s.pos == *p)
+            && !w.plants.iter().any(|q| q.alive && q.pos == *p)
+            && !w.designations.iter().any(|d| !d.done && d.pos == *p)
+    })
 }
 
 /// Where a person flees to from a fire (#2067): the first usable stand from a small set, the
@@ -4032,14 +4059,10 @@ fn choose(
         let target = w
             .structures
             .iter()
-            // A hearth they know of (seen, or told): not every fire in the valley. It must give
-            // heat now (finished, lit, not under water) and have a side to stand at that they
-            // can reach (#1627): the nearest such one, not the nearest of all.
-            .filter(|s| {
-                s.kind == StructureKind::Hearth
-                    && a.knowledge.get(Known::Structure(s.id)).is_some()
-                    && s.hearth_status(&w.grid).is_ok()
-            })
+            // A hearth or a campfire they know of (seen, or told): not every fire there is. It
+            // must give heat now (finished, lit, not under water) and have a side to stand at
+            // that they can reach (#1627): the nearest such one, not the nearest of all.
+            .filter(|s| s.gives_heat(&w.grid) && a.knowledge.get(Known::Structure(s.id)).is_some())
             .filter_map(|s| warming_stance(w, nav, me, s.pos).map(|p| (s.pos.dist(me), p)))
             .filter(|(_, p)| {
                 a.work_cooldowns
@@ -4082,7 +4105,7 @@ fn choose(
             );
         } else if a.needs.warmth < 0.25 {
             // Cold with no fire or roof to go to: pieces of firewood in hand and the know-how
-            // to light them make a small fire where they stand. The nearer the camp, the
+            // to light them make a small fire beside where they stand. The nearer the camp, the
             // more the walk wins; the farther, the more the fire does; a novice lights
             // badly (FROZE-3c slice 2).
             let pieces: u32 = w
@@ -4094,12 +4117,14 @@ fn choose(
                 })
                 .map(|it| it.count)
                 .sum();
-            if pieces > 0
+            let bed = (pieces > 0
                 && !w.grid.over_head(me)
                 && w.grid.walkable(me)
                 && !crate::systems::hazards::in_floods_way(w, me)
-                && !crate::systems::hazards::indoors(w, me)
-            {
+                && !crate::systems::hazards::indoors(w, me))
+            .then(|| fire_bed(w, me))
+            .flatten();
+            if let Some(bed) = bed {
                 let to_camp = a
                     .community
                     .and_then(|c| w.communities.iter().find(|x| x.id == c))
@@ -4108,7 +4133,7 @@ fn choose(
                 let know_how = (0.2 + a.skills.level(crate::mind::Skill::Cooking) / 10.0).min(1.0);
                 let fuel = (pieces as f32 / 3.0).min(1.0);
                 let far = (to_camp as f32 / 16.0).clamp(0.3, 1.6);
-                consider(1.8 * survive * know_how * fuel * far, Goal::LightFire(me));
+                consider(1.8 * survive * know_how * fuel * far, Goal::LightFire(bed));
             }
         }
         if target.is_none() && a.needs.warmth < 0.25 {

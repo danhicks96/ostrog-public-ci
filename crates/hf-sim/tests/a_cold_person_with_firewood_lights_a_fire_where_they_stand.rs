@@ -1,9 +1,5 @@
 //! FROZE-3c slice 2: a person cold with no fire or roof to go to, carrying firewood and knowing
 //! how to light it, weighs a small fire where they stand. With no firewood they have none.
-//! (Template from FROZE-3: on seed 5 the camp lay in a flood's way and its one hearth was out; a person out on
-//! dry ground at warmth nothing had the walk back to camp thrown out as "in the flood's way"
-//! and loitered until they froze. Now they weigh the nearest dry ground round the camp, where
-//! the others will have gone, and it is on offer.
 
 use hf_sim::{
     agents::Species,

@@ -35,6 +35,11 @@ pub fn step(w: &mut World) {
         crate::underground::rebuild_lights(w);
     }
     w.heat_until.retain(|_, end| *end > now);
+    // A campfire is only its fuel: out, or drowned, there is nothing left standing, and the
+    // ground is free again.
+    let grid = &w.grid;
+    w.structures
+        .retain(|s| s.kind != StructureKind::Campfire || s.gives_heat(grid));
 }
 
 fn usable(w: &World, s: &Structure) -> bool {
@@ -268,7 +273,7 @@ pub(super) fn smelt(w: &mut World, id: StructureId, at: TilePos) -> bool {
 pub const CAMPFIRE_HOURS_PER_FIREWOOD: u64 = 1;
 
 /// A person lays a small fire at `at` from `firewood` pieces they hold: the pieces are used up and
-/// the fire burns that many hours. Nothing is made from nothing: no fuel, no fire. Returns the
+/// the fire burns that many hours, and then it is gone (`step`). Nothing is made from nothing: no fuel, no fire. Returns the
 /// fire's id.
 pub fn light_campfire(w: &mut World, at: TilePos, firewood: u32) -> Option<StructureId> {
     if firewood == 0 || w.grid.over_head(at) {

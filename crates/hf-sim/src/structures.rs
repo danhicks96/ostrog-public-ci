@@ -182,6 +182,18 @@ impl Structure {
         }
     }
 
+    /// Whether it warms whoever is by it now: a hearth that is lit, finished and not under water,
+    /// or a campfire that still burns.
+    pub fn gives_heat(&self, grid: &crate::world::WorldGrid) -> bool {
+        match self.kind {
+            StructureKind::Hearth => self.hearth_status(grid).is_ok(),
+            StructureKind::Campfire => {
+                self.active && self.progress >= 1.0 && !grid.over_head(self.pos)
+            }
+            _ => false,
+        }
+    }
+
     /// Check a hearth already identified by the order or the settlement.
     pub(crate) fn hearth_status(&self, grid: &crate::world::WorldGrid) -> Result<(), &'static str> {
         if grid.over_head(self.pos) {
