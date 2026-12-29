@@ -2778,11 +2778,13 @@ A watcher clicking someone should see the people that matter to them, named as w
 
 ### OST-832 · A watcher cannot ask why someone chose to needle or console another, and new verbs would flood the feed
 
-**Milestone:** Make the inner life visible and trustworthy · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make the inner life visible and trustworthy · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2160](https://github.com/danhicks96/ostrog-public-ci/pull/2160)
 
 A choice that cannot be explained looks random; a feed full of chatter hides the story. Tracking issue: [#317](https://github.com/danhicks96/ostrog-public-ci/issues/317).
 
 **Acceptance:** Test `crates/hf-sim/tests/why.rs::a_chosen_interaction_has_a_reason`: a forced comfort gives an `Interacted` event whose `because` names the grief. Done when the test passes.
+
+**Verification:** No pull request of its own landed it: its branch pull request (#1514) was folded into train 76 (#2160, `11d8659f`), the pull request named above. `why.rs::a_chosen_interaction_has_a_reason` passed on the train's four required checks and on those of every train since. The issue (#317) is closed.
 
 ### OST-833 · Nobody singles anyone out with a warm word, and nobody is ever turned away
 
@@ -5039,11 +5041,13 @@ Rule 7 is the maintainer's standing rule ("Leisure is what people do once safe, 
 
 ### OST-321 · Tooling: the leisure census counts warming and blocked waits as leisure, and would miss new pastimes
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI History (OH) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI History (OH) · **Public PR:** [#2160](https://github.com/danhicks96/ostrog-public-ci/pull/2160)
 
 The rule-7 census must see new leisure (OST-286-OST-307) and stop counting the needs-driven pauses (OST-285) as leisure (OST-320). Tracking issue: [#497](https://github.com/danhicks96/ostrog-public-ci/issues/497).
 
 **Acceptance:** Run `cargo run --release -p hf-sim --example normal_person 60 opening` before and after OST-285. Both tables go in the PR, showing the warming and Seek-pause hours leaving "leisure". `crates/hf-sim/tests/activity_reasons.rs::leisure_class_matches_the_old_census_for_old_variants`. Done when the census prints the new columns and the test passes.
+
+**Verification:** No pull request of its own landed it: its branch pull request (#1559) was folded into train 76 (#2160, `11d8659f`), the pull request named above. `activity_reasons.rs::leisure_class_matches_the_old_census_for_old_variants` passed on the train's four required checks and on those of every train since. The before and after census tables the acceptance asks for are in the description of #1559, which was closed when its work was folded into the train. The issue (#497) is closed.
 
 ### OST-322 · No test proves that a new pastime or chore is never taken by someone hungry or homeless at dusk
 
@@ -5705,19 +5709,23 @@ The "irritable" surface trait (`dispositions.rs:92-99`) is one of the few ways p
 
 ### OST-477 · A shattered leg weighs on a person no more than a shallow cut, and for the same half a day
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI (OC) · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI (OC) · **Public PR:** [#2160](https://github.com/danhicks96/ostrog-public-ci/pull/2160)
 
 RimWorld's pain thought comes in bands (minor, serious, intense, mind-shattering) so that a bad injury visibly drags a pawn down; here a terrible wound weighs like a bruise, and the mood work of other clusters (a related item) gets no signal from the body. Tracking issue: [#197](https://github.com/danhicks96/ostrog-public-ci/issues/197).
 
 **Acceptance:** New test `crates/hf-sim/tests/strain.rs::agony_weighs_more_than_a_graze`: a scenario person with a 0.8 bone break carries `Agony` after one strain pass, one with a 0.3 muscle cut carries `Hurt`, one with a treated and tended 0.3 cut carries none; the agony thought's weight is below -0.7. Done when the test passes and `tools/enum_order.py` passes.
 
+**Verification:** No pull request of its own landed it: its branch pull request (#1590) was folded into train 76 (#2160, `11d8659f`), the pull request named above. `strain.rs::agony_weighs_more_than_a_graze` passed on the train's four required checks and on those of every train since, and `tools/enum_order.py` passed on the train before it was pushed. The issue (#197) is closed.
+
 ### OST-478 · Nobody comes to someone lying hurt in the field, even a partner, and one visit rules out another for a day
 
-**Milestone:** Make the valley feel alive · **State:** Claimed · **Developer:** Ostrog CI · **Public PR:** Pending
+**Milestone:** Make the valley feel alive · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2161](https://github.com/danhicks96/ostrog-public-ci/pull/2161)
 
 The point of a down state (a related item) is the response to it: a partner running to someone lying in the field. Without this the down simply wait. Tracking issue: [#198](https://github.com/danhicks96/ostrog-public-ci/issues/198).
 
 **Acceptance:** New test `crates/hf-sim/tests/bodies.rs::kin_come_to_one_who_is_down`: a scenario person is `Down` 15 tiles from home; their partner, otherwise about to haul, chooses `Goal::Tend` for them within one decision; a stranger of another community does not. Done when the test passes.
+
+**Verification:** No pull request of its own landed it: merged from its own branch in train 77 (#2161, `94f7e79c`), which is the pull request named above. `bodies.rs::kin_come_to_one_who_is_down` passed on the train's four required checks and on those of every train since. Nothing in play sets `Activity::Down` yet (that is #350, still open), so the response is reached only in staged scenes until then. The issue (#198) is closed.
 
 ### OST-479 · No limb is ever lost in a run, and a crooked or wooden leg changes nothing about how anyone is treated
 
@@ -6891,11 +6899,13 @@ Tracking issue: [#1690](https://github.com/danhicks96/ostrog-public-ci/issues/16
 
 ### OST-1659 · Hunter harvest and scavenger carrion have no shared accounting
 
-**Milestone:** Living world · **State:** Stretch · **Developer:** None · **Public PR:** None
+**Milestone:** Living world · **State:** Landed · **Developer:** Ostrog CI · **Public PR:** [#2155](https://github.com/danhicks96/ostrog-public-ci/pull/2155)
 
 Tracking issue: [#1691](https://github.com/danhicks96/ostrog-public-ci/issues/1691). Keep existing ownership and evidence on the tracking issue.
 
 **Acceptance:** A staged kill gives the hunter and scavengers non-overlapping amounts from one source. A fully harvested kill leaves no additional edible stock; deliberate scraps can still be found and later return matter to the ground. Do not suppress meaningful hunt events.
+
+**Verification:** No pull request of its own landed it: its pull request (#2086) was folded into train 75 (#2155, `0d8ee8c0`), the pull request named above. `a_kill_is_counted_once_between_hunter_and_crows.rs::a_harvested_kill_leaves_the_crows_nothing`, `a_kill_is_counted_once_between_hunter_and_crows.rs::a_beast_that_died_on_its_own_leaves_its_whole`, `a_kill_is_counted_once_between_hunter_and_crows.rs::a_snare_takes_its_two_and_leaves_the_rest`, `a_kill_is_counted_once_between_hunter_and_crows.rs::two_carcasses_on_one_tile_keep_each_its_own_stock` and `ecology.rs::a_spent_carcass_greens_the_ground_about_it` passed on the train's four required checks and on those of every train since; no hunt event emission changed. The issue (#1691) is closed.
 
 ### OST-1660 · One deer kill feeds wolves that are nowhere near it
 
