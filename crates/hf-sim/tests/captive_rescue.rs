@@ -2558,3 +2558,65 @@ fn nobody_gives_up_hope_because_the_teller_has() {
     }
     assert!(told > 15, "control: some are told ({told} of 60)");
 }
+
+#[test]
+fn a_party_that_finds_them_married_and_staying_goes_home_knowing_it() {
+    let s = scene();
+    let (mut stayed, mut knew) = (0, 0);
+    for k in 0..60 {
+        let w = a_day_at(
+            &s,
+            k,
+            Purpose::Rescue {
+                site: s.site,
+                captive: s.captive,
+            },
+            4,
+            |w| {
+                marry_in(&s, w);
+                holding(w, s.site).people = 40;
+            },
+        );
+        if w.overworld.caravans[0]
+            .log
+            .iter()
+            .any(|l| l.contains("chose to stay"))
+        {
+            stayed += 1;
+            let c = clue_of(&w, s.partner, s.captive);
+            knew += u32::from(c.wed >= 1.0 && c.news >= 1.0);
+        }
+    }
+    assert!(stayed > 20, "control: some stay ({stayed})");
+    assert_eq!(knew, stayed, "whoever saw it knows it");
+}
+
+#[test]
+fn a_party_finds_somebody_who_was_taken_in_and_lives_there() {
+    let s = scene();
+    let (mut met, mut missed) = (0, 0);
+    for k in 0..60 {
+        let w = a_day_at(
+            &s,
+            k,
+            Purpose::Rescue {
+                site: s.site,
+                captive: s.captive,
+            },
+            4,
+            |w| {
+                let word = own_word(&s, w);
+                let st = holding(w, s.site);
+                st.captives.clear();
+                st.word = vec![word];
+            },
+        );
+        let log = w.overworld.caravans[0].log.join("; ");
+        if log.contains("was not there") {
+            missed += 1;
+        } else {
+            met += 1;
+        }
+    }
+    assert_eq!((met, missed), (60, 0), "they live there and are seen");
+}

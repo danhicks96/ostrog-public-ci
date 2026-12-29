@@ -492,6 +492,42 @@ fn send(w: &mut World, cid: CommunityId, site_id: u32, captive: AgentId, party: 
     );
 }
 
+/// What the party saw at the place goes into each one's own account of the taking: where they
+/// are, that they live, about how many are there, and whether they chose the life they have there
+/// (`stays`). Nobody at home has it before one of them tells it.
+fn saw_there(
+    w: &mut World,
+    members: &[AgentId],
+    captive: AgentId,
+    site: &crate::expedition::Site,
+    stays: bool,
+) {
+    let tick = w.meta.tick;
+    for a in w
+        .overworld
+        .away
+        .iter_mut()
+        .filter(|a| members.contains(&a.id))
+    {
+        for clue in a
+            .accounts
+            .iter_mut()
+            .filter(|x| x.of == Some(captive))
+            .filter_map(|x| x.capture.as_mut())
+        {
+            clue.direction = Some(site.edge);
+            clue.direct_direction = true;
+            clue.confidence = 1.0;
+            clue.seen_count = site.people;
+            clue.tried_sites.retain(|s| *s != site.id);
+            // Seen with their own eyes: it stands over whatever they had been told.
+            clue.news = 1.0;
+            clue.wed = f32::from(stays);
+            clue.news_at = tick;
+        }
+    }
+}
+
 /// The party reaches the place: they do what its members weigh most, then see how it goes.
 /// Returns the line for the caravan's log; a freed captive is added to `members` so they come
 /// home with the party.
@@ -513,16 +549,22 @@ pub fn at_site(
     let Purpose::Rescue { captive, .. } = c.purpose else {
         return String::new();
     };
-    // They may have married in: then they are there, and they weigh going or staying (W1373-O).
+    // They may have married in or been taken in: then they live there, and they weigh going or
+    // staying (W1373-O, W1373-G).
     let mut present = site.kept().any(|(a, _)| a == captive);
     if !present {
-        let spouse_at = w
-            .overworld
-            .sites
-            .iter()
-            .find(|s| s.id == site.id)
-            .and_then(|s| s.members.iter().position(|m| m.spouse == Some(captive)));
-        if let Some(mi) = spouse_at {
+        let spouse_at = site.members.iter().position(|m| m.spouse == Some(captive));
+        let since = taken_since(w, captive)
+            .filter(|(_, by)| *by == site.id)
+            .map(|(at, _)| at);
+        let lives_there = spouse_at.is_some()
+            || (since.is_some()
+                && !site.on_the_road(captive)
+                && w.overworld
+                    .away
+                    .iter()
+                    .any(|a| a.id == captive && a.caravan.is_none()));
+        if lives_there {
             let n = members.len().max(1) as f32;
             let dear = members
                 .iter()
@@ -531,24 +573,34 @@ pub fn at_site(
                 .sum::<f32>()
                 / n;
             let people = site.people as f32;
-            // scaffold: forces how somebody who married in weighs going with a party that came for them: going is how dear they are to them, less the harm a rescue would bring to the people they now live with (their numbers against the party's, people over people plus 8 a head); staying is a half and that harm.
+            // scaffold: forces how somebody who married in or was taken in weighs going with a party that came for them: going is how dear they are to them, less the harm a rescue would bring to the people they now live with (their numbers against the party's, people over people plus 8 a head); staying is a half and that harm.
             let harm = people / (people + 8.0 * n);
             let go = dear * (1.0 - harm);
             let stay = 0.5 + 0.5 * harm;
             if r.gen::<f32>() * (go + stay) < go {
                 if let Some(st) = w.overworld.sites.iter_mut().find(|s| s.id == site.id) {
-                    st.members[mi].spouse = None;
+                    if let Some(mi) = spouse_at {
+                        st.members[mi].spouse = None;
+                    }
                     if !st.captives.iter().any(|(a, _)| *a == captive) {
-                        st.captives.push((captive, w.meta.tick));
+                        // Theirs since they were taken, not since today: what people at home
+                        // hold of the taking is still about this one.
+                        st.captives.push((captive, since.unwrap_or(w.meta.tick)));
                     }
                     st.people = st.people.saturating_sub(1);
                 }
                 present = true;
             } else {
+                saw_there(w, members, captive, site, true);
                 return format!(
-                    "at {}: found {} married there, who chose to stay",
+                    "at {}: found {} {}, who chose to stay",
                     site.name,
-                    captive_name(w, captive)
+                    captive_name(w, captive),
+                    if spouse_at.is_some() {
+                        "married there"
+                    } else {
+                        "living there as one of them"
+                    }
                 );
             }
         }
@@ -572,6 +624,7 @@ pub fn at_site(
         }
         return format!("at {}: the one they came for was not there", site.name);
     }
+    saw_there(w, members, captive, site, false);
     let n = members.len().max(1) as f32;
     let away = |m: &AgentId| w.overworld.away.iter().find(|a| a.id == *m);
     let social = members

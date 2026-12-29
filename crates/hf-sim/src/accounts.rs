@@ -189,7 +189,8 @@ pub struct CaptureClue {
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub news: f32,
     /// W1373-M: how far they have been told the captive married into the place that holds them,
-    /// believed as far as the way is. Not written while 0.
+    /// believed as far as the way is, or have seen for themselves that the captive has a life
+    /// there and stays. Not written while 0.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub wed: f32,
     /// When whoever brought `news` and `wed` heard it or saw it for themselves: later word is
