@@ -614,7 +614,7 @@ pub fn daily(w: &mut World) {
         w.agents.push(a);
         let i = w.agents.len() - 1;
         go(w, i, home);
-        w.events.push(
+        let ev = w.events.push(
             tick,
             Some(edge),
             Severity::Major,
@@ -623,5 +623,6 @@ pub fn daily(w: &mut World) {
                 site: s.name.clone(),
             },
         );
+        crate::systems::captive_rescue::brings_word_of_deaths(w, i, s.id, ev);
     }
 }

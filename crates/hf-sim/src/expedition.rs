@@ -95,6 +95,12 @@ pub struct Site {
     /// Who lives there, made the first time it holds somebody (W1373-J). Not written while empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<crate::camp_members::Member>,
+    /// Those this place carried off who have died, there or on the road out of it, while nobody
+    /// at their home has been told: who, when they were carried off, and the cause to go on
+    /// record. They stay among those away, as their own people know them to be, until word of
+    /// it comes home (`captive_rescue::word_of_deaths`). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unheard_dead: Vec<(crate::ids::AgentId, u64, String)>,
 }
 
 /// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
@@ -462,6 +468,7 @@ impl Site {
             runners: Vec::new(),
             watch: 0.0,
             members: Vec::new(),
+            unheard_dead: Vec::new(),
         }
     }
 

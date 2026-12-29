@@ -232,9 +232,12 @@ impl CaptureClue {
 impl CaptureClue {
     /// Told at `at` that the one taken lives (above 0) or died (below 0), and how far that they
     /// married there, each as far as it is believed: word that agrees with what they held is
-    /// believed more, word against it leaves both in doubt.
+    /// believed more, word against it leaves both in doubt. Later word of a death is not against
+    /// having heard before that they lived.
     pub fn hear(&mut self, news: f32, wed: f32, at: u64) {
-        self.news = if self.news * news >= 0.0 {
+        self.news = if news < 0.0 && self.news > 0.0 && at > self.news_at {
+            news
+        } else if self.news * news >= 0.0 {
             (self.news + news * (1.0 - self.news.abs())).clamp(-1.0, 1.0)
         } else {
             (self.news + news).clamp(-1.0, 1.0)

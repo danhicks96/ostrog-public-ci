@@ -76,11 +76,12 @@ pub fn list(w: &World) -> Vec<Away> {
             continue;
         }
         let Some(cid) = a.community else { continue };
-        let captive_at = w
-            .overworld
-            .sites
-            .iter()
-            .find_map(|s| s.captives.iter().find(|c| c.0 == a.id).map(|c| (s, c.1)));
+        // As their own people know it: one who has died there without word of it is held still.
+        let captive_at = w.overworld.sites.iter().find_map(|s| {
+            let held = s.captives.iter().find(|c| c.0 == a.id).map(|c| c.1);
+            let died = s.unheard_dead.iter().find(|c| c.0 == a.id).map(|c| c.1);
+            held.or(died).map(|since| (s, since))
+        });
         let caravan = a
             .caravan
             .and_then(|id| w.overworld.caravans.iter().find(|c| c.id == id));

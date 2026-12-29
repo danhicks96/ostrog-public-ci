@@ -183,11 +183,9 @@ pub fn observe(w: &mut World) {
             // their own `Taken`, and kin with no one else still held are relieved.
             // scaffold: forces kin know at once that a captive is home or held no more; meeting them is OST-520.
             EventKind::Returned { agent, .. } => {
-                let still_held = w
-                    .overworld
-                    .sites
-                    .iter()
-                    .any(|s| s.captives.iter().any(|(id, _)| id != agent));
+                let still_held = crate::systems::captive_rescue::carried_off(w)
+                    .keys()
+                    .any(|id| id != agent);
                 for a in w.agents.iter_mut().filter(|a| a.alive) {
                     if !a.thoughts.has_about(ThoughtKind::Taken, Some(*agent), tick) {
                         continue;

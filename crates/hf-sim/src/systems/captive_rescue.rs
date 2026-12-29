@@ -199,8 +199,8 @@ fn believed_route(w: &World, p: &Agent, cid: CommunityId, captive: AgentId) -> O
 }
 
 /// When `who` was carried off and by which place, while they have not come home since: from the
-/// place's held roll, or, when they have left the roll for a life there (married in, taken in),
-/// from the captors' own word of it.
+/// place's held roll, or, when they have left the roll (married in, taken in, dead without word of
+/// it at home), from the captors' own word of it (`keep_word`).
 pub fn taken_since(w: &World, who: AgentId) -> Option<(u64, u32)> {
     let on_roll = w.overworld.sites.iter().find_map(|s| {
         s.captives
@@ -240,6 +240,26 @@ pub fn carried_off(w: &World) -> std::collections::BTreeMap<AgentId, (u64, u32)>
     who.into_iter()
         .filter_map(|a| taken_since(w, a).map(|t| (a, t)))
         .collect()
+}
+
+/// A place's own people know of everybody it holds. The taking itself puts that on record; one held
+/// in a game saved before places kept word of it is put on record here, so that they are not
+/// forgotten at home the day they leave the roll.
+pub fn keep_word(w: &mut World) {
+    for s in w.overworld.sites.iter_mut() {
+        for &(captive, at) in &s.captives {
+            if !s.word.iter().any(|x| x.captive == captive && x.by == s.id) {
+                s.word.push(crate::expedition::RaidWord {
+                    captive,
+                    by: s.id,
+                    at,
+                    told_by: None,
+                    dead: false,
+                    wed: false,
+                });
+            }
+        }
+    }
 }
 
 /// A route is selected from an actual person's word; a conflicting route stays a different
@@ -565,6 +585,7 @@ pub fn at_site(
             .map(|(at, _)| at);
         let lives_there = spouse_at.is_some()
             || (since.is_some()
+                && !died_unheard(w, captive)
                 && !site.on_the_road(captive)
                 && w.overworld
                     .away
@@ -627,6 +648,22 @@ pub fn at_site(
                     }
                 }
             }
+        }
+        let told_dead = w
+            .overworld
+            .away
+            .iter()
+            .filter(|a| members.contains(&a.id))
+            .flat_map(|a| a.accounts.iter())
+            .filter(|x| x.of == Some(captive))
+            .filter_map(|x| x.capture.as_ref())
+            .any(|c| c.news <= -crate::mind::telling::BELIEVE);
+        if told_dead && died_unheard(w, captive) {
+            return format!(
+                "at {}: heard that {} had died, and turned for home with word of it",
+                site.name,
+                captive_name(w, captive)
+            );
         }
         return format!("at {}: the one they came for was not there", site.name);
     }
@@ -748,8 +785,8 @@ pub fn at_site(
 /// A camp short of food feeds its own first, so the weak among the held go without; the one who
 /// is hungry already, small or worn out is the first to sicken and die. A camp with food to
 /// spare feeds them and little comes of it. What happens is a death like any other death away
-/// from the territory: they are mourned in their absence by their own people, and anyone who
-/// saw it holds that as an account.
+/// from the territory: they are mourned in their absence by their own people, once those have
+/// been told (`word_of_deaths`).
 pub fn captive_life_daily(w: &mut World) {
     for si in 0..w.overworld.sites.len() {
         if !w.overworld.sites[si].captives.is_empty() {
@@ -792,9 +829,6 @@ pub fn captive_life_daily(w: &mut World) {
         )
         .passed
         {
-            for s in w.overworld.sites.iter_mut() {
-                s.captives.retain(|(x, _)| *x != id);
-            }
             // Their people saw it, so what they know now is that they died.
             for wd in w.overworld.sites[si]
                 .word
@@ -803,14 +837,107 @@ pub fn captive_life_daily(w: &mut World) {
             {
                 wd.dead = true;
             }
-            for b in w.bands.iter_mut() {
-                b.captives.retain(|x| *x != id);
-            }
-            if let Some(ix) = w.overworld.away.iter().position(|a| a.id == id) {
-                let a = w.overworld.away.remove(ix);
-                w.agents.push(a);
-                crate::systems::life::die_away(w, id, "died among those who held them".into());
-            }
+            dies_unheard(w, si, id, "illness among those who held them");
+        }
+    }
+}
+
+/// Somebody `si` carried off has died, there or on the road out of it. Nobody of theirs saw it, so
+/// nothing changes at home yet: no grief, no rite, no end of a marriage, and whoever would go
+/// after them still would.
+fn dies_unheard(w: &mut World, si: usize, id: AgentId, cause: &str) {
+    let since = taken_since(w, id).map_or(w.meta.tick, |(at, _)| at);
+    for s in w.overworld.sites.iter_mut() {
+        s.captives.retain(|(x, _)| *x != id);
+    }
+    for b in w.bands.iter_mut() {
+        b.captives.retain(|x| *x != id);
+    }
+    w.overworld.sites[si]
+        .unheard_dead
+        .push((id, since, cause.to_string()));
+}
+
+/// Whether `who`, carried off, has died without any word of it at home yet.
+pub fn died_unheard(w: &World, who: AgentId) -> bool {
+    w.overworld
+        .sites
+        .iter()
+        .any(|s| s.unheard_dead.iter().any(|(x, _, _)| *x == who))
+}
+
+/// Whoever was held at the place `site` and is home again (`i`, by the event `ev`) knows who had
+/// died there: their people had all seen it, and a captive lives among them.
+pub fn brings_word_of_deaths(w: &mut World, i: usize, site: u32, ev: crate::ids::EventId) {
+    let tick = w.meta.tick;
+    let Some(s) = w.overworld.site(site) else {
+        return;
+    };
+    let (edge, people) = (s.edge, s.people);
+    let died: Vec<(AgentId, u64)> = s
+        .unheard_dead
+        .iter()
+        .filter(|(id, _, _)| s.word.iter().any(|x| x.captive == *id && x.dead))
+        .map(|(id, since, _)| (*id, *since))
+        .collect();
+    let at = w.agents[i].pos;
+    for (of, captured_at) in died {
+        w.agents[i].accounts.push(crate::accounts::Account {
+            death: ev,
+            of: Some(of),
+            at,
+            said: crate::accounts::Said::Taken,
+            teller: None,
+            how: crate::accounts::How::Saw,
+            heard: tick,
+            capture: Some(crate::accounts::CaptureClue {
+                captured_at,
+                seen_members: Vec::new(),
+                seen_count: people,
+                direction: Some(edge),
+                direct_direction: true,
+                confidence: 1.0,
+                tried_sites: Vec::new(),
+                news: -1.0,
+                wed: 0.0,
+                news_at: tick,
+                let_go: false,
+            }),
+        });
+    }
+}
+
+/// Word that somebody carried off has died comes home when a person who is there has been told
+/// and believes it, or saw it for themselves. From then on the death is on record and they are
+/// mourned like anybody lost away from home. Word nobody brings leaves them missing.
+pub fn word_of_deaths(w: &mut World) {
+    if w.overworld.sites.iter().all(|s| s.unheard_dead.is_empty()) {
+        return;
+    }
+    let known: Vec<(AgentId, String)> = w
+        .overworld
+        .sites
+        .iter()
+        .flat_map(|s| s.unheard_dead.iter())
+        .filter(|(id, _, _)| {
+            w.agents.iter().filter(|a| a.alive).any(|a| {
+                a.accounts
+                    .iter()
+                    .filter(|x| x.of == Some(*id))
+                    .filter_map(|x| x.capture.as_ref())
+                    .any(|c| c.news <= -crate::mind::telling::BELIEVE)
+            })
+        })
+        .map(|(id, _, cause)| (*id, cause.clone()))
+        .collect();
+    for (id, cause) in known {
+        for s in w.overworld.sites.iter_mut() {
+            s.unheard_dead.retain(|(x, _, _)| *x != id);
+        }
+        if let Some(ix) = w.overworld.away.iter().position(|a| a.id == id) {
+            let a = w.overworld.away.remove(ix);
+            w.agents.push(a);
+            crate::systems::life::die_away(w, id, cause);
         }
     }
 }
@@ -963,17 +1090,7 @@ fn arrive_runners(w: &mut World) {
         )
         .passed;
         if lost {
-            for s in w.overworld.sites.iter_mut() {
-                s.captives.retain(|(x, _)| *x != id);
-            }
-            for b in w.bands.iter_mut() {
-                b.captives.retain(|x| *x != id);
-            }
-            if let Some(ix) = w.overworld.away.iter().position(|a| a.id == id) {
-                let a = w.overworld.away.remove(ix);
-                w.agents.push(a);
-                crate::systems::life::die_away(w, id, "lost on the road".into());
-            }
+            dies_unheard(w, si, id, "lost on the road");
         } else if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == id) {
             // Caught: held on, the worse for it.
             a.needs.hunger *= fit.max(0.1);
@@ -997,7 +1114,7 @@ fn way_home(
 
 /// A held person who got through arrives at the edge nearest the place they were held,
 /// distrusted by those who knew them (return is not trust), holding first-hand accounts of the
-/// place and of those still held there, seen alive.
+/// place, of those still held there, seen alive, and of those who died there.
 fn come_home(w: &mut World, si: usize, who: AgentId) {
     let tick = w.meta.tick;
     let s = w.overworld.sites[si].clone();
@@ -1101,6 +1218,7 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
             }),
         });
     }
+    brings_word_of_deaths(w, i, s.id, ev);
     // Not trusted: those who knew them hold them lower at first, as for any exile come back.
     for m in w.agents.iter_mut().filter(|m| {
         m.alive
@@ -1307,7 +1425,14 @@ pub fn ask_at(
     };
     let words = w.overworld.sites[si].word.clone();
     for word in words {
-        if word.by == site.id {
+        // A death their own people have mourned already is nothing to ask after.
+        if word.dead && w.agents.iter().any(|a| a.id == word.captive && !a.alive) {
+            continue;
+        }
+        // Those who hold somebody don't speak of it. Once the one they held has died there is
+        // nothing left to keep back but the telling itself, and they can show where they lie.
+        let own = word.by == site.id;
+        if own && !word.dead {
             continue;
         }
         let Some(raiders) = w.overworld.site(word.by).cloned() else {
@@ -1410,6 +1535,12 @@ pub fn ask_at(
             let Some(clue) = acc.capture.as_mut() else {
                 continue;
             };
+            if own {
+                // They have seen the grave: it stands over whatever they had been told.
+                clue.news = -1.0;
+                clue.news_at = tick;
+                continue;
+            }
             // What they are told of whether the captive lives, believed as far as the way is.
             let told = if word.dead { -said } else { said };
             clue.hear(told, if word.wed { said } else { 0.0 }, tick);

@@ -1220,7 +1220,7 @@ fn died_in_keeping(
             w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
             hf_sim::systems::captive_rescue::captive_life_daily(&mut w);
         }
-        if w.agents.iter().any(|a| a.id == s.captive && !a.alive) {
+        if hf_sim::systems::captive_rescue::died_unheard(&w, s.captive) {
             dead += 1;
             assert!(
                 w.overworld.sites[0]
@@ -1339,7 +1339,7 @@ fn a_held_person_who_dies_leaves_their_captors_knowing_it_and_the_kin_not_told_u
             w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
             hf_sim::systems::captive_rescue::captive_life_daily(&mut w);
         }
-        if w.agents.iter().any(|a| a.id == s.captive && !a.alive) {
+        if hf_sim::systems::captive_rescue::died_unheard(&w, s.captive) {
             let st = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
             assert!(st.word.iter().any(|x| x.captive == s.captive && x.dead));
             let kin = w.agents.iter().find(|a| a.id == s.partner).unwrap();
@@ -2354,20 +2354,32 @@ fn a_traveller_is_told_that_the_captive_married_there_once_they_are_off_the_held
     assert_eq!(dead, 0);
 }
 
+/// The captive has died in the camp, as `captive_life_daily` leaves it: off the held roll, known
+/// to the camp's own people and to nobody of theirs.
+fn die_there(s: &Scene, w: &mut World) {
+    let mut word = own_word(s, w);
+    word.dead = true;
+    let since = word.at;
+    let site = holding(w, s.site);
+    site.captives.retain(|(a, _)| *a != s.captive);
+    site.word.retain(|x| x.captive != s.captive);
+    site.word.push(word);
+    site.unheard_dead.push((s.captive, since, "illness".into()));
+}
+
+/// What a neighbour has been told of it since.
+fn word_of_the_dead(s: &Scene, w: &mut World) -> hf_sim::expedition::RaidWord {
+    hf_sim::expedition::RaidWord {
+        told_by: Some(s.site),
+        ..holding(w, s.site).word.last().unwrap().clone()
+    }
+}
+
 #[test]
 fn a_traveller_is_told_that_the_captive_died_there() {
     let s = scene();
     let (_, dead, wed) = a_trader_asks(&s, 60, |w, neighbour| {
-        let ix = w
-            .overworld
-            .away
-            .iter()
-            .position(|a| a.id == s.captive)
-            .unwrap();
-        let mut a = w.overworld.away.remove(ix);
-        a.alive = false;
-        w.agents.push(a);
-        holding(w, s.site).captives.clear();
+        die_there(&s, w);
         holding(w, neighbour)
             .word
             .iter_mut()
@@ -2435,48 +2447,336 @@ fn nobody_at_home_stops_searching_because_of_a_marriage_they_have_not_heard_of()
 }
 
 #[test]
-fn what_the_partner_feels_does_not_change_because_of_a_marriage_they_have_not_heard_of() {
+fn nobody_at_home_stops_searching_because_of_a_death_they_have_not_heard_of() {
+    let s = scene();
+    let held = goers(&s, 300, |_| {});
+    let dead = goers(&s, 300, |w| die_there(&s, w));
+    let (held, dead) = (
+        held.get(&s.partner).copied().unwrap_or(0),
+        dead.get(&s.partner).copied().unwrap_or(0),
+    );
+    assert!(held > 20, "control: some go ({held})");
+    assert_eq!(held, dead, "nothing they know of differs");
+}
+
+/// What shows at home that somebody has died: the partner's marriage over, hardship held of
+/// them, rites due, and whether the death is on record.
+fn mourned(s: &Scene, w: &World) -> (bool, usize, usize, bool) {
+    use hf_sim::mind::{MemKind, Subject};
+    let p = w.agents.iter().find(|a| a.id == s.partner).unwrap();
+    (
+        p.partner.is_none(),
+        w.agents
+            .iter()
+            .flat_map(|a| a.memories.short.iter())
+            .filter(|m| m.kind == MemKind::Hardship && m.subject == Subject::Person(s.captive))
+            .count(),
+        w.rites_due.iter().filter(|r| r.dead == s.captive).count(),
+        w.agents.iter().any(|a| a.id == s.captive && !a.alive),
+    )
+}
+
+const NOT_MOURNED: (bool, usize, usize, bool) = (false, 0, 0, false);
+
+/// `who` has been told as firmly as `news` that the captive died.
+fn told(s: &Scene, w: &mut World, who: AgentId, news: f32) {
+    let now = w.meta.tick;
+    for x in w
+        .agents
+        .iter_mut()
+        .find(|a| a.id == who)
+        .unwrap()
+        .accounts
+        .iter_mut()
+        .filter(|x| x.of == Some(s.captive))
+    {
+        x.capture.as_mut().unwrap().hear(news, 0.0, now);
+    }
+}
+
+#[test]
+fn a_death_in_keeping_is_mourned_at_home_once_somebody_there_is_told_and_believes_it() {
+    let s = scene();
+    let mut died = 0;
+    for k in 0..200u64 {
+        let mut w = s.w.clone();
+        w.meta.seed = 25000 + k;
+        let word = own_word(&s, &w);
+        let site = holding(&mut w, s.site);
+        site.word = vec![word];
+        site.food = 0.0;
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+            a.needs.hunger = 0.0;
+        }
+        for d in 0..60u64 {
+            w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::captive_rescue::captive_life_daily(&mut w);
+        }
+        if !hf_sim::systems::captive_rescue::died_unheard(&w, s.captive) {
+            continue;
+        }
+        died += 1;
+        hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+        assert_eq!(mourned(&s, &w), NOT_MOURNED, "nobody has been told");
+        // Word they hardly believe leaves them missing.
+        told(&s, &mut w, s.friend, -0.2);
+        hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+        assert_eq!(mourned(&s, &w), NOT_MOURNED, "nobody believes it");
+        told(&s, &mut w, s.friend, -0.6);
+        hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+        assert_eq!(mourned(&s, &w), (true, 2, 1, true), "the friend knows it");
+        assert!(w.overworld.away.iter().all(|a| a.id != s.captive));
+        // Once is enough.
+        hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+        assert_eq!(mourned(&s, &w), (true, 2, 1, true));
+    }
+    assert!(died > 20, "control: some die there ({died})");
+}
+
+#[test]
+fn somebody_lost_on_the_way_home_from_keeping_stays_missing_at_home() {
+    let s = scene();
+    let mut lost = 0;
+    for k in 0..200u64 {
+        let mut w = s.w.clone();
+        w.meta.seed = 26000 + k;
+        let now = w.meta.tick;
+        if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+            a.needs.hunger = 0.3;
+        }
+        holding(&mut w, s.site).runners.push((s.captive, now));
+        hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        if hf_sim::systems::captive_rescue::died_unheard(&w, s.captive) {
+            lost += 1;
+            hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+            assert_eq!(mourned(&s, &w), NOT_MOURNED);
+        }
+    }
+    assert!(lost > 20, "control: some are lost ({lost})");
+}
+
+#[test]
+fn a_party_that_comes_for_somebody_who_has_died_there_brings_the_word_home() {
+    let s = scene();
+    let (mut heard, mut not) = (0, 0);
+    for k in 0..60 {
+        let rescue = Purpose::Rescue {
+            site: s.site,
+            captive: s.captive,
+        };
+        let mut w = a_day_at(&s, k, rescue, 12, |w| {
+            die_there(&s, w);
+            // An earlier party had seen them alive.
+            let a = w.agents.iter_mut().chain(w.overworld.away.iter_mut());
+            for a in a.filter(|a| a.id == s.partner) {
+                for x in a.accounts.iter_mut().filter_map(|x| x.capture.as_mut()) {
+                    x.news = 1.0;
+                }
+            }
+        });
+        let log = w.overworld.caravans[0].log.join("; ");
+        let told = log.contains("had died");
+        assert!(told || log.contains("was not there"), "{log}");
+        for d in 1..40u64 {
+            w.meta.tick = (30 + k + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+            hf_sim::systems::expedition::step(&mut w);
+            if w.agents.iter().any(|a| a.id == s.partner) {
+                break;
+            }
+        }
+        w.meta.tick += TICKS_PER_HOUR;
+        hf_sim::systems::expedition::step(&mut w);
+        let known = mourned(&s, &w);
+        if told {
+            heard += 1;
+            assert!(known.0 && known.3, "home with the word: {known:?} {log}");
+        } else {
+            not += 1;
+            assert_eq!(known, NOT_MOURNED, "{log}");
+        }
+    }
+    assert!(heard >= 15 && not >= 5, "told {heard}, not told {not}");
+}
+
+#[test]
+fn nobody_pays_for_word_of_a_death_that_is_mourned_at_home_already() {
+    let s = scene();
+    let neighbour =
+        s.w.overworld
+            .sites
+            .iter()
+            .find(|x| x.id != s.site)
+            .unwrap()
+            .id;
+    let (mut unheard, mut mourned_already) = (0, 0);
+    for k in 0..60 {
+        for home_knows in [false, true] {
+            let w = a_day_at(&s, k, Purpose::Scout { site: neighbour }, 12, |w| {
+                die_there(&s, w);
+                let word = word_of_the_dead(&s, w);
+                let cid = w.communities[0].id;
+                let n = holding(w, neighbour);
+                n.word = vec![word];
+                trades_with_territory(n, cid, 6);
+                if home_knows {
+                    told(&s, w, s.friend, -0.9);
+                    hf_sim::systems::captive_rescue::word_of_deaths(w);
+                }
+            });
+            let gave = u32::from(w.overworld.caravans[0].rations < 12);
+            if home_knows {
+                mourned_already += gave;
+            } else {
+                unheard += gave;
+            }
+        }
+    }
+    assert!(unheard >= 15, "control: some give for word ({unheard})");
+    assert_eq!(mourned_already, 0, "they know it already");
+}
+
+#[test]
+fn whoever_gets_home_from_keeping_brings_word_of_those_who_died_there() {
+    let s = scene();
+    let other = s.stranger;
+    let mut home = 0;
+    for k in 0..200u64 {
+        let mut w = s.w.clone();
+        w.meta.seed = 27000 + k;
+        let now = w.meta.tick;
+        die_there(&s, &mut w);
+        let i = w.agents.iter().position(|a| a.id == other).unwrap();
+        let gone = w.agents.remove(i);
+        w.overworld.away.push(gone);
+        let site = holding(&mut w, s.site);
+        site.people = 3;
+        site.captives.push((other, now));
+        site.runners.push((other, now));
+        hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        if w.agents.iter().any(|a| a.id == other && a.alive) {
+            home += 1;
+            hf_sim::systems::captive_rescue::word_of_deaths(&mut w);
+            assert_eq!(
+                mourned(&s, &w),
+                (true, 2, 1, true),
+                "they know it at first hand"
+            );
+        }
+    }
+    assert!(home > 20, "control: some get home ({home})");
+}
+
+#[test]
+fn a_captive_from_a_game_saved_before_places_kept_word_is_not_forgotten_at_home() {
+    let mut s = scene();
+    holding(&mut s.w, s.site).word.clear();
+    s.w.meta.tick = 31 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    hf_sim::systems::expedition::step(&mut s.w);
+    // They leave the held roll for a life there, or die there; nobody at home is told.
+    holding(&mut s.w, s.site).captives.clear();
+    let missed = hf_sim::systems::captive_rescue::carried_off(&s.w);
+    assert!(missed.contains_key(&s.captive), "{missed:?}");
+}
+
+#[test]
+fn nobody_is_relieved_of_one_captive_by_the_return_of_another() {
+    use hf_sim::events::{EventKind, Severity};
+    use hf_sim::mind::thoughts::ThoughtKind;
+    let s = scene();
+    // The partner's child was carried off too, and comes home.
+    let relieved = |other: &dyn Fn(&mut World)| {
+        let mut w = s.w.clone();
+        let now = w.meta.tick;
+        let p = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        for who in [s.captive, s.stranger] {
+            w.agents[p]
+                .thoughts
+                .add_about(ThoughtKind::Taken, Some(who), now, None);
+        }
+        other(&mut w);
+        w.events.push(
+            now,
+            None,
+            Severity::Major,
+            EventKind::Returned {
+                agent: s.stranger,
+                site: "there".into(),
+            },
+        );
+        w.last_events = std::mem::take(&mut w.events.pending);
+        hf_sim::systems::strain::observe(&mut w);
+        w.agents[p].thoughts.has(ThoughtKind::Relieved)
+    };
+    assert!(!relieved(&|_| {}), "the partner is held still");
+    assert!(!relieved(&|w| die_there(&s, w)), "nor has anybody heard");
+    assert!(!relieved(&|w| marry_in(&s, w)), "nor of a marriage");
+    let home = relieved(&|w| {
+        let p = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        w.agents[p]
+            .thoughts
+            .drop_about(ThoughtKind::Taken, Some(s.captive));
+    });
+    assert!(home, "control: with nobody else to fear for they are");
+}
+
+#[test]
+fn later_word_of_a_death_is_not_cancelled_by_having_heard_that_they_lived() {
+    let s = scene();
+    let mut clue = clue_of(&s.w, s.partner, s.captive);
+    clue.hear(0.7, 0.0, 100);
+    clue.hear(-0.6, 0.0, 200);
+    assert!((clue.news + 0.6).abs() < 1e-6, "{}", clue.news);
+    // Told in the same hour that they live and that they died, nobody knows which.
+    let mut clue = clue_of(&s.w, s.partner, s.captive);
+    clue.hear(0.7, 0.0, 100);
+    clue.hear(-0.6, 0.0, 100);
+    assert!((clue.news - 0.1).abs() < 1e-6, "{}", clue.news);
+}
+
+/// What the partner feels over thirty days about the one taken, once `change` has befallen them.
+fn feels(s: &Scene, change: impl Fn(&mut World)) -> (Vec<bool>, u32) {
     use hf_sim::mind::thoughts::ThoughtKind;
     use hf_sim::mind::{MemKind, Subject};
+    let mut w = s.w.clone();
+    change(&mut w);
+    let (mut turns, mut taken) = (Vec::new(), 0);
+    for d in 31..=60u64 {
+        w.meta.tick = d * TICKS_PER_DAY;
+        let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+        w.agents[i].memories.short.clear();
+        hf_sim::accounts::step(&mut w);
+        turns.extend(
+            w.agents[i]
+                .memories
+                .short
+                .iter()
+                .filter(|m| m.kind == MemKind::Company && m.subject == Subject::Person(s.captive))
+                .map(|m| m.valence > 0.0),
+        );
+        w.meta.tick += 900;
+        hf_sim::systems::strain::step(&mut w);
+        let now = w.meta.tick;
+        taken += u32::from(w.agents[i].thoughts.has_about(
+            ThoughtKind::Taken,
+            Some(s.captive),
+            now,
+        ));
+    }
+    (turns, taken)
+}
+
+#[test]
+fn what_the_partner_feels_does_not_change_because_of_what_they_have_not_heard_of() {
     let s = scene();
-    let feels = |wed: bool| {
-        let mut w = s.w.clone();
-        if wed {
-            marry_in(&s, &mut w);
-        }
-        let (mut turns, mut taken) = (Vec::new(), 0);
-        for d in 31..=60u64 {
-            w.meta.tick = d * TICKS_PER_DAY;
-            let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
-            w.agents[i].memories.short.clear();
-            hf_sim::accounts::step(&mut w);
-            turns.extend(
-                w.agents[i]
-                    .memories
-                    .short
-                    .iter()
-                    .filter(|m| {
-                        m.kind == MemKind::Company && m.subject == Subject::Person(s.captive)
-                    })
-                    .map(|m| m.valence > 0.0),
-            );
-            w.meta.tick += 900;
-            hf_sim::systems::strain::step(&mut w);
-            let now = w.meta.tick;
-            taken += u32::from(w.agents[i].thoughts.has_about(
-                ThoughtKind::Taken,
-                Some(s.captive),
-                now,
-            ));
-        }
-        (turns, taken)
-    };
-    let (held, wed) = (feels(false), feels(true));
+    let held = feels(&s, |_| {});
+    let wed = feels(&s, |w| marry_in(&s, w));
+    let dead = feels(&s, |w| die_there(&s, w));
     assert!(
         held.0.contains(&true) && held.0.contains(&false) && held.1 == 30,
         "control: they hope and dread, and hold that the captive is taken: {held:?}"
     );
     assert_eq!(held, wed, "nothing they know of differs");
+    assert_eq!(held, dead, "nor when they have died");
 }
 
 #[test]

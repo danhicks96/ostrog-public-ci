@@ -28,11 +28,16 @@ pub fn step(w: &mut World) {
     if tick % 200 == 17 {
         forming(w);
     }
+    // Whoever is told at home that somebody carried off has died, or comes home with it.
+    if tick.is_multiple_of(TICKS_PER_HOUR) {
+        crate::systems::captive_rescue::word_of_deaths(w);
+    }
     // New journeys are proposed by someone who wants to go (systems/projects.rs).
     if tick % TICKS_PER_DAY == TICKS_PER_HOUR * 6 {
         // The world's settlements make and use their stores before the day's travel.
         crate::trade::daily(w);
         travel_day(w);
+        crate::systems::captive_rescue::keep_word(w);
         crate::systems::captive_rescue::daily(w);
         crate::systems::captive_rescue::captive_life_daily(w);
         crate::systems::captive_rescue::slip_away_daily(w);
@@ -802,6 +807,10 @@ fn arrive(w: &mut World, ci: usize) {
                 Some(eid),
             );
             w.agents.push(a);
+            if matches!(c.purpose, Purpose::Rescue { captive, .. } if captive == *m) {
+                let i = w.agents.len() - 1;
+                crate::systems::captive_rescue::brings_word_of_deaths(w, i, site_id, eid);
+            }
         }
     }
     if let Some(cc) = w.communities.iter_mut().find(|x| x.id == c.community) {

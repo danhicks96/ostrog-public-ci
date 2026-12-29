@@ -62,6 +62,7 @@ fn setup() -> (World, CommunityId) {
         runners: Vec::new(),
         watch: 0.0,
         members: Vec::new(),
+        unheard_dead: Vec::new(),
     });
     w.overworld.sites.push(Site {
         id: 2,
@@ -90,6 +91,7 @@ fn setup() -> (World, CommunityId) {
         runners: Vec::new(),
         watch: 0.0,
         members: Vec::new(),
+        unheard_dead: Vec::new(),
     });
     (w, cid)
 }
