@@ -130,3 +130,36 @@ fn the_same_hearth_with_no_flood_is_the_camps_own() {
     pass(&mut w);
     assert!(hearth_order_spots(&w, cid).is_empty());
 }
+
+/// Flood water by every place they could build: deep water in one tile of sixteen, so there is
+/// ground to build on, all of it by the flood.
+fn flood_all_round(w: &mut World) {
+    for dx in (-28..=28).step_by(4) {
+        for dy in (-28..=28).step_by(4) {
+            w.waters.full.insert(HOME.offset(dx, dy, 0));
+        }
+    }
+}
+
+/// Another hearth by the flood would not count either: they wait for the water to go, and do not
+/// set one after another until the stone runs out.
+#[test]
+fn a_camp_with_no_dry_ground_does_not_order_hearth_after_hearth() {
+    let (mut w, cid) = camp(3003);
+    lay(&mut w, ItemKind::RoughStone, 4);
+    hearth(&mut w, HOME.offset(2, 0, 0), false);
+    flood_all_round(&mut w);
+    pass(&mut w);
+    let spots = hearth_order_spots(&w, cid);
+    assert!(spots.is_empty(), "set by the flood again: {spots:?}");
+}
+
+/// The same ground and flood with no hearth at all: they still build where they can.
+#[test]
+fn a_camp_with_no_hearth_builds_by_the_flood_when_nowhere_is_dry() {
+    let (mut w, cid) = camp(3003);
+    lay(&mut w, ItemKind::RoughStone, 4);
+    flood_all_round(&mut w);
+    pass(&mut w);
+    assert_eq!(hearth_order_spots(&w, cid).len(), 1);
+}

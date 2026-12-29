@@ -816,7 +816,16 @@ fn plan_community(w: &mut World, cid: crate::ids::CommunityId) {
             .iter()
             .copied()
             .find(|p| !crate::systems::hazards::in_floods_way(w, *p));
-        if let Some(spot) = dry.or_else(|| spots.first().copied()) {
+        // With no dry spot, a camp that has a hearth by the flood already waits for the water to go:
+        // another set by the flood would not count either, and they would order one every hour.
+        let waits = w.structures.iter().any(|s| {
+            s.kind == StructureKind::Hearth
+                && here.holds_at_home(s.pos)
+                && (crate::systems::hazards::under_water(w, s.pos)
+                    || crate::systems::hazards::in_floods_way(w, s.pos))
+        });
+        let wet = spots.first().copied().filter(|_| !waits);
+        if let Some(spot) = dry.or(wet) {
             post(
                 w,
                 DesignationKind::BuildStructure(StructureKind::Hearth, Material::STONE_BLOCK),

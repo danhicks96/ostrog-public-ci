@@ -1,6 +1,7 @@
 //! FROZE-3c, what a campfire is to the people round it: whoever lit it stays by it and does not
 //! light a second one on top; a cold person who has seen it goes to it; it is laid beside them,
 //! on bare ground; and when its fuel is gone, or water stands over it, the ground is free again.
+//! The tile inspector reads the ground beside one as warm while it burns.
 //! The cold is held through every scene.
 
 use hf_sim::{
@@ -12,6 +13,7 @@ use hf_sim::{
     structures::StructureKind,
     systems::{fuel, weather::Sky},
     time::{TICKS_PER_DAY, TICKS_PER_HOUR},
+    view::block,
     world::{gen::GenParams, Material, TileFlags},
     World,
 };
@@ -198,4 +200,22 @@ fn the_fire_is_laid_beside_them_on_bare_ground() {
         }
     }
     panic!("no fire was lit");
+}
+
+#[test]
+fn the_inspector_reads_the_ground_by_a_campfire_as_warm_while_it_burns() {
+    let mut w = scene(7);
+    w.weather.temperature_c = -12.0;
+    let beside = at(36, 35);
+    let warm = |w: &World| {
+        let line = block::inspect(w, beside).temperature;
+        println!("{line}");
+        line.contains("warmed by a fire")
+    };
+    assert!(!warm(&w), "no fire yet");
+    fuel::light_campfire(&mut w, at(35, 35), 1).unwrap();
+    assert!(warm(&w), "it burns beside this tile");
+    w.meta.tick += 2 * TICKS_PER_HOUR - w.meta.tick % TICKS_PER_HOUR;
+    fuel::step(&mut w);
+    assert!(!warm(&w), "it is out");
 }
