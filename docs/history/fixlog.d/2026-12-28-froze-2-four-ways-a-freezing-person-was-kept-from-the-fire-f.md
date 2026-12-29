@@ -1,0 +1,6 @@
+## 2026-12-28 — Four ways a freezing person was kept from the fire (FROZE-2)
+
+- Symptom: On seed 5 (whimsical) people stood at warmth nothing with a fire to go to, and did not go to it or did not stay by it.
+- Cause: Tracing one of them found four. (1) Beside a lit fire the air no longer takes warmth, so the cold goal never opened and a body at the edge of frostbite walked off hauling. (2) Cold sleepers kept the bed's pull. (3) A roof they had just found no way to was offered again, and the next roof or the camp never was. (4) The one side of the lit hearth they would stand at had water on it, and the walk was thrown out "under water" while it scored 5.
+- Fix: (1) The cold goal stays open below warmth 0.25. (2) The wish to sleep fades to nothing as warmth falls from 0.25 to 0 (scaffold FROZE-WAKE-01). (3) A target in that cool-down is skipped. (4) A wet side is skipped and the next side used.
+- Guard: `tests/a_frozen_person_by_a_lit_fire_does_not_walk_off_from_it.rs` (fails before, both the fire and the water-side tests) and `tests/a_person_freezing_in_bed_gets_up.rs`. Not finished: a freezing person 40 tiles out still got no walk back offered in the trace. `examples/cold_trace.rs` follows the first person frozen four hours and prints what they weighed.

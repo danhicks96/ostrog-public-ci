@@ -2252,3 +2252,66 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "—"
 forces = "fixed weights for need, warmth and hurt, against a fixed 700, on whether a leaver with no way out turns back"
+
+[[site]]
+id = "FROZE-HEARTH-01"
+file = "systems/decide.rs"
+function = "consider_work"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-1"
+forces = "how much sooner a cold person takes the order to feed a dead hearth: nothing above warmth 0.5, rising to 4x at none, fixed"
+
+[[site]]
+id = "FROZE-WAKE-01"
+file = "systems/decide.rs"
+function = "choose"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-2"
+forces = "how far the cold takes away the wish to sleep: none above warmth 0.25, fading to nothing at warmth 0, fixed"
+
+[[site]]
+id = "FROZE-DRY-01"
+file = "systems/decide.rs"
+function = "choose"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "FROZE-3"
+forces = "the search for dry ground round a flooded camp: rings 2 to 16 tiles out in eight directions, nearest first, fixed"
+
+[[site]]
+id = "FROZE-SECOND-01"
+file = "systems/settlement.rs"
+function = "plan_community"
+category = "cutoff"
+off_class = "hard-cutoff-on-score"
+decision_row = "FROZE-3b"
+forces = "where a second hearth is looked for when the flood has drowned the first: three tiles off the home, then eight and sixteen tiles out in eight directions, fixed"
+
+[[site]]
+id = "CAMPFIRE-01"
+file = "systems/fuel.rs"
+function = "light_campfire"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-3c"
+forces = "a campfire burns one hour per piece of firewood (a hearth three), however dry the fuel or windy the night"
+
+[[site]]
+id = "LIGHTFIRE-PULL-01"
+file = "systems/decide.rs"
+function = "choose"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-3c"
+forces = "the pull of lighting a fire where they stand: 1.8 times ignition know-how (0.2 for a novice, a tenth more per cooking level, to 1), times fuel (a third per piece, to 1), times distance to camp over 16 tiles, between 0.3 and 1.6"
+
+[[site]]
+id = "LIGHTFIRE-PIECES-01"
+file = "systems/decide.rs"
+function = "LAY_PIECES_MAX"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "FROZE-3c"
+forces = "one person lays at most four pieces of firewood on a small fire, four hours of burning"
