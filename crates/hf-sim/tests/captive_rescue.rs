@@ -2215,3 +2215,106 @@ fn a_runner_who_finds_no_way_in_waits_on_the_road() {
     }
     assert!(home > 20, "control: some come in once they can ({home})");
 }
+
+/// The word the captors' own people hold of the taking, as `siege::carry_off` leaves it.
+fn own_word(s: &Scene, w: &World) -> hf_sim::expedition::RaidWord {
+    let site = w.overworld.sites.iter().find(|x| x.id == s.site).unwrap();
+    let at = site
+        .captives
+        .iter()
+        .find(|(a, _)| *a == s.captive)
+        .map_or(w.meta.tick, |(_, t)| *t);
+    hf_sim::expedition::RaidWord {
+        captive: s.captive,
+        by: s.site,
+        at,
+        told_by: None,
+        dead: false,
+        wed: false,
+    }
+}
+
+/// What the partner, wherever they are, holds of the taking.
+fn clue_of(w: &World, who: AgentId, captive: AgentId) -> CaptureClue {
+    w.agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == who)
+        .unwrap()
+        .accounts
+        .iter()
+        .filter(|x| x.of == Some(captive))
+        .find_map(|x| x.capture.clone())
+        .unwrap()
+}
+
+/// Of `runs` traders at a friendly place that has heard of it, what the partner among them is
+/// told: a way, that the captive died, that they married.
+fn a_trader_asks(s: &Scene, runs: u64, tweak: impl Fn(&mut World, u32)) -> (u32, u32, u32) {
+    let cid = s.w.communities[0].id;
+    let neighbour =
+        s.w.overworld
+            .sites
+            .iter()
+            .find(|x| x.id != s.site)
+            .unwrap()
+            .id;
+    let (mut way, mut dead, mut wed) = (0, 0, 0);
+    for k in 0..runs {
+        let w = a_day_at(s, k, Purpose::Scout { site: neighbour }, 12, |w| {
+            no_heading(w);
+            let word = hf_sim::expedition::RaidWord {
+                told_by: Some(s.site),
+                ..own_word(s, w)
+            };
+            let n = holding(w, neighbour);
+            n.word = vec![word];
+            trades_with_territory(n, cid, 6);
+            tweak(w, neighbour);
+        });
+        let c = clue_of(&w, s.partner, s.captive);
+        way += u32::from(c.direction.is_some());
+        dead += u32::from(c.news < 0.0);
+        wed += u32::from(c.wed > 0.0);
+    }
+    (way, dead, wed)
+}
+
+#[test]
+fn somebody_on_the_road_asks_the_people_they_come_to_and_is_told() {
+    let s = scene();
+    let (way, dead, wed) = a_trader_asks(&s, 60, |_, _| {});
+    assert!(way >= 20, "told the way: {way} of 60");
+    assert_eq!((dead, wed), (0, 0));
+}
+
+#[test]
+fn a_traveller_gives_only_what_the_road_home_can_spare() {
+    let s = scene();
+    let cid = s.w.communities[0].id;
+    let neighbour =
+        s.w.overworld
+            .sites
+            .iter()
+            .find(|x| x.id != s.site)
+            .unwrap()
+            .id;
+    let mut told = 0;
+    for k in 0..60 {
+        // Just the meals for the five days home.
+        let w = a_day_at(&s, k, Purpose::Scout { site: neighbour }, 5, |w| {
+            no_heading(w);
+            let word = own_word(&s, w);
+            let n = holding(w, neighbour);
+            n.days = 5;
+            n.word = vec![hf_sim::expedition::RaidWord {
+                told_by: Some(s.site),
+                ..word
+            }];
+            trades_with_territory(n, cid, 6);
+        });
+        told += u32::from(clue_of(&w, s.partner, s.captive).direction.is_some());
+        assert_eq!(w.overworld.caravans[0].rations, 5, "the road home's meals");
+    }
+    assert!(told >= 15, "control: some are told all the same ({told})");
+}

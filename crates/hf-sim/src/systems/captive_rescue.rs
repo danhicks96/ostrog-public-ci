@@ -1211,7 +1211,12 @@ pub fn ask_at(
         let asker = members
             .iter()
             .filter_map(|m| {
-                let p = w.agents.iter().find(|a| a.id == *m)?;
+                let p = w
+                    .overworld
+                    .away
+                    .iter()
+                    .chain(w.agents.iter())
+                    .find(|a| a.id == *m)?;
                 let knows = p
                     .accounts
                     .iter()
@@ -1232,9 +1237,11 @@ pub fn ask_at(
                 .count(),
         );
         let to_them = dealt(s.exchanges.iter().filter(|e| e.with == word.by).count());
-        // They offer a share of what they carry and keep the rest for the road home.
+        // They offer a share of what they carry and keep the rest for the road home: never the
+        // meal a head a day that the walk back takes.
         // scaffold: forces the share offered to be half of the meals carried, whoever carries them.
-        let gift = *rations / 2;
+        let gift =
+            (*rations / 2).min(rations.saturating_sub(members.len() as u32 * site.days.max(1)));
         let per_head = gift as f32 / members.len().max(1) as f32;
         let offer = per_head / (per_head + 2.0);
         // scaffold: forces how much a gift and the pleading of the asker weigh against a dealing, 0.3 and 0.2, and a 0.2 reluctance to say anything, for every place alike.
@@ -1281,7 +1288,13 @@ pub fn ask_at(
         };
         // scaffold: forces how much a way is believed from one place, 0.4 plus 0.5 of how well they deal with us, and a second-hand telling to count at 0.8, whatever the asker thinks of them.
         let said = (0.4 + 0.5 * to_us) * if word.told_by.is_some() { 0.8 } else { 1.0 };
-        let Some(p) = w.agents.iter_mut().find(|a| a.id == asker) else {
+        let Some(p) = w
+            .overworld
+            .away
+            .iter_mut()
+            .chain(w.agents.iter_mut())
+            .find(|a| a.id == asker)
+        else {
             continue;
         };
         for acc in p.accounts.iter_mut().filter(|a| a.of == Some(word.captive)) {
