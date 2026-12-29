@@ -1759,6 +1759,14 @@ pub fn line(w: &World, e: &Event) -> String {
             "Nobody came for {}, and the region took them in as one of its own.",
             named_as(w, e.tick, *agent)
         ),
+        BecameTheirOwn { agent, site } => format!(
+            "{} was held at {site} so long that they became one of its own.",
+            named_as(w, e.tick, *agent)
+        ),
+        MarriedIn { agent, site } => format!(
+            "{} was held at {site} so long that they married one of its people.",
+            named_as(w, e.tick, *agent)
+        ),
         Returned { agent, site } => {
             format!("{} came home, let go by {site}.", named_as(w, e.tick, *agent))
         }

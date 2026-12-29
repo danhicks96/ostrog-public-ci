@@ -1124,9 +1124,10 @@ fn held(w: &World) -> Vec<(What, Option<u64>)> {
 
 fn purpose_site(purpose: &Purpose) -> u32 {
     match purpose {
-        Purpose::Trade { site, .. } | Purpose::Scout { site } | Purpose::Fetch { site, .. } => {
-            *site
-        }
+        Purpose::Trade { site, .. }
+        | Purpose::Scout { site }
+        | Purpose::Fetch { site, .. }
+        | Purpose::Rescue { site, .. } => *site,
     }
 }
 

@@ -79,6 +79,44 @@ pub struct Site {
     /// does not rise and sends no host. 0: never; not written while 0.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub grudge_set_aside_until: u64,
+    /// W1373-B: what the people of this place know of someone carried off: a place knows only
+    /// if its own people did it or it was told by a place it deals with. Not written while empty.
+    // scaffold: forces a far place to hold what it knows as one record on the place, because a place beyond the territory has a head count (`people`) and no individual people to hold it in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub word: Vec<RaidWord>,
+    /// W1373-F: held people who have slipped away and are on the road home, with the tick they
+    /// would arrive (or fall). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runners: Vec<(crate::ids::AgentId, u64)>,
+    /// How closely the camp watches those it holds, after somebody got away: the hands it had
+    /// to react with, easing off as there are fewer still held to watch.
+    #[serde(default, skip_serializing_if = "f32_is_zero")]
+    pub watch: f32,
+    /// Who lives there, made the first time it holds somebody (W1373-J). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<crate::camp_members::Member>,
+    /// Those this place carried off who have died, there or on the road out of it, while nobody
+    /// at their home has been told: who, when they were carried off, and the cause to go on
+    /// record. They stay among those away, as their own people know them to be, until word of
+    /// it comes home (`captive_rescue::word_of_deaths`). Not written while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unheard_dead: Vec<(crate::ids::AgentId, u64, String)>,
+}
+
+/// What a place's people know of one carrying-off (W1373-B): who was taken, by whose people, when,
+/// and whom they heard it from (`None`: it was their own people who did it).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RaidWord {
+    pub captive: crate::ids::AgentId,
+    pub by: u32,
+    pub at: u64,
+    pub told_by: Option<u32>,
+    /// Their own people saw the captive die (W1373-C). Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dead: bool,
+    /// Their own people married the captive in (W1373-M). Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wed: bool,
 }
 
 fn is_zero(v: &u64) -> bool {
@@ -100,6 +138,11 @@ pub enum Purpose {
         site: u32,
         carry: ItemKind,
         want: ItemKind,
+    },
+    /// Appended (W715): go after `captive`, carried off to `site`, by people who each chose to.
+    Rescue {
+        site: u32,
+        captive: AgentId,
     },
 }
 
@@ -421,7 +464,33 @@ impl Site {
             exchanges: Vec::new(),
             beaten: Vec::new(),
             grudge_set_aside_until: 0,
+            word: Vec::new(),
+            runners: Vec::new(),
+            watch: 0.0,
+            members: Vec::new(),
+            unheard_dead: Vec::new(),
         }
+    }
+
+    /// Whoever is kept there now, and since when. A runner stays on the held roll until they are
+    /// home, caught or fallen (`runners`), but is on the road and not in the camp.
+    pub fn kept(&self) -> impl Iterator<Item = (AgentId, u64)> + '_ {
+        self.captives
+            .iter()
+            .copied()
+            .filter(|(who, _)| !self.on_the_road(*who))
+    }
+
+    /// How short of food the place is: near 0 with plenty, a half with three days in store for
+    /// everybody, 1 with nothing. `food` runs on below nothing as the hungry days add up, and an
+    /// empty store can't be emptier, so this stops at 1.
+    pub fn shortage(&self) -> f32 {
+        1.0 / (1.0 + self.food.max(0.0) / (self.people.max(1) as f32 * 3.0))
+    }
+
+    /// Whether `who` has slipped away from there and is still walking home.
+    pub fn on_the_road(&self, who: AgentId) -> bool {
+        self.runners.iter().any(|(x, _)| *x == who)
     }
 
     /// The valley has done their people a wrong: the grudge rises by one, unless they have
@@ -465,4 +534,8 @@ pub fn road_incident(line: &str) -> Option<RoadIncident> {
         .iter()
         .find(|(s, _)| line.contains(s))
         .map(|(_, k)| *k)
+}
+
+fn f32_is_zero(x: &f32) -> bool {
+    *x == 0.0
 }

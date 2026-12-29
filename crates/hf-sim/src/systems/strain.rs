@@ -183,11 +183,9 @@ pub fn observe(w: &mut World) {
             // their own `Taken`, and kin with no one else still held are relieved.
             // scaffold: forces kin know at once that a captive is home or held no more; meeting them is OST-520.
             EventKind::Returned { agent, .. } => {
-                let still_held = w
-                    .overworld
-                    .sites
-                    .iter()
-                    .any(|s| s.captives.iter().any(|(id, _)| id != agent));
+                let still_held = crate::systems::captive_rescue::carried_off(w)
+                    .keys()
+                    .any(|id| id != agent);
                 for a in w.agents.iter_mut().filter(|a| a.alive) {
                     if !a.thoughts.has_about(ThoughtKind::Taken, Some(*agent), tick) {
                         continue;
@@ -619,12 +617,12 @@ pub fn step(w: &mut World) {
     // OST-502: a captive's kin hold `Taken` while they are away. Held thoughts are kept fresh
     // hourly, and kin who have been told since, or are back from a journey with the word, take
     // it up within the hour.
-    let captives: std::collections::BTreeMap<AgentId, u64> = w
-        .overworld
-        .sites
-        .iter()
-        .flat_map(|s| s.captives.iter().copied())
-        .collect();
+    // It goes by the taking and not by the held roll, which nobody at home can see change.
+    let captives: std::collections::BTreeMap<AgentId, u64> =
+        crate::systems::captive_rescue::carried_off(w)
+            .into_iter()
+            .map(|(id, (since, _))| (id, since))
+            .collect();
     let new_taken: Vec<(AgentId, Vec<AgentId>)> = captives
         .iter()
         .map(|(&id, &since)| (id, captive_kin(w, id, since)))

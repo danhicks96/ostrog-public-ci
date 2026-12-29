@@ -148,6 +148,7 @@ fn hidden_unknown_grave_is_not_offered_even_with_death_account() {
             teller: None,
             how: How::Told,
             heard: tick,
+            capture: None,
         });
         place_grave(&mut w, dead, target);
         set_wall(&mut w, true, target);
@@ -670,6 +671,7 @@ fn the_words_of_a_marker_retold_name_the_grave() {
         teller: None,
         how: How::Told,
         heard: tick,
+        capture: None,
     });
     let c = choose(&mut w);
     let opt = visit_option(&c).expect("retold marked grave must be offered");

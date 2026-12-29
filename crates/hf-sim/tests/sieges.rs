@@ -2117,6 +2117,14 @@ fn a_capture_drags_a_partners_mood_below_the_valley_within_a_day() {
     });
 }
 
+fn who(w: &World, id: hf_sim::ids::AgentId) -> &hf_sim::agents::Agent {
+    w.agents
+        .iter()
+        .chain(w.overworld.away.iter())
+        .find(|a| a.id == id)
+        .expect("the partner is at home or away, not gone")
+}
+
 fn a_capture_drags_a_partner_down_in_world(seed: u64) {
     use hf_sim::items::ItemKind;
     use hf_sim::mind::ThoughtKind;
@@ -2296,11 +2304,14 @@ fn a_capture_drags_a_partner_down_in_world(seed: u64) {
     let mut worst_drop = 0.0_f32;
     for _ in 0..24 {
         w.run(TICKS_PER_DAY / 24);
-        let a = &w.agents[pi];
+        // The partner may set out after the captive within the day (the carried-off rows):
+        // they are then in the away list, still themselves and still grieving, so find them by
+        // who they are, not by where they stand in the list.
+        let a = who(&w, partner);
         worst_gap = worst_gap.max(valley_mean(&w, victim, partner) - a.mood);
         worst_drop = worst_drop.max(partner_before - a.mood);
     }
-    let mood_after = w.agents[pi].mood;
+    let mood_after = who(&w, partner).mood;
     let mean_after = valley_mean(&w, victim, partner);
     assert!(
         worst_gap >= 0.4 && worst_drop >= 0.4,
@@ -2308,7 +2319,7 @@ fn a_capture_drags_a_partner_down_in_world(seed: u64) {
          a day on (worst gap {worst_gap}, worst drop {worst_drop})"
     );
     assert!(
-        w.agents[pi]
+        who(&w, partner)
             .thoughts
             .has_about(ThoughtKind::Taken, Some(victim), w.meta.tick),
         "seed {seed}: still grieved a day on"
@@ -2432,6 +2443,7 @@ fn an_old_save_mid_captivity_loads_and_kin_take_up_the_loss() {
         teller: None,
         how: hf_sim::accounts::How::Told,
         heard: tick,
+        capture: None,
     };
     let pi = w.agents.iter().position(|a| a.id == partner).unwrap();
     w.agents[pi].accounts.push(word);
@@ -2618,6 +2630,7 @@ fn word_of_an_earlier_capture_is_not_word_of_a_new_one() {
         teller: None,
         how: hf_sim::accounts::How::Saw,
         heard: before,
+        capture: None,
     });
     w.meta.tick += TICKS_PER_DAY;
     let site = w.overworld.sites.iter().find(|s| s.people > 0).unwrap().id;

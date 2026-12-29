@@ -82,7 +82,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `LeftTheValley` | `systems/moving.rs` | no | raised |
 | `CommunityEnded` | `systems/moving.rs` | no | raised |
 | `Traded` | `systems/society.rs` | no | raised |
-| `Chose` | `aquifer.rs`, `archives.rs`, `channels.rs`, `cooperation.rs`, `initiative.rs`, `left_sites.rs`, `shrines.rs`, `social.rs`, `systems/conscience.rs`, `systems/crafts.rs`, `systems/decide.rs`, `systems/hazards.rs`, `systems/moving.rs`, `systems/rescue.rs`, `systems/settlement.rs`, `systems/society.rs`, `systems/strain.rs`, `systems/work.rs`, `thin.rs`, `vocation.rs`, `wells.rs` | no | raised |
+| `Chose` | `accounts.rs`, `aquifer.rs`, `archives.rs`, `channels.rs`, `cooperation.rs`, `initiative.rs`, `left_sites.rs`, `shrines.rs`, `social.rs`, `systems/conscience.rs`, `systems/crafts.rs`, `systems/decide.rs`, `systems/hazards.rs`, `systems/moving.rs`, `systems/rescue.rs`, `systems/settlement.rs`, `systems/society.rs`, `systems/strain.rs`, `systems/work.rs`, `thin.rs`, `vocation.rs`, `wells.rs` | no | raised |
 | `RoleTaken` | `duties.rs` | no | raised |
 | `Left` | `systems/society.rs` | no | raised |
 | `Paired` | `systems/life.rs` | no | raised |
@@ -123,7 +123,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `BeastStirred` | `underground.rs` | no | raised |
 | `BurrowedIn` | `underground.rs` | no | raised |
 | `Propped` | `underground.rs` | no | raised |
-| `CaravanFormed` | `systems/expedition.rs` | no | raised |
+| `CaravanFormed` | `systems/captive_rescue.rs`, `systems/expedition.rs` | no | raised |
 | `CaravanLeft` | `systems/expedition.rs` | no | raised |
 | `CaravanReturned` | `systems/expedition.rs` | no | raised |
 | `CaravanLost` | `systems/expedition.rs` | no | raised |
@@ -167,7 +167,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `Held` | `siege.rs` | no | raised |
 | `Ransomed` | `siege.rs` | no | raised |
 | `TookIn` | `siege.rs` | no | raised |
-| `Returned` | `siege.rs` | no | raised |
+| `Returned` | `siege.rs`, `systems/captive_rescue.rs` | no | raised |
 | `Followed` | `justice.rs` | no | raised |
 | `Accused` | `justice.rs` | no | raised |
 | `Judged` | `justice.rs` | no | raised |
@@ -295,3 +295,5 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `Hearing` | `justice.rs` | yes | raised |
 | `HearingLapsed` | `justice.rs` | no | raised |
 | `Interacted` | `social.rs` | no | raised |
+| `BecameTheirOwn` | `systems/captive_rescue.rs` | no | raised |
+| `MarriedIn` | `systems/captive_rescue.rs` | no | raised |

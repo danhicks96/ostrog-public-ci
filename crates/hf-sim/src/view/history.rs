@@ -195,14 +195,15 @@ impl RecordGroup {
         match kind {
             "born" | "died" | "arrived" | "joined" | "paired" | "left" | "cherished"
             | "inherited" | "at_rest" | "named" | "left_the_valley" | "split" | "captured"
-            | "held" | "ransomed" | "took_in" | "returned" | "divided" | "exiled" | "followed"
-            | "let_in" | "fostered" | "came_of_age" | "first_word" | "last_one" | "went_away"
-            | "came_back" | "came_over" | "laid_to_rest" | "proposed" | "kin_met"
-            | "sought_kin" | "rival_made" | "rival_met" | "rival_returned" | "rival_fell"
-            | "made_up" | "repaid" | "grudge_set_aside" | "tribute_demanded" | "tribute_paid"
-            | "tribute_refused" | "gave_ring" | "recognised" | "recovered" | "healed"
-            | "tended" | "limb_made" | "new_clothes" | "role" | "role_left" | "chose"
-            | "aim_taken" | "exile_returned" | "changed" => RecordGroup::Lives,
+            | "held" | "ransomed" | "took_in" | "returned" | "became_their_own" | "married_in"
+            | "divided" | "exiled" | "followed" | "let_in" | "fostered" | "came_of_age"
+            | "first_word" | "last_one" | "went_away" | "came_back" | "came_over"
+            | "laid_to_rest" | "proposed" | "kin_met" | "sought_kin" | "rival_made"
+            | "rival_met" | "rival_returned" | "rival_fell" | "made_up" | "repaid"
+            | "grudge_set_aside" | "tribute_demanded" | "tribute_paid" | "tribute_refused"
+            | "gave_ring" | "recognised" | "recovered" | "healed" | "tended" | "limb_made"
+            | "new_clothes" | "role" | "role_left" | "chose" | "aim_taken" | "exile_returned"
+            | "changed" => RecordGroup::Lives,
             "raided"
             | "attacked"
             | "band_set_out"

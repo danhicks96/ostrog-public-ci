@@ -165,6 +165,118 @@ pub struct Account {
     pub teller: Option<AgentId>,
     pub how: How,
     pub heard: u64,
+    /// A real captured-person account, distinct from a death story that drifts into Taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture: Option<CaptureClue>,
+}
+
+/// Clues are what someone actually observed or was told, not the site's hidden capture ledger.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CaptureClue {
+    pub captured_at: u64,
+    /// Identifiable host members personally seen at the capture. A told copy has none.
+    pub seen_members: Vec<AgentId>,
+    /// Lower bound on the group, not its hidden total size.
+    pub seen_count: u32,
+    pub direction: Option<crate::expedition::Edge>,
+    pub direct_direction: bool,
+    pub confidence: f32,
+    /// Sites this person actually visited and failed to find the captive at.
+    pub tried_sites: Vec<u32>,
+    /// W1373-C: what they have been told of whether the captive lives: below 0, that they died
+    /// (how far believed); above 0, that they were alive when last seen; 0, nothing known. Not
+    /// written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub news: f32,
+    /// W1373-M: how far they have been told the captive married into the place that holds them,
+    /// believed as far as the way is, or have seen for themselves that the captive has a life
+    /// there and stays. Not written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub wed: f32,
+    /// When whoever brought `news` and `wed` heard it or saw it for themselves: later word is
+    /// news to somebody who holds earlier. Not written while 0.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub news_at: u64,
+    /// W1373-P: they have let go of the hope of having them back: their own act, kept in their
+    /// own account. Not written while false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub let_go: bool,
+}
+
+fn is_zero_f32(v: &f32) -> bool {
+    *v == 0.0
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
+impl CaptureClue {
+    fn witnessed(tick: u64, members: Vec<AgentId>) -> Self {
+        Self {
+            captured_at: tick,
+            seen_count: members.len() as u32,
+            seen_members: members,
+            direction: None,
+            direct_direction: false,
+            confidence: 1.0,
+            tried_sites: Vec::new(),
+            news: 0.0,
+            wed: 0.0,
+            news_at: 0,
+            let_go: false,
+        }
+    }
+}
+
+impl CaptureClue {
+    /// Told at `at` that the one taken lives (above 0) or died (below 0), and how far that they
+    /// married there, each as far as it is believed: word that agrees with what they held is
+    /// believed more, word against it leaves both in doubt. Later word of a death is not against
+    /// having heard before that they lived.
+    pub fn hear(&mut self, news: f32, wed: f32, at: u64) {
+        self.news = if news < 0.0 && self.news > 0.0 && at > self.news_at {
+            news
+        } else if self.news * news >= 0.0 {
+            (self.news + news * (1.0 - self.news.abs())).clamp(-1.0, 1.0)
+        } else {
+            (self.news + news).clamp(-1.0, 1.0)
+        };
+        self.wed = self.wed.max(wed);
+        self.news_at = self.news_at.max(at);
+    }
+}
+
+fn relayed_capture(
+    acc: &Account,
+    listener: &crate::agents::Agent,
+    teller: AgentId,
+) -> Option<CaptureClue> {
+    let mut clue = acc.capture.clone()?;
+    clue.seen_members.clear();
+    clue.tried_sites.clear();
+    clue.direct_direction = false;
+    let trust = crate::mind::telling::trust(listener, teller).clamp(0.0, 1.0);
+    clue.confidence *= trust;
+    clue.news *= trust;
+    clue.wed *= trust;
+    // Having let go of the hope is the teller's own.
+    clue.let_go = false;
+    Some(clue)
+}
+/// Whether `new` says something later than `old` holds of what became of the one taken.
+fn later_word(old: &Account, new: &CaptureClue) -> bool {
+    old.capture
+        .as_ref()
+        .is_some_and(|had| new.news_at > had.news_at)
+}
+
+fn improves_capture(old: &Account, new: &CaptureClue) -> bool {
+    let Some(had) = &old.capture else {
+        return false;
+    };
+    new.direction.is_some()
+        && (had.direction.is_none() || (!had.direct_direction && new.confidence > had.confidence))
 }
 
 /// A grave dug by the colony's people (systems/rites.rs, `Rite::Bury`).
@@ -244,6 +356,25 @@ fn name(w: &World, id: AgentId) -> String {
 /// Keep an account, dropping the oldest told one (else the oldest) past `KEPT`. A version of a
 /// curse or a taking makes the place an uneasy one to its holder.
 fn keep(w: &mut World, i: usize, acc: Account) {
+    if let Some(clue) = &acc.capture {
+        if let Some(old) = w.agents[i]
+            .accounts
+            .iter_mut()
+            .find(|x| x.death == acc.death && x.capture.is_some())
+        {
+            let (way, word) = (improves_capture(old, clue), later_word(old, clue));
+            let had = old.capture.as_mut().unwrap();
+            if way {
+                had.direction = clue.direction;
+                had.direct_direction = clue.direct_direction;
+                had.confidence = clue.confidence;
+            }
+            if word {
+                had.hear(clue.news, clue.wed, clue.news_at);
+            }
+            return;
+        }
+    }
     let tick = w.meta.tick;
     let a = &mut w.agents[i];
     // A death told truly as a drowning warns as well as the rumour does (OST-455).
@@ -295,6 +426,48 @@ fn keep(w: &mut World, i: usize, acc: Account) {
     }
 }
 
+/// An invited searcher hears the leader's actual account, not a hidden destination.
+pub(crate) fn share_capture_route(
+    w: &mut World,
+    teller: AgentId,
+    listener: AgentId,
+    event: EventId,
+) {
+    let Some(t) = w.agents.iter().position(|a| a.id == teller) else {
+        return;
+    };
+    let Some(l) = w.agents.iter().position(|a| a.id == listener) else {
+        return;
+    };
+    if t == l {
+        return;
+    }
+    let Some(acc) = w.agents[t]
+        .accounts
+        .iter()
+        .find(|a| a.death == event && a.capture.is_some())
+        .cloned()
+    else {
+        return;
+    };
+    let capture = relayed_capture(&acc, &w.agents[l], teller);
+    let now = w.meta.tick;
+    keep(
+        w,
+        l,
+        Account {
+            death: acc.death,
+            of: acc.of,
+            at: acc.at,
+            said: acc.said,
+            teller: Some(teller),
+            how: How::Told,
+            heard: now,
+            capture,
+        },
+    );
+}
+
 /// A person has died (systems/life.rs `die`): those awake who saw it, grown, on the same level
 /// within `WITNESS_WITHIN` tiles and in sight, hold an account of it with the true cause.
 pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
@@ -318,6 +491,7 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
                 teller: None,
                 how: How::Saw,
                 heard: tick,
+                capture: None,
             },
         );
     }
@@ -327,10 +501,30 @@ pub fn witnessed(w: &mut World, dead: usize, death: EventId, cause: &str) {
 /// who saw it, grown, in sight, hold an account of it (`Said::Taken`) and, like a death seen,
 /// carry it to the captive's kin (`news_for`) and tell it in talk.
 pub fn saw_carried_off(w: &mut World, captive: AgentId, at: TilePos, event: EventId) {
+    saw_carried_off_by(w, captive, at, event, &[]);
+}
+
+pub fn saw_carried_off_by(
+    w: &mut World,
+    captive: AgentId,
+    at: TilePos,
+    event: EventId,
+    members: &[AgentId],
+) {
     let tick = w.meta.tick;
     let mut saw = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
-    saw.retain(|&i| w.agents[i].id != captive);
+    saw.retain(|&i| {
+        w.agents[i].id != captive && !members.contains(&w.agents[i].id) && sees(w, &w.agents[i], at)
+    });
     for i in saw {
+        let mut visible: Vec<_> = w
+            .agents
+            .iter()
+            .filter(|a| a.alive && members.contains(&a.id) && sees(w, &w.agents[i], a.pos))
+            .map(|a| a.id)
+            .collect();
+        visible.sort();
+        visible.dedup();
         keep(
             w,
             i,
@@ -342,8 +536,77 @@ pub fn saw_carried_off(w: &mut World, captive: AgentId, at: TilePos, event: Even
                 teller: None,
                 how: How::Saw,
                 heard: tick,
+                capture: Some(CaptureClue::witnessed(tick, visible)),
             },
         );
+    }
+}
+
+/// Only someone who saw an identifiable member at the capture and actually sees them
+/// reach a map edge learns a withdrawal direction. Failed path removal is not evidence.
+pub(crate) fn observe_capture_departure(
+    w: &mut World,
+    member: AgentId,
+    at: TilePos,
+    direction: crate::expedition::Edge,
+    captures: &[(AgentId, u64)],
+) {
+    let witnesses = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    for i in witnesses {
+        if w.agents[i].id == member || !sees(w, &w.agents[i], at) {
+            continue;
+        }
+        for acc in &mut w.agents[i].accounts {
+            let Some(clue) = &mut acc.capture else {
+                continue;
+            };
+            if clue.seen_members.contains(&member)
+                && acc
+                    .of
+                    .is_some_and(|of| captures.contains(&(of, clue.captured_at)))
+            {
+                clue.direction = Some(direction);
+                clue.confidence = 1.0;
+                clue.direct_direction = true;
+            }
+        }
+    }
+}
+
+/// Someone who saw an identifiable member of the host set off from the camp saw which way they
+/// went, though not where they came to. Held less firmly than word of one seen to reach the edge
+/// (W1373): a heading seen from near holds better than one seen from afar. Scaffold: 0.5 at the
+/// edge of sight, 1.0 beside them.
+pub(crate) fn observe_capture_heading(
+    w: &mut World,
+    member: AgentId,
+    at: TilePos,
+    direction: crate::expedition::Edge,
+    captures: &[(AgentId, u64)],
+) {
+    let witnesses = crate::mind::perception::witnesses(w, at, WITNESS_WITHIN, true);
+    for i in witnesses {
+        if w.agents[i].id == member || !sees(w, &w.agents[i], at) {
+            continue;
+        }
+        let near = (w.agents[i].pos.dist(at) as f32 / WITNESS_WITHIN as f32).min(1.0);
+        // scaffold: forces a heading seen from the edge of sight to hold at 0.5 and one beside them at 1.0, whoever looked.
+        let firm = 1.0 - 0.5 * near;
+        for acc in &mut w.agents[i].accounts {
+            let Some(clue) = &mut acc.capture else {
+                continue;
+            };
+            if clue.seen_members.contains(&member)
+                && acc
+                    .of
+                    .is_some_and(|of| captures.contains(&(of, clue.captured_at)))
+                && !clue.direct_direction
+                && (clue.direction.is_none() || firm > clue.confidence)
+            {
+                clue.direction = Some(direction);
+                clue.confidence = firm;
+            }
+        }
     }
 }
 
@@ -505,6 +768,7 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
     let dead = acc.of.unwrap_or(teller);
     // A captive is off the map, alive as far as anyone knows: word of them is not of a death.
     let taken = acc.said == Said::Taken && w.overworld.away.iter().any(|d| d.id == dead);
+    let capture = relayed_capture(&acc, &w.agents[l], teller);
     keep(
         w,
         l,
@@ -516,6 +780,7 @@ pub fn break_news(w: &mut World, t: usize, l: usize) -> bool {
             teller: Some(teller),
             how: How::Told,
             heard: tick,
+            capture,
         },
     );
     let at = w.agents[l].pos;
@@ -565,6 +830,7 @@ pub fn laid(w: &mut World, by: AgentId, dead: AgentId, death: EventId, in_absenc
             teller: None,
             how: if in_absence { How::Told } else { How::Saw },
             heard: tick,
+            capture: None,
         },
     );
 }
@@ -598,6 +864,9 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                             && !(y.how == How::Told
                                 && !y.said.carries_cause()
                                 && x.said.carries_cause())
+                            && !relayed_capture(x, &w.agents[l], w.agents[t].id).is_some_and(
+                                |clue| improves_capture(y, &clue) || later_word(y, &clue),
+                            )
                     })
             })
             .min_by_key(|x| !x.said.carries_cause())
@@ -642,6 +911,7 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
         let changed = said != acc.said;
         let dead = acc.of.unwrap_or(teller);
         let version = said.telling(&name(w, dead));
+        let capture = relayed_capture(&acc, &w.agents[l], teller);
         keep(
             w,
             l,
@@ -653,6 +923,7 @@ pub fn on_talk(w: &mut World, i: usize, j: usize) {
                 teller: Some(teller),
                 how: How::Told,
                 heard: tick,
+                capture,
             },
         );
         let at = w.agents[l].pos;
@@ -966,12 +1237,11 @@ fn unsettled(w: &mut World) {
             let Some(of) = x.of else { continue };
             // Still held since the capture this account is of. Someone who came home and is away
             // on a journey of their own is not a captive.
-            let held = w.overworld.sites.iter().any(|s| {
-                s.captives
-                    .iter()
-                    .any(|(id, since)| *id == of && x.heard >= *since)
-            });
-            if !held {
+            // One who has left the held roll for a life there has not come home either, and
+            // nobody here has heard of it.
+            let gone = crate::systems::captive_rescue::taken_since(w, of)
+                .is_some_and(|(since, _)| x.heard >= since);
+            if !gone {
                 continue;
             }
             let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
@@ -1012,6 +1282,135 @@ fn unsettled(w: &mut World) {
     for (i, of, v, sal) in out {
         w.agents[i].remember(tick, MemKind::Company, Subject::Person(of), v, sal, None);
     }
+}
+
+/// W1342: how much `a` still hopes that the carried-off `c` lives, from their own account `x`
+/// of the taking: the hope fades with the days without word, a little less if they saw it than
+/// if they were told, more for the cheerful and for love, less for the worn (stress). 0..1.
+/// scaffold: the weights.
+pub fn hope_of(a: &crate::agents::Agent, x: &Account, of: AgentId, now: u64) -> f32 {
+    let days = now.saturating_sub(x.heard) as f32 / crate::time::TICKS_PER_DAY as f32;
+    let fade = crate::fmath::Det::d_exp(-days / HOPE_DAYS);
+    let seen = if x.how == How::Saw { 1.0 } else { 0.8 };
+    let cheer = a.current_dispositions().map_or(0.5, |d| d.cheerfulness);
+    let bond = a.opinion_of(of).clamp(0.0, 1.0);
+    // What they were told since (W1373-C, W1373-M): word that the captive lives holds the hope
+    // up as far as the way is believed, word of a death cuts it, word that they married into
+    // the place that holds them leaves them alive but harder to hope to have back.
+    let (news, wed) = x.capture.as_ref().map_or((0.0, 0.0), |c| (c.news, c.wed));
+    let fade = if news >= 0.0 {
+        fade + (1.0 - fade) * news
+    } else {
+        fade * (1.0 + news)
+    };
+    (fade * seen * (0.6 + 0.8 * cheer) * (1.0 - 0.3 * wed) + 0.25 * bond
+        - 0.3 * a.stress.clamp(0.0, 1.0))
+    .clamp(0.0, 1.0)
+}
+
+/// W1342: two who both care about the same carried-off person and whose hope for them lies far
+/// apart (the least a quarter of the way across) may speak of it when they talk. How it ends is
+/// weighed, not rolled: how fond they are of each other and how warm, against how stubborn and
+/// how worn they are. Closer: each thinks better of the other (the less hopeful is eased and
+/// the one who hopes is no longer alone in it). Otherwise it leaves a sore place. Once a day
+/// for each of them about the same person. Nobody else (a stranger, or two who agree) is
+/// touched. scaffold: the weights.
+pub fn disagree_on_hope(w: &mut World, i: usize, j: usize) {
+    let tick = w.meta.tick;
+    let (ai, aj) = (w.agents[i].id, w.agents[j].id);
+    let mut found = None;
+    for x in w.agents[i]
+        .accounts
+        .iter()
+        .filter(|x| x.said == Said::Taken)
+    {
+        let Some(of) = x.of else { continue };
+        let Some(y) = w.agents[j]
+            .accounts
+            .iter()
+            .find(|y| y.said == Said::Taken && y.of == Some(of))
+        else {
+            continue;
+        };
+        let Some(c) = w.overworld.away.iter().find(|c| c.id == of && c.alive) else {
+            continue;
+        };
+        // Someone who came home and is off on a journey of their own is nobody to hope for.
+        if crate::systems::captive_rescue::taken_since(w, of).is_none() {
+            continue;
+        }
+        let cares = |a: &crate::agents::Agent| {
+            a.opinion_of(of).max(0.0) + if kin_of(c, a) { 0.4 } else { 0.0 } >= 0.3
+        };
+        if !cares(&w.agents[i]) || !cares(&w.agents[j]) {
+            continue;
+        }
+        let (hi, hj) = (
+            hope_of(&w.agents[i], x, of, tick),
+            hope_of(&w.agents[j], y, of, tick),
+        );
+        if (hi - hj).abs() >= 0.25 {
+            found = Some((of, hi, hj, c.name.clone()));
+            break;
+        }
+    }
+    let Some((of, hi, hj, name)) = found else {
+        return;
+    };
+    let key = 0xC000_0000 | (of.0 & 0x0FFF_FFFF);
+    if [i, j].iter().any(|&k| {
+        w.agents[k]
+            .work_cooldowns
+            .get(&key)
+            .is_some_and(|&t| t > tick)
+    }) {
+        return;
+    }
+    for k in [i, j] {
+        w.agents[k]
+            .work_cooldowns
+            .insert(key, tick + crate::time::TICKS_PER_DAY);
+    }
+    let gap = (hi - hj).abs();
+    let dis = |k: usize| w.agents[k].current_dispositions().unwrap_or_default();
+    let (di, dj) = (dis(i), dis(j));
+    let fond = (w.agents[i].opinion_of(aj) + w.agents[j].opinion_of(ai)) / 2.0;
+    let warm = di.warmth.min(dj.warmth);
+    let stubborn = (di.independence + dj.independence) / 2.0;
+    let worn = (w.agents[i].stress + w.agents[j].stress).clamp(0.0, 2.0) / 2.0;
+    let score = 0.6 * fond + 0.3 * warm - 0.4 * stubborn - 0.3 * worn;
+    let closer = score > 0.0;
+    let delta = if closer {
+        0.06 + 0.1 * gap
+    } else {
+        -(0.05 + 0.1 * gap)
+    };
+    w.agents[i].relate(aj, delta, 0.02, tick);
+    w.agents[j].relate(ai, delta, 0.02, tick);
+    if closer {
+        // The one who hopes less is eased; both are less alone in it.
+        let (low, high) = if hi < hj { (i, j) } else { (j, i) };
+        w.agents[low].remember(tick, MemKind::Company, Subject::Person(of), 0.1, 0.3, None);
+        w.agents[high].remember(tick, MemKind::Company, Subject::Person(of), 0.05, 0.3, None);
+    }
+    let (who, other) = if hi >= hj { (ai, aj) } else { (aj, ai) };
+    w.events.push(
+        tick,
+        Some(w.agents[i].pos),
+        Severity::Minor,
+        EventKind::Chose {
+            agent: who,
+            what: format!(
+                "spoke with {} of whether {name} lives",
+                w.agents[w.agents.iter().position(|a| a.id == other).unwrap_or(i)].name
+            ),
+            because: if closer {
+                "one still hopes and one has given up, and it drew them closer".into()
+            } else {
+                "one still hopes and one has given up, and it left a sore place".into()
+            },
+        },
+    );
 }
 
 /// Hourly: a grown person standing by a grave of someone they never knew, who came after the
@@ -1075,6 +1474,7 @@ pub fn step(w: &mut World) {
                 teller: None,
                 how: How::Grave,
                 heard: tick,
+                capture: None,
             },
         );
         let a = &mut w.agents[i];
@@ -1163,4 +1563,154 @@ pub fn note(w: &World, p: TilePos) -> Option<String> {
         out.push_str(&format!(" Said: {words} ({by})."));
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod capture_evidence_tests {
+    use super::*;
+    use crate::expedition::Edge;
+    use crate::mind::Activity;
+    use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use crate::world::gen::GenParams;
+
+    #[test]
+    fn only_an_identifiable_member_seen_at_both_events_supplies_the_current_capture_route() {
+        let mut w = World::generate(7654, GenParams::default());
+        w.flatten(2, 2, 120, 120, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(60, 60, 2);
+        w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+        w.rebuild_caches();
+        let ids = w.found_party(5);
+        let (captive, witness, member, unseen, remote) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
+        for (id, x, y) in [
+            (captive, 60, 60),
+            (witness, 61, 60),
+            (member, 62, 60),
+            (unseen, 100, 100),
+            (remote, 100, 101),
+        ] {
+            let pos = w.grid.surface(x, y);
+            let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+            a.pos = pos;
+            a.activity = Activity::Idle;
+        }
+        let at = w.grid.surface(60, 60);
+        let now = w.meta.tick;
+        saw_carried_off_by(&mut w, captive, at, EventId(100), &[member, unseen]);
+        let clue = |w: &World| {
+            w.agents
+                .iter()
+                .find(|a| a.id == witness)
+                .unwrap()
+                .accounts
+                .iter()
+                .find(|a| a.of == Some(captive))
+                .unwrap()
+                .capture
+                .clone()
+                .unwrap()
+        };
+        assert_eq!(clue(&w).seen_members, vec![member]);
+        assert_eq!(clue(&w).seen_count, 1);
+        assert_eq!(clue(&w).direction, None);
+        assert!(w
+            .agents
+            .iter()
+            .find(|a| a.id == remote)
+            .unwrap()
+            .accounts
+            .is_empty());
+        let edge = w.grid.surface(110, 60);
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "remote withdrawal is not observed"
+        );
+        let near = w.grid.surface(109, 60);
+        w.agents.iter_mut().find(|a| a.id == witness).unwrap().pos = near;
+        observe_capture_departure(&mut w, unseen, edge, Edge::East, &[(captive, now)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "unrecognized member proves nothing"
+        );
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now - 1)]);
+        assert_eq!(
+            clue(&w).direction,
+            None,
+            "different capture episode proves nothing"
+        );
+        observe_capture_departure(&mut w, member, edge, Edge::East, &[(captive, now)]);
+        let got = clue(&w);
+        assert_eq!(got.direction, Some(Edge::East));
+        assert!(got.direct_direction);
+        assert_eq!(got.confidence, 1.0);
+    }
+
+    #[test]
+    fn whoever_sees_a_member_set_off_learns_the_way_held_firmer_the_nearer_they_were() {
+        let mut w = World::generate(7655, GenParams::default());
+        w.flatten(2, 2, 120, 120, 1);
+        w.plants.clear();
+        w.meta.founding_site = TilePos::new(60, 60, 2);
+        w.meta.tick = TICKS_PER_DAY * 30 + TICKS_PER_HOUR * 10;
+        w.rebuild_caches();
+        let ids = w.found_party(5);
+        let (captive, near, member, far, unseen) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
+        for (id, x, y) in [
+            (captive, 60, 60),
+            (near, 63, 60),
+            (member, 62, 60),
+            (far, 67, 60),
+            (unseen, 100, 100),
+        ] {
+            let pos = w.grid.surface(x, y);
+            let a = w.agents.iter_mut().find(|a| a.id == id).unwrap();
+            a.pos = pos;
+            a.activity = Activity::Idle;
+        }
+        let at = w.grid.surface(60, 60);
+        let now = w.meta.tick;
+        saw_carried_off_by(&mut w, captive, at, EventId(100), &[member]);
+        let from = w.grid.surface(62, 60);
+        observe_capture_heading(&mut w, member, from, Edge::East, &[(captive, now)]);
+        let clue = |w: &World, who: AgentId| {
+            w.agents
+                .iter()
+                .find(|a| a.id == who)
+                .unwrap()
+                .accounts
+                .iter()
+                .find(|a| a.of == Some(captive))
+                .and_then(|a| a.capture.clone())
+        };
+        let n = clue(&w, near).unwrap();
+        let f = clue(&w, far).unwrap();
+        assert_eq!(n.direction, Some(Edge::East));
+        assert_eq!(f.direction, Some(Edge::East));
+        assert!(
+            !n.direct_direction && !f.direct_direction,
+            "a heading is not the edge"
+        );
+        assert!(
+            n.confidence > f.confidence,
+            "{} vs {}",
+            n.confidence,
+            f.confidence
+        );
+        assert!(f.confidence >= crate::mind::telling::BELIEVE);
+        assert!(
+            clue(&w, unseen).is_none(),
+            "one who was not there knows nothing"
+        );
+        // One who then sees them reach the edge holds the firmer word, and a later heading
+        // does not undo it.
+        observe_capture_departure(&mut w, member, from, Edge::East, &[(captive, now)]);
+        observe_capture_heading(&mut w, member, from, Edge::North, &[(captive, now)]);
+        let n = clue(&w, near).unwrap();
+        assert!(n.direct_direction);
+        assert_eq!(n.direction, Some(Edge::East));
+    }
 }

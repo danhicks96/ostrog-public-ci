@@ -398,6 +398,7 @@ fn a_grave_is_read_once_even_when_its_account_is_forgotten() {
             teller: None,
             how: How::Told,
             heard: w.meta.tick,
+            capture: None,
         });
     }
     w.agents[r].accounts.retain(|x| x.death != g.death);
@@ -614,6 +615,7 @@ fn account(
         teller: None,
         how,
         heard: 0,
+        capture: None,
     }
 }
 

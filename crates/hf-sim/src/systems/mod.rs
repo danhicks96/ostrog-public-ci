@@ -8,6 +8,7 @@ pub mod animals; //  wildlife: graze, flee, hunt, breed
 pub mod arms; //     spears and armour taken up when strangers threaten, laid by after
 pub mod beliefs; //  talk spreads beliefs, outcomes confirm or shake them
 pub mod bring;
+pub mod captive_rescue; //   those who love someone carried off weigh going after them (W715)
 pub mod childhood; // children learn by watching, play, and come of age (#296)
 pub mod combat; //   blows, nerve, standing together against beasts and raiders (C75)
 pub mod conscience; // a quarrel judged afterwards: regret or rationalising (#568)

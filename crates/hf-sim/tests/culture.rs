@@ -1563,6 +1563,7 @@ fn a_child_witness_tells_an_adult_rather_than_proposing_alone() {
         teller: None,
         how: hf_sim::accounts::How::Saw,
         heard: w.meta.tick,
+        capture: None,
     });
     w.culture_log.extend(died);
     w.meta.tick = TICKS_PER_DAY + 6 * TICKS_PER_HOUR;

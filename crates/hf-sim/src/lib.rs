@@ -8,6 +8,7 @@ pub mod archives;
 pub mod arcs;
 pub mod body;
 pub mod building;
+pub mod camp_members;
 pub mod cascade;
 pub mod cave_ecology;
 pub mod cave_life;

@@ -186,6 +186,7 @@ fn a_death_nobody_learned_is_not_carved_from_the_raw_log() {
         teller: Some(teller),
         how: hf_sim::accounts::How::Told,
         heard: 11,
+        capture: None,
     });
     let (got, _, _) = hf_sim::engrave::choose(&w, 0).expect("a death one was told of is carved");
     assert_eq!(got, id);

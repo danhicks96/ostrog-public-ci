@@ -2315,3 +2315,201 @@ category = "hard-coded norm"
 off_class = "norm-needs-design"
 decision_row = "D434"
 forces = "one person lays at most four pieces of firewood on a small fire, four hours of burning"
+
+[[site]]
+id = "W1373-SIGNS-LORE-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "one fixed floor of 0.3 on the lore any reader brings to signs on the ground, whatever they have done outdoors"
+
+[[site]]
+id = "W1373-SIGNS-FRESH-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "one fixed halving of a trail in two dry days and a day's worth for a steady rain, whatever the ground is"
+
+[[site]]
+id = "W1373-WAY-UNKNOWN-01"
+file = "systems/captive_rescue.rs"
+function = "daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one fixed 0.6 against a known way for a way nobody has been along, whoever walks it"
+
+[[site]]
+id = "W1373-HEADING-FIRM-01"
+file = "accounts.rs"
+function = "observe_capture_heading"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one fixed span from 0.5 to 1.0 in how firmly a heading seen from near or far is held, whatever the looker's eyes or wits"
+
+[[site]]
+id = "W1373-WASH-CAP-01"
+file = "systems/weather.rs"
+function = "washed_since"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "a ten-day end to signs on the ground and half a steady rain's wash for snow, whatever the ground"
+
+[[site]]
+id = "W1373B-TELL-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "fixed shares for how much a gift and an asker's pleading weigh against dealings, and a fixed reluctance to say anything, for every place alike"
+
+[[site]]
+id = "W1373B-BELIEF-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a fixed floor and span for how far a way told by one place is believed and a fixed discount for a second-hand telling, whatever the asker thinks of them"
+
+[[site]]
+id = "W1373B-DOUBT-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a fixed cut to 0.6 of belief when a second telling differs, whoever tells it"
+
+[[site]]
+id = "W1373B-PLACE-01"
+file = "expedition.rs"
+function = "Site::word"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "one record on a far place for what its people know, because a place beyond the territory has a head count and no individual people"
+
+[[site]]
+id = "W1373B-GIFT-01"
+file = "systems/captive_rescue.rs"
+function = "ask_at"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "half of the meals carried offered for word, whoever carries them"
+
+[[site]]
+id = "W1373D-WATCH-01"
+file = "systems/captive_rescue.rs"
+function = "at_site"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a party's fear, looseness of keeping and boldness made of its numbers against the place's, the same for every party"
+
+[[site]]
+id = "W1373E-LIFE-01"
+file = "systems/captive_rescue.rs"
+function = "captive_life_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how fast a held person sickens: the camp's want, frailty and wear scaled by one fixed factor"
+
+[[site]]
+id = "W1373F-RUN-01"
+file = "systems/captive_rescue.rs"
+function = "slip_away_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how a held person weighs slipping away and the road: child tenth, unknown way 0.6, guard against ten more, days against ten, a twentieth a morning"
+
+[[site]]
+id = "W1373G-OWN-01"
+file = "systems/captive_rescue.rs"
+function = "taken_in_daily"
+category = "timer or threshold"
+off_class = "timer-or-threshold"
+decision_row = "—"
+forces = "how a held person is taken in: a child 2.5 times a grown person, a bold one half, want of hands against ten, a twentieth a morning"
+
+[[site]]
+id = "SWP-1-01"
+file = "taken.rs"
+function = "seek_chance"
+category = "hard-coded norm"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "the base daily chance a grown child taken below seeks their family, how much memory, kin, a life of their own and the years weigh it, and the days a seeker keeps looking"
+
+[[site]]
+id = "SWP-21-01"
+file = "taken.rs"
+function = "meeting"
+category = "cutoff"
+off_class = "flat-fate-roll"
+decision_row = "—"
+forces = "0.9 and 0.4 as the chance a parent or sibling is known, 0.7 and 0.5 as the chance they go back, scaled by how much they remember and how rooted they are"
+
+[[site]]
+id = "W1342-HOPE-01"
+file = "accounts.rs"
+function = "hope_of"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "D435"
+forces = "the weights of how fond, warm, stubborn and worn two kin are when they disagree whether to hope for someone carried off, the same for every pair"
+
+[[site]]
+id = "W1373J-MEMBERS-CAP-01"
+file = "camp_members.rs"
+function = "MOST"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "no far camp is given more than twelve named members however large it is; the true answer is places with people of their own"
+
+[[site]]
+id = "W1373J-MEMBERS-LAZY-01"
+file = "camp_members.rs"
+function = "ensure"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "a far camp's members are made the first time anyone needs them (a captive held, a trade envoy, a band leader), from the place's seed, and not before"
+
+[[site]]
+id = "W1373K-WED-01"
+file = "captive_rescue.rs"
+function = "married_in_daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "how a held grown person weighs marrying into the camp: a husband or wife counts a fifth, each child held with them draws half as much again, the camp's want of hands is ten against its head count, and a tenth a morning scales it into a day's weight"
+
+[[site]]
+id = "W1373O-WED-GO-01"
+file = "captive_rescue.rs"
+function = "at_site"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "how somebody who married in or was taken in weighs going with a party that came for them: how dear they are to them less the harm a rescue would bring to the people they live with, against a half and that harm, the same for every person"
+
+[[site]]
+id = "W1373P-LETGO-01"
+file = "captive_rescue.rs"
+function = "let_go_daily"
+category = "hard-coded norm"
+off_class = "norm-needs-design"
+decision_row = "—"
+forces = "how somebody weighs letting go of hope of somebody carried off: how little they hope times how little close they are, widened by a third of how worn they are, and a twentieth a morning scales it into a day's weight, the same for everyone"

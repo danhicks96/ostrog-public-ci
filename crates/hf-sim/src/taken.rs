@@ -25,10 +25,63 @@ use crate::World;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-/// How long the party waits at the way down for the last of them.
-const GATHERING: u64 = 6 * TICKS_PER_HOUR;
-/// Never more than four go down.
-const PARTY: usize = 4;
+/// The most that ever go down: the weights below set how many, this is only the body's limit
+/// of how many a way down takes at once (W1410, scaffold; was a flat four).
+const PARTY: usize = 8;
+/// The grace the party gives the last of them beyond the time they need, and the longest and
+/// shortest it waits at the way down (W1410, scaffold; was a flat six hours).
+const GRACE: u64 = TICKS_PER_HOUR;
+const WAIT_MIN: u64 = TICKS_PER_HOUR;
+const WAIT_MAX: u64 = 8 * TICKS_PER_HOUR;
+/// The least and most a party waits at a way that is walled in before it gives up (W1414,
+/// scaffold; was a flat six hours): two hours for the least bonded, eight for the most.
+const SEALED_MIN: u64 = 2 * TICKS_PER_HOUR;
+const SEALED_MAX: u64 = 8 * TICKS_PER_HOUR;
+
+/// How long this party waits at the stone before it gives the way up (W1414): by how bonded the
+/// party is to the child, the strongest bond among them. A parent is bonded at least half and up
+/// to wholly by what they think of the child; a friend by what they think of the child alone. A
+/// party with a bonded parent waits at the stone longest, as someone would for their own child.
+pub fn sealed_wait_ticks(w: &World, rec: &Taken) -> u64 {
+    let bond = rec
+        .party
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id))
+        .map(|a| {
+            let op = a.opinion_of(rec.child).clamp(0.0, 1.0);
+            if a.children.contains(&rec.child) {
+                0.5 + 0.5 * op
+            } else {
+                op
+            }
+        })
+        .fold(0.0_f32, f32::max);
+    SEALED_MIN + ((SEALED_MAX - SEALED_MIN) as f32 * bond) as u64
+}
+/// Whether the party still waits at the way down (W1410): not past the longest, and not before
+/// the shortest; between, only while some straggler still out would arrive within the time that
+/// is left (plus a grace), a person walking at the walking pace. Nobody waits for ever for one who
+/// would come too late, nor leaves before those close at hand can come.
+pub fn waits_on(w: &World, party: &[AgentId], stand: TilePos, elapsed: u64) -> bool {
+    if elapsed >= WAIT_MAX {
+        return false;
+    }
+    if elapsed < WAIT_MIN {
+        return true;
+    }
+    let left = WAIT_MAX - elapsed;
+    party
+        .iter()
+        .filter_map(|id| w.agents.iter().find(|a| a.id == *id && a.alive))
+        .filter(|a| a.pos.dist(stand) > 2)
+        .any(|a| a.pos.dist(stand) as u64 * crate::time::WALK_TICKS_PER_TILE as u64 <= left + GRACE)
+}
+
+/// How many go, from the parents and those who care (W1410): two at the least, and more as the
+/// people who care and are able are more. scaffold: a share of one in five of the able, over two.
+pub fn party_size(able: usize) -> usize {
+    (2 + able / 5).min(PARTY)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Stage {
@@ -181,8 +234,12 @@ pub fn gone(w: &mut World, tk: &crate::societies::Taking) {
         .map(|a| (close(a), a.id))
         .collect();
     friends.sort_by(|x, y| y.0.total_cmp(&x.0).then(x.1.cmp(&y.1)));
-    party.truncate(PARTY);
-    let room = PARTY - party.len();
+    // The parents go first; those who care join by how close they are, up to what the people
+    // able to go make of it (W1410).
+    let able_n = w.agents.iter().filter(|a| able(a)).count();
+    let size = party_size(able_n).max(party.len().min(PARTY));
+    party.truncate(size);
+    let room = size - party.len();
     party.extend(friends.into_iter().take(room).map(|f| f.1));
     for id in &party {
         if let Some(i) = w.agents.iter().position(|a| a.id == *id) {
@@ -248,13 +305,13 @@ fn gather(w: &mut World, k: usize) {
             }
         }
     }
-    if !all_there && tick.saturating_sub(rec.since) < GATHERING {
+    if !all_there && waits_on(w, &rec.party, rec.stand, tick.saturating_sub(rec.since)) {
         return;
     }
     if breach_sealed(w, rec.cavern) {
         // Walled in again before they went: they wait at the stone for the gathering window,
         // and if it is still shut at the end of it nobody went, as if none had come.
-        if tick.saturating_sub(rec.since) < GATHERING {
+        if tick.saturating_sub(rec.since) < sealed_wait_ticks(w, &rec) {
             return;
         }
         let r = &mut w.gone_below[k];
@@ -524,10 +581,46 @@ pub fn among_them(w: &mut World, site: &str, at: TilePos) {
     }
 }
 
-/// Chance a day that one grown below comes up to seek their family.
+/// The plain chance a day that one grown below comes up to seek their family, before what they
+/// remember, whom they have, and how long it has been weigh it (`seek_chance`).
+// scaffold: the base chance a day (one in sixty), the years a child must have been old enough to
+// remember (six), how much a life of their own below holds them (a child of theirs below halves it,
+// the dead past hope cuts it to a tenth) and how fast the years wear the wish (three in a hundred a
+// year, to a third) are first guesses, and the days a seeker keeps looking.
 pub const SEEKS_A_DAY: f64 = 1.0 / 60.0;
-/// Days a seeker looks before turning back.
+/// Days a seeker looks before turning back, unless they have kin in sight (then a day more).
 const SEEKS_FOR: u64 = 2 * TICKS_PER_DAY;
+/// How near kin must be to be seen, which keeps a seeker looking (tiles).
+const KIN_IN_SIGHT: i32 = 15;
+
+/// The chance a day that the grown child of `gone_below[k]` comes up to seek their family,
+/// from what they remember (taken old enough to know a face and a place), whether they have any
+/// living kin to find, a life of their own below (a child of theirs holds them), and the years
+/// since, which wear the wish down.
+pub fn seek_chance(w: &World, k: usize) -> f64 {
+    let rec = &w.gone_below[k];
+    let Some(me) = w
+        .overworld
+        .away
+        .iter()
+        .chain(w.agents.iter())
+        .find(|a| a.id == rec.child)
+    else {
+        return 0.0;
+    };
+    let age_taken =
+        rec.taken.saturating_sub(me.born.max(0) as u64) as f64 / crate::time::TICKS_PER_YEAR as f64;
+    let remembers = (age_taken / 6.0).clamp(0.3, 1.0);
+    let kin = if kin_of(w, rec.child, rec.community).is_empty() {
+        0.1
+    } else {
+        1.0
+    };
+    let rooted = if me.children.is_empty() { 1.0 } else { 0.5 };
+    let years = w.meta.tick.saturating_sub(rec.taken) as f64 / crate::time::TICKS_PER_YEAR as f64;
+    let wear = (1.0 - 0.03 * years).max(1.0 / 3.0);
+    SEEKS_A_DAY * remembers * kin * rooted * wear
+}
 
 /// Once a day: anyone taken below, grown and not seen since, may come up to seek their family.
 fn seek(w: &mut World) {
@@ -555,7 +648,7 @@ fn seek(w: &mut World) {
             "taken.seek",
             None,
             &mut r,
-            crate::check::Mode::Bool(SEEKS_A_DAY),
+            crate::check::Mode::Bool(seek_chance(w, k)),
         )
         .passed
         {
@@ -731,6 +824,22 @@ fn seeking(w: &mut World, k: usize) {
             (a.pos.z == at.z && a.pos.dist(at) <= 3).then_some((id, parent))
         })
         .min_by_key(|(id, parent)| (!*parent, *id));
+    // A sight of kin keeps them going a day more: hope with a sign outlasts hunger and weariness.
+    if met.is_none()
+        && tick < rec.back_at
+        && tick + TICKS_PER_DAY > rec.back_at
+        && kin_of(w, rec.child, rec.community)
+            .into_iter()
+            .any(|(id, _)| {
+                w.agents
+                    .iter()
+                    .find(|a| a.id == id)
+                    .is_some_and(|a| a.pos.z == at.z && a.pos.dist(at) <= KIN_IN_SIGHT)
+            })
+    {
+        w.gone_below[k].back_at = tick + TICKS_PER_DAY;
+    }
+    let rec = w.gone_below[k].clone();
     if met.is_none() && tick < rec.back_at {
         if w.agents[i].path.is_empty() || tick.is_multiple_of(200) {
             head_for_kin(w, k);
@@ -741,24 +850,57 @@ fn seeking(w: &mut World, k: usize) {
     meet(w, k, met.map(|x| x.0), m);
 }
 
+/// The chances a grown child met by a parent (or a brother or sister) is known, and goes back
+/// with them if so.
+pub fn meeting_chances(w: &World, k: usize, parent: bool) -> (f64, f64) {
+    let rec = &w.gone_below[k];
+    let years = (w.meta.tick.saturating_sub(rec.taken) / crate::time::TICKS_PER_YEAR) as f64;
+    let me = w
+        .overworld
+        .away
+        .iter()
+        .chain(w.agents.iter())
+        .find(|a| a.id == rec.child);
+    let (remembers, rooted) = match me {
+        Some(me) => {
+            let age_taken = rec.taken.saturating_sub(me.born.max(0) as u64) as f64
+                / crate::time::TICKS_PER_YEAR as f64;
+            (
+                (age_taken / 6.0).clamp(0.2, 1.0),
+                if me.children.is_empty() { 1.0 } else { 0.5 },
+            )
+        }
+        None => (1.0, 1.0),
+    };
+    let known = remembers
+        * if parent {
+            (0.9 - 0.02 * years).max(0.5)
+        } else {
+            0.4
+        };
+    let stays = rooted * remembers * if parent { 0.7 } else { 0.5 };
+    (known, stays)
+}
+
 /// Whether a grown child met by `met` (a parent when true) is known, and whether they stay:
-/// a parent knows them the more the fewer years since, a brother or sister less often, and
-/// nobody met nobody knows.
+/// by how old they were when taken (a child of four knows no face, one of ten knows home), the
+/// years since (a parent is known the more the fewer), and, for staying, how much of a life
+/// they have now (children of their own hold them) against the pull of the one who found them.
+/// A parent's claim is the stronger; nobody met nobody knows.
+// scaffold: 0.9 and 0.4 as the chance a parent or a brother or sister is known to one who
+// remembers well, 0.7 and 0.5 as the chance they go back to one who is known and has nothing to
+// hold them, a tenth less a year (to a floor of half) and a sixth of the age taken as how much
+// they remember, as first guesses until measured (SWP-21).
 pub fn meeting(w: &World, k: usize, met: Option<(AgentId, bool)>) -> Meeting {
     let rec = &w.gone_below[k];
     let Some((_, parent)) = met else {
         return Meeting::NotKnown;
     };
-    let years = (w.meta.tick.saturating_sub(rec.taken) / crate::time::TICKS_PER_YEAR) as f64;
+    let (known, stays) = meeting_chances(w, k, parent);
     let mut r = stream(
         w.meta.seed,
         &[purpose::AGENT_SOCIAL, 0x3225, rec.child.0 as u64, rec.taken],
     );
-    let known = if parent {
-        (0.9 - 0.02 * years).max(0.5)
-    } else {
-        0.4
-    };
     if !crate::check::check(
         w,
         "taken.meeting",
@@ -770,7 +912,6 @@ pub fn meeting(w: &World, k: usize, met: Option<(AgentId, bool)>) -> Meeting {
     {
         return Meeting::NotKnown;
     }
-    let stays = if parent { 0.7 } else { 0.5 };
     if crate::check::check(
         w,
         "taken.meeting.2",

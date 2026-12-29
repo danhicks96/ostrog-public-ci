@@ -105,6 +105,7 @@ impl Census {
                         hf_sim::expedition::Purpose::Fetch { site, carry, .. } => {
                             (*site, carry.label().to_string())
                         }
+                        hf_sim::expedition::Purpose::Rescue { site, .. } => (*site, String::new()),
                     };
                     let site_name = w
                         .overworld

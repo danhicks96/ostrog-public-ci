@@ -817,9 +817,18 @@ fn sealed_before_departure_stops_the_search_party() {
     hf_sim::taken::step(&mut open);
     assert_eq!(open.gone_below[0].stage, Stage::Down);
     assert!(open.overworld.away.iter().any(|a| a.id == target));
-    // Left sealed past the gathering window, nobody went: the child grows up below.
+    // Left sealed past what this party's bond to the child allows (W1414: no flat six hours),
+    // nobody went: the child grows up below. Just before that they still wait.
     let since = w.gone_below[0].since;
-    w.meta.tick = (since + 6 * TICKS_PER_HOUR).div_ceil(200) * 200;
+    let wait = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    w.meta.tick = (since + wait - 400) / 200 * 200;
+    hf_sim::taken::step(&mut w);
+    assert_eq!(
+        w.gone_below[0].stage,
+        Stage::Gathering,
+        "still waiting at the stone"
+    );
+    w.meta.tick = (since + wait).div_ceil(200) * 200;
     hf_sim::taken::step(&mut w);
     assert_eq!(w.gone_below[0].stage, Stage::Below);
     assert!(w.gone_below[0].party.is_empty());
@@ -1094,4 +1103,121 @@ fn one_waiting_at_a_sealed_way_does_not_leave_over_the_edge() {
             .any(|e| matches!(e.kind, EventKind::Left { agent } if agent == child));
         assert_eq!(left, !waiting, "waiting: {waiting}");
     }
+}
+
+#[test]
+fn a_party_more_bonded_to_the_child_waits_longer_at_a_walled_in_way() {
+    let (mut w, _target, child, _friend) = party_set_out();
+    let party = w.gone_below[0].party.clone();
+    let now = w.meta.tick;
+    for id in &party {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        let ca = w.agents[i].opinion_of(child);
+        w.agents[i].relate(child, -1.0 - ca, 0.0, now);
+    }
+    let cool = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    for id in &party {
+        let i = w.agents.iter().position(|a| a.id == *id).unwrap();
+        w.agents[i].relate(child, 3.0, 0.0, now);
+    }
+    let warm = hf_sim::taken::sealed_wait_ticks(&w, &w.gone_below[0]);
+    assert!(warm > cool, "warm {warm} vs cool {cool}");
+    assert!(warm <= 8 * TICKS_PER_HOUR && cool >= 2 * TICKS_PER_HOUR);
+}
+
+/// SWP-1 (from the helper's picture): who comes up to seek their family is weighed by what they
+/// remember, whether they have any kin to find, a life of their own below, and the years; the
+/// flat one in sixty is only the base.
+#[test]
+fn a_grown_child_seeks_by_what_they_remember_and_whom_they_have() {
+    let (w, mother, child, _keeper, _opener) = grown_below();
+    let plain = hf_sim::taken::seek_chance(&w, 0);
+    assert!(plain > 0.0);
+    // Nobody left to find: the mother dead, the wish almost goes.
+    let mut alone = w.clone();
+    let mi = alone.agents.iter().position(|a| a.id == mother).unwrap();
+    alone.agents[mi].alive = false;
+    assert!(
+        hf_sim::taken::seek_chance(&alone, 0) < plain * 0.5,
+        "no kin to find: {} against {plain}",
+        hf_sim::taken::seek_chance(&alone, 0)
+    );
+    // Taken at two years old, they remember nothing to go by.
+    let mut young = w.clone();
+    young.gone_below[0].taken = young.gone_below[0].taken.max(1);
+    let born = young
+        .overworld
+        .away
+        .iter()
+        .find(|a| a.id == child)
+        .map(|a| a.born.max(0) as u64)
+        .unwrap();
+    young.gone_below[0].taken = born + 2 * hf_sim::time::TICKS_PER_YEAR;
+    let mut old = w.clone();
+    old.gone_below[0].taken = born + 7 * hf_sim::time::TICKS_PER_YEAR;
+    assert!(
+        hf_sim::taken::seek_chance(&young, 0) < hf_sim::taken::seek_chance(&old, 0),
+        "the one who remembers more seeks more"
+    );
+    // A child of their own below holds them.
+    let mut rooted = w.clone();
+    if let Some(a) = rooted.overworld.away.iter_mut().find(|a| a.id == child) {
+        a.children.push(hf_sim::ids::AgentId(999_999));
+    }
+    assert!(hf_sim::taken::seek_chance(&rooted, 0) < plain);
+}
+
+/// SWP-1: a seeker with kin in sight is not turned back at the end of two days.
+#[test]
+fn a_seeker_with_kin_in_sight_keeps_looking_past_two_days() {
+    let (mut w, mother, child, _keeper, _opener) = grown_below();
+    hf_sim::taken::come_up(&mut w, 0);
+    let ci = w.agents.iter().position(|a| a.id == child).unwrap();
+    let mi = w.agents.iter().position(|a| a.id == mother).unwrap();
+    w.agents[mi].pos = w.agents[ci].pos.offset(10, 0, 0);
+    let end = w.gone_below[0].back_at;
+    w.meta.tick = end - hf_sim::time::TICKS_PER_HOUR;
+    hf_sim::taken::step(&mut w);
+    assert!(
+        w.gone_below[0].back_at > end,
+        "a sight of kin keeps them looking"
+    );
+}
+
+/// SWP-21: a grown child knows a parent, and goes back with them, by how old they were when
+/// taken and what they have now, not by flat chances.
+#[test]
+fn a_grown_child_knows_and_follows_by_what_they_remember_and_have() {
+    let (w, _mother, child, _keeper, _opener) = grown_below();
+    let born = w
+        .overworld
+        .away
+        .iter()
+        .find(|a| a.id == child)
+        .map(|a| a.born.max(0) as u64)
+        .unwrap();
+    let mut young = w.clone();
+    young.gone_below[0].taken = born + 2 * hf_sim::time::TICKS_PER_YEAR;
+    let mut old = w.clone();
+    old.gone_below[0].taken = born + 9 * hf_sim::time::TICKS_PER_YEAR;
+    let (ky, sy) = hf_sim::taken::meeting_chances(&young, 0, true);
+    let (ko, so) = hf_sim::taken::meeting_chances(&old, 0, true);
+    assert!(
+        ky < ko,
+        "taken young, a parent is not known: {ky} against {ko}"
+    );
+    assert!(
+        sy < so,
+        "taken young, they have no pull home: {sy} against {so}"
+    );
+    // A parent's claim is the stronger than a sibling's.
+    let (kp, sp) = hf_sim::taken::meeting_chances(&old, 0, true);
+    let (kb, sb) = hf_sim::taken::meeting_chances(&old, 0, false);
+    assert!(kp > kb && sp > sb);
+    // A child of their own below holds them.
+    let mut rooted = old.clone();
+    if let Some(a) = rooted.overworld.away.iter_mut().find(|a| a.id == child) {
+        a.children.push(hf_sim::ids::AgentId(999_999));
+    }
+    assert!(hf_sim::taken::meeting_chances(&rooted, 0, true).1 < so);
 }

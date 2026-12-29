@@ -736,6 +736,7 @@ pub fn step(w: &mut World) {
                     crate::lore::on_talk(w, i, j);
                     crate::accounts::on_talk(w, i, j);
                     crate::thefts::on_talk(w, i, j);
+                    crate::accounts::disagree_on_hope(w, i, j);
                     // A specific question can draw a practical answer without the
                     // warmth that would ordinarily prompt spontaneous sharing.
                     let ask_i = crate::experience::question(w, i);

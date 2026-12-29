@@ -180,3 +180,18 @@ pub fn step(w: &mut World) {
         );
     }
 }
+
+/// How much the weather of the mornings from `since` to `now` would wash out the signs left on
+/// the ground (a steady rain 1.0, a storm 3.0, snow 0.5), read back from the world's own
+/// weather for the days between, at most ten (older signs are gone anyway).
+pub fn washed_since(seed: u64, since: u64, now: u64) -> f32 {
+    use crate::time::TICKS_PER_DAY;
+    // scaffold: forces signs older than ten days to be gone and snow to wash half as much as a steady rain.
+    let days = (now.saturating_sub(since) / TICKS_PER_DAY).min(10);
+    (0..days)
+        .map(|d| {
+            let wx = Weather::at(seed, since + d * TICKS_PER_DAY);
+            wx.rainfall() + if wx.sky == Sky::Snow { 0.5 } else { 0.0 }
+        })
+        .sum()
+}
