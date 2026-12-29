@@ -483,7 +483,7 @@ pub fn at_site(
         return String::new();
     };
     // They may have married in: then they are there, and they weigh going or staying (W1373-O).
-    let mut present = site.captives.iter().any(|(a, _)| *a == captive);
+    let mut present = site.kept().any(|(a, _)| a == captive);
     if !present {
         let spouse_at = w
             .overworld
@@ -673,7 +673,7 @@ pub fn captive_life_daily(w: &mut World) {
         .sites
         .iter()
         .enumerate()
-        .flat_map(|(i, s)| s.captives.iter().map(move |(a, _)| (i, *a)))
+        .flat_map(|(i, s)| s.kept().map(move |(a, _)| (i, a)))
         .collect();
     for (si, id) in held {
         let (people, food) = (
@@ -744,11 +744,11 @@ pub fn slip_away_daily(w: &mut World) {
         .sites
         .iter()
         .enumerate()
-        .flat_map(|(i, s)| s.captives.iter().map(move |(a, t)| (i, *a, *t)))
+        .flat_map(|(i, s)| s.kept().map(move |(a, t)| (i, a, t)))
         .collect();
     // A camp that is watching closely tires of it as there are fewer left to watch.
     for s in w.overworld.sites.iter_mut() {
-        let others = s.captives.len() as f32;
+        let others = s.kept().count() as f32;
         s.watch *= others / (others + 1.0);
     }
     for (si, id, since) in held {
@@ -760,7 +760,7 @@ pub fn slip_away_daily(w: &mut World) {
             .children
             .iter()
             .chain(a.partner.iter())
-            .filter(|k| s.captives.iter().any(|(x, _)| x == *k))
+            .filter(|k| s.kept().any(|(x, _)| x == **k))
             .count() as f32;
         let weeks = tick.saturating_sub(since) as f32 / (7 * TICKS_PER_DAY) as f32;
         let fit = a.needs.hunger * a.needs.rest;
@@ -773,9 +773,6 @@ pub fn slip_away_daily(w: &mut World) {
         } else {
             1.0
         };
-        if s.runners.iter().any(|(x, _)| *x == id) {
-            continue;
-        }
         let try_weight =
             fit * (1.0 / (1.0 + weeks)) * (1.0 / (1.0 + 2.0 * ties)) * bold * (1.0 - guard)
                 / watched
@@ -831,6 +828,14 @@ fn arrive_runners(w: &mut World) {
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
             continue;
         };
+        // With no way in to a home today they wait on the road, as somebody let go does
+        // (siege.rs, #2002), and are not back in the camp for it.
+        if way_home(w, si, a.community).is_none() {
+            w.overworld.sites[si]
+                .runners
+                .push((id, tick + TICKS_PER_DAY));
+            continue;
+        }
         let s = &w.overworld.sites[si];
         let fit = a.needs.hunger * a.needs.rest;
         let guard = s.people as f32 / (s.people as f32 + 10.0);
@@ -891,6 +896,19 @@ fn arrive_runners(w: &mut World) {
     }
 }
 
+/// The home somebody held at `si` would walk to, and the edge tile they would come in by.
+fn way_home(
+    w: &World,
+    si: usize,
+    own: Option<CommunityId>,
+) -> Option<(CommunityId, crate::ids::TilePos, crate::ids::TilePos)> {
+    let edge = w.overworld.sites[si].edge;
+    own.and_then(|cid| w.communities.iter().find(|c| c.id == cid && !c.dissolved))
+        .or_else(|| w.communities.iter().find(|c| !c.dissolved))
+        .map(|c| (c.id, c.home))
+        .and_then(|(cid, home)| edge_tile(w, edge, home).map(|e| (cid, home, e)))
+}
+
 /// A held person who got through arrives at the edge nearest the place they were held,
 /// distrusted by those who knew them (return is not trust), holding first-hand accounts of the
 /// place and of those still held there, seen alive.
@@ -900,15 +918,7 @@ fn come_home(w: &mut World, si: usize, who: AgentId) {
     let Some(ix) = w.overworld.away.iter().position(|a| a.id == who) else {
         return;
     };
-    let own = w.overworld.away[ix].community;
-    let way = own
-        .and_then(|cid| w.communities.iter().find(|c| c.id == cid && !c.dissolved))
-        .or_else(|| w.communities.iter().find(|c| !c.dissolved))
-        .map(|c| (c.id, c.home))
-        .and_then(|(cid, home)| {
-            crate::systems::expedition::edge_tile(w, s.edge, home).map(|e| (cid, home, e))
-        });
-    let Some((cid, home, edge)) = way else {
+    let Some((cid, home, edge)) = way_home(w, si, w.overworld.away[ix].community) else {
         return;
     };
     for st in w.overworld.sites.iter_mut() {
@@ -1037,7 +1047,7 @@ pub fn taken_in_daily(w: &mut World) {
         .sites
         .iter()
         .enumerate()
-        .flat_map(|(i, s)| s.captives.iter().map(move |(a, t)| (i, *a, *t)))
+        .flat_map(|(i, s)| s.kept().map(move |(a, t)| (i, a, t)))
         .collect();
     for (si, id, since) in held {
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
@@ -1323,7 +1333,7 @@ pub fn married_in_daily(w: &mut World) {
         .sites
         .iter()
         .enumerate()
-        .flat_map(|(i, s)| s.captives.iter().map(move |(a, t)| (i, *a, *t)))
+        .flat_map(|(i, s)| s.kept().map(move |(a, t)| (i, a, t)))
         .collect();
     for (si, id, since) in held {
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
@@ -1337,7 +1347,7 @@ pub fn married_in_daily(w: &mut World) {
         let kin_held = a
             .children
             .iter()
-            .filter(|k| w.overworld.sites[si].captives.iter().any(|(x, _)| x == *k))
+            .filter(|k| w.overworld.sites[si].kept().any(|(x, _)| x == **k))
             .count() as f32;
         let bold = if a.traits.has(Trait::Cautious) {
             0.6

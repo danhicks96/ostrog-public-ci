@@ -544,6 +544,11 @@ pub fn daily(w: &mut World) {
     for s in sites.iter_mut() {
         let mut keep = Vec::new();
         for (who, since) in std::mem::take(&mut s.captives) {
+            // Somebody who has slipped away is not there to be let go: they are walking home.
+            if s.on_the_road(who) {
+                keep.push((who, since));
+                continue;
+            }
             let mut r = stream(seed, &[purpose::THREATS, 0xCA97, who.0 as u64, day]);
             if tick.saturating_sub(since) >= 8 * TICKS_PER_DAY
                 && crate::check::check(

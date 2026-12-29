@@ -465,6 +465,20 @@ impl Site {
         }
     }
 
+    /// Whoever is kept there now, and since when. A runner stays on the held roll until they are
+    /// home, caught or fallen (`runners`), but is on the road and not in the camp.
+    pub fn kept(&self) -> impl Iterator<Item = (AgentId, u64)> + '_ {
+        self.captives
+            .iter()
+            .copied()
+            .filter(|(who, _)| !self.on_the_road(*who))
+    }
+
+    /// Whether `who` has slipped away from there and is still walking home.
+    pub fn on_the_road(&self, who: AgentId) -> bool {
+        self.runners.iter().any(|(x, _)| *x == who)
+    }
+
     /// The valley has done their people a wrong: the grudge rises by one, unless they have
     /// set it aside for now (OST-119).
     pub fn aggrieve(&mut self, tick: u64) {

@@ -2073,3 +2073,145 @@ fn nobody_under_eighteen_marries_in_and_no_member_under_eighteen_is_married() {
     assert_eq!(aged(17, 30), 0, "a captive of seventeen");
     assert_eq!(aged(30, 17), 0, "a member of seventeen");
 }
+
+/// The partner is on the road with a party that has just come to a place, and the day is played.
+fn a_day_at(
+    s: &Scene,
+    k: u64,
+    purpose: Purpose,
+    rations: u32,
+    tweak: impl Fn(&mut World),
+) -> World {
+    let mut w = s.w.clone();
+    tweak(&mut w);
+    let i = w.agents.iter().position(|a| a.id == s.partner).unwrap();
+    let mut a = w.agents.remove(i);
+    a.caravan = Some(5000);
+    w.overworld.away.push(a);
+    w.overworld.caravans.push(Caravan {
+        id: 5000,
+        community: w.communities[0].id,
+        members: vec![s.partner],
+        purpose,
+        cargo: Vec::new(),
+        materials: Default::default(),
+        qualities: Default::default(),
+        rations,
+        hungry_days: 0,
+        lost: 0,
+        state: CaravanState::AtSite { day: 0 },
+        formed: 0,
+        departed: 0,
+        depart_tile: TilePos::new(5, 30, 2),
+        finished: 0,
+        log: Vec::new(),
+    });
+    w.meta.tick = (30 + k) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+    hf_sim::systems::expedition::step(&mut w);
+    w
+}
+
+/// The captive has slipped away and is walking home.
+fn on_the_road_home(s: &Scene, w: &mut World) {
+    let long = w.meta.tick + 900 * TICKS_PER_DAY;
+    holding(w, s.site).runners.push((s.captive, long));
+}
+
+#[test]
+fn nothing_at_the_camp_happens_to_somebody_who_is_walking_home() {
+    let s = scene();
+    let changed = |running: bool| {
+        let mut n = [0u32; 4];
+        for k in 0..150u64 {
+            for (what, count) in n.iter_mut().enumerate() {
+                let mut w = s.w.clone();
+                w.meta.seed = 21000 + k;
+                held_for(&mut w, s.captive, s.site, 30, 1.0);
+                if let Some(a) = w.overworld.away.iter_mut().find(|a| a.id == s.captive) {
+                    a.partner = None;
+                }
+                holding(&mut w, s.site).food = if what == 0 { 0.0 } else { 300.0 };
+                if running {
+                    on_the_road_home(&s, &mut w);
+                }
+                for d in 0..30u64 {
+                    w.meta.tick = (30 + d) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+                    match what {
+                        0 => hf_sim::systems::captive_rescue::captive_life_daily(&mut w),
+                        1 => hf_sim::systems::captive_rescue::taken_in_daily(&mut w),
+                        2 => hf_sim::systems::captive_rescue::married_in_daily(&mut w),
+                        _ => {
+                            w.meta.tick = (30 + d) * TICKS_PER_DAY;
+                            hf_sim::siege::daily(&mut w);
+                        }
+                    }
+                }
+                *count += u32::from(
+                    holding(&mut w, s.site)
+                        .captives
+                        .iter()
+                        .all(|(a, _)| *a != s.captive),
+                );
+            }
+        }
+        n
+    };
+    let (there, away) = (changed(false), changed(true));
+    assert!(
+        there.iter().all(|n| *n > 5),
+        "control: dies, is taken in, marries, is let go {there:?}"
+    );
+    assert_eq!(away, [0; 4], "dies, is taken in, marries, is let go");
+}
+
+#[test]
+fn a_party_does_not_find_somebody_at_the_camp_who_is_walking_home() {
+    let s = scene();
+    for k in 0..60 {
+        let w = a_day_at(
+            &s,
+            k,
+            Purpose::Rescue {
+                site: s.site,
+                captive: s.captive,
+            },
+            12,
+            |w| on_the_road_home(&s, w),
+        );
+        assert!(
+            w.overworld.caravans[0]
+                .log
+                .iter()
+                .any(|l| l.contains("was not there")),
+            "{:?}",
+            w.overworld.caravans[0].log
+        );
+    }
+}
+
+#[test]
+fn a_runner_who_finds_no_way_in_waits_on_the_road() {
+    let s = scene();
+    let mut home = 0;
+    for k in 0..200u64 {
+        let mut w = s.w.clone();
+        w.meta.seed = 23000 + k;
+        let now = w.meta.tick;
+        holding(&mut w, s.site).people = 3;
+        holding(&mut w, s.site).runners.push((s.captive, now));
+        w.communities.iter_mut().for_each(|c| c.dissolved = true);
+        for d in 0..3u64 {
+            w.meta.tick = now + d * TICKS_PER_DAY;
+            hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+            assert!(
+                holding(&mut w, s.site).on_the_road(s.captive),
+                "back in the camp on day {d}, with no home to walk into"
+            );
+        }
+        w.communities.iter_mut().for_each(|c| c.dissolved = false);
+        w.meta.tick = now + 3 * TICKS_PER_DAY;
+        hf_sim::systems::captive_rescue::slip_away_daily(&mut w);
+        home += u32::from(w.agents.iter().any(|a| a.id == s.captive && a.alive));
+    }
+    assert!(home > 20, "control: some come in once they can ({home})");
+}
