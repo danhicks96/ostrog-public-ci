@@ -369,6 +369,55 @@ fn main() {
                             None => String::new(),
                         },
                     );
+                    if cause == "froze" {
+                        println!(
+                            "  FROZE: warmth {:.2} hunger {:.2} rest {:.2} clothes {:.2} leaving {} band {:?} frozen_ticks {} activity {}",
+                            a.needs.warmth, a.needs.hunger, a.needs.rest, a.clothes_wear, a.leaving, a.band, a.frozen_ticks, act(&a.activity)
+                        );
+                        let hearths: Vec<String> = w
+                            .structures
+                            .iter()
+                            .filter(|b| b.kind == hf_sim::structures::StructureKind::Hearth)
+                            .map(|b| {
+                                format!(
+                                    "({},{},{}) lit {} d{}",
+                                    b.pos.x,
+                                    b.pos.y,
+                                    b.pos.z,
+                                    b.active,
+                                    b.pos.dist(a.pos)
+                                )
+                            })
+                            .collect();
+                        for b in w
+                            .structures
+                            .iter()
+                            .filter(|b| b.kind == hf_sim::structures::StructureKind::Hearth)
+                        {
+                            let known = a
+                                .knowledge
+                                .get(hf_sim::mind::Known::Structure(b.id))
+                                .is_some();
+                            let reach = w.nav.as_ref().map(|n| n.reach(a.pos, b.pos));
+                            let side = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dy)| {
+                                let p = b.pos.offset(*dx, *dy, 0);
+                                w.grid.walkable(p)
+                                    && w.nav.as_ref().is_some_and(|n| n.reach(a.pos, p))
+                            });
+                            println!("  hearth {:?}: known {known} reach_tile {reach:?} reach_a_side {side}", b.pos);
+                        }
+                        println!(
+                            "  bucket {}; hearths {:?}; month {:?}",
+                            hf_sim::systems::hazards::warmth_bucket(&w, a.pos),
+                            hearths,
+                            w.weather.sky
+                        );
+                        if let Some(tr) = track.get(agent) {
+                            for l in tr.iter().rev().take(6).rev() {
+                                println!("{l}");
+                            }
+                        }
+                    }
                     if cause.contains("drowned") {
                         let bi = w.waters.flood_of.get(&a.pos).copied().or_else(|| {
                             w.waters

@@ -48,7 +48,7 @@ const UNDERGROUND_SEEP_VARIANTS := 8
 const UNDERGROUND_STRATA_VARIANTS := 8
 const STRUCT_NAME := ["bed", "table", "chair", "stool", "chest", "shelf", "hearth", "workbench", "loom", "anvil",
 	"cooking_pot", "barrel", "crate", "well", "fence_post", "lamp", "stockpile", "carpenter_bench", "smelter",
-	"furnace", "kiln", "grave", "support", "portal_stone", "ward_stone", "tent", "nest", "shrine", "lean_to", "bark_shelter"]
+	"furnace", "kiln", "grave", "support", "portal_stone", "ward_stone", "tent", "nest", "shrine", "lean_to", "bark_shelter", "campfire"]
 const ITEM_NAME := ["log", "stone_block", "iron_ore", "copper_ore", "coal", "berries", "grain_sheaf", "root",
 	"raw_meat", "meal", "tool", "cloth", "hide", "firewood", "plank", "copper_bar", "iron_bar", "fibre", "clothes",
 	"poultice", "saw", "hammer", "sledge_hammer", "chisel", "needle", "bucket", "torch", "record", "gem", "ore",
