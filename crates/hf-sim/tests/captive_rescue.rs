@@ -2642,3 +2642,44 @@ fn kin_told_of_the_marriage_as_word_of_it_comes_go_less_than_kin_told_nothing() 
         "told nothing {none} against told of the marriage {told}"
     );
 }
+
+/// A camp's food runs on below nothing, down to eight days' eating a head, as its hungry days
+/// add up. With thirty people there, this far below at each step.
+const BELOW_NOTHING: [f32; 4] = [-30.0, -87.0, -93.0, -180.0];
+
+fn thirty_with(food: f32) -> impl Fn(&mut hf_sim::expedition::Site) {
+    move |s| {
+        s.people = 30;
+        s.food = food;
+    }
+}
+
+#[test]
+fn somebody_held_by_a_starving_camp_is_in_no_more_danger_than_with_an_empty_store() {
+    let empty = died_in_keeping(thirty_with(0.0), 0.8, 10, 100);
+    assert!(empty < 20, "ten days with an empty store: {empty} of 100");
+    for food in BELOW_NOTHING {
+        let dead = died_in_keeping(thirty_with(food), 0.8, 10, 100);
+        assert_eq!(dead, empty, "food {food}: {dead} dead of 100");
+    }
+}
+
+#[test]
+fn a_starving_camp_is_no_keener_to_take_somebody_in_than_one_with_an_empty_store() {
+    let empty = taken_in(thirty_with(0.0), true, 300, 100);
+    for food in BELOW_NOTHING {
+        let n = taken_in(thirty_with(food), true, 300, 100);
+        assert_eq!(n, empty, "food {food}: {n} taken in of 100");
+    }
+    let plenty = taken_in(thirty_with(4000.0), true, 300, 100);
+    assert!(plenty > empty, "{plenty} with plenty, {empty} with nothing");
+}
+
+#[test]
+fn a_party_deals_with_a_starving_camp_as_with_one_whose_store_is_empty() {
+    let empty = at_camp(thirty_with(0.0), 6, 200);
+    for food in BELOW_NOTHING {
+        let got = at_camp(thirty_with(food), 6, 200);
+        assert_eq!(got, empty, "food {food}: freed and turned for home");
+    }
+}

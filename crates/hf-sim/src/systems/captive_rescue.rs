@@ -650,7 +650,7 @@ pub fn at_site(
     // the place's, how dear the captive is to them, what they have to give, whether the
     // captive is loosely kept; the way is drawn by those weights, never the top one always (W1373-D).
     let people = site.people as f32;
-    let host_need = 1.0 / (1.0 + site.food / (people.max(1.0) * 3.0));
+    let host_need = site.shortage();
     let fed = f32::from(*rations > 0);
     let dear = members
         .iter()
@@ -766,11 +766,7 @@ pub fn captive_life_daily(w: &mut World) {
         .flat_map(|(i, s)| s.kept().map(move |(a, _)| (i, a)))
         .collect();
     for (si, id) in held {
-        let (people, food) = (
-            w.overworld.sites[si].people as f32,
-            w.overworld.sites[si].food,
-        );
-        let poor = 1.0 / (1.0 + food / (people.max(1.0) * 3.0));
+        let poor = w.overworld.sites[si].shortage();
         let Some(a) = w.overworld.away.iter().find(|a| a.id == id) else {
             continue;
         };
@@ -1147,7 +1143,7 @@ pub fn taken_in_daily(w: &mut World) {
         let s = &w.overworld.sites[si];
         let weeks = tick.saturating_sub(since) as f32 / (7 * TICKS_PER_DAY) as f32;
         let time = weeks / (1.0 + weeks);
-        let fed = 1.0 - 1.0 / (1.0 + s.food / (s.people.max(1) as f32 * 3.0));
+        let fed = 1.0 - s.shortage();
         // scaffold: forces how a held person is taken in: a child counts two and a half times a grown person and a bold one half, the want of hands is ten against the head count, and a fixed factor of a twentieth a morning scales it into a day's weight.
         let want = 1.0 / (1.0 + s.people as f32 / 10.0);
         let young = if a.is_child(tick) { 1.0 } else { 0.4 };

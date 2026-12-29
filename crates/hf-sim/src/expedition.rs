@@ -474,6 +474,13 @@ impl Site {
             .filter(|(who, _)| !self.on_the_road(*who))
     }
 
+    /// How short of food the place is: near 0 with plenty, a half with three days in store for
+    /// everybody, 1 with nothing. `food` runs on below nothing as the hungry days add up, and an
+    /// empty store can't be emptier, so this stops at 1.
+    pub fn shortage(&self) -> f32 {
+        1.0 / (1.0 + self.food.max(0.0) / (self.people.max(1) as f32 * 3.0))
+    }
+
     /// Whether `who` has slipped away from there and is still walking home.
     pub fn on_the_road(&self, who: AgentId) -> bool {
         self.runners.iter().any(|(x, _)| *x == who)

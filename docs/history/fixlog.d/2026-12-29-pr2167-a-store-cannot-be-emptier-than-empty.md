@@ -1,0 +1,6 @@
+## 2026-12-29 — Somebody held by a starving camp died for certain (#2167)
+
+- Symptom: In one world four of five deaths in keeping came from a single hungry camp, each the same morning its food passed a certain mark. A starving camp was also the keenest to take somebody in, and a party that came to one no longer chose between its ways by their weights. The deaths weighed on the home, which moved camp in a hard frost, and 23 died of thirst.
+- Cause: A place's food runs on below nothing, down to eight days' eating a head, as its hungry days add up. Three formulas divided by one plus that food over three days' eating, which passes through nothing on the way down: the weight ran away, then turned negative.
+- Fix: `Site::shortage` says how short of food a place is, from near 0 with plenty to 1 with nothing in store, and never more. The daily danger in keeping, being taken in and the party's choice all read it.
+- Guard: `somebody_held_by_a_starving_camp_is_in_no_more_danger_than_with_an_empty_store`, `a_starving_camp_is_no_keener_to_take_somebody_in_than_one_with_an_empty_store` and `a_party_deals_with_a_starving_camp_as_with_one_whose_store_is_empty` in `tests/captive_rescue.rs` (each fails before).
