@@ -1413,7 +1413,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4835 strings (click to open)</summary>
+<details><summary>4837 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -4540,6 +4540,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs | no workbench for splitting wood |
 | systems/work.rs | the site takes none of this load |
 | systems/work.rs | delivered |
+| systems/work.rs | lost the reserved store |
 | systems/work.rs | the stockpile can no longer take this load |
 | systems/work.rs | the site or need has changed |
 | systems/work.rs | the site or need has changed |
@@ -4581,6 +4582,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs | cannot reach the prey |
 | systems/work.rs | path blocked |
 | systems/work.rs | the site or need has changed |
+| systems/work.rs | lost the reserved store |
 | systems/work.rs | failed |
 | systems/work.rs | from a boar's tusk |
 | systems/work.rs | from a wolf's bite |

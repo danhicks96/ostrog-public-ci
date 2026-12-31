@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/hf-sim", "crates/hf-cli", "crates/hf-godot", "crates/hf-update", "crates/hf-launcher", "crates/hf-release"]
+members = ["crates/hf-sim", "crates/hf-preference", "crates/hf-cli", "crates/hf-godot", "crates/hf-update", "crates/hf-launcher", "crates/hf-release"]
 
 [workspace.package]
 version = "0.2.0"

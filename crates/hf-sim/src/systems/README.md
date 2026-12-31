@@ -16,6 +16,25 @@ The selected-person [Why lens](../why.rs) is short-lived and not saved. The sepa
 Use [decision lens tests](../../tests/why_lens.rs), [plan failure tests](../../tests/failed_plans.rs)
 and the [CLI profiler](../../../hf-cli/README.md#measure-before-optimizing) before changing these paths.
 
+## Taking picked food to a store
+
+[Bring](bring.rs) lists the carrier's remembered stockpile markers within 45 of
+home. [Store preference](../../../hf-preference/src/lib.rs) orders them by
+distance, remembered matching food and cooler storage. The marker ID breaks a
+tie. Only the simulation checks current access, space and leases. The first
+usable place competes with other goals. The offer itself takes no lease.
+
+A personal trip holds the order, tile and original marker. The marker uses
+the existing station key, so the saved plan and reservation table need no
+new fields. A replacement marker cannot inherit the lease. A rejected
+handoff leaves the food with the carrier, including when an older trip
+has no marker lease. A new trip can be proposed after that. The successful
+drop closes the private order. General community hauls keep their existing
+completion rules.
+
+Run `cargo test --locked -p hf-sim --test bring_home --test stockpile_arrival`
+and `cargo test --locked -p hf-sim --lib systems::bring::tests::`.
+
 ## Personal projects
 
 Under the enhanced decision policy, [initiative](../initiative.rs) runs before ordinary

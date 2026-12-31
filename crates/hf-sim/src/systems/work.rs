@@ -573,18 +573,33 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
                 None => {
-                    // The stockpile is asked again on arrival (#1917): flooded, taken down or
-                    // filled on the walk, it takes nothing, and the haul fails with no porter
-                    // credit and no Hauled event. The lot is set down as any put-down is (into a
-                    // stack it fits, never into a story's, else beside it) on a dry tile, and
-                    // beside the porter if that tile is under water. Only a haul the planner
-                    // sent is asked: it holds the lease on its tile (decide.rs takes the plan's
-                    // keys); a plan put together by hand, or from before leases were kept,
-                    // drops where it says as ever.
-                    let storied = w.items[ix].story.is_some();
+                    // A personal trip leases the order, the tile and the original
+                    // marker. Older personal trips without a marker lease stop
+                    // with the food in hand and can propose a new trip.
+                    let personal = w.designations[dix].kind == DesignationKind::Haul
+                        && w.designations[dix].owner == Some(who);
                     let sent = w.reservations.holder(ResKey::Tile(to)) == Some(who);
+                    if personal
+                        && (!sent
+                            || w.reservations.holder(ResKey::Designation(did)) != Some(who)
+                            || !w.structures.iter().any(|s| {
+                                s.kind == StructureKind::Stockpile
+                                    && s.pos == to
+                                    && s.progress >= 1.0
+                                    && w.reservations.holder(ResKey::Station(s.id)) == Some(who)
+                            }))
+                    {
+                        w.designations[dix].done = true;
+                        return finish_failure(w, i, "lost the reserved store");
+                    }
+                    // Recheck the physical destination on arrival (#1917).
+                    // General leased hauls still set a rejected lot down on
+                    // dry ground. Unreserved general plans keep their old rule.
+                    let storied = w.items[ix].story.is_some();
                     if sent && !crate::work::planner::stockpile_takes(w, to, kind, storied) {
-                        if w.grid.get(to).is_water() {
+                        if personal {
+                            w.designations[dix].done = true;
+                        } else if w.grid.get(to).is_water() {
                             let spot = dry_spot(w, w.agents[i].pos);
                             put_down(w, ix, spot);
                         } else {
@@ -616,6 +631,13 @@ pub fn run(w: &mut World, i: usize) -> bool {
                         tick,
                         kind as u16,
                     );
+                    if personal {
+                        // The food and its private trip end together. A general
+                        // haul may still have work waiting at its source.
+                        w.designations[dix].done = true;
+                        crate::intent::complete(w, i);
+                        return finish(w, i);
+                    }
                 }
             }
             advance(w, i);
@@ -1460,7 +1482,7 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
             }
             Outcome::Blocked
         }
-        "the site or need has changed" => Outcome::Superseded,
+        "the site or need has changed" | "lost the reserved store" => Outcome::Superseded,
         _ => Outcome::Missing,
     };
     crate::intent::failed(w, i, outcome);

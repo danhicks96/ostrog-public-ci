@@ -184,7 +184,7 @@ pub enum ChoreKind {
     Discard(crate::ids::ItemId, TilePos),
     MendTool(crate::ids::ItemId, StructureId),
     /// Appended (W852-J): take what they picked and still hold to the store at the tile.
-    Bring(crate::ids::ItemId, TilePos),
+    Bring(crate::ids::ItemId, StructureId),
 }
 
 /// Below this a structure is worn enough that someone may take it upon themselves to mend it.
@@ -282,7 +282,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             "chore",
             format!("carry spoiled food from {at} to the midden at {to}"),
         ),
-        Goal::Chore(ChoreKind::Bring(_, to), _) => (
+        Goal::Chore(ChoreKind::Bring(..), to) => (
             "chore",
             format!("take what they picked to the store at {to}"),
         ),
@@ -1349,8 +1349,11 @@ pub fn step(w: &mut World) {
             Some(Goal::Chore(chore, at)) => {
                 if let ChoreKind::Discard(id, to) = chore {
                     super::midden::begin(w, i, id, at, to)
-                } else if let ChoreKind::Bring(id, to) = chore {
-                    super::bring::begin(w, i, id, to)
+                } else if let ChoreKind::Bring(id, marker) = chore {
+                    super::bring::begin(w, i, id, marker, at).unwrap_or_else(|cause| {
+                        intent::failed(w, i, cause);
+                        Activity::Idle
+                    })
                 } else {
                     let (kind, key) = match chore {
                         ChoreKind::Discard(..) | ChoreKind::Bring(..) => unreachable!(),
@@ -5099,10 +5102,10 @@ fn choose(
             }
         }
         if own.is_some() {
-            if let Some((id, to)) = super::bring::offer(w, a) {
+            if let Some((id, marker, to)) = super::bring::proposal(w, a) {
                 consider(
                     super::bring::weight(w, a, id) * dist_discount(to),
-                    Goal::Chore(ChoreKind::Bring(id, to), me),
+                    Goal::Chore(ChoreKind::Bring(id, marker), to),
                 );
             }
         }

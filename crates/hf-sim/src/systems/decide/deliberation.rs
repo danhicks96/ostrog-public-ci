@@ -10,7 +10,7 @@ impl Goal {
     pub(super) fn evidence(&self, w: &World, i: usize) -> Option<serde_json::Value> {
         let key = match *self {
             Self::EatItem(id, _) | Self::Study(id, _) | Self::Fetch(id, _) => Known::Item(id),
-            Self::Chore(ChoreKind::Bring(id, _), _) => Known::Item(id),
+            Self::Chore(ChoreKind::Bring(_, marker), _) => Known::Structure(marker),
             Self::Forage(p) | Self::Stock(p) => Known::FoodPlant(p),
             Self::Drink(_, crate::water::DrinkSource::OpenWater(p)) => Known::Water(p),
             Self::Chore(ChoreKind::Discard(id, _), _) => Known::Item(id),

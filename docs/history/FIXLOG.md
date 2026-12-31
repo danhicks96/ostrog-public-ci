@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-known-store-trip.md:430aa41a5f142720f8241cd9e6278f6e6c00d6d2061770d176b35fd04346a3e6 -->
+## 2026-12-31 — A person can bring food to a store they remember
+
+- Symptom: An unseen stockpile could cancel a trip to a known store. A personal delivery could outlive its order or use a tile another person had claimed.
+- Cause: The nearest physical pile won before the person checked their memory. The drop treated a missing lease as permission and left the private order open.
+- Fix: Rank remembered markers within reach of home. Check the real store before starting and hold its identity, tile and order through delivery. Close that personal order at the drop and keep the food on a rejected handoff.
+- Guard: The bring_home tests add an unseen pile, change memory or home range, inspect the actual journey, and replace the marker or lease. The admission test changes capacity after the offer.
+
 <!-- fixlog:2026-12-29-leaving-band-does-not-walk-the-parched-past-water.md:be3e438268bc756b3bb39366636f525a88a45106c07b3c263b6d84dc6b5f369f -->
 ## 2026-12-29 — A leaving band does not walk its parched members past water
 
