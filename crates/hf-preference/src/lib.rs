@@ -1,8 +1,11 @@
-//! Value and order of remembered stores. The caller owns the map, permissions,
-//! actual contents, leases and actions. No callback can inspect those here.
+//! Individual preferences from remembered facts. The caller owns the map,
+//! contacts, contents, leases and actions. No callback can inspect those here.
 
 #![forbid(unsafe_code)]
 
+pub mod advice;
+
+#[cfg(any(feature = "standalone", test))]
 use std::cmp::Reverse;
 
 /// Distance, a remembered matching stack and cooler storage below ground.
@@ -29,6 +32,7 @@ pub fn value(distance: i32, matching: bool, cellar: bool) -> i64 {
 /// The host enumerates unique markers from the person's ordered memory.
 /// Return their identities in preference order. Reject an invalid frame as a
 /// whole. An empty order means no options were supplied.
+#[cfg(any(feature = "standalone", test))]
 pub fn order(actor: u32, tick: u64, stores: &[Store]) -> Option<Vec<u32>> {
     if stores.iter().any(|s| s.observer != actor || s.seen > tick)
         || stores.windows(2).any(|p| p[0].marker >= p[1].marker)

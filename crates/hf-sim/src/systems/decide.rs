@@ -3922,7 +3922,15 @@ fn choose(
                     &mut consider,
                 );
             } else {
-                meals.offer(urgency * 1.3, Goal::EatItem(id, me), true, &mut consider);
+                // Already carrying this lot saves a walk, but doesn't undo
+                // this person's decision about eating that kind of food.
+                let preference = crate::systems::culture::food_factor(w, a, kind);
+                meals.offer(
+                    urgency * 1.3 * preference,
+                    Goal::EatItem(id, me),
+                    true,
+                    &mut consider,
+                );
             }
             available_food = true;
         };

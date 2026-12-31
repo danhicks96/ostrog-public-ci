@@ -238,6 +238,10 @@ pub struct Community {
     /// in the culture log (OST-171).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dropped_proposals: Vec<(crate::ids::EventId, crate::culture::CustomKind)>,
+    /// Kept with pending proposals and active food customs. Older rosters
+    /// without a known speaker do not supply evidence for a new telling.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub food_advice: Vec<crate::culture::FoodAdvice>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -391,6 +395,7 @@ impl Community {
             missing_food: Vec::new(),
             proposals: Vec::new(),
             dropped_proposals: Vec::new(),
+            food_advice: Vec::new(),
         }
     }
 }

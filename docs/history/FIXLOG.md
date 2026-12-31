@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-hearth-food-advice.md:2bb8fab5e76940b611b21cb7c97a45b467f32c8be04ccb7ba257ae2597cdff18 -->
+## 2026-12-31 — Let each listener decide whether to avoid a food
+
+- Symptom: One person's bad meal followed by hunger immediately changed what everybody ate, even if they were elsewhere or disagreed. Food in hand escaped the preference.
+- Cause: The dawn pass inferred illness, populated the whole roster and published a rule. Carried food skipped the check that applied to remembered stacks.
+- Fix: Keep the meal and hardship as a suggestion. Check the speaker again at an actual gathering. Listeners can weigh their own experience, hear and decline, or adopt the advice. Store the source and the latest reply. Only a holder with a dated chain can pass it on. Use the same preference for food in hand, while preserving the option of eating the last available food. Describe who took it up without implying unanimity.
+- Guard: The hearth_food tests cover actual meals, a clean comparison, absence, injury, refusal, later hearing, relay, reload, observation and the food ultimately consumed. A missing receipt cannot authorize another telling.
+
 <!-- fixlog:2026-12-31-fetch-reconsideration.md:1382f1dc7f935137461824cd6b029ad2eef59470c34d6a7b1ab06f220c2c3300 -->
 ## 2026-12-31 — Keep a working fetch through reconsideration
 

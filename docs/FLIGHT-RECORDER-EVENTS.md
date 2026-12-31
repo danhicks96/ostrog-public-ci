@@ -90,7 +90,7 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `IdentityFormed` | `systems/culture.rs` | no | raised |
 | `IdentityLapsed` | `systems/culture.rs` | no | raised |
 | `CustomFormed` | `systems/culture.rs` | no | raised |
-| `CustomAdopted` | `systems/culture.rs`, `traditions.rs` | yes | raised |
+| `CustomAdopted` | `systems/culture.rs`, `systems/culture/advice.rs`, `traditions.rs` | yes | raised |
 | `CustomLapsed` | `systems/culture.rs` | no | raised |
 | `RestDay` | `systems/culture.rs` | no | raised |
 | `Hunted` | `systems/work.rs` | no | raised |
