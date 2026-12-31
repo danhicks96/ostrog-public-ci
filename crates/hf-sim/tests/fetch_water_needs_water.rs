@@ -134,6 +134,10 @@ impl Scene {
         let until = self.w.meta.tick + 4000;
         assert!(self.w.reservations.acquire_all(self.who, &job.keys, until));
         self.w.agents[0].activity = Activity::Working { plan: job.plan };
+        self.run_fetch(when, change)
+    }
+
+    fn run_fetch(&mut self, when: When, change: impl FnOnce(&mut World)) -> bool {
         let mut change = Some(change);
         if when == When::Start {
             (change.take().unwrap())(&mut self.w);
@@ -889,4 +893,342 @@ fn custody_a_blocked_search_does_not_revoke_the_lease() {
 #[test]
 fn custody_a_successful_search_walk_ends_the_fetch() {
     summoned(true, true);
+}
+
+impl Scene {
+    fn first_choice(&mut self, when: When, change: impl FnOnce(&mut World)) -> bool {
+        self.post();
+        hf_sim::systems::decide::step(&mut self.w);
+        if !matches!(&self.w.agents[0].activity,Activity::Working{plan} if plan.designation==self.w.designations[0].id)
+        {
+            eprintln!(
+                "no first scheduled fetch, got {:?}",
+                self.w.agents[0].activity
+            );
+            return false;
+        }
+        self.run_fetch(when, change)
+    }
+}
+
+fn rethink_at_the_source(blocked: bool, initial: u32, watched: bool, reload: bool) {
+    use hf_sim::systems::{decide, perceive};
+    use hf_sim::work::ResKey;
+    let mut s = finite_source();
+    s.w.communities[1].water = initial;
+    let n = &mut s.w.agents[0].needs;
+    n.hunger = 1.;
+    n.thirst = 1.;
+    n.rest = 1.;
+    n.warmth = 1.;
+    s.w.agents[0].activity = Activity::Idle;
+    s.w.agents[0].idle_ticks = 0;
+    if watched {
+        s.w.trace_why(Some(s.who));
+    }
+    let who = s.who;
+    assert!(s.first_choice(When::Drawn, |w| {
+        if reload {
+            use hf_sim::save::{self, snapshot::Snapshot};
+            let saved = save::encode(&Snapshot::capture(w)).unwrap();
+            *w = save::decode(&saved).unwrap().restore();
+            w.ensure_nav();
+        }
+        let did = w.designations[0].id;
+        let original = w.agents[0].activity.clone();
+        let before = (w.agents[0].switches, w.agents[0].activity_ticks);
+        let lease = ResKey::Designation(did);
+        assert_eq!(w.reservations.holder(lease), Some(who));
+        let at = w.agents[0].pos.offset(-3, 1, 0);
+        let child = w.spawn_agent(hf_sim::agents::Species::Person, at);
+        w.agents[0].children.push(child);
+        if blocked {
+            w.agents[0]
+                .work_cooldowns
+                .insert(decide::no_way_key(at), w.meta.tick + 400);
+        }
+        w.sounds
+            .push(perceive::Sound::scream(at, Some(child), None));
+        perceive::hear(w);
+        let cry = w.agents[0].heard_cry.expect("did not hear");
+        assert_eq!((cry.who, cry.at), (child, at));
+        assert_eq!(w.communities[1].water, initial - water::VESSEL);
+        decide::step(w);
+        let next = &w.agents[0].activity;
+        let loss = w
+            .events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "fetch_spilled")
+            .count();
+        assert!(w.agents[0].heard_cry.is_none());
+        if blocked {
+            assert!(
+                matches!(next,Activity::Working{plan} if plan.designation==did),
+                "no ordinary same-order win"
+            );
+            assert_eq!(w.reservations.holder(lease), Some(who));
+            assert_eq!(*next, original);
+            assert_eq!((w.agents[0].switches, w.agents[0].activity_ticks), before);
+            assert_eq!(loss, 0);
+        } else {
+            assert!(
+                matches!(next,Activity::Going{to,..} if *to==at),
+                "no real response"
+            );
+            assert_eq!(w.reservations.holder(lease), None);
+            assert_eq!(loss, 1);
+        }
+    }));
+    assert_eq!(s.water(), if blocked { water::VESSEL } else { 0 });
+    assert_eq!(s.w.communities[1].water, initial - water::VESSEL);
+    assert_eq!(s.credit(), u64::from(blocked));
+    assert_eq!(
+        s.w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "fetch_spilled")
+            .count(),
+        usize::from(!blocked)
+    );
+}
+#[test]
+fn a_cry_can_interrupt_a_scheduled_fetch() {
+    rethink_at_the_source(false, 9, false, false);
+}
+#[test]
+fn a_blocked_cry_keeps_the_existing_fetch() {
+    rethink_at_the_source(true, 9, false, false);
+}
+#[test]
+fn a_watched_carrier_keeps_the_existing_fetch() {
+    rethink_at_the_source(true, 9, true, false);
+}
+#[test]
+fn a_restored_carrier_keeps_the_existing_fetch() {
+    rethink_at_the_source(true, 9, false, true);
+}
+#[test]
+fn reconsidering_after_the_last_draw_still_allows_a_return() {
+    rethink_at_the_source(true, 6, false, false);
+}
+
+fn displaced(in_flight: bool) {
+    use hf_sim::work::ResKey;
+    let mut s = finite_source();
+    let who = s.who;
+    let mut assignment = None;
+    assert!(
+        s.fetch(if in_flight { When::Drawn } else { When::Start }, |w| {
+            let did = w.designations[0].id;
+            let key = ResKey::Designation(did);
+            let other = w.spawn_agent(hf_sim::agents::Species::Person, w.agents[0].pos);
+            assert_eq!(w.reservations.holder(key), Some(who));
+            w.reservations.release(who, key);
+            assert!(w
+                .reservations
+                .acquire_all(other, &[key], w.meta.tick + 4000));
+            assignment = Some((key, other));
+        })
+    );
+    let (key, other) = assignment.unwrap();
+    assert_eq!(s.w.reservations.holder(key), Some(other));
+    assert_eq!(s.w.communities[1].water, if in_flight { 3 } else { 9 });
+    assert_eq!(s.water(), 0);
+    assert_eq!(s.credit(), 0);
+    assert_eq!(
+        s.w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "fetch_spilled")
+            .count(),
+        usize::from(in_flight)
+    );
+    assert!(!s.order_done());
+    assert_eq!(s.w.designations[0].failures, 0);
+}
+
+#[test]
+fn a_displaced_fetcher_cannot_draw() {
+    displaced(false);
+}
+#[test]
+fn a_displaced_fetcher_cannot_pour() {
+    displaced(true);
+}
+
+#[test]
+fn same_order_new_plan_keeps_its_new_reservation() {
+    use hf_sim::work::ResKey;
+    let mut s = finite_source();
+    let who = s.who;
+    assert!(s.fetch(When::Drawn, |w| {
+        let did = w.designations[0].id;
+        let lease = ResKey::Designation(did);
+        let another = planner::plan_for(w, who, &w.designations[0]).unwrap();
+        assert!(another.keys.contains(&lease));
+        assert!(w.reservations.acquire_all(
+            who,
+            &another.keys,
+            w.meta.tick + u64::from(another.estimate) + 600
+        ));
+        assert_eq!(w.reservations.holder(lease), Some(who));
+        let next = Activity::Working { plan: another.plan };
+        assert_ne!(w.agents[0].activity, next);
+        hf_sim::systems::decide::commit(w, 0, next.clone());
+        assert_eq!(w.agents[0].activity, next);
+        assert_eq!(
+            w.events
+                .pending
+                .iter()
+                .filter(|e| e.kind_name() == "fetch_spilled")
+                .count(),
+            1
+        );
+        assert_eq!(w.reservations.holder(lease), Some(who));
+    }));
+    assert_eq!(s.water(), 3);
+    assert_eq!(s.w.communities[1].water, 0);
+    assert_eq!(s.credit(), 1);
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Harvest {
+    Gone,
+    Busy,
+    Open,
+}
+
+fn alternate_job(state: Harvest, intentions: bool) {
+    use hf_sim::systems::{decide, perceive};
+    use hf_sim::work::ResKey;
+    let mut s = finite_source();
+    let n = &mut s.w.agents[0].needs;
+    n.hunger = 1.;
+    n.thirst = 1.;
+    n.rest = 1.;
+    n.warmth = 1.;
+    s.w.agents[0].activity = Activity::Idle;
+    s.w.agents[0].idle_ticks = 0;
+    s.w.policy.intentions = intentions;
+    s.w.trace_why(Some(s.who));
+    let who = s.who;
+    assert!(s.first_choice(When::Drawn, |w| {
+        let me = w.agents[0].pos;
+        let held = ResKey::Designation(w.designations[0].id);
+        assert_eq!(w.reservations.holder(held), Some(who));
+        let prior = w.agents[0].activity.clone();
+        let intent = w.agents[0].intent.clone();
+        if intentions {
+            assert!(intent.active.is_some());
+        }
+        let cry = me.offset(-3, 1, 0);
+        let child = w.spawn_agent(hf_sim::agents::Species::Person, cry);
+        w.agents[0].children.push(child);
+        w.agents[0]
+            .work_cooldowns
+            .insert(decide::no_way_key(cry), w.meta.tick + 400);
+        w.sounds
+            .push(perceive::Sound::scream(cry, Some(child), None));
+        perceive::hear(w);
+        assert_eq!(w.agents[0].heard_cry.expect("not heard").who, child);
+        let spot = me.offset(-1, 0, 0);
+        let crop = hf_sim::systems::plants::crop_for(w, spot);
+        w.plants.push(hf_sim::plants::Plant::new(spot, crop, 1., 0));
+        let mut d = settlement::make(w, DesignationKind::Harvest, spot, 5);
+        d.community = w.agents[0].community;
+        let other = d.id;
+        let key = ResKey::Plant(spot);
+        assert!(planner::plan_for(w, who, &d).unwrap().keys.contains(&key));
+        match state {
+            Harvest::Gone => {
+                w.plants.last_mut().unwrap().alive = false;
+                assert!(planner::plan_for(w, who, &d).is_none());
+            }
+            Harvest::Busy => assert!(w
+                .reservations
+                .acquire_all(child, &[key], w.meta.tick + 4000)),
+            Harvest::Open => {}
+        }
+        w.designations.push(d);
+        decide::step(w);
+        let next = &w.agents[0].activity;
+        let why = w.why.as_ref().unwrap().latest().unwrap();
+        assert_eq!(why.tick, w.meta.tick);
+        assert!(w.agents[0].heard_cry.is_none());
+        let order = ResKey::Designation(other);
+        if state == Harvest::Open {
+            assert!(
+                matches!(next,Activity::Working{plan} if plan.designation==other),
+                "no admitted alternative"
+            );
+            assert_eq!(w.reservations.holder(held), None);
+            assert_eq!(w.reservations.holder(order), Some(who));
+            assert_eq!(w.reservations.holder(key), Some(who));
+            assert!(matches!(why.mode, hf_sim::why::Mode::Interrupted { .. }));
+        } else {
+            assert!(
+                w.agents[0].work_cooldowns.contains_key(&other.0),
+                "no failed attempt"
+            );
+            assert_eq!(w.reservations.holder(order), None);
+            assert_eq!(
+                w.reservations.holder(key),
+                (state == Harvest::Busy).then_some(child)
+            );
+            assert_eq!(w.reservations.holder(held), Some(who));
+            assert_eq!(*next, prior);
+            assert_eq!(w.agents[0].intent, intent);
+            assert!(matches!(why.mode, hf_sim::why::Mode::Deliberate));
+            assert!(!why.because.iter().any(|line| line.contains("stopped")));
+        }
+    }));
+    assert_eq!(s.w.communities[1].water, 3);
+    assert_eq!(
+        s.w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "fetch_spilled")
+            .count(),
+        usize::from(state == Harvest::Open)
+    );
+    assert_eq!(s.water(), if state == Harvest::Open { 0 } else { 6 });
+    assert_eq!(s.credit(), u64::from(state != Harvest::Open));
+}
+#[test]
+fn alternate_job_gone() {
+    alternate_job(Harvest::Gone, true);
+}
+#[test]
+fn alternate_job_busy() {
+    alternate_job(Harvest::Busy, true);
+}
+#[test]
+fn alternate_job_open() {
+    alternate_job(Harvest::Open, true);
+}
+#[test]
+fn alternate_job_direct_refusal() {
+    alternate_job(Harvest::Gone, false);
+}
+#[test]
+fn a_fetch_lease_that_expired_this_tick_cannot_be_renewed() {
+    use hf_sim::work::ResKey;
+    let mut s = finite_source();
+    assert!(s.fetch(When::Drawn, |w| {
+        let k = ResKey::Designation(w.designations[0].id);
+        w.reservations.leases.get_mut(&k).unwrap().expires = w.meta.tick;
+    }));
+    assert_eq!(s.w.communities[1].water, 3);
+    assert_eq!(s.water(), 0);
+    assert_eq!(s.credit(), 0);
+    assert_eq!(s.w.designations[0].failures, 0);
+    assert_eq!(
+        s.w.events
+            .pending
+            .iter()
+            .filter(|e| e.kind_name() == "fetch_spilled")
+            .count(),
+        1
+    );
 }

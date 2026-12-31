@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-fetch-reconsideration.md:1382f1dc7f935137461824cd6b029ad2eef59470c34d6a7b1ab06f220c2c3300 -->
+## 2026-12-31 — Keep a working fetch through reconsideration
+
+- Symptom: A worker who weighed a cry and stayed on the same water order could lose the water and the lease. A more attractive job could also displace the fetch even when nobody could start it.
+- Cause: Reconsideration rebuilt the same plan with an empty vessel. Cleanup then released the new lease along with the old one. The planner left the old order before knowing if a different one could be admitted, and the worker could renew an expired claim.
+- Fix: Retain the current plan and load when continuing, check every key before leaving for another order, keep a freshly admitted replacement claim and refuse stale ownership before drawing or pouring. Record interruption only when work actually stops.
+- Guard: The fetch_water_needs_water tests cover a blocked cry and a real response, the last six measures after a draw, an expired or reassigned claim, an explicit replacement plan and a harvest that is admitted, claimed by someone else or gone.
+
 <!-- fixlog:2026-12-31-carry-interrupt.md:e110726dd2ace2cf6a82e91a24433a0ea9e3f78dd5a689b55b62f649e772ca4c -->
 ## 2026-12-31 — Account for water on the return trip and close interrupted deliveries
 

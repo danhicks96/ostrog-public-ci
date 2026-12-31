@@ -118,6 +118,25 @@ fn bedside(w: &World, patient: usize) -> Option<crate::ids::TilePos> {
         .map(|s| s.pos)
 }
 
+fn holds_fetch(w: &World, who: AgentId, did: DesignationId) -> bool {
+    w.reservations
+        .leases
+        .get(&ResKey::Designation(did))
+        .is_some_and(|lease| lease.holder == who && lease.expires > w.meta.tick)
+}
+
+/// Reweighing the very order already being carried out is a continuation.
+/// In particular, the source need no longer have water after the draw.
+pub(super) fn continues_fetch(w: &World, i: usize, did: DesignationId) -> bool {
+    let a = &w.agents[i];
+    matches!(&a.activity,Activity::Working{plan} if plan.designation==did
+        && plan.steps.iter().any(|s|matches!(s,Step::Fill{..})))
+        && holds_fetch(w, a.id, did)
+        && w.designations
+            .iter()
+            .any(|d| d.id == did && !d.done && d.kind == DesignationKind::FetchWater)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -130,6 +149,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
     let Some(dix) = w.designations.iter().position(|d| d.id == did && !d.done) else {
         return abort(w, i, "work order gone");
     };
+    // Do not renew a stale claim, debit a source or pour for an order
+    // someone else now holds. Losing a lease is not an order failure.
+    if w.designations[dix].kind == DesignationKind::FetchWater && !holds_fetch(w, who, did) {
+        interrupt_cargo(w, i);
+        crate::intent::failed(w, i, crate::intent::Outcome::Superseded);
+        crate::debuglog::work(w, i, did, "failed", "lost the water order");
+        return finish(w, i);
+    }
     // Whoever is at a work holds its leases while they are at it, not only from one step to
     // the next (#389, QA 2026-10-26: a carving is three hours of work and the lease renewed
     // at its start lasts two, so a second carver took the order and lost it to the first).
@@ -1498,6 +1525,13 @@ fn advance(w: &mut World, i: usize) {
 /// Do this only after deciding to leave. It must be safe to follow leave_work
 /// with a commit that has already acquired leases for another job.
 pub(crate) fn interrupt_cargo(w: &mut World, i: usize) {
+    change_cargo(w, i, None);
+}
+
+/// The next plan, if already admitted, may have just renewed the very
+/// designation being left. Spend the outgoing load exactly once without
+/// releasing the incoming plan's claim. No lease can be made here.
+pub(super) fn change_cargo(w: &mut World, i: usize, next: Option<&Activity>) {
     let who = w.agents[i].id;
     let Activity::Working { plan } = &w.agents[i].activity else {
         return;
@@ -1530,10 +1564,15 @@ pub(crate) fn interrupt_cargo(w: &mut World, i: usize) {
             w.reservations.release(who, ResKey::Designation(did));
         }
     } else if plan.steps.iter().any(|s| matches!(s, Step::Fill { .. })) {
+        let renewed = matches!(next,Some(Activity::Working{plan}) if plan.designation==did
+            && plan.steps.iter().any(|s|matches!(s, Step::Fill{drawn:0,..})))
+            && continues_fetch(w, i, did);
         if let Some(draw) = take_draw(w, i, did) {
             spill_draw(w, i, did, draw, 0, crate::events::FetchLoss::Interrupted);
         }
-        w.reservations.release(who, ResKey::Designation(did));
+        if !renewed {
+            w.reservations.release(who, ResKey::Designation(did));
+        }
     }
 }
 
