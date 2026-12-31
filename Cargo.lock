@@ -648,6 +648,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "hf-preference"
+version = "0.2.0"
+
+[[package]]
 name = "hf-release"
 version = "0.2.0"
 dependencies = [
@@ -668,6 +672,7 @@ dependencies = [
  "anyhow",
  "bincode",
  "hex",
+ "hf-preference",
  "libc",
  "libm",
  "rand",

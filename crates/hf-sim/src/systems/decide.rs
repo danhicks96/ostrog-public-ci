@@ -184,7 +184,7 @@ pub enum ChoreKind {
     Discard(crate::ids::ItemId, TilePos),
     MendTool(crate::ids::ItemId, StructureId),
     /// Appended (W852-J): take what they picked and still hold to the store at the tile.
-    Bring(crate::ids::ItemId, TilePos),
+    Bring(crate::ids::ItemId, StructureId),
 }
 
 /// Below this a structure is worn enough that someone may take it upon themselves to mend it.
@@ -282,7 +282,7 @@ fn goal_words(w: &World, i: usize, g: &Goal) -> (&'static str, String) {
             "chore",
             format!("carry spoiled food from {at} to the midden at {to}"),
         ),
-        Goal::Chore(ChoreKind::Bring(_, to), _) => (
+        Goal::Chore(ChoreKind::Bring(..), to) => (
             "chore",
             format!("take what they picked to the store at {to}"),
         ),
@@ -1349,8 +1349,11 @@ pub fn step(w: &mut World) {
             Some(Goal::Chore(chore, at)) => {
                 if let ChoreKind::Discard(id, to) = chore {
                     super::midden::begin(w, i, id, at, to)
-                } else if let ChoreKind::Bring(id, to) = chore {
-                    super::bring::begin(w, i, id, to)
+                } else if let ChoreKind::Bring(id, marker) = chore {
+                    super::bring::begin(w, i, id, marker, at).unwrap_or_else(|cause| {
+                        intent::failed(w, i, cause);
+                        Activity::Idle
+                    })
                 } else {
                     let (kind, key) = match chore {
                         ChoreKind::Discard(..) | ChoreKind::Bring(..) => unreachable!(),
@@ -1890,6 +1893,40 @@ fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool
     } else {
         hazards::in_floods_way(w, t)
     }
+}
+
+/// Keep the walk veto the same when choosing among possible destinations
+/// for one chore and when weighing that chore against other goals.
+fn destination_veto(
+    w: &World,
+    a: &crate::agents::Agent,
+    goal: &Goal,
+    target: TilePos,
+) -> Option<&'static str> {
+    if a.pos != target && !w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, target)) {
+        Some("no way there they know of")
+    } else if flood_bars(w, a, goal, target) {
+        Some("in the flood's way")
+    } else if a
+        .work_cooldowns
+        .get(&no_way_key(target))
+        .is_some_and(|until| *until > w.meta.tick)
+    {
+        Some("found no way there lately")
+    } else {
+        None
+    }
+}
+
+pub(super) fn delivery_veto(
+    w: &World,
+    a: &crate::agents::Agent,
+    lot: crate::ids::ItemId,
+    marker: StructureId,
+    target: TilePos,
+) -> bool {
+    let goal = Goal::Chore(ChoreKind::Bring(lot, marker), target);
+    destination_veto(w, a, &goal, target).is_some()
 }
 
 /// Whether someone standing at `p` is beside a hearth or a campfire that gives heat now.
@@ -3456,21 +3493,7 @@ fn choose(
             | Goal::Chore(_, t)
             | Goal::Answer(_, t)
             | Goal::GiveFood(_, _, t)
-            | Goal::StudyThin(t) => {
-                if !(*t == me || nav.reach(me, *t)) {
-                    Some("no way there they know of")
-                } else if flood_bars(w, a, g, *t) {
-                    Some("in the flood's way")
-                } else if a
-                    .work_cooldowns
-                    .get(&no_way_key(*t))
-                    .is_some_and(|until| *until > now)
-                {
-                    Some("found no way there lately")
-                } else {
-                    None
-                }
-            }
+            | Goal::StudyThin(t) => destination_veto(w, a, g, *t),
             _ => None,
         }
     };
@@ -5099,10 +5122,10 @@ fn choose(
             }
         }
         if own.is_some() {
-            if let Some((id, to)) = super::bring::offer(w, a) {
+            if let Some((id, marker, to)) = super::bring::proposal(w, a) {
                 consider(
                     super::bring::weight(w, a, id) * dist_discount(to),
-                    Goal::Chore(ChoreKind::Bring(id, to), me),
+                    Goal::Chore(ChoreKind::Bring(id, marker), to),
                 );
             }
         }

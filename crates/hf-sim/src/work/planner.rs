@@ -1212,7 +1212,7 @@ pub(crate) fn stockpile_slot(
     near: TilePos,
 ) -> Option<TilePos> {
     let nav = w.nav.as_ref()?;
-    let mut best: Option<(i32, TilePos)> = None;
+    let mut best: Option<(i64, TilePos)> = None;
     for s in w
         .structures
         .iter()
@@ -1234,14 +1234,13 @@ pub(crate) fn stockpile_slot(
             continue;
         }
         // Food belongs in the cool store below ground when the community has one.
-        let cellar_bonus = if kind.is_food() && s.pos.z < near.z {
-            30
-        } else {
-            0
-        };
-        let d = near.dist(s.pos) + if here.is_empty() { 2 } else { 0 } - cellar_bonus;
-        if best.map(|b| d < b.0).unwrap_or(true) {
-            best = Some((d, s.pos));
+        let value = hf_preference::value(
+            near.dist(s.pos),
+            !here.is_empty(),
+            kind.is_food() && s.pos.z < near.z,
+        );
+        if best.is_none_or(|b| value > b.0) {
+            best = Some((value, s.pos));
         }
     }
     best.map(|b| b.1)

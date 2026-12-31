@@ -16,6 +16,9 @@ pub enum ResKey {
     Station(StructureId),
     Tile(TilePos),
     Plant(TilePos),
+    /// The original order, store and carried lot for a personal food delivery.
+    /// A station lease alone belongs to a person and cannot identify the trip.
+    Delivery(DesignationId, StructureId, ItemId),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
