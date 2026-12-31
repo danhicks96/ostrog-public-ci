@@ -1413,7 +1413,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4837 strings (click to open)</summary>
+<details><summary>4838 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -4117,6 +4117,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | no_path |
 | systems/decide.rs | wet_route_rejected |
 | systems/decide.rs | no path |
+| systems/decide.rs | no way there they know of |
+| systems/decide.rs | in the flood's way |
+| systems/decide.rs | found no way there lately |
 | systems/decide.rs | the stores are ours |
 | systems/decide.rs | decide.choose_band |
 | systems/decide.rs | failed |
@@ -4133,9 +4136,6 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | someone dear to them cried out |
 | systems/decide.rs | no way there they know of |
 | systems/decide.rs | no way there they know of |
-| systems/decide.rs | no way there they know of |
-| systems/decide.rs | in the flood's way |
-| systems/decide.rs | found no way there lately |
 | systems/decide.rs | recent failed approach |
 | systems/decide.rs | the ground there is under water |
 | systems/decide.rs | someone else is already at it |
@@ -4540,6 +4540,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs | no workbench for splitting wood |
 | systems/work.rs | the site takes none of this load |
 | systems/work.rs | delivered |
+| systems/work.rs | path blocked |
 | systems/work.rs | lost the reserved store |
 | systems/work.rs | the stockpile can no longer take this load |
 | systems/work.rs | the site or need has changed |

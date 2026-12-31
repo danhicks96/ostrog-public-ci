@@ -49,11 +49,19 @@ fn valid(b: &crate::mind::knowledge::Belief, tick: u64) -> bool {
     b.seen_tick <= tick && b.confidence > 0.0 && b.confidence <= 1.0
 }
 
+/// Older structure memories and beds share tag zero. This is an ambiguous
+/// recollection, never proof of a real store. Only admission may resolve it.
+fn possible_store(tag: u16) -> bool {
+    tag == 0 || tag == StructureKind::Stockpile as u16
+}
+
 /// Rank remembered opportunities before asking the world which can be used.
 /// A rejected place cannot teach the person the contents of a distant store.
 pub(crate) fn proposal(w: &World, a: &Agent) -> Option<(ItemId, StructureId, TilePos)> {
     let home = home(w, a)?;
-    if a.cooperation.promise.is_some() {
+    // A decoded save can bypass the normal knowledge insertion budget.
+    // Never score a truncated view or scan an unbounded malformed memory.
+    if a.cooperation.promise.is_some() || a.knowledge.map.len() > crate::mind::knowledge::CAP {
         return None;
     }
     let it = w
@@ -84,14 +92,7 @@ pub(crate) fn proposal(w: &World, a: &Agent) -> Option<(ItemId, StructureId, Til
             if !valid(b, tick) || !w.grid.in_bounds(b.pos) || b.pos.dist(home) > 45 {
                 return None;
             }
-            // A zero tag can also describe a bed. Accept an untagged marker only
-            // when its stable identity resolves to a stockpile at the remembered tile.
-            if b.tag != StructureKind::Stockpile as u16
-                && !(b.tag == 0
-                    && w.structures.iter().any(|s| {
-                        s.id == *id && s.kind == StructureKind::Stockpile && s.pos == b.pos
-                    }))
-            {
+            if !possible_store(b.tag) {
                 return None;
             }
             Some(hf_preference::Store {
@@ -108,17 +109,19 @@ pub(crate) fn proposal(w: &World, a: &Agent) -> Option<(ItemId, StructureId, Til
     for marker in order {
         let id = StructureId(marker);
         let pos = a.knowledge.get(Known::Structure(id))?.pos;
-        if available(w, a, id, pos, it.kind).is_ok() {
+        if available(w, a, it.id, id, pos, it.kind).is_ok() {
             return Some((it.id, id, pos));
         }
     }
     None
 }
 
-/// Physical checks only. No lease or change to beliefs during comparison.
+/// Check the host's ordinary walking rules and physical admission for each
+/// preference. No lease or change to beliefs during comparison.
 fn available(
     w: &World,
     a: &Agent,
+    lot: ItemId,
     marker: StructureId,
     to: TilePos,
     kind: ItemKind,
@@ -133,7 +136,8 @@ fn available(
     {
         return Err(Outcome::Busy);
     }
-    if !w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, to))
+    if !w.grid.walkable(to)
+        || super::decide::delivery_veto(w, a, lot, marker, to)
         || !crate::work::planner::stockpile_takes(w, to, kind, false)
     {
         return Err(Outcome::Blocked);
@@ -217,11 +221,11 @@ pub(crate) fn begin(
         || home(w, a).is_none_or(|h| to.dist(h) > 45)
         || a.knowledge
             .get(Known::Structure(marker))
-            .is_none_or(|b| b.pos != to || !valid(b, w.meta.tick))
+            .is_none_or(|b| b.pos != to || !valid(b, w.meta.tick) || !possible_store(b.tag))
     {
         return Err(Outcome::Different);
     }
-    available(w, a, marker, to, kind)?;
+    available(w, a, id, marker, to, kind)?;
     // The order stands where they are, with nothing lying there to haul: nobody else takes it up.
     let mut d = super::settlement::make(w, DesignationKind::Haul, at, 5);
     // Reserve the exact marker too. A replacement at the same tile is a different store.
@@ -229,6 +233,7 @@ pub(crate) fn begin(
         ResKey::Tile(to),
         ResKey::Station(marker),
         ResKey::Designation(d.id),
+        ResKey::Delivery(d.id, marker, id),
     ];
     if !w
         .reservations

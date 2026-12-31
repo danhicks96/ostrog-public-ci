@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-known-store-admission.md:bfcd023c9239f50f92c534c47eb16e19ed8b0e3cbc2745efc664060da64bc383 -->
+## 2026-12-31 — Keep a second safe store available and check the last step
+
+- Symptom: A failed route or flood by the preferred store hid another the carrier could use. A changed marker, a wall at handoff or a failed last step could transfer food or leave an open trip.
+- Cause: Walking rules ran after choosing one place. Legacy structure memories consulted the current map too early. A station lease alone could not distinguish two orders for one worker.
+- Fix: Keep ambiguous memories independent of the live map, refuse oversized memory, and check the ordinary walking rules for each destination. Require arrival on the walkable tile and a saved reservation tying the order, marker and lot together. Close a failed personal trip.
+- Guard: The bring_home tests cover a bed, flood, recent route failure and expiry, changed leases, a wall on approach and at handoff, and oversized restored memory.
+
 <!-- fixlog:2026-12-31-known-store-trip.md:430aa41a5f142720f8241cd9e6278f6e6c00d6d2061770d176b35fd04346a3e6 -->
 ## 2026-12-31 — A person can bring food to a store they remember
 

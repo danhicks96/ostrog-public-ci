@@ -18,19 +18,29 @@ and the [CLI profiler](../../../hf-cli/README.md#measure-before-optimizing) befo
 
 ## Taking picked food to a store
 
-[Bring](bring.rs) lists the carrier's remembered stockpile markers within 45 of
-home. [Store preference](../../../hf-preference/src/lib.rs) orders them by
-distance, remembered matching food and cooler storage. The marker ID breaks a
-tie. Only the simulation checks current access, space and leases. The first
-usable place competes with other goals. The offer itself takes no lease.
+[Bring](bring.rs) lists possible stores remembered within 45 of home. Tag zero
+can mean a bed or an old untyped structure. It is considered uncertain until
+the host checks the exact marker and tile. The live map never decides which
+of those memories enters [store preference](../../../hf-preference/src/lib.rs).
+A saved memory beyond the normal capacity yields no offer. Nothing is
+trimmed or rewritten by this check.
 
-A personal trip holds the order, tile and original marker. The marker uses
-the existing station key, so the saved plan and reservation table need no
-new fields. A replacement marker cannot inherit the lease. A rejected
-handoff leaves the food with the carrier, including when an older trip
-has no marker lease. A new trip can be proposed after that. The successful
-drop closes the private order. General community hauls keep their existing
-completion rules.
+Distance, remembered matching food and cooler storage determine the order.
+The marker ID breaks a tie. The host checks each in turn for a real finished
+store, space, access, recent route failure, flood danger and contention.
+The first usable place competes with other goals. The offer takes no lease.
+
+A personal trip holds the order, tile and station. The appended reservation
+key `Delivery` binds the order to the original marker and lot, so a second
+station lease for the same worker cannot take its place. The worker must
+reach the actual walkable tile. A refused handoff leaves the food in hand,
+including when a trip from an older save has no delivery key. The person can
+propose another trip. Success and failure both end the personal order.
+General community hauls keep their existing completion rules.
+
+Older saves load with the original reservation keys. Keep a pre-upgrade
+save if a return to an older game build is necessary. That build cannot
+read a new delivery key.
 
 Run `cargo test --locked -p hf-sim --test bring_home --test stockpile_arrival`
 and `cargo test --locked -p hf-sim --lib systems::bring::tests::`.

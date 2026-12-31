@@ -573,37 +573,48 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     );
                 }
                 None => {
-                    // A personal trip leases the order, the tile and the original
-                    // marker. Older personal trips without a marker lease stop
-                    // with the food in hand and can propose a new trip.
+                    // A personal trip needs the original order, marker and lot.
+                    // A different station lease for the same person is not enough.
+                    // Older trips stop with the food in hand and can try again.
                     let personal = w.designations[dix].kind == DesignationKind::Haul
                         && w.designations[dix].owner == Some(who);
                     let sent = w.reservations.holder(ResKey::Tile(to)) == Some(who);
-                    if personal
-                        && (!sent
-                            || w.reservations.holder(ResKey::Designation(did)) != Some(who)
+                    if personal {
+                        if here != to || !w.grid.walkable(to) {
+                            return finish_failure(w, i, "path blocked");
+                        }
+                        let held = |key| {
+                            w.reservations
+                                .leases
+                                .get(&key)
+                                .is_some_and(|lease| lease.holder == who && lease.expires > tick)
+                        };
+                        let lot = w.items[ix].id;
+                        if !held(ResKey::Tile(to))
+                            || !held(ResKey::Designation(did))
                             || !w.structures.iter().any(|s| {
                                 s.kind == StructureKind::Stockpile
                                     && s.pos == to
                                     && s.progress >= 1.0
-                                    && w.reservations.holder(ResKey::Station(s.id)) == Some(who)
-                            }))
-                    {
-                        w.designations[dix].done = true;
-                        return finish_failure(w, i, "lost the reserved store");
+                                    && held(ResKey::Delivery(did, s.id, lot))
+                                    && held(ResKey::Station(s.id))
+                            })
+                        {
+                            return finish_failure(w, i, "lost the reserved store");
+                        }
                     }
                     // Recheck the physical destination on arrival (#1917).
                     // General leased hauls still set a rejected lot down on
                     // dry ground. Unreserved general plans keep their old rule.
                     let storied = w.items[ix].story.is_some();
                     if sent && !crate::work::planner::stockpile_takes(w, to, kind, storied) {
-                        if personal {
-                            w.designations[dix].done = true;
-                        } else if w.grid.get(to).is_water() {
-                            let spot = dry_spot(w, w.agents[i].pos);
+                        if !personal {
+                            let spot = if w.grid.get(to).is_water() {
+                                dry_spot(w, w.agents[i].pos)
+                            } else {
+                                to
+                            };
                             put_down(w, ix, spot);
-                        } else {
-                            put_down(w, ix, to);
                         }
                         return finish_failure(w, i, "the stockpile can no longer take this load");
                     }
@@ -1495,7 +1506,14 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
     if let Some(did) = did {
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
-            if matches!(d.kind, DesignationKind::TakeUp(_)) {
+            // A personal food trip began in hand. A failed walk leaves no
+            // source on the ground to advertise to the next hauler.
+            if matches!(d.kind, DesignationKind::TakeUp(_))
+                || (d.kind == DesignationKind::Haul
+                    && d.owner == Some(who)
+                    && matches!(&w.agents[i].activity, Activity::Working { plan }
+                        if matches!(plan.steps.first(), Some(Step::PickUp { .. }))))
+            {
                 d.done = true;
             }
             // One person's bad route or stale memory need not discourage

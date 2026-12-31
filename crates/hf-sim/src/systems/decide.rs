@@ -1895,6 +1895,40 @@ fn flood_bars(w: &World, a: &crate::agents::Agent, g: &Goal, t: TilePos) -> bool
     }
 }
 
+/// Keep the walk veto the same when choosing among possible destinations
+/// for one chore and when weighing that chore against other goals.
+fn destination_veto(
+    w: &World,
+    a: &crate::agents::Agent,
+    goal: &Goal,
+    target: TilePos,
+) -> Option<&'static str> {
+    if a.pos != target && !w.nav.as_ref().is_some_and(|nav| nav.reach(a.pos, target)) {
+        Some("no way there they know of")
+    } else if flood_bars(w, a, goal, target) {
+        Some("in the flood's way")
+    } else if a
+        .work_cooldowns
+        .get(&no_way_key(target))
+        .is_some_and(|until| *until > w.meta.tick)
+    {
+        Some("found no way there lately")
+    } else {
+        None
+    }
+}
+
+pub(super) fn delivery_veto(
+    w: &World,
+    a: &crate::agents::Agent,
+    lot: crate::ids::ItemId,
+    marker: StructureId,
+    target: TilePos,
+) -> bool {
+    let goal = Goal::Chore(ChoreKind::Bring(lot, marker), target);
+    destination_veto(w, a, &goal, target).is_some()
+}
+
 /// Whether someone standing at `p` is beside a hearth or a campfire that gives heat now.
 pub(super) fn by_a_fire(w: &World, p: TilePos) -> bool {
     warming_sides(p).into_iter().any(|q| {
@@ -3459,21 +3493,7 @@ fn choose(
             | Goal::Chore(_, t)
             | Goal::Answer(_, t)
             | Goal::GiveFood(_, _, t)
-            | Goal::StudyThin(t) => {
-                if !(*t == me || nav.reach(me, *t)) {
-                    Some("no way there they know of")
-                } else if flood_bars(w, a, g, *t) {
-                    Some("in the flood's way")
-                } else if a
-                    .work_cooldowns
-                    .get(&no_way_key(*t))
-                    .is_some_and(|until| *until > now)
-                {
-                    Some("found no way there lately")
-                } else {
-                    None
-                }
-            }
+            | Goal::StudyThin(t) => destination_veto(w, a, g, *t),
             _ => None,
         }
     };

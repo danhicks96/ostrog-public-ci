@@ -407,3 +407,197 @@ fn a_replacement_marker_cannot_inherit_the_personal_trip() {
     assert!(w.reservations.held_by(who).is_empty());
     assert_eq!(offer(&w, &w.agents[i]), Some((lot, STORE)));
 }
+
+fn two_remembered_stores() -> (World, usize, hf_sim::ids::ItemId) {
+    let (mut w, i) = camp(true);
+    w.meta.autoplan = false;
+    at_leisure(&mut w, i, TICKS_PER_HOUR);
+    let full = w.agents[i].load(ItemKind::Berries);
+    let lot = hold(&mut w, i, ItemKind::Berries, full);
+    let key = add_store(&mut w, CLOSER);
+    learn_store(&mut w, i, key, CLOSER);
+    assert_eq!(offer(&w, &w.agents[i]), Some((lot, CLOSER)));
+    (w, i, lot)
+}
+
+fn verify_trip(w: &mut World, i: usize, lot: hf_sim::ids::ItemId, at: TilePos) {
+    use hf_sim::work::ResKey;
+    hf_sim::systems::decide::step(w);
+    assert!(heading_there(w, i, lot), "{:?}", w.agents[i].activity);
+    assert_eq!(
+        w.reservations.holder(ResKey::Tile(at)),
+        Some(w.agents[i].id)
+    );
+    let other = if at == STORE { CLOSER } else { STORE };
+    assert_eq!(w.reservations.holder(ResKey::Tile(other)), None);
+}
+
+#[test]
+fn a_recent_failure_rules_out_only_that_store() {
+    use hf_sim::systems::decide::no_way_key;
+    for (delay, expected) in [(0, CLOSER), (1, STORE)] {
+        let (mut w, i, lot) = two_remembered_stores();
+        w.agents[i]
+            .work_cooldowns
+            .insert(no_way_key(CLOSER), w.meta.tick + delay);
+        verify_trip(&mut w, i, lot, expected);
+    }
+}
+
+#[test]
+fn flood_danger_by_one_store_does_not_rule_out_the_other() {
+    use hf_sim::systems::hazards;
+    let (mut w, i, lot) = two_remembered_stores();
+    w.waters
+        .full
+        .insert(CLOSER.offset(-hazards::FLOOD_WARY, 0, 0));
+    assert!(hazards::in_floods_way(&w, CLOSER));
+    assert!(!hazards::in_floods_way(&w, STORE));
+    assert!(!hazards::in_floods_way(&w, w.agents[i].pos));
+    verify_trip(&mut w, i, lot, STORE);
+}
+
+#[test]
+fn a_bed_with_an_ambiguous_tag_is_no_place_to_deliver() {
+    let (mut w, i, lot) = two_remembered_stores();
+    let s = w.structures.iter_mut().find(|s| s.pos == CLOSER).unwrap();
+    let key = Known::Structure(s.id);
+    w.agents[i].knowledge.note(key, CLOSER, w.meta.tick, 0);
+    assert_eq!(offer(&w, &w.agents[i]), Some((lot, CLOSER)));
+    s_kind(&mut w, StructureKind::Bed);
+    assert_eq!(offer(&w, &w.agents[i]), Some((lot, STORE)));
+    verify_trip(&mut w, i, lot, STORE);
+}
+
+fn s_kind(w: &mut World, kind: StructureKind) {
+    w.structures
+        .iter_mut()
+        .find(|s| s.pos == CLOSER)
+        .unwrap()
+        .kind = kind;
+}
+
+fn rejected_arrival(
+    mut w: World,
+    i: usize,
+    lot: hf_sim::ids::ItemId,
+    order: hf_sim::work::DesignationId,
+) {
+    let who = w.agents[i].id;
+    for _ in 0..TICKS_PER_HOUR {
+        if hf_sim::systems::work::run(&mut w, i) {
+            break;
+        }
+        hf_sim::systems::movement::step(&mut w);
+        w.meta.tick += 1;
+    }
+    assert!(!heading_there(&w, i, lot));
+    assert_eq!(berries_at(&w, STORE), 0);
+    assert!(w
+        .items
+        .iter()
+        .any(|it| it.id == lot && it.place == ItemPlace::Carried(who)));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind,hf_sim::events::EventKind::Hauled{ item,.. } if item==lot)));
+    assert!(!w.designations.iter().any(|d| d.id == order && !d.done));
+    assert!(w.reservations.held_by(who).is_empty());
+}
+
+#[test]
+fn a_new_wall_at_the_last_step_cannot_receive_the_load() {
+    use hf_sim::world::Tile;
+    let (mut w, i, lot, order) = carrying_home();
+    let mut approached = false;
+    for _ in 0..TICKS_PER_HOUR {
+        if w.agents[i].pos.dist(STORE) == 1 {
+            approached = true;
+            break;
+        }
+        assert!(!hf_sim::systems::work::run(&mut w, i));
+        hf_sim::systems::movement::step(&mut w);
+        w.meta.tick += 1;
+    }
+    assert!(approached);
+    w.grid.set(STORE, Tile::solid(Material::STONE_BLOCK));
+    assert!(!w.grid.walkable(STORE));
+    rejected_arrival(w, i, lot, order);
+}
+
+#[test]
+fn another_station_lease_for_the_same_carrier_is_not_this_order() {
+    use hf_sim::work::ResKey;
+    let (mut w, i, lot, order) = carrying_home();
+    let who = w.agents[i].id;
+    let marker = w.structures.iter().find(|s| s.pos == STORE).unwrap().id;
+    w.structures.retain(|s| s.id != marker);
+    let Known::Structure(new) = add_store(&mut w, STORE) else {
+        unreachable!()
+    };
+    w.reservations.release(who, ResKey::Station(marker));
+    assert!(w
+        .reservations
+        .acquire_all(who, &[ResKey::Station(new)], w.meta.tick + TICKS_PER_HOUR));
+    rejected_arrival(w, i, lot, order);
+}
+
+#[test]
+fn a_wall_up_at_handoff_cannot_receive_the_food() {
+    use hf_sim::world::Tile;
+    let (mut w, i, lot, order) = carrying_home();
+    for _ in 0..TICKS_PER_HOUR {
+        if matches!(&w.agents[i].activity, Activity::Working {plan}
+            if matches!(plan.current(), Some(Step::DropAt { .. })))
+        {
+            assert_eq!(w.agents[i].pos, STORE);
+            w.grid.set(STORE, Tile::solid(Material::STONE_BLOCK));
+            rejected_arrival(w, i, lot, order);
+            return;
+        }
+        assert!(!hf_sim::systems::work::run(&mut w, i));
+        hf_sim::systems::movement::step(&mut w);
+        w.meta.tick += 1;
+    }
+    panic!("did not reach the drop");
+}
+
+#[test]
+fn an_oversized_saved_memory_never_becomes_a_partial_shortlist() {
+    use hf_sim::ids::StructureId;
+    use hf_sim::mind::knowledge::CAP;
+    use hf_sim::save::{self, snapshot::Snapshot};
+    let (mut w, i, lot) = two_remembered_stores();
+    let template = *w.agents[i]
+        .knowledge
+        .map
+        .values()
+        .find(|b| b.pos == CLOSER)
+        .unwrap();
+    for id in 1000.. {
+        if w.agents[i].knowledge.map.len() == CAP {
+            break;
+        }
+        w.agents[i]
+            .knowledge
+            .map
+            .insert(Known::Structure(StructureId(id)), template);
+    }
+    assert_eq!(offer(&w, &w.agents[i]), Some((lot, CLOSER)));
+    for id in 2000..2600 {
+        w.agents[i]
+            .knowledge
+            .map
+            .insert(Known::Structure(StructureId(id)), template);
+    }
+    let saved = save::encode(&Snapshot::capture(&w)).unwrap();
+    let mut restored = save::decode(&saved).unwrap().restore();
+    restored.ensure_nav();
+    assert!(restored.agents[i].knowledge.map.len() > CAP);
+    assert_eq!(offer(&restored, &restored.agents[i]), None);
+    assert!(restored
+        .reservations
+        .held_by(restored.agents[i].id)
+        .is_empty());
+}
