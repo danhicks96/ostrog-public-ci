@@ -144,6 +144,7 @@ fn landing(w: &World, at: TilePos, home: TilePos) -> Option<TilePos> {
 
 /// Set `i` down on `to`.
 fn set_down(w: &mut World, i: usize, to: TilePos) {
+    super::work::interrupt_cargo(w, i);
     let a = &mut w.agents[i];
     a.pos = to;
     a.from = to;

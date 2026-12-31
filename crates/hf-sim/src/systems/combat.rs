@@ -256,6 +256,7 @@ pub fn run_home(w: &mut World, i: usize) {
         .map(|x| x.home);
     if let Some(h) = home {
         if w.agents[i].pos.dist(h) > 2 && w.path_agent_to(i, h) {
+            super::work::interrupt_cargo(w, i);
             w.agents[i].activity = crate::mind::Activity::Wandering { to: h };
             w.agents[i].activity_ticks = 0;
         }
@@ -299,6 +300,7 @@ pub fn shifted(w: &mut World) {
         let at = w.agents[j].pos;
         if at.dist(me) > 1 {
             if tick.is_multiple_of(20) && w.path_agent_to(i, at) {
+                super::work::interrupt_cargo(w, i);
                 w.agents[i].activity = crate::mind::Activity::Wandering { to: at };
                 w.agents[i].activity_ticks = 0;
             }

@@ -344,7 +344,7 @@ impl RecordGroup {
             | "fished" | "tamed" | "snare_set" | "snared" | "drawn" | "frosted"
             | "reached_deep" | "deep_chosen" | "stir_below" | "would_not_cut" | "account_told"
             | "grave_read" | "thinned" | "crept" | "struck_water" | "fell_to_weather"
-            | "water_spilled" | "interacted" => RecordGroup::World,
+            | "water_spilled" | "fetch_spilled" | "interacted" => RecordGroup::World,
             _ => RecordGroup::World,
         }
     }

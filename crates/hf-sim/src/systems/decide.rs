@@ -708,11 +708,6 @@ pub fn step(w: &mut World) {
         // Only a fire in sight stopped them: they look, and the log hears of it below only if
         // they really leave the task.
         let looks_only = alarmed && !idle && !pressed && !work_break && !greeting && !crying;
-        if crate::debuglog::enabled() && !idle && !looks_only {
-            let a = &w.agents[i];
-            let reason = format!("interrupted by {by}");
-            crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
-        }
         // The Why? lens (#567): the traced person's cycle is written down as it is weighed.
         let mut cycle = (w.why_target() == Some(a_id)).then(|| {
             let a = &w.agents[i];
@@ -766,25 +761,46 @@ pub fn step(w: &mut World) {
             if !matches!(goal, Some(Goal::Respond(..)) | Some(Goal::Flee(_))) {
                 continue;
             }
-            if crate::debuglog::enabled() {
-                let a = &w.agents[i];
-                let reason = format!("interrupted by {by}");
-                crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
-            }
         }
         // Try at most three plans. An unsuccessful atomic lease leaves nothing to unwind.
         // Delay the historical and observation effects until we know the selected fallback.
         let mut prepared = None;
         let mut chosen = 0;
-        if w.policy.intentions && matches!(goal, Some(Goal::Work(_))) {
-            for (k, ranked) in ranking.top.iter().take(3).enumerate() {
+        // Water is already in custody. A rethink neither starts the same
+        // job twice nor abandons it to try a job that cannot be leased.
+        let fetching = match &w.agents[i].activity {
+            Activity::Working { plan } if super::work::continues_fetch(w, i, plan.designation) => {
+                Some(plan.designation)
+            }
+            _ => None,
+        };
+        let mut continuing = false;
+        let mut refused = false;
+        if (w.policy.intentions || fetching.is_some()) && matches!(goal, Some(Goal::Work(_))) {
+            let attempts = if w.policy.intentions { 3 } else { 1 };
+            for (k, ranked) in ranking.top.iter().take(attempts).enumerate() {
                 let Some(ranked) = ranked else { break };
                 chosen = k;
+                refused = false;
                 goal = Some(ranked.goal.clone());
                 let Goal::Work(did) = ranked.goal else {
                     prepared = None;
                     break;
                 };
+                if let Some(held) = fetching {
+                    if held == did {
+                        continuing = true;
+                        break;
+                    }
+                    let next = try_work(w, i, did, tick, true);
+                    if !matches!(next, Activity::Working { .. }) {
+                        refused = true;
+                        continue;
+                    }
+                    intent::begin(w, i, ranked.offer);
+                    prepared = Some(next);
+                    break;
+                }
                 intent::begin(w, i, ranked.offer);
                 let attempt = start_work(w, i, did, tick);
                 let success = matches!(attempt, Activity::Working { .. });
@@ -794,21 +810,30 @@ pub fn step(w: &mut World) {
                 }
             }
         }
-        let selection = ranking.top[chosen].as_ref();
+        if refused {
+            continuing = true;
+            goal = fetching.map(Goal::Work);
+        }
+        if crate::debuglog::enabled() && !idle && !continuing && !work_break {
+            let a = &w.agents[i];
+            let reason = format!("interrupted by {by}");
+            crate::debuglog::abandoned(w, a.id.0, a.activity.name(), &reason);
+        }
+        let selection = ranking.top[chosen].as_ref().filter(|_| !refused);
         if let Some(r) = selection {
-            if !work_break && prepared.is_none() {
+            if !continuing && !work_break && prepared.is_none() {
                 intent::begin(w, i, r.offer);
             }
-            if let Some(c) = cycle.as_mut() {
-                for (idx, opt) in c.options.iter_mut().enumerate() {
-                    opt.chosen = idx == r.index;
-                    if ranking.top[..chosen]
-                        .iter()
-                        .flatten()
-                        .any(|x| x.index == idx)
-                    {
-                        opt.rejected = Some("plan or reservation unavailable");
-                    }
+        }
+        if let Some(c) = cycle.as_mut() {
+            if continuing {
+                c.mode = crate::why::Mode::Deliberate;
+            }
+            let denied = &ranking.top[..chosen + usize::from(refused)];
+            for (idx, opt) in c.options.iter_mut().enumerate() {
+                opt.chosen = selection.is_some_and(|r| idx == r.index);
+                if denied.iter().flatten().any(|x| x.index == idx) {
+                    opt.rejected = Some("plan or reservation unavailable");
                 }
             }
         }
@@ -847,6 +872,12 @@ pub fn step(w: &mut World) {
                 });
             }
             crate::why::explain(&mut c);
+            if continuing {
+                if refused {
+                    c.chosen = "continue fetching water".into();
+                }
+                c.because.push(format!("{by}, but kept fetching water"));
+            }
             if let Some(r) = selection {
                 let o = r.offer;
                 for (name, delta) in [
@@ -890,6 +921,22 @@ pub fn step(w: &mut World) {
             if let Some(t) = w.why.as_mut() {
                 t.push(c);
             }
+        }
+        if continuing {
+            if let Some(did) = fetching {
+                crate::debuglog::work(
+                    w,
+                    i,
+                    did,
+                    "continued",
+                    if refused {
+                        "alternative unavailable"
+                    } else {
+                        "same order"
+                    },
+                );
+            }
+            continue;
         }
         // Make memory-driven choices visible: a strong liking or dislike that shaped the pick.
         if let Some(Goal::EatItem(iid, _)) = &goal {
@@ -1428,7 +1475,7 @@ pub fn step(w: &mut World) {
             },
         };
         if work_break {
-            commit_work_break(w, i, next);
+            commit_work_break(w, i, next, by);
             if !matches!(w.agents[i].activity, Activity::Working { .. }) {
                 if let Some(r) = selection {
                     intent::begin(w, i, r.offer);
@@ -1518,7 +1565,7 @@ fn pausable_work(w: &World, a: &crate::agents::Agent) -> bool {
         })
 }
 
-fn commit_work_break(w: &mut World, i: usize, next: Activity) {
+fn commit_work_break(w: &mut World, i: usize, next: Activity, by: &str) {
     let Activity::Going { to, .. } = &next else {
         return;
     };
@@ -1531,7 +1578,17 @@ fn commit_work_break(w: &mut World, i: usize, next: Activity) {
     // Log the break only after a viable alternative actually displaced work.
     if let Activity::Working { plan } = &w.agents[i].activity {
         crate::debuglog::work(w, i, plan.designation, "interrupted", "needs break");
+        if crate::debuglog::enabled() {
+            let a = &w.agents[i];
+            crate::debuglog::abandoned(
+                w,
+                a.id.0,
+                a.activity.name(),
+                &format!("interrupted by {by}"),
+            );
+        }
     }
+    super::work::interrupt_cargo(w, i);
     let a = &mut w.agents[i];
     if *to == a.pos {
         a.path.clear();
@@ -2420,7 +2477,22 @@ fn knows_food(w: &World, a: &crate::agents::Agent) -> bool {
 
 /// Plan and lease a designation for agent `i`, or leave it for a while if that fails.
 fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u64) -> Activity {
-    if matches!(&w.agents[i].activity,Activity::Working{plan} if plan.designation != did) {
+    try_work(w, i, did, tick, false)
+}
+
+/// A held fetch has only its designation lease. Plan a different job while
+/// the old one is intact. A refusal can cool the attempted job but must
+/// never suspend the fetcher's intention or discard their current load.
+fn try_work(
+    w: &mut World,
+    i: usize,
+    did: crate::work::DesignationId,
+    tick: u64,
+    holding_fetch: bool,
+) -> Activity {
+    if !holding_fetch
+        && matches!(&w.agents[i].activity,Activity::Working{plan} if plan.designation != did)
+    {
         leave_work(w, i);
     }
     let a_id = w.agents[i].id;
@@ -2434,6 +2506,15 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
     let acquired = match planned {
         Some(p) => {
             let expires = tick + p.estimate as u64 + 600;
+            // No scheduler can intervene here. Leaving can only release
+            // claims, so checking every key before leaving is definitive.
+            if holding_fetch
+                && p.keys
+                    .iter()
+                    .all(|&key| w.reservations.is_free_for(key, a_id))
+            {
+                leave_work(w, i);
+            }
             if w.reservations.acquire_all(a_id, &p.keys, expires) {
                 Some(p.plan)
             } else {
@@ -2455,7 +2536,9 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
                     ) {
                         w.designations[ix].done = true;
                         crate::debuglog::work(w, i, did, "failed", "no wood source remains");
-                        intent::failed(w, i, Outcome::Superseded);
+                        if !holding_fetch {
+                            intent::failed(w, i, Outcome::Superseded);
+                        }
                         return Activity::Idle;
                     }
                 }
@@ -2478,15 +2561,17 @@ fn start_work(w: &mut World, i: usize, did: crate::work::DesignationId, tick: u6
                 TICKS_PER_HOUR / 4
             };
             w.agents[i].work_cooldowns.insert(did.0, tick + wait);
-            intent::failed(
-                w,
-                i,
-                if busy {
-                    Outcome::Busy
-                } else {
-                    Outcome::PlanningFailed
-                },
-            );
+            if !holding_fetch {
+                intent::failed(
+                    w,
+                    i,
+                    if busy {
+                        Outcome::Busy
+                    } else {
+                        Outcome::PlanningFailed
+                    },
+                );
+            }
             if !busy {
                 if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
                     if !w.policy.learning || d.owner == Some(a_id) {
@@ -2524,6 +2609,9 @@ fn blocked_walk() -> Activity {
 
 /// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
+    if matches!(w.agents[i].activity, Activity::Working { .. }) && next != w.agents[i].activity {
+        super::work::change_cargo(w, i, Some(&next));
+    }
     fn leads_to_talk(act: &Activity) -> bool {
         match act {
             Activity::Talking { .. } => true,
@@ -2718,6 +2806,7 @@ fn at_urgent_work(w: &World, a: &crate::agents::Agent) -> bool {
 /// Leave completed deliveries in place and put loose inputs down before
 /// reserving anything for the next job. A snack carried for later stays put.
 pub(crate) fn leave_work(w: &mut World, i: usize) {
+    super::work::interrupt_cargo(w, i);
     super::midden::interrupt(w, i);
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {

@@ -1007,6 +1007,7 @@ pub fn step(w: &mut World) {
                 }
                 w.agents[i].needs.hunger = 1.0;
                 w.reservations.release_all(who);
+                super::work::interrupt_cargo(w, i);
                 w.agents[i].activity = Activity::Staying {
                     why: Stay::Sulking,
                     ticks_left: TICKS_PER_HOUR as u32,
@@ -1055,6 +1056,7 @@ pub fn step(w: &mut World) {
                 }
                 // Without a grave or a route to it, the full daze is spent here.
                 if !walking {
+                    super::work::interrupt_cargo(w, i);
                     w.agents[i].activity = Activity::Staying {
                         ticks_left: left,
                         why: Stay::Dazed,
@@ -1080,6 +1082,7 @@ pub fn step(w: &mut World) {
                     }
                 }
                 w.reservations.release_all(who);
+                super::work::interrupt_cargo(w, i);
                 w.agents[i].activity = Activity::Staying {
                     why: Stay::Sulking,
                     ticks_left: TICKS_PER_HOUR as u32,
@@ -1089,6 +1092,7 @@ pub fn step(w: &mut World) {
             Break::Withdraw => {
                 w.reservations.release_all(who);
                 w.agents[i].withdrawn_until = tick + TICKS_PER_DAY;
+                super::work::interrupt_cargo(w, i);
                 w.agents[i].activity = Activity::Staying {
                     why: Stay::Withdrawn,
                     ticks_left: TICKS_PER_HOUR as u32 * 2,
@@ -1097,6 +1101,7 @@ pub fn step(w: &mut World) {
                 w.agents[i].path.clear();
             }
             Break::Wander => {
+                super::work::interrupt_cargo(w, i);
                 w.reservations.release_all(who);
                 w.agents[i].withdrawn_until = tick + TICKS_PER_DAY;
                 // Somewhere far from everyone.
@@ -1217,6 +1222,7 @@ pub fn fight(
             if matches!(w.agents[k].activity, Activity::Down { .. }) {
                 continue;
             }
+            super::work::interrupt_cargo(w, k);
             w.agents[k].activity = Activity::Staying {
                 why: Stay::CatchingBreath,
                 ticks_left: TICKS_PER_HOUR as u32 / 2,
@@ -1391,6 +1397,7 @@ pub(crate) fn smash(w: &mut World, i: usize, aim: Option<(TilePos, AgentId)>) {
         );
     }
     w.reservations.release_all(who);
+    super::work::interrupt_cargo(w, i);
     w.agents[i].activity = Activity::Staying {
         why: Stay::Sulking,
         ticks_left: TICKS_PER_HOUR as u32,

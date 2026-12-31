@@ -938,9 +938,6 @@ fn hearing_gather(w: &mut World) {
             {
                 continue;
             }
-            // Whatever they were at is put down properly: loose loads laid down, the job's
-            // reservation let go, so another can take it.
-            crate::systems::decide::leave_work(w, k);
             let (dx, dy) = [
                 (0, 2),
                 (2, 0),
@@ -954,6 +951,8 @@ fn hearing_gather(w: &mut World) {
             let spot = w.grid.surface(at.x + dx, at.y + dy);
             let spot = if w.grid.walkable(spot) { spot } else { at };
             if w.path_agent_to(k, spot) {
+                // Keep the current load and reservations if the summons has no route.
+                crate::systems::decide::leave_work(w, k);
                 w.agents[k].activity = Activity::Going {
                     to: spot,
                     then: Box::new(Activity::Staying {

@@ -1272,6 +1272,17 @@ pub fn line(w: &World, e: &Event) -> String {
         Receded => "The flood has drawn back.".to_string(),
         FellToWeather { what, .. } => format!("The {what} fell with the weather."),
         WaterSpilled { amount, .. } => format!("The stored water is gone ({amount} drinks) with the last barrel."),
+        FetchSpilled { agent, amount, cause, .. } => {
+            use crate::events::FetchLoss;
+            let why = match cause {
+                FetchLoss::Capacity => "the barrel was full",
+                FetchLoss::NoStore => "the receiving store was unavailable",
+                FetchLoss::OutOfReach => "the barrel was out of reach",
+                FetchLoss::Interrupted => "the trip was cut short",
+            };
+            let unit = if *amount == 1 { "drink" } else { "drinks" };
+            format!("{} spilled {amount} {unit} because {why}.", named_as(w, e.tick, *agent))
+        }
         Broke { agent, kind, .. } => {
             format!("{} broke down: {}.", named_as(w, e.tick, *agent), kind)
         }

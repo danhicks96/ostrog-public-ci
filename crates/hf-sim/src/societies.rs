@@ -109,6 +109,7 @@ pub fn step(w: &mut World) {
                     if w.path_agent_to(i, spot) {
                         // The meeting starts on arrival. Use the same twenty ticks
                         // a completed wandering walk would have spent idle.
+                        crate::systems::work::interrupt_cargo(w, i);
                         w.agents[i].activity = crate::mind::Activity::Going {
                             to: spot,
                             then: Box::new(crate::mind::Activity::Staying {
@@ -474,6 +475,7 @@ fn send_openers(w: &mut World) {
         if w.agents[i].pos.dist(b) <= 1 {
             // Already there: they stay, and do not go to the meeting.
             w.agents[i].path.clear();
+            crate::systems::work::interrupt_cargo(w, i);
             w.agents[i].activity = crate::mind::Activity::Staying {
                 why: crate::mind::Stay::Waiting,
                 ticks_left: 60,
@@ -488,6 +490,7 @@ fn send_openers(w: &mut World) {
             .min_by_key(|p| (p.dist(w.agents[i].pos), p.x, p.y));
         if let Some(stand) = stand {
             if w.path_agent_to(i, stand) {
+                crate::systems::work::interrupt_cargo(w, i);
                 w.agents[i].activity = crate::mind::Activity::Wandering { to: stand };
                 w.agents[i].activity_ticks = 0;
             }
@@ -561,6 +564,7 @@ fn night(w: &mut World) {
             for id in &tk.takers {
                 if let Some(i) = w.agents.iter().position(|a| a.id == *id && a.alive) {
                     if w.path_agent_to(i, child_at) {
+                        crate::systems::work::interrupt_cargo(w, i);
                         w.agents[i].activity = crate::mind::Activity::Wandering { to: child_at };
                     }
                 }
@@ -664,6 +668,7 @@ fn take(w: &mut World, t: usize, ci: usize) {
     let tick = w.meta.tick;
     let id = w.agents[ci].id;
     let at = w.agents[ci].pos;
+    crate::systems::work::interrupt_cargo(w, ci);
     w.reservations.release_all(id);
     for it in w.items.iter_mut() {
         if it.place == crate::items::ItemPlace::Carried(id) {
@@ -691,6 +696,7 @@ fn take(w: &mut World, t: usize, ci: usize) {
     for id in w.takings[t].takers.clone() {
         if let Some(i) = w.agents.iter().position(|a| a.id == id && a.alive) {
             if w.path_agent_to(i, centre) {
+                crate::systems::work::interrupt_cargo(w, i);
                 w.agents[i].activity = crate::mind::Activity::Wandering { to: centre };
             }
         }

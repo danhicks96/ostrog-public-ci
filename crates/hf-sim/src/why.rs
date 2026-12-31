@@ -23,7 +23,7 @@ pub const PUT_OFF: usize = 6;
 /// How the person came to decide.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Mode {
-    /// Nothing was under way: an ordinary, deliberate choice.
+    /// An ordinary choice, including the decision to continue an existing task.
     Deliberate,
     /// A pressing need cut into what they were doing (`was`), for the reason given (`by`).
     Interrupted { was: String, by: String },

@@ -637,6 +637,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | Receded | receded | Notable | The flood has drawn back. |
 | FellToWeather | fell_to_weather | Minor | The {what} fell with the weather. |
 | WaterSpilled | water_spilled | Minor | The stored water is gone ({amount} drinks) with the last barrel. |
+| FetchSpilled | fetch_spilled | Minor | {agent} spilled {amount} {unit} because {why}. / the barrel was full / the receiving store was unavailable / the barrel was out of reach / the trip was cut short / drink / drinks |
 | Broke | broke | Major | {agent} broke down: {kind}. |
 | FurnitureBroken | furniture_broken | Notable | {agent} smashed {article}{what}. / Moreya's bed / the Moreya's bed /  / the  |
 | Fought | fought | Major | {a} and {b} came to blows. |
@@ -1413,7 +1414,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4838 strings (click to open)</summary>
+<details><summary>4846 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -4061,8 +4062,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | fetch back their treasure at {at} |
 | systems/decide.rs | a cry from one of their own |
 | systems/decide.rs | interrupted by {by} |
-| systems/decide.rs | interrupted by {by} |
 | systems/decide.rs | plan or reservation unavailable |
+| systems/decide.rs | continue fetching water |
+| systems/decide.rs | {by}, but kept fetching water |
 | systems/decide.rs | ambition |
 | systems/decide.rs | unfinished intention |
 | systems/decide.rs | anticipated cost |
@@ -4072,6 +4074,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | estimated {} min, risk {:.0}% |
 | systems/decide.rs | wanted a change after repeated successes |
 | systems/decide.rs | tried a close alternative |
+| systems/decide.rs | continued |
+| systems/decide.rs | alternative unavailable |
+| systems/decide.rs | same order |
 | systems/decide.rs | went for {} |
 | systems/decide.rs | remembering good meals of it |
 | systems/decide.rs | though not fond of it |
@@ -4095,6 +4100,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/decide.rs | it has hurt {hurt} people |
 | systems/decide.rs | interrupted |
 | systems/decide.rs | needs break |
+| systems/decide.rs | interrupted by {by} |
 | systems/decide.rs | a fire in sight |
 | systems/decide.rs | a fight in sight |
 | systems/decide.rs | a raider in sight |
@@ -4506,6 +4512,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/weather.rs | the snow stopped |
 | systems/weather.rs | the rain stopped |
 | systems/work.rs | work order gone |
+| systems/work.rs | failed |
+| systems/work.rs | lost the water order |
 | systems/work.rs | the lamp cannot be lit |
 | systems/work.rs | the prey is gone |
 | systems/work.rs | the beast wandered off |
@@ -5604,6 +5612,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | view/history.rs | struck_water |
 | view/history.rs | fell_to_weather |
 | view/history.rs | water_spilled |
+| view/history.rs | fetch_spilled |
 | view/history.rs | interacted |
 | view/history.rs |   [url=why:{id}]why?[/url] |
 | view/history.rs | realm_ |

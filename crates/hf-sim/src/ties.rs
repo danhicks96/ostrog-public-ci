@@ -101,6 +101,7 @@ pub fn step(w: &mut World) {
             .map(|c| c.home)
         {
             if w.path_agent_to(i, home) {
+                crate::systems::work::interrupt_cargo(w, i);
                 w.agents[i].activity = crate::mind::Activity::Wandering { to: home };
                 w.agents[i].activity_ticks = 0;
             }

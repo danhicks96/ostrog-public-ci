@@ -180,6 +180,7 @@ pub fn form_caravan_led(
     w.overworld.next_caravan_id += 1;
     for m in &party {
         if let Some(i) = w.agents.iter().position(|a| a.id == *m) {
+            super::work::interrupt_cargo(w, i);
             w.reservations.release_all(*m);
             w.agents[i].activity = Activity::Wandering { to: depart };
             w.agents[i].activity_ticks = 0;
@@ -265,6 +266,7 @@ fn forming(w: &mut World) {
                 continue;
             };
             if w.agents[i].pos.dist(depart) <= 2 {
+                super::work::interrupt_cargo(w, i);
                 w.reservations.release_all(*m);
                 for it in w.items.iter_mut() {
                     if it.place == ItemPlace::Carried(*m) {

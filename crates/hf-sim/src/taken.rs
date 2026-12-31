@@ -186,9 +186,10 @@ pub fn gone(w: &mut World, tk: &crate::societies::Taking) {
     party.extend(friends.into_iter().take(room).map(|f| f.1));
     for id in &party {
         if let Some(i) = w.agents.iter().position(|a| a.id == *id) {
-            w.reservations.release_all(*id);
-            w.agents[i].path.clear();
+            // A failed route leaves the previous path, order and cargo in use.
             if w.path_agent_to(i, stand) {
+                crate::systems::work::interrupt_cargo(w, i);
+                w.reservations.release_all(*id);
                 w.agents[i].activity = Activity::Wandering { to: stand };
                 w.agents[i].activity_ticks = 0;
             }
@@ -271,6 +272,7 @@ fn gather(w: &mut World, k: usize) {
         if w.agents[i].pos.dist(rec.stand) > 2 {
             continue;
         }
+        crate::systems::work::interrupt_cargo(w, i);
         w.reservations.release_all(*id);
         let at = w.agents[i].pos;
         for it in w.items.iter_mut() {

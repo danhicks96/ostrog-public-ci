@@ -1288,6 +1288,7 @@ pub(crate) fn go(w: &mut World, i: usize, to: TilePos) -> bool {
         return true;
     }
     if w.grid.walkable(to) && w.path_agent_to(i, to) {
+        crate::systems::work::interrupt_cargo(w, i);
         w.agents[i].activity = Activity::Going {
             to,
             then: Box::new(Activity::Staying {

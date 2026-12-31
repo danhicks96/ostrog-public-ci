@@ -118,6 +118,25 @@ fn bedside(w: &World, patient: usize) -> Option<crate::ids::TilePos> {
         .map(|s| s.pos)
 }
 
+fn holds_fetch(w: &World, who: AgentId, did: DesignationId) -> bool {
+    w.reservations
+        .leases
+        .get(&ResKey::Designation(did))
+        .is_some_and(|lease| lease.holder == who && lease.expires > w.meta.tick)
+}
+
+/// Reweighing the very order already being carried out is a continuation.
+/// In particular, the source need no longer have water after the draw.
+pub(super) fn continues_fetch(w: &World, i: usize, did: DesignationId) -> bool {
+    let a = &w.agents[i];
+    matches!(&a.activity,Activity::Working{plan} if plan.designation==did
+        && plan.steps.iter().any(|s|matches!(s,Step::Fill{..})))
+        && holds_fetch(w, a.id, did)
+        && w.designations
+            .iter()
+            .any(|d| d.id == did && !d.done && d.kind == DesignationKind::FetchWater)
+}
+
 /// Run one tick of the plan for agent `i`. Returns true if the activity ended.
 pub fn run(w: &mut World, i: usize) -> bool {
     let tick = w.meta.tick;
@@ -130,6 +149,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
     let Some(dix) = w.designations.iter().position(|d| d.id == did && !d.done) else {
         return abort(w, i, "work order gone");
     };
+    // Do not renew a stale claim, debit a source or pour for an order
+    // someone else now holds. Losing a lease is not an order failure.
+    if w.designations[dix].kind == DesignationKind::FetchWater && !holds_fetch(w, who, did) {
+        interrupt_cargo(w, i);
+        crate::intent::failed(w, i, crate::intent::Outcome::Superseded);
+        crate::debuglog::work(w, i, did, "failed", "lost the water order");
+        return finish(w, i);
+    }
     // Whoever is at a work holds its leases while they are at it, not only from one step to
     // the next (#389, QA 2026-10-26: a carving is three hours of work and the lease renewed
     // at its start lasts two, so a second carver took the order and lost it to the first).
@@ -1055,9 +1082,14 @@ pub fn run(w: &mut World, i: usize) -> bool {
                     // No product, or the site became unsafe. Finishing the
                     // attempt is not evidence of a successful approach.
                     crate::intent::failed(w, i, crate::intent::Outcome::Different);
-                    if matches!(kind_now, DesignationKind::BeatOut | DesignationKind::Douse) {
-                        // The technique already records the real attempt. A miss
-                        // earns no memory of successful work at this place.
+                    if matches!(
+                        kind_now,
+                        DesignationKind::BeatOut
+                            | DesignationKind::Douse
+                            | DesignationKind::FetchWater
+                    ) {
+                        // An unsuccessful attempt earns no memory of
+                        // successful work at this place.
                         return finish(w, i);
                     }
                 }
@@ -1415,18 +1447,49 @@ fn carried_seed(w: &World, i: usize, pos: crate::ids::TilePos) -> Option<usize> 
     })
 }
 
-/// The water the worker's plan drew at its source (`Step::Fill`), 0 if no filling step ran.
-fn drawn_water(w: &World, i: usize) -> u32 {
-    match &w.agents[i].activity {
-        Activity::Working { plan } => plan
-            .steps
-            .iter()
-            .find_map(|s| match s {
-                Step::Fill { drawn, .. } => Some(*drawn),
-                _ => None,
-            })
-            .unwrap_or(0),
-        _ => 0,
+/// Take the recorded draw once. It was already debited at the source.
+fn take_draw(
+    w: &mut World,
+    i: usize,
+    did: DesignationId,
+) -> Option<(crate::water::DrinkSource, u32)> {
+    let Activity::Working { plan } = &mut w.agents[i].activity else {
+        return None;
+    };
+    if plan.designation != did {
+        return None;
+    }
+    plan.steps.iter_mut().find_map(|step| match step {
+        Step::Fill { source, drawn } if *drawn > 0 => Some((*source, std::mem::take(drawn))),
+        _ => None,
+    })
+}
+
+fn spill_draw(
+    w: &mut World,
+    i: usize,
+    order: DesignationId,
+    draw: (crate::water::DrinkSource, u32),
+    stored: u32,
+    cause: crate::events::FetchLoss,
+) {
+    let (source, drawn) = draw;
+    let amount = drawn - stored;
+    if amount != 0 {
+        let a = &w.agents[i];
+        w.events.push(
+            w.meta.tick,
+            Some(a.pos),
+            Severity::Minor,
+            EventKind::FetchSpilled {
+                agent: a.id,
+                order,
+                source,
+                stored,
+                amount,
+                cause,
+            },
+        );
     }
 }
 
@@ -1454,6 +1517,63 @@ fn advance(w: &mut World, i: usize) {
     let now = w.meta.tick;
     let who = w.agents[i].id;
     w.reservations.renew(who, now + 20 * 60 * 2);
+}
+
+/// Settle cargo owned by the outgoing plan before replacing the activity.
+/// A personal haul has no source on the ground for a second worker. A draw
+/// already debited at its source lives in the plan until poured or lost.
+/// Do this only after deciding to leave. It must be safe to follow leave_work
+/// with a commit that has already acquired leases for another job.
+pub(crate) fn interrupt_cargo(w: &mut World, i: usize) {
+    change_cargo(w, i, None);
+}
+
+/// The next plan, if already admitted, may have just renewed the very
+/// designation being left. Spend the outgoing load exactly once without
+/// releasing the incoming plan's claim. No lease can be made here.
+pub(super) fn change_cargo(w: &mut World, i: usize, next: Option<&Activity>) {
+    let who = w.agents[i].id;
+    let Activity::Working { plan } = &w.agents[i].activity else {
+        return;
+    };
+    let did = plan.designation;
+    if let [Step::PickUp { item, .. }, .., Step::DropAt {
+        to, for_site: None, ..
+    }] = plan.steps.as_slice()
+    {
+        let mut personal = false;
+        if let Some(d) = w.designations.iter_mut().find(|d| {
+            d.id == did && !d.done && d.owner == Some(who) && d.kind == DesignationKind::Haul
+        }) {
+            d.done = true;
+            personal = true;
+        }
+        // A sweep can retire an order before the plan goes away. The bound
+        // trip still identifies its station. A legacy order has no binding.
+        for key in w.reservations.held_by(who) {
+            if let ResKey::Delivery(order, marker, lot) = key {
+                if order == did && lot == *item {
+                    personal = true;
+                    w.reservations.release(who, key);
+                    w.reservations.release(who, ResKey::Station(marker));
+                }
+            }
+        }
+        if personal {
+            w.reservations.release(who, ResKey::Tile(*to));
+            w.reservations.release(who, ResKey::Designation(did));
+        }
+    } else if plan.steps.iter().any(|s| matches!(s, Step::Fill { .. })) {
+        let renewed = matches!(next,Some(Activity::Working{plan}) if plan.designation==did
+            && plan.steps.iter().any(|s|matches!(s, Step::Fill{drawn:0,..})))
+            && continues_fetch(w, i, did);
+        if let Some(draw) = take_draw(w, i, did) {
+            spill_draw(w, i, did, draw, 0, crate::events::FetchLoss::Interrupted);
+        }
+        if !renewed {
+            w.reservations.release(who, ResKey::Designation(did));
+        }
+    }
 }
 
 fn finish(w: &mut World, i: usize) -> bool {
@@ -1504,16 +1624,10 @@ fn finish_failure(w: &mut World, i: usize, reason: &str) -> bool {
         _ => (String::new(), None),
     };
     if let Some(did) = did {
+        interrupt_cargo(w, i);
         crate::debuglog::work(w, i, did, "failed", reason);
         if let Some(d) = w.designations.iter_mut().find(|d| d.id == did) {
-            // A personal food trip began in hand. A failed walk leaves no
-            // source on the ground to advertise to the next hauler.
-            if matches!(d.kind, DesignationKind::TakeUp(_))
-                || (d.kind == DesignationKind::Haul
-                    && d.owner == Some(who)
-                    && matches!(&w.agents[i].activity, Activity::Working { plan }
-                        if matches!(plan.steps.first(), Some(Step::PickUp { .. }))))
-            {
+            if matches!(d.kind, DesignationKind::TakeUp(_)) {
                 d.done = true;
             }
             // One person's bad route or stale memory need not discourage
@@ -2543,33 +2657,39 @@ fn apply_effect(
             let _ = station;
         }
         DesignationKind::FetchWater => {
-            // The water the plan drew at the source is poured into the community's store
-            // (#433), if the barrel for it still stands beside the worker. Water that was never
-            // drawn (no filling step ran) is none to pour, and a barrel taken down leaves the
-            // water nowhere to go: no store changes, and nothing is credited (#1937).
-            let cid = w.designations[dix].community.or(w.agents[i].community);
-            let drawn = drawn_water(w, i);
-            let at = w.agents[i].pos;
-            let store = cid.and_then(|cid| {
+            use crate::events::FetchLoss;
+            let draw = take_draw(w, i, did);
+            let store = d.community.or(w.agents[i].community).and_then(|cid| {
                 let k = w
                     .communities
                     .iter()
                     .position(|c| c.id == cid && !c.dissolved)?;
-                Some((k, crate::water::barrel(w, w.communities[k].home)?))
+                crate::water::barrels(w, w.communities[k].home)
+                    .any(|at| at == d.pos)
+                    .then_some(k)
             });
-            let Some((k, b)) = store else {
-                // The barrel gone for good retires the order.
+            let Some(k) = store else {
+                if let Some(draw) = draw {
+                    spill_draw(w, i, did, draw, 0, FetchLoss::NoStore);
+                }
                 return refuse(w, dix, true);
             };
-            if drawn == 0 || !near3(at, b) {
-                // A missing vessel or a dry source may come right, so the work is put back and
-                // counted.
+            let Some(draw) = draw else {
+                return refuse(w, dix, false);
+            };
+            if !near3(w.agents[i].pos, d.pos) {
+                spill_draw(w, i, did, draw, 0, FetchLoss::OutOfReach);
                 return refuse(w, dix, false);
             }
-            let c = &mut w.communities[k];
-            c.water = (c.water + drawn).min(crate::water::STORE_MAX);
-            w.agents[i].practise(Skill::Hauling, 0.1, &mut w.skill_gains);
-            let _ = station;
+            // Another worker could have filled the barrel during the return.
+            let free = crate::water::STORE_MAX.saturating_sub(w.communities[k].water);
+            let stored = draw.1.min(free);
+            w.communities[k].water += stored;
+            spill_draw(w, i, did, draw, stored, FetchLoss::Capacity);
+            achieved = stored > 0;
+            if achieved {
+                w.agents[i].practise(Skill::Hauling, 0.1, &mut w.skill_gains);
+            }
         }
         DesignationKind::BeatOut => {
             // Beating at flames: it works more often for someone who knows how. It can scorch.

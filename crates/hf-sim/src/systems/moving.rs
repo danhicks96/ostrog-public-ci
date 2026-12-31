@@ -562,6 +562,7 @@ pub fn consider(w: &mut World, cid: CommunityId) {
 fn walk(w: &mut World, who: &[AgentId], to: TilePos) {
     for m in who {
         if let Some(i) = w.agents.iter().position(|a| a.id == *m) {
+            super::work::interrupt_cargo(w, i);
             w.reservations.release_all(*m);
             w.agents[i].activity = crate::mind::Activity::Wandering { to };
             w.agents[i].path.clear();
