@@ -23,6 +23,7 @@ fn idx(w: &World, id: AgentId) -> Option<usize> {
 
 fn go(w: &mut World, i: usize, to: TilePos) {
     if w.agents[i].pos != to && w.grid.walkable(to) && w.path_agent_to(i, to) {
+        crate::systems::work::interrupt_cargo(w, i);
         w.agents[i].activity = Activity::Going {
             to,
             then: Box::new(Activity::Staying {
@@ -307,6 +308,7 @@ fn carry_off(w: &mut World, k: usize, j: usize) {
     let at = w.agents[j].pos;
     let site = w.bands[k].site;
     let site_name = w.bands[k].site_name.clone();
+    crate::systems::work::interrupt_cargo(w, j);
     w.reservations.release_all(id);
     for it in w.items.iter_mut() {
         if it.place == crate::items::ItemPlace::Carried(id) {

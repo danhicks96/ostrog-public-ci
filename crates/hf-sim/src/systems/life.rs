@@ -774,6 +774,7 @@ fn die_at(w: &mut World, id: AgentId, cause: String, body_here: bool) {
         || !w.agents.iter().any(|o| {
             o.alive && o.id != id && o.community == own && o.pos.z == pos.z && o.pos.dist(pos) <= 8
         });
+    super::work::interrupt_cargo(w, i);
     w.agents[i].died_alone = alone;
     w.agents[i].alive = false;
     w.agents[i].death = Some(cause.clone());

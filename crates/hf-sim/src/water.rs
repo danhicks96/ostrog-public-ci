@@ -29,15 +29,20 @@ const FLUX_CHANCE: f32 = 0.2;
 /// (no condition left, as everywhere else a structure is usable) serves nothing and keeps
 /// nothing (#1966).
 pub fn barrel(w: &World, home: TilePos) -> Option<TilePos> {
+    barrels(w, home).min_by_key(|at| (at.dist(home), *at))
+}
+
+/// Every barrel that can receive this store's water. A worker can still
+/// pour at the posted tile if a nearer barrel was built during the trip.
+pub(crate) fn barrels(w: &World, home: TilePos) -> impl Iterator<Item = TilePos> + '_ {
     w.structures
         .iter()
-        .filter(|s| {
+        .filter(move |s| {
             s.kind == StructureKind::Barrel
                 && s.progress >= 1.0
                 && s.condition > 0.0
                 && s.pos.dist(home) <= 4
         })
-        .min_by_key(|s| (s.pos.dist(home), s.pos))
         .map(|s| s.pos)
 }
 

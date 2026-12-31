@@ -601,3 +601,113 @@ fn an_oversized_saved_memory_never_becomes_a_partial_shortlist() {
         .held_by(restored.agents[i].id)
         .is_empty());
 }
+
+fn leave_trip(death: bool) {
+    let (mut w, i, lot, order) = carrying_home();
+    let who = w.agents[i].id;
+    let here = w.agents[i].pos;
+    let expected = if death {
+        hf_sim::systems::life::die(&mut w, who, "illness".into());
+        assert!(!w.agents[i].alive);
+        ItemPlace::Ground(here)
+    } else {
+        let at = here.offset(-3, 1, 0);
+        let child = w.spawn_agent(hf_sim::agents::Species::Person, at);
+        w.agents[i].children.push(child);
+        w.agents[i].heard_cry = Some(hf_sim::agents::HeardCry {
+            who: child,
+            at,
+            tick: w.meta.tick,
+            pull: 20.0,
+        });
+        hf_sim::systems::decide::step(&mut w);
+        assert!(
+            matches!(w.agents[i].activity, Activity::Going { to, .. } if to == at),
+            "actual response was {:?}",
+            w.agents[i].activity
+        );
+        ItemPlace::Carried(who)
+    };
+    assert!(!heading_there(&w, i, lot));
+    assert!(w
+        .items
+        .iter()
+        .any(|it| it.id == lot && it.place == expected));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, hf_sim::events::EventKind::Hauled { item, .. } if item == lot)));
+    assert!(!w
+        .reservations
+        .held_by(who)
+        .iter()
+        .any(|key| matches!(key, hf_sim::work::ResKey::Designation(id) if *id == order)));
+    assert!(
+        !w.designations.iter().any(|d| d.id == order && !d.done),
+        "personal order survived the end of its trip"
+    );
+}
+
+#[test]
+fn death_ends_the_personal_trip_without_delivery() {
+    leave_trip(true);
+}
+
+#[test]
+fn an_answered_cry_ends_the_personal_trip_without_delivery() {
+    leave_trip(false);
+}
+
+fn stop_store_trip(retired: Option<bool>) {
+    use hf_sim::work::ResKey;
+    let (mut w, i, lot, order) = carrying_home();
+    let who = w.agents[i].id;
+    let held = w.reservations.held_by(who);
+    assert_eq!(held.len(), 4);
+    assert!(held
+        .iter()
+        .any(|key| matches!(key,ResKey::Delivery(d,_,l) if *d==order && *l==lot)));
+    if let Some(remove) = retired {
+        if remove {
+            w.designations.retain(|d| d.id != order);
+        } else {
+            w.designations
+                .iter_mut()
+                .find(|d| d.id == order)
+                .unwrap()
+                .done = true;
+        }
+    }
+    let other = ResKey::Plant(STORE);
+    assert!(w.reservations.acquire_all(who, &[other], w.meta.tick + 100));
+    hf_sim::systems::decide::commit(&mut w, i, Activity::Idle);
+    assert!(w
+        .items
+        .iter()
+        .any(|it| it.id == lot && it.place == ItemPlace::Carried(who)));
+    assert!(!w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind,hf_sim::events::EventKind::Hauled{item,..} if item==lot)));
+    assert_eq!(w.reservations.held_by(who), vec![other]);
+    assert!(!w.designations.iter().any(|d| d.id == order && !d.done));
+    let tile = ResKey::Tile(STORE);
+    assert!(w.reservations.acquire_all(who, &[tile], w.meta.tick + 100));
+    hf_sim::systems::decide::commit(&mut w, i, Activity::Idle);
+    assert_eq!(w.reservations.holder(tile), Some(who));
+}
+
+#[test]
+fn stop_store_trip_while_order_is_live() {
+    stop_store_trip(None);
+}
+#[test]
+fn stop_store_trip_after_order_was_retired() {
+    stop_store_trip(Some(false));
+}
+#[test]
+fn stop_store_trip_after_order_was_removed() {
+    stop_store_trip(Some(true));
+}

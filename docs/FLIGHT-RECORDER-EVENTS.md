@@ -295,3 +295,4 @@ collapses use Collapse. This table does not assign recorder lanes.
 | `Hearing` | `justice.rs` | yes | raised |
 | `HearingLapsed` | `justice.rs` | no | raised |
 | `Interacted` | `social.rs` | no | raised |
+| `FetchSpilled` | `systems/work.rs` | no | raised |

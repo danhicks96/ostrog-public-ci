@@ -28,6 +28,15 @@ pub enum BreakExplanation {
     },
 }
 
+/// Why a worker ended a fetch with water outside the store.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum FetchLoss {
+    NoStore,
+    OutOfReach,
+    Capacity,
+    Interrupted,
+}
+
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum EventKind {
     WorldCreated {
@@ -1737,6 +1746,17 @@ pub enum EventKind {
         #[serde(default)]
         because: String,
     },
+    /// Excess or undelivered water from one actual draw. The event position is
+    /// where the worker spilled it. A household losing its stored water is a
+    /// separate WaterSpilled event.
+    FetchSpilled {
+        agent: AgentId,
+        order: crate::work::DesignationId,
+        source: crate::water::DrinkSource,
+        stored: u32,
+        amount: u32,
+        cause: FetchLoss,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -1970,6 +1990,7 @@ impl Event {
             | Receded
             | FellToWeather { .. }
             | WaterSpilled { .. } => vec![],
+            FetchSpilled { agent, .. } => vec![*agent],
             CaravanLost { .. } => vec![],
             TrueDream { agent, .. } => vec![*agent],
             Born {
@@ -2338,6 +2359,7 @@ impl Event {
             Receded => "receded",
             FellToWeather { .. } => "fell_to_weather",
             WaterSpilled { .. } => "water_spilled",
+            FetchSpilled { .. } => "fetch_spilled",
         }
     }
 }

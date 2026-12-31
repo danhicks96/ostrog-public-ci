@@ -130,6 +130,7 @@ pub fn step(w: &mut World) {
     for (i, to, why, until) in going {
         let id = w.agents[i].id;
         let at = w.agents[i].pos;
+        crate::systems::work::interrupt_cargo(w, i);
         w.reservations.release_all(id);
         for it in w.items.iter_mut() {
             if it.place == crate::items::ItemPlace::Carried(id) {

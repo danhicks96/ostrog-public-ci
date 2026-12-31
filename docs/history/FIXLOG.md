@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-carry-interrupt.md:e110726dd2ace2cf6a82e91a24433a0ea9e3f78dd5a689b55b62f649e772ca4c -->
+## 2026-12-31 — Account for water on the return trip and close interrupted deliveries
+
+- Symptom: Water drawn from a finite source could disappear when the barrel filled or the carrier stopped. A failed summons could revoke a working claim, and a food trip could stay open after the carrier left.
+- Cause: The return credited a whole vessel before checking space. Several activity changes replaced the plan holding the draw or discarded its leases before confirming the new route.
+- Fix: Consume the recorded draw once. Pour only what fits at the posted barrel and record the rest as a spill with a cause. Settle cargo on departure and keep the original claim on a refused summons. Close interrupted personal trips without releasing unrelated reservations on a direct switch.
+- Guard: The fetch_water_needs_water tests check a finite donor, partial and refused pours, interrupted loads, save and restore, and reachable and blocked hearing and search walks. The bring_home tests cover live, retired and removed delivery orders.
+
 <!-- fixlog:2026-12-31-known-store-admission.md:bfcd023c9239f50f92c534c47eb16e19ed8b0e3cbc2745efc664060da64bc383 -->
 ## 2026-12-31 — Keep a second safe store available and check the last step
 

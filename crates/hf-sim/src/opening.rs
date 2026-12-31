@@ -331,6 +331,7 @@ pub fn resolve_pending_searches(w: &mut World) {
                 (s.at.y + r.gen_range(-span..=span)).clamp(1, w.grid.height - 2),
             );
             if w.grid.walkable(next) && w.path_agent_to(idx, next) {
+                crate::systems::work::interrupt_cargo(w, idx);
                 w.agents[idx].activity = crate::mind::Activity::Going {
                     to: next,
                     then: Box::new(crate::mind::Activity::Staying {

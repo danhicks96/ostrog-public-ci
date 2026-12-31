@@ -395,6 +395,7 @@ fn leavers(w: &mut World) {
         }
         if a.path.is_empty() && !a.is_moving() && !leaver_tending_need(&a.activity) {
             let target = leaver_target_try(w, p, usize::from(w.agents[i].stuck_leaving));
+            super::work::interrupt_cargo(w, i);
             w.agents[i].activity = Activity::Wandering { to: target };
             w.agents[i].idle_ticks = 0;
             if w.path_agent_to(i, target) {
@@ -626,6 +627,7 @@ pub fn returned_meet(w: &mut World) {
 /// longer here.
 pub fn leave_valley(w: &mut World, i: usize) {
     let id = w.agents[i].id;
+    super::work::interrupt_cargo(w, i);
     w.reservations.release_all(id);
     let carried: Vec<(crate::ids::ItemId, u32)> = w
         .items
@@ -1025,6 +1027,7 @@ pub(crate) fn split_off(
     for m in faction {
         w.join_community(*m, new_cid);
         if let Some(i) = w.agents.iter().position(|a| a.id == *m) {
+            super::work::interrupt_cargo(w, i);
             w.agents[i].activity = Activity::Wandering { to: new_home };
             let _ = w.path_agent_to(i, new_home);
             w.agents[i].remember(

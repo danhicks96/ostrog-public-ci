@@ -163,6 +163,7 @@ pub fn step(w: &mut World) {
         }
         let going = matches!(w.agents[i].activity, Activity::Going { to, .. } if to == body);
         if !going && w.path_agent_to(i, body) {
+            super::work::interrupt_cargo(w, i);
             w.agents[i].activity = Activity::Going {
                 to: body,
                 then: Box::new(Activity::Idle),

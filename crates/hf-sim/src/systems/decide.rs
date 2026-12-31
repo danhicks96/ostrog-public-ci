@@ -1532,6 +1532,7 @@ fn commit_work_break(w: &mut World, i: usize, next: Activity) {
     if let Activity::Working { plan } = &w.agents[i].activity {
         crate::debuglog::work(w, i, plan.designation, "interrupted", "needs break");
     }
+    super::work::interrupt_cargo(w, i);
     let a = &mut w.agents[i];
     if *to == a.pos {
         a.path.clear();
@@ -2524,6 +2525,9 @@ fn blocked_walk() -> Activity {
 
 /// Plan a route for Going or Wandering. If there is none, wait for a way through.
 pub fn commit(w: &mut World, i: usize, next: Activity) {
+    if matches!(w.agents[i].activity, Activity::Working { .. }) && next != w.agents[i].activity {
+        super::work::interrupt_cargo(w, i);
+    }
     fn leads_to_talk(act: &Activity) -> bool {
         match act {
             Activity::Talking { .. } => true,
@@ -2718,6 +2722,7 @@ fn at_urgent_work(w: &World, a: &crate::agents::Agent) -> bool {
 /// Leave completed deliveries in place and put loose inputs down before
 /// reserving anything for the next job. A snack carried for later stays put.
 pub(crate) fn leave_work(w: &mut World, i: usize) {
+    super::work::interrupt_cargo(w, i);
     super::midden::interrupt(w, i);
     let me = w.agents[i].id;
     if matches!(w.agents[i].activity, Activity::Working { .. }) {
