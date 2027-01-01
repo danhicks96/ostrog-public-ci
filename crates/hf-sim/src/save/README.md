@@ -19,6 +19,13 @@ the stand. If that drink is still pending when loaded, the person makes a fresh 
 of taking water from a source the save did not name. The [drink-source guards](../../tests/drink_source.rs)
 cover both cases.
 
+An agent's [knowledge](../mind/README.md#where-a-tip-came-from) carries the
+source of each retained report. On loading a save without source records,
+the holder can still use those notes. A confidence value or an entry in the
+recent advice list cannot establish who saw something. The
+[learning guards](../../tests/autonomy_learning.rs) cover an older map and
+a newly saved relay.
+
 On desktop the bridge settles the sim, captures the snapshot and pins the chronicle; background work
 commits the package. Time the capture separately from database backup and directory writes. The [client](../../../../godot/README.md)
 chooses a valid autosave or explicit save to load. Test with a disposable copy; never run compatibility probes
