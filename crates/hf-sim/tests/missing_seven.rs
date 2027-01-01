@@ -224,3 +224,126 @@ fn the_last_answer_reaches_each_person_separately() {
         .iter()
         .all(|a| w.meta.crossing.as_ref().unwrap().legs(a.id) == 0));
 }
+
+fn lose_sight(w: &mut World, who: usize) {
+    use hf_sim::body::{Part, PartState};
+    for eye in [Part::EYE_L, Part::EYE_R] {
+        w.agents[who].body.parts.insert(eye, PartState::Lost);
+    }
+    assert!(!hf_sim::mind::perception::has_sight(&w.agents[who]));
+}
+
+#[test]
+fn reunion_sight_requires_an_actual_witness() {
+    use hf_sim::events::EventKind;
+    let base = World::from_setup(&setup(11));
+    for alive in [true, false] {
+        for sighted_partner in [true, false] {
+            let mut w = base.clone();
+            let subject = missing(&w)[0];
+            let at = w.agents[subject].pos;
+            w.agents[subject].activity = Activity::Idle;
+            if !alive {
+                w.agents[subject].alive = false;
+                w.agents[subject].death = Some("froze".into());
+            }
+            for a in &mut w.agents[..2] {
+                a.pos = at;
+                a.from = at;
+                a.path.clear();
+                a.activity = Activity::Idle;
+            }
+            lose_sight(&mut w, 0);
+            if !sighted_partner {
+                lose_sight(&mut w, 1);
+            }
+            let finder = w.agents[1].id;
+            w.step();
+            let book = w.meta.crossing.as_ref().unwrap();
+            let seen = usize::from(sighted_partner);
+            assert_eq!(book.known(w.agents[0].id), 0);
+            assert_eq!(book.known(finder), seen);
+            assert_eq!(missing(&w).len(), 7 - seen);
+            let witnesses: Vec<_> = w
+                .last_events
+                .iter()
+                .filter_map(|e| match &e.kind {
+                    EventKind::Discovered { agent, what, .. }
+                        if what.contains(&w.agents[subject].name) =>
+                    {
+                        Some(*agent)
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(witnesses, vec![finder; seen]);
+        }
+    }
+}
+
+#[test]
+fn reunion_sight_preserves_a_later_listeners_source() {
+    let mut w = World::from_setup(&setup(11));
+    let subject = missing(&w)[0];
+    let at = w.agents[subject].pos;
+    w.agents[subject].activity = Activity::Idle;
+    w.agents[0].pos = at;
+    w.agents[0].activity = Activity::Idle;
+    w.meta.tick += 1;
+    opening::reunite(&mut w);
+    let [a, b] = [w.agents[0].id, w.agents[1].id];
+    assert_eq!(w.meta.crossing.as_ref().unwrap().known(a), 1);
+    w.agents[1].pos = at;
+    w.agents[1].activity = Activity::Idle;
+    lose_sight(&mut w, 1);
+    let mut saved = reload(&w);
+    saved.meta.tick += 20;
+    opening::reunite(&mut saved);
+    assert_eq!(saved.meta.crossing.as_ref().unwrap().known(b), 0);
+    let now = saved.meta.tick;
+    beliefs::share(&mut saved, 0, 1, now);
+    let book = saved.meta.crossing.as_ref().unwrap();
+    assert_eq!(book.known(b), 1);
+    assert!(book
+        .journal(&saved)
+        .contains(&format!("from {}", saved.agents[0].name)));
+}
+
+#[test]
+fn reunion_sight_is_needed_to_check_a_lead() {
+    let mut w = World::from_setup(&setup(11));
+    let who = w
+        .survivor_pool
+        .iter()
+        .find(|s| matches!(s.state, SurvivorState::Lost { found: false, .. }))
+        .unwrap()
+        .index;
+    let at = w.agents[0].pos;
+    let heard = w.meta.tick;
+    w.agents[0].heard.push(opening::Rumour {
+        who,
+        at,
+        heard,
+        from: None,
+    });
+    // Save at the end of a walk, before the searcher has looked around.
+    let mut book = serde_json::to_value(w.meta.crossing.as_ref().unwrap()).unwrap();
+    let trail = &mut book["founders"][0];
+    assert_eq!(trail["id"], serde_json::to_value(w.agents[0].id).unwrap());
+    trail["walking"] = serde_json::json!(at);
+    trail["lead"] = serde_json::json!([who, heard]);
+    trail["legs"] = serde_json::json!(1);
+    trail["attempts"] = serde_json::json!([[heard, at]]);
+    w.meta.crossing = Some(serde_json::from_value(book).unwrap());
+    for blind in [false, true] {
+        let mut x = reload(&w);
+        if blind {
+            lose_sight(&mut x, 0);
+        }
+        let journal = |v: &World| v.meta.crossing.as_ref().unwrap().journal(v);
+        assert!(journal(&x).contains("Unverified leads"));
+        x.meta.tick += 1;
+        opening::reunite(&mut x);
+        assert_eq!(journal(&x).contains("Unverified leads"), blind);
+    }
+}
