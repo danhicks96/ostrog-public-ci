@@ -671,6 +671,9 @@ fn reporting_collective_identity_requires_common_practice() {
 fn reporting_counts_the_proposer_only_once() {
     let (_, _, words) = described(false);
     assert!(!words.contains("1 agreed"), "nobody else agreed");
+    assert!(words.ends_with("Only the speaker took it up."), "{words}");
+    let (_, _, shared) = described(true);
+    assert!(shared.ends_with("4 people took it up in all."), "{shared}");
 }
 #[test]
 fn reporting_avoidance_is_not_an_absolute_prohibition() {
@@ -694,6 +697,14 @@ fn holder_refusal_and_absence_remain_distinct_in_the_record() {
             .clone();
     let words = hf_sim::view::narrate::line(&c.w, &ev);
     assert!(words.contains("2 people took it up in all"));
+    assert_eq!(x.adopted_by, [c.ids[0], c.ids[1]]);
+    assert!(matches!(
+        ev.kind,
+        EventKind::CustomFormed { proposer: Some(p), agreed: 2, origin, .. }
+            if p == c.ids[0] && origin == c.hunger
+    ));
+    let mut history = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+    assert_eq!(history.record(std::slice::from_ref(&ev)).unwrap(), 1);
     assert_eq!(x.member_note(c.ids[0]), "");
     assert_eq!(x.member_note(c.ids[1]), "");
     assert_eq!(x.member_note(c.ids[2]), " (heard and declined)");
@@ -702,6 +713,30 @@ fn holder_refusal_and_absence_remain_distinct_in_the_record() {
     let x = c.practice().unwrap();
     assert_eq!(x.adopted_by.len(), 3);
     assert_eq!(x.member_note(c.ids[3]), "");
+    let later: Vec<_> =
+        c.w.events
+            .pending
+            .iter()
+            .filter(|event| {
+                matches!(
+                    event.kind,
+                    EventKind::CustomAdopted { agent, custom, origin, .. }
+                        if agent == c.ids[3] && custom == x.id.0 && origin == c.hunger
+                )
+            })
+            .collect();
+    assert_eq!(later.len(), 1);
+    assert!(later[0].id > ev.id && later[0].tick > ev.tick);
+    assert!(!c
+        .w
+        .events
+        .pending
+        .iter()
+        .any(|e| matches!(e.kind, EventKind::CustomFormed { custom, .. } if custom == x.id.0)));
+    let (_, tick, detail) = history.row(ev.id).unwrap().unwrap();
+    assert_eq!(tick, ev.tick);
+    let stored: EventKind = serde_json::from_str(&detail).unwrap();
+    assert_eq!(stored, ev.kind);
     assert!(!culture::identity_lines(&c.w, x.community, &[]).contains(&x.label()));
     assert_eq!(hf_sim::view::narrate::line(&c.w, &ev), words);
 }
