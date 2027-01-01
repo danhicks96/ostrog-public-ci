@@ -31,8 +31,9 @@ No food or water is granted by a remembered location.
   conversation, at most once per game hour. A retelling never increases the
   original confidence. Useful food and water tips earn separate credit with the
   listener, fading over three days. Time passing does not establish dishonesty.
-- Each person remembers up to 16 recent place outcomes, 12 reports, eight
-  adviser and topic pairs, and 12 checked locations. Three consecutive
+- The experience lists track up to 16 recent place outcomes, 12 reports for
+  checks and advice credit, eight adviser and topic pairs, and 12 checked
+  locations. Three consecutive
   outcomes cap the location bias. A changed result replaces the streak and
   a day without trying that place removes its influence.
 - A noise, observed material shortage or food report may motivate a visit.
@@ -42,3 +43,24 @@ No food or water is granted by a remembered location.
 
 Run `cargo test --locked -p hf-sim --test autonomy_learning --test knowledge`
 to exercise the enhanced behavior and baseline information sharing.
+
+## Where a tip came from
+
+At a conversation, the [speaker](../experience/conversation.rs) offers food
+and water locations from their own retained sightings and reports. The
+[listener](../../../hf-preference/src/reports.rs) considers the offered
+observation using their own knowledge. A spoken safety objection during a
+request can prompt one other food suggestion. A silent refusal ends that offer.
+
+[Knowledge](knowledge.rs) saves the source with each retained report, even
+when learning is off or the recent list has turned over. The observation has
+its original date. The report adds the witness, immediate teller, when that
+teller acquired it, when the listener heard it and the number of handovers.
+One independent witness can confirm the same observation without raising
+confidence. Forgetting the observation drops its sources. Seeing it in person
+supersedes the report, including on the same tick.
+
+A [legacy save](../save/README.md) can lack this source record. The holder
+can use the location, but cannot pass it on as an eyewitness. Reading the
+note leaves it unchanged. The [conversation tests](../../tests/autonomy_learning.rs)
+check turnover, restored and unknown sources, fresh sightings and refusal.

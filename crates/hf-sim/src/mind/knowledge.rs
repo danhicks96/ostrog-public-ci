@@ -40,9 +40,54 @@ pub struct Belief {
     pub confidence: f32,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+/// How the holder acquired the particular sighting. Observation time and
+/// descriptor remain on the belief. Relaying never refreshes either.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Basis {
+    /// An earlier format or a source-free import cannot prove a witness.
+    Unknown,
+    Direct,
+    Told {
+        origin: AgentId,
+        via: AgentId,
+        via_since: u64,
+        heard: u64,
+        hops: u16,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+struct Sources {
+    primary: Basis,
+    confirmation: Option<Basis>,
+    pos: TilePos,
+    seen_tick: u64,
+    tag: u16,
+}
+
+impl Sources {
+    fn new(b: &Belief, primary: Basis, confirmation: Option<Basis>) -> Self {
+        Self {
+            primary,
+            confirmation,
+            pos: b.pos,
+            seen_tick: b.seen_tick,
+            tag: b.tag,
+        }
+    }
+
+    fn matches(&self, b: &Belief) -> bool {
+        (self.pos, self.seen_tick, self.tag) == (b.pos, b.seen_tick, b.tag)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Knowledge {
     pub map: BTreeMap<Known, Belief>,
+    /// Exceptions to direct observation in this map. Missing on older saves,
+    /// whose notes have no reliable indication of how they got there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sources: Option<BTreeMap<Known, Sources>>,
     /// Retired 2026-11 (#1268): place feeling lives in `memory::place_multiplier`; kept so old
     /// saves load. Do not write.
     #[serde(default, skip_serializing)]
@@ -81,7 +126,69 @@ const BUDGETS: [usize; 3] = [ITEM_CAP, PEOPLE_CAP, PLACE_CAP];
 /// someone without saying they are down.
 pub const SEEN_DOWN: u16 = 1 << 15;
 
+impl Default for Knowledge {
+    fn default() -> Self {
+        Self {
+            map: BTreeMap::new(),
+            sources: Some(BTreeMap::new()),
+            place_affect: BTreeMap::new(),
+            by_age: None,
+        }
+    }
+}
+
 impl Knowledge {
+    /// The holder can use an old note without being able to vouch for it.
+    /// Looking at a legacy map must never migrate it.
+    pub fn basis(&self, k: Known) -> Option<Basis> {
+        self.get(k)?;
+        Some(match &self.sources {
+            None => Basis::Unknown,
+            Some(origins) => match origins.get(&k) {
+                None => Basis::Direct,
+                Some(note) if note.matches(self.get(k)?) => note.primary,
+                Some(_) => Basis::Unknown,
+            },
+        })
+    }
+
+    /// Corroboration concerns this observation only. It never changes the
+    /// original observer, age, confidence or identity of the held account.
+    pub fn confirmation(&self, k: Known) -> Option<Basis> {
+        let note = self.sources.as_ref()?.get(&k)?;
+        note.matches(self.get(k)?).then_some(note.confirmation)?
+    }
+
+    // Convert a legacy map once on the first new note, never on a read.
+    // Direct sightings in a fresh mind need no entry.
+    fn sources_mut(&mut self) -> &mut BTreeMap<Known, Sources> {
+        self.sources.get_or_insert_with(|| {
+            self.map
+                .iter()
+                .map(|(&k, b)| (k, Sources::new(b, Basis::Unknown, None)))
+                .collect()
+        })
+    }
+
+    pub(crate) fn confirm(&mut self, owner: AgentId, k: Known, b: Belief, basis: Basis) {
+        let Basis::Told { origin, .. } = basis else {
+            return;
+        };
+        let Some(primary) = self.basis(k) else { return };
+        let first = match primary {
+            Basis::Unknown => return,
+            Basis::Told { origin, .. } => origin,
+            Basis::Direct => owner,
+        };
+        let note = Sources::new(&b, primary, Some(basis));
+        if origin != first
+            && self.confirmation(k).is_none()
+            && self.get(k).is_some_and(|held| note.matches(held))
+        {
+            self.sources_mut().insert(k, note);
+        }
+    }
+
     pub fn note(&mut self, k: Known, pos: TilePos, tick: u64, tag: u16) {
         self.put(
             k,
@@ -108,10 +215,7 @@ impl Knowledge {
         tag: u16,
         confidence: f32,
     ) -> bool {
-        if self.map.get(&k).is_some_and(|b| b.seen_tick >= seen_tick) {
-            return false;
-        }
-        self.put(
+        self.note_report(
             k,
             Belief {
                 pos,
@@ -119,14 +223,34 @@ impl Knowledge {
                 tag,
                 confidence,
             },
-        );
-        self.map.contains_key(&k)
+            Basis::Unknown,
+        )
+    }
+
+    /// Store a report and its acquisition together, only if the mind has
+    /// room after applying the ordinary age and budget rules.
+    pub(crate) fn note_report(&mut self, k: Known, b: Belief, basis: Basis) -> bool {
+        if self
+            .map
+            .get(&k)
+            .is_some_and(|held| held.seen_tick >= b.seen_tick)
+        {
+            return false;
+        }
+        self.put(k, b);
+        if !self.map.contains_key(&k) {
+            return false;
+        }
+        self.sources_mut().insert(k, Sources::new(&b, basis, None));
+        true
     }
 
     fn put(&mut self, k: Known, belief: Belief) {
         // One walk of the map, not two, and the age order left alone when the key's place in
         // it does not change (seen twice in one look: a stockpile's things are both in sight
         // and known to members). #205: noting was the largest part of a 500-person look.
+        // A new sighting supersedes testimony even on the same tick.
+        self.sources_mut().remove(&k);
         let tick = belief.seen_tick;
         let before = match self.map.entry(k) {
             std::collections::btree_map::Entry::Occupied(mut o) => {
@@ -167,6 +291,7 @@ impl Knowledge {
             if let Some(&(t, key)) = ages[over].first() {
                 ages[over].remove(&(t, key));
                 self.map.remove(&key);
+                self.sources_mut().remove(&key);
             }
         }
     }
@@ -186,6 +311,9 @@ impl Knowledge {
 
     fn remove(&mut self, k: Known) {
         if let Some(b) = self.map.remove(&k) {
+            if let Some(nonlocal) = &mut self.sources {
+                nonlocal.remove(&k);
+            }
             if let Some(ages) = self.by_age.as_mut() {
                 ages[budget(&k)].remove(&(b.seen_tick, k));
             }
