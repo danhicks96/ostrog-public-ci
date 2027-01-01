@@ -19,6 +19,19 @@ pub struct Position {
     pub confidence: f32,
 }
 
+#[cfg(any(feature = "standalone", test))]
+impl Position {
+    pub(crate) fn valid_for(self, actor: u32, now: u64) -> bool {
+        self.holder == actor
+            && self.held_since <= now
+            && self
+                .last_input
+                .is_none_or(|at| self.held_since <= at && at <= now)
+            && (-1.0..=1.0).contains(&self.stance)
+            && (0.0..=1.0).contains(&self.confidence)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Reasons {
     pub drink: Option<Position>,
@@ -46,12 +59,7 @@ pub fn volunteer(actor: u32, now: u64, reasons: Reasons) -> Result<Option<Offer>
         (Reason::Merriment, reasons.merriment),
     ] {
         let Some(p) = position else { continue };
-        if p.holder != actor
-            || p.held_since > now
-            || p.last_input.is_some_and(|at| at < p.held_since || at > now)
-            || !(-1.0..=1.0).contains(&p.stance)
-            || !(0.0..=1.0).contains(&p.confidence)
-        {
+        if !p.valid_for(actor, now) {
             return Err(Invalid);
         }
         let strength = p.stance * p.confidence;

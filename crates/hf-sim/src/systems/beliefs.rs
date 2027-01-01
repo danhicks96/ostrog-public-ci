@@ -1,26 +1,63 @@
-//! Beliefs moving in the world (mind/beliefs.rs): talk spreads them, outcomes confirm or shake
-//! them. Nothing here decides anything; it only changes what people hold, with the source.
+//! Beliefs moving in the world (mind/beliefs.rs). Each speaker selects their own view.
+//! Trust and the effects of outcomes change what a person holds.
 
+use crate::agents::Agent;
 use crate::events::EventKind;
-
-use crate::mind::beliefs::{Source, Topic};
+use crate::ids::AgentId;
+use crate::mind::beliefs::{Belief, Source, Topic, MAX_SOURCES};
 use crate::World;
 
-/// After a good talk between agents `i` and `j`, each may pass on the belief they hold most
-/// strongly. The listener weighs it by how much they think of the teller.
+/// A direct source, or the only person in a retained history, cannot
+/// count as a new independent voice on hearing their own claim back.
+/// A mixed history does not prove every contribution was independent.
+fn borrowed_from(b: &Belief) -> Option<AgentId> {
+    if let Some(Source::Person(who)) = b.revision.as_ref().and_then(|r| r.direct) {
+        return Some(who);
+    }
+    match b.sources.first()? {
+        Source::Person(who) if b.sources.iter().all(|s| *s == Source::Person(*who)) => Some(*who),
+        _ => None,
+    }
+}
+
+/// Only the speaker's evidence and the listener's identity are available.
+/// The topic key is canonical enum order within this exchange, never a vector index.
+fn statement(a: &Agent, listener: AgentId, tick: u64) -> Option<(Topic, f32)> {
+    use hf_preference::expression::{View, MAX_VIEWS};
+    let held = &a.beliefs.list;
+    if held.len() > MAX_VIEWS
+        || held
+            .iter()
+            .any(|b| b.sources.is_empty() || b.sources.len() > MAX_SOURCES)
+    {
+        return None;
+    }
+    let rows: Vec<_> = held
+        .iter()
+        .map(|b| View {
+            topic: b.topic as u32,
+            position: b.position(a.id),
+            borrowed_from: borrowed_from(b).map(|who| who.0),
+        })
+        .collect();
+    let reply = hf_preference::expression::speak(a.id.0, listener.0, tick, &rows).ok()??;
+    let row = rows.iter().position(|v| std::ptr::eq(v, reply))?;
+    Some((held[row].topic, held[row].stance))
+}
+
+/// Contact is established by the caller. Determine both statements before
+/// either listener changes their mind. A reply in this same exchange cannot
+/// be based on a view the other person has only just introduced.
 pub fn share(w: &mut World, i: usize, j: usize, tick: u64) {
-    for (t, l) in [(i, j), (j, i)] {
-        let Some(b) = w.agents[t].beliefs.strongest().cloned() else {
-            continue;
-        };
-        if b.stance.abs() * b.confidence < 0.2 {
-            continue;
-        }
+    let statements = [(i, j), (j, i)].map(|(t, l)| {
         let teller = w.agents[t].id;
-        let trust = (0.5 + w.agents[l].opinion_of(teller)).clamp(0.0, 1.0);
-        w.agents[l]
-            .beliefs
-            .hear(b.topic, b.stance, teller, trust, tick);
+        (teller, l, statement(&w.agents[t], w.agents[l].id, tick))
+    });
+    for (teller, l, reply) in statements {
+        if let Some((topic, stance)) = reply {
+            let trust = (0.5 + w.agents[l].opinion_of(teller)).clamp(0.0, 1.0);
+            w.agents[l].beliefs.hear(topic, stance, teller, trust, tick);
+        }
     }
     // E16 practical warnings follow the same conversation, but the teller still chooses whether
     // to help. A friend shares; a rival may withhold or distort the location. The listener gets a

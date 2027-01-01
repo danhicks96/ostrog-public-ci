@@ -409,19 +409,11 @@ fn brew(w: &mut World, cid: CommunityId) {
 /// A person can suggest brewing on the strength of either conviction.
 /// A malformed answer cannot produce a substitute request.
 fn brew_offer(a: &crate::agents::Agent, now: u64) -> Option<hf_preference::advocacy::Offer> {
-    use hf_preference::advocacy::{Position, Reasons};
+    use hf_preference::advocacy::Reasons;
     if a.caravan.is_some() || !a.activity.is_free_to_walk_off() {
         return None;
     }
-    let held = |topic| {
-        a.beliefs.get(topic).map(|b| Position {
-            holder: a.id.0,
-            held_since: b.since,
-            last_input: b.revision.as_ref().map(|r| r.at),
-            stance: b.stance,
-            confidence: b.confidence,
-        })
-    };
+    let held = |topic| a.beliefs.get(topic).map(|b| b.position(a.id));
     let reasons = Reasons {
         drink: held(Topic::Drink),
         merriment: held(Topic::Merriment),

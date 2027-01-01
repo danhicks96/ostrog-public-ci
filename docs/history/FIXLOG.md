@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-two-voices.md:423a1863f790459a6a4bf066fcb8cd8b0bb08f4920ec9c6f64a8bced3e34e0f1 -->
+## 2027-01-01 — Choose both sides of a conversation before either hears the other
+
+- Symptom: A trusted listener with no view could immediately repeat the speaker's own claim and make the speaker more certain. A later repetition could crowd out an opinion the listener actually held independently.
+- Cause: The second person chose from beliefs already updated by the first statement. Choosing a topic also ignored whether the listener had supplied it.
+- Fix: Choose each person's statement from their own earlier views. Keep the signed stance and its canonical topic, skip a direct return to the person who supplied it and then let both listeners respond. A malformed or future view invalidates that speaker’s request.
+- Guard: The conviction tests cover both speaking orders, independent agreement, a later exchange across save and reload, the exact strength threshold, a future input and a reversed topic list.
+
 <!-- fixlog:2027-01-01-simulation-stop.md:5cec7ddc239d700ce6a5b6082a822433be316dd3a54196251c441b1a1222391b -->
 ## 2027-01-01 — Finish queued simulation work when the stepper is dropped
 
