@@ -58,6 +58,70 @@ fn berry(w: &mut World, i: usize, pos: TilePos) {
     );
 }
 
+#[test]
+fn only_a_living_available_partner_can_exchange_news() {
+    use hf_sim::events::EventKind;
+    #[derive(Clone, Copy, Debug)]
+    enum Partner {
+        Here,
+        Far,
+        Dead,
+        Down,
+    }
+    for consent in [false, true] {
+        for partner in [Partner::Here, Partner::Far, Partner::Dead, Partner::Down] {
+            let (mut w, [a, b, _]) = valley();
+            w.policy.cooperation = consent;
+            let (x, y) = (w.agents[a].id, w.agents[b].id);
+            let first = HOME.offset(4, 0, 0);
+            let second = HOME.offset(6, 0, 0);
+            berry(&mut w, a, first);
+            berry(&mut w, b, second);
+            for (n, other) in [(a, y), (b, x)] {
+                let p = &mut w.agents[n];
+                p.needs.rest = 0.8;
+                p.needs.thirst = 0.8;
+                p.needs.warmth = 0.8;
+                p.relate(other, 0.9, 0.5, w.meta.tick);
+                p.activity = Activity::Talking {
+                    with: other,
+                    ticks_left: 1,
+                };
+            }
+            // Both people had joined. Only the last instant of contact differs.
+            match partner {
+                Partner::Here => {}
+                Partner::Far => w.agents[b].pos = HOME.offset(3, 0, 0),
+                Partner::Dead => hf_sim::systems::life::die(&mut w, y, "a wound".into()),
+                Partner::Down => {
+                    w.agents[b].activity = Activity::Down {
+                        until: w.meta.tick + 100,
+                    }
+                }
+            }
+            assert!(w.agents[a]
+                .knowledge
+                .get(Known::FoodPlant(second))
+                .is_none());
+            assert!(w.agents[b].knowledge.get(Known::FoodPlant(first)).is_none());
+            let start = w.events.pending.len();
+            act::step(&mut w);
+            let met = w.events.pending[start..]
+                .iter()
+                .any(|e| matches!(e.kind, EventKind::Talked { .. }));
+            let yes = matches!(partner, Partner::Here);
+            assert_eq!(met, yes, "{consent} {partner:?}");
+            for (i, at) in [(a, second), (b, first)] {
+                assert_eq!(
+                    w.agents[i].knowledge.get(Known::FoodPlant(at)).is_some(),
+                    yes,
+                    "{consent} {partner:?} {i}"
+                );
+            }
+        }
+    }
+}
+
 fn pick(w: &mut World, i: usize, pos: TilePos, fruit: f32) {
     w.plants.retain(|p| p.pos != pos);
     let mut plant = Plant::new(pos, PlantKind::BerryBush, 1.0, 1);
