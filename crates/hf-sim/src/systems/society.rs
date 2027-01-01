@@ -627,6 +627,9 @@ pub fn returned_meet(w: &mut World) {
 /// longer here.
 pub fn leave_valley(w: &mut World, i: usize) {
     let id = w.agents[i].id;
+    // Settle only this person's admitted local trade cargo at their actual location.
+    // Other goods remain subject to the ordinary carried-off rule below.
+    stop_local_trade_before_departure(w, id);
     super::work::interrupt_cargo(w, i);
     w.reservations.release_all(id);
     let carried: Vec<(crate::ids::ItemId, u32)> = w
@@ -1125,89 +1128,475 @@ fn trade(w: &mut World) {
             let receive = kinds.iter().copied().find(|k| {
                 *k != give && returns(stock(w, b_home, *k), b_pop, stock(w, a_home, *k), a_pop)
             });
-            // Carrier: an idle member of A who can reach B's home.
-            let members = alive_members(w, a_id);
-            let Some(carrier) = members.iter().copied().find(|m| {
-                let a = w.agents.iter().find(|a| a.id == *m).unwrap();
-                !a.activity.is_asleep()
-                    && !matches!(
-                        a.activity,
-                        Activity::Working { .. }
-                            | Activity::Eating { .. }
-                            | Activity::Foraging { .. }
-                    )
-                    && w.nav
-                        .as_ref()
-                        .map(|n| n.reach(a.pos, b_home))
-                        .unwrap_or(false)
-            }) else {
-                if std::env::var("HF_TRACE_SOCIETY").is_ok() {
-                    eprintln!("TRADE no carrier for give {:?}", give);
-                }
-                continue;
-            };
-            // Move the goods: take from A's stacks near home, place at B's home; and back.
-            let amount = 8u32;
-            let load = take_items(w, a_home, give, amount);
-            let moved = load.n;
-            if moved == 0 {
-                continue;
+            if start_local_trade(w, a_id, a_home, b_id, b_home, give, receive) {
+                return;
             }
-            w.create_item_of(
-                give,
-                load.material,
-                moved,
-                ItemPlace::Ground(b_home.offset(1, 1, 0)),
-                load.quality,
-                "trade",
-            );
-            let mut received_txt = "nothing".to_string();
-            if let Some(rk) = receive {
-                let load = take_items(w, b_home, rk, amount);
-                let back = load.n;
-                if back > 0 {
-                    w.create_item_of(
-                        rk,
-                        load.material,
-                        back,
-                        ItemPlace::Ground(a_home.offset(1, 1, 0)),
-                        load.quality,
-                        "trade",
-                    );
-                    received_txt = format!("{back} {}", kind_name(rk));
-                }
-            }
-            if let Some(i) = w.agents.iter().position(|a| a.id == carrier) {
-                // The carrier walks there and back (visible), then resumes life.
-                w.agents[i].activity = Activity::Wandering { to: b_home };
-                let _ = w.path_agent_to(i, b_home);
-                w.agents[i].practise(Skill::Hauling, 1.0, &mut w.skill_gains);
-                w.agents[i].remember(
-                    tick,
-                    crate::mind::MemKind::Discovery,
-                    crate::mind::Subject::Place(b_home),
-                    0.3,
-                    0.5,
-                    None,
-                );
-            }
-            if let Some(c) = w.communities.iter_mut().find(|c| c.id == a_id) {
-                c.last_trade = tick;
-            }
-            w.events.push(
-                tick,
-                Some(a_home),
-                Severity::Major,
-                EventKind::Traded {
-                    from: a_id,
-                    to: b_id,
-                    carrier,
-                    gave: format!("{moved} {}", kind_name(give)),
-                    received: received_txt,
-                },
-            );
-            return;
         }
+    }
+}
+
+// The local transfer path uses optimistic lot selection, not long-lived work leases.
+use crate::mind::Stay;
+use crate::society::{LocalTrade, LocalTradeInterruption, LocalTradeLot, LocalTradePhase};
+
+fn near(a: TilePos, b: TilePos) -> bool {
+    a.z == b.z && a.dist(b) <= 1
+}
+
+fn eligible(w: &World, lot: LocalTradeLot) -> bool {
+    w.items.iter().any(|it| {
+        it.id == lot.item
+            && it.kind == lot.kind
+            && it.material == lot.material
+            && it.quality.to_bits() == lot.quality.to_bits()
+            && it.count >= lot.count
+            && it.place == ItemPlace::Ground(lot.at)
+            && it.story.is_none()
+            && it.kept_by.is_none()
+            && crate::trade::sound(it)
+            && w.reservations
+                .holder(crate::work::ResKey::Item(it.id))
+                .is_none()
+            && super::plants::spare_seed(w, lot.at, it.id, it.kind, it.material, None) >= lot.count
+    })
+}
+
+fn select_lot(
+    w: &World,
+    home: TilePos,
+    kind: ItemKind,
+    meet: Option<TilePos>,
+) -> Option<LocalTradeLot> {
+    w.items
+        .iter()
+        .filter_map(|it| {
+            let ItemPlace::Ground(at) = it.place else {
+                return None;
+            };
+            if it.kind != kind
+                || at.z != home.z
+                || at.dist(home) > 18
+                || meet.is_some_and(|p| !near(p, at))
+            {
+                return None;
+            }
+            let count = it.count.min(8).min(super::plants::spare_seed(
+                w,
+                at,
+                it.id,
+                kind,
+                it.material,
+                None,
+            ));
+            if count == 0 {
+                return None;
+            }
+            let lot = LocalTradeLot {
+                item: it.id,
+                at,
+                count,
+                kind,
+                material: it.material,
+                quality: it.quality,
+            };
+            eligible(w, lot).then_some(lot)
+        })
+        .min_by_key(|lot| lot.item)
+}
+
+// Only a physical adjacent pickup is allowed, preserving exact identity on whole moves
+// and every material/quality/spoil/flood field on actual splits.
+fn pickup(w: &mut World, actor: AgentId, here: TilePos, lot: &mut LocalTradeLot) -> bool {
+    if !near(here, lot.at) || !eligible(w, *lot) {
+        return false;
+    }
+    let ix = w
+        .items
+        .iter()
+        .position(|it| it.id == lot.item)
+        .expect("validated ground lot");
+    if w.items[ix].count == lot.count {
+        w.items[ix].place = ItemPlace::Carried(actor);
+    } else {
+        let mut split = w.items[ix].clone();
+        split.id = w.alloc_item_id();
+        split.count = lot.count;
+        split.place = ItemPlace::Carried(actor);
+        w.items[ix].count -= lot.count;
+        lot.item = split.id;
+        w.items.push(split);
+    }
+    true
+}
+
+fn carried(w: &World, actor: AgentId, lot: LocalTradeLot) -> Option<usize> {
+    w.items.iter().position(|it| {
+        it.id == lot.item
+            && it.place == ItemPlace::Carried(actor)
+            && it.count == lot.count
+            && it.kind == lot.kind
+            && it.material == lot.material
+            && it.quality.to_bits() == lot.quality.to_bits()
+            && crate::trade::sound(it)
+    })
+}
+
+fn marked(a: &crate::agents::Agent, target: TilePos) -> bool {
+    match &a.activity {
+        Activity::Going { to, then } => {
+            *to == target
+                && matches!(
+                    **then,
+                    Activity::Staying {
+                        why: Stay::Trading,
+                        ..
+                    }
+                )
+        }
+        Activity::Staying {
+            why: Stay::Trading, ..
+        } => true,
+        _ => false,
+    }
+}
+fn route(w: &mut World, i: usize, target: TilePos) -> bool {
+    if !w.grid.walkable(target) || !w.path_agent_to(i, target) {
+        return false;
+    }
+    w.agents[i].activity = Activity::Going {
+        to: target,
+        then: Box::new(Activity::Staying {
+            why: Stay::Trading,
+            ticks_left: 2,
+        }),
+    };
+    w.agents[i].activity_ticks = 0;
+    true
+}
+fn eligible_local_carrier(a: &crate::agents::Agent, from: CommunityId) -> bool {
+    a.alive
+        && a.species == Species::Person
+        && a.community == Some(from)
+        && !a.leaving
+        && a.caravan.is_none()
+        && a.journey.is_none()
+        && a.held.is_none()
+        && a.band.is_none()
+}
+
+fn start_local_trade(
+    w: &mut World,
+    from: CommunityId,
+    a_home: TilePos,
+    to: CommunityId,
+    b_home: TilePos,
+    give: ItemKind,
+    receive: Option<ItemKind>,
+) -> bool {
+    let meet = b_home.offset(1, 1, 0);
+    let back = a_home.offset(1, 1, 0);
+    if !w.grid.walkable(meet) || !w.grid.walkable(back) {
+        return false;
+    }
+    let Some(outbound) = select_lot(w, a_home, give, None) else {
+        return false;
+    };
+    let payment = match receive {
+        Some(kind) => match select_lot(w, b_home, kind, Some(meet)) {
+            Some(lot) => Some(lot),
+            None => return false,
+        },
+        None => None,
+    };
+    let Some(ci) = w
+        .communities
+        .iter()
+        .position(|c| c.id == from && !c.dissolved && c.pending_local_trade.is_none())
+    else {
+        return false;
+    };
+    let members = alive_members(w, from);
+    for actor in members {
+        if w.communities.iter().any(|c| {
+            c.pending_local_trade.as_ref().is_some_and(|t| {
+                t.carrier == actor
+                    || t.outbound.item == outbound.item
+                    || t.payment.is_some_and(|q| q.item == outbound.item)
+                    || payment.is_some_and(|p| {
+                        t.outbound.item == p.item || t.payment.is_some_and(|q| q.item == p.item)
+                    })
+            })
+        }) {
+            continue;
+        }
+        let Some(i) = w.agents.iter().position(|a| {
+            a.id == actor
+                && eligible_local_carrier(a, from)
+                && a.activity.is_free_to_walk_off()
+                && !a.is_moving()
+        }) else {
+            continue;
+        };
+        // Select an actual walkable source-adjacent tile deterministically, and require route acceptance.
+        let mut found = None;
+        for (dx, dy) in [
+            (0, 0),
+            (-1, 0),
+            (0, -1),
+            (1, 0),
+            (0, 1),
+            (-1, -1),
+            (1, -1),
+            (-1, 1),
+            (1, 1),
+        ] {
+            let p = outbound.at.offset(dx, dy, 0);
+            if route(w, i, p) {
+                found = Some(p);
+                break;
+            }
+        }
+        let Some(target) = found else { continue };
+        w.communities[ci].pending_local_trade = Some(LocalTrade {
+            to,
+            source_home: a_home,
+            buyer_home: b_home,
+            carrier: actor,
+            started: w.meta.tick,
+            phase: LocalTradePhase::Pickup,
+            target,
+            outbound,
+            payment,
+            delivered_at: None,
+        });
+        return true;
+    }
+    false
+}
+fn stop_local_trade_before_departure(w: &mut World, actor: AgentId) {
+    if let Some(ci) = w.communities.iter().position(|c| {
+        c.pending_local_trade
+            .as_ref()
+            .is_some_and(|t| t.carrier == actor)
+    }) {
+        if let Some(trip) = w.communities[ci].pending_local_trade.take() {
+            stop_trade(w, ci, trip, "carrier leaving valley");
+        }
+    }
+}
+fn stop_trade(w: &mut World, ci: usize, trip: LocalTrade, reason: &str) {
+    let i = w.agents.iter().position(|a| a.id == trip.carrier);
+    let at = i.map(|i| w.agents[i].pos);
+    let cargo = match trip.phase {
+        LocalTradePhase::Pickup => None,
+        LocalTradePhase::Outbound => Some(trip.outbound),
+        LocalTradePhase::Return => trip.payment,
+    };
+    let mut dropped_count = 0;
+    if let (Some(at), Some(cargo)) = (at, cargo) {
+        if let Some(it) = w
+            .items
+            .iter_mut()
+            .find(|it| it.id == cargo.item && it.place == ItemPlace::Carried(trip.carrier))
+        {
+            dropped_count = it.count;
+            it.place = ItemPlace::Ground(at);
+        }
+    }
+    let disposition = cargo.map(|lot| {
+        use crate::society::LocalTradeDisposition;
+        match w.items.iter().find(|it| it.id == lot.item) {
+            Some(it) => LocalTradeDisposition::Observed {
+                item: it.id,
+                place: it.place,
+                count: it.count,
+            },
+            None => LocalTradeDisposition::AbsentFromLocalItems { item: lot.item },
+        }
+    });
+    // Leave a legitimate replacement activity alone. Death/away custody stays with native owner.
+    if let Some(i) = i {
+        if w.agents[i].alive && marked(&w.agents[i], trip.target) {
+            w.agents[i].activity = Activity::Idle;
+            w.agents[i].path.clear();
+        }
+    }
+    if trip.phase != LocalTradePhase::Pickup {
+        w.communities[ci]
+            .local_trade_interruptions
+            .push(LocalTradeInterruption {
+                trip,
+                tick: w.meta.tick,
+                at,
+                dropped_count,
+                disposition,
+                reason: reason.into(),
+            });
+    }
+}
+fn complete_trade(w: &mut World, ci: usize, i: usize, trip: LocalTrade) {
+    let tick = w.meta.tick;
+    let from = w.communities[ci].id;
+    let received = trip.payment.map_or("nothing".to_string(), |p| {
+        format!("{} {}", p.count, kind_name(p.kind))
+    });
+    w.agents[i].activity = Activity::Idle;
+    w.agents[i].path.clear();
+    w.agents[i].practise(Skill::Hauling, 1., &mut w.skill_gains);
+    w.communities[ci].last_trade = tick;
+    w.events.push(
+        tick,
+        Some(trip.source_home),
+        Severity::Major,
+        EventKind::Traded {
+            from,
+            to: trip.to,
+            carrier: trip.carrier,
+            gave: format!("{} {}", trip.outbound.count, kind_name(trip.outbound.kind)),
+            received,
+        },
+    );
+}
+// Only active trips are inspected (bounded one per source/actor). Execute after movement/life.
+pub fn reconcile_local_trades(w: &mut World) {
+    let active: Vec<_> = w
+        .communities
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| c.pending_local_trade.as_ref().map(|_| i))
+        .collect();
+    for ci in active {
+        let Some(mut t) = w.communities[ci].pending_local_trade.take() else {
+            continue;
+        };
+        let valid_homes = !w.communities[ci].dissolved
+            && w.communities[ci].home == t.source_home
+            && w.communities
+                .iter()
+                .any(|c| c.id == t.to && !c.dissolved && c.home == t.buyer_home);
+        let i = w.agents.iter().position(|a| {
+            a.id == t.carrier && a.alive && a.community == Some(w.communities[ci].id)
+        });
+        let Some(i) = i else {
+            stop_trade(w, ci, t, "carrier unavailable");
+            continue;
+        };
+        // A legacy/resumed transient physical mismatch is reconciled, not
+        // accepted as a completed receipt. The phase itself must be coherent.
+        let coherent_phase = match t.phase {
+            LocalTradePhase::Pickup => t.delivered_at.is_none() && near(t.target, t.outbound.at),
+            LocalTradePhase::Outbound => {
+                t.delivered_at.is_none() && t.target == t.buyer_home.offset(1, 1, 0)
+            }
+            LocalTradePhase::Return => {
+                t.payment.is_some()
+                    && t.delivered_at
+                        .is_some_and(|tick| tick >= t.started && tick <= w.meta.tick)
+                    && t.target == t.source_home.offset(1, 1, 0)
+            }
+        };
+        if !valid_homes
+            || !coherent_phase
+            || !eligible_local_carrier(&w.agents[i], w.communities[ci].id)
+            || w.meta.tick.saturating_sub(t.started) > 2 * TICKS_PER_DAY
+            || !marked(&w.agents[i], t.target)
+            || w.agents[i].path_blocked
+        {
+            stop_trade(w, ci, t, "route or community interrupted");
+            continue;
+        }
+        let actual_cargo = match t.phase {
+            LocalTradePhase::Pickup => None,
+            LocalTradePhase::Outbound => Some(t.outbound),
+            LocalTradePhase::Return => t.payment,
+        };
+        if actual_cargo.is_some_and(|lot| carried(w, t.carrier, lot).is_none()) {
+            stop_trade(w, ci, t, "carried lot changed during route");
+            continue;
+        }
+        // A route is not proof of arrival. Only an actual settled marker at the waypoint qualifies.
+        let here = w.agents[i].pos;
+        if w.agents[i].is_moving()
+            || !matches!(
+                w.agents[i].activity,
+                Activity::Staying {
+                    why: Stay::Trading,
+                    ..
+                }
+            )
+            || !near(here, t.target)
+        {
+            w.communities[ci].pending_local_trade = Some(t);
+            continue;
+        }
+        match t.phase {
+            LocalTradePhase::Pickup => {
+                if !pickup(w, t.carrier, here, &mut t.outbound) {
+                    stop_trade(w, ci, t, "pickup refused");
+                    continue;
+                }
+                t.phase = LocalTradePhase::Outbound;
+                t.target = t.buyer_home.offset(1, 1, 0);
+                if !route(w, i, t.target) {
+                    stop_trade(w, ci, t, "outbound route refused");
+                    continue;
+                }
+            }
+            LocalTradePhase::Outbound => {
+                let Some(ix) = carried(w, t.carrier, t.outbound) else {
+                    stop_trade(w, ci, t, "outbound lot changed");
+                    continue;
+                };
+                let delivery = t.buyer_home.offset(1, 1, 0);
+                if !near(here, delivery) || !w.grid.walkable(delivery) {
+                    stop_trade(w, ci, t, "buyer location inaccessible");
+                    continue;
+                }
+                if let Some(mut payment) = t.payment {
+                    if !near(here, payment.at) || !eligible(w, payment) {
+                        stop_trade(w, ci, t, "reciprocal lot refused");
+                        continue;
+                    }
+                    // Both preconditions checked synchronously before either side effects a trade.
+                    if !pickup(w, t.carrier, here, &mut payment) {
+                        stop_trade(w, ci, t, "reciprocal pickup refused");
+                        continue;
+                    }
+                    w.items[ix].place = ItemPlace::Ground(delivery);
+                    t.payment = Some(payment);
+                    t.delivered_at = Some(w.meta.tick);
+                    t.phase = LocalTradePhase::Return;
+                    t.target = t.source_home.offset(1, 1, 0);
+                    if !route(w, i, t.target) {
+                        stop_trade(w, ci, t, "return route refused after physical exchange");
+                        continue;
+                    }
+                } else {
+                    w.items[ix].place = ItemPlace::Ground(delivery);
+                    complete_trade(w, ci, i, t);
+                    continue;
+                }
+            }
+            LocalTradePhase::Return => {
+                let Some(payment) = t.payment else {
+                    stop_trade(w, ci, t, "missing planned payment");
+                    continue;
+                };
+                let Some(ix) = carried(w, t.carrier, payment) else {
+                    stop_trade(w, ci, t, "return lot changed");
+                    continue;
+                };
+                let receipt = t.source_home.offset(1, 1, 0);
+                if !near(here, receipt) || !w.grid.walkable(receipt) {
+                    stop_trade(w, ci, t, "return location inaccessible");
+                    continue;
+                }
+                w.items[ix].place = ItemPlace::Ground(receipt);
+                complete_trade(w, ci, i, t);
+                continue;
+            }
+        }
+        w.communities[ci].pending_local_trade = Some(t);
     }
 }
 

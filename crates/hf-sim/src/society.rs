@@ -80,6 +80,62 @@ impl UpperStoreyReason {
     }
 }
 
+/// A local trade refers to real lots, never an aggregate material reconstruction.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct LocalTradeLot {
+    pub item: crate::ids::ItemId,
+    pub at: TilePos,
+    pub count: u32,
+    pub kind: crate::items::ItemKind,
+    pub material: crate::world::Material,
+    pub quality: f32,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum LocalTradePhase {
+    Pickup,
+    Outbound,
+    Return,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LocalTrade {
+    pub to: CommunityId,
+    pub source_home: TilePos,
+    pub buyer_home: TilePos,
+    pub carrier: AgentId,
+    pub started: u64,
+    pub phase: LocalTradePhase,
+    pub target: TilePos,
+    pub outbound: LocalTradeLot,
+    pub payment: Option<LocalTradeLot>,
+    /// Actual buyer handover, not a prediction or reservation.
+    pub delivered_at: Option<u64>,
+}
+/// Actual local disposition of the identified carried lot after reconciliation.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum LocalTradeDisposition {
+    Observed {
+        item: crate::ids::ItemId,
+        place: crate::items::ItemPlace,
+        count: u32,
+    },
+    AbsentFromLocalItems {
+        item: crate::ids::ItemId,
+    },
+}
+/// A real partial trade must survive a later interruption without pretending
+/// that the outbound goods were returned or the reciprocal receipt completed.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LocalTradeInterruption {
+    pub trip: LocalTrade,
+    pub tick: u64,
+    pub at: Option<TilePos>,
+    /// Count placed down by stop_trade itself, not a claim that zero means destroyed.
+    pub dropped_count: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disposition: Option<LocalTradeDisposition>,
+    pub reason: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Community {
     pub id: CommunityId,
@@ -242,6 +298,11 @@ pub struct Community {
     /// without a known speaker do not supply evidence for a new telling.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub food_advice: Vec<crate::culture::FoodAdvice>,
+    /// Physical local trade, absent in older saves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_local_trade: Option<LocalTrade>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub local_trade_interruptions: Vec<LocalTradeInterruption>,
 }
 
 /// The need behind a suggestion. Saved variants are append-only.
@@ -396,6 +457,8 @@ impl Community {
             proposals: Vec::new(),
             dropped_proposals: Vec::new(),
             food_advice: Vec::new(),
+            pending_local_trade: None,
+            local_trade_interruptions: Vec::new(),
         }
     }
 }
