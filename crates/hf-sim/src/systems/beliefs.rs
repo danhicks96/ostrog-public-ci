@@ -284,14 +284,7 @@ impl World {
             a.alive && a.species == crate::agents::Species::Person && a.community.is_some()
         }) {
             for (t, s) in held {
-                // A shared belief joins what their own life taught them rather than erasing it.
-                let own = a.beliefs.get(*t).map(|b| (b.stance, b.confidence));
-                let (stance, conf) = match own {
-                    Some((o, c)) => ((o * c + s * 0.6) / (c + 0.6), (c + 0.6).min(0.9)),
-                    None => (*s, 0.6),
-                };
-                a.beliefs
-                    .hold(*t, stance, conf, Source::Ideology(choice), tick);
+                a.beliefs.join_ideology(*t, *s, choice, tick);
             }
         }
     }

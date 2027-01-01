@@ -38,6 +38,15 @@ pub enum Source {
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Revision {
+    /// Latest contributing input, separate from the start of the belief.
+    pub at: u64,
+    /// One directly held position can cite its actual source. If several
+    /// inputs have changed it the source list alone cannot identify one.
+    pub direct: Option<Source>,
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Belief {
     pub topic: Topic,
     /// -1..1, meaning per `Topic`.
@@ -47,6 +56,29 @@ pub struct Belief {
     /// Newest last, at most MAX_SOURCES.
     pub sources: Vec<Source>,
     pub since: u64,
+    /// Unknown in older saves. Keep the belief without inventing its cause.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<Revision>,
+}
+
+impl Belief {
+    pub fn direct_source(&self) -> Option<Source> {
+        self.revision
+            .as_ref()?
+            .direct
+            .filter(|s| self.sources.contains(s))
+    }
+
+    fn blended(&mut self, now: u64) {
+        let at = self.revision.as_ref().map_or(now, |r| r.at.max(now));
+        self.revision = Some(Revision { at, direct: None });
+    }
+
+    fn changed(&mut self, before: (f32, f32), now: u64) {
+        if before != (self.stance, self.confidence) {
+            self.blended(now);
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -75,6 +107,9 @@ impl Beliefs {
             b.sources.push(s);
             if b.sources.len() > MAX_SOURCES {
                 b.sources.remove(0);
+                if let Some(revision) = &mut b.revision {
+                    revision.direct = revision.direct.filter(|s| b.sources.contains(s));
+                }
             }
         }
     }
@@ -86,6 +121,10 @@ impl Beliefs {
         if let Some(b) = self.list.iter_mut().find(|b| b.topic == t) {
             b.stance = stance;
             b.confidence = confidence;
+            b.revision = Some(Revision {
+                at: now,
+                direct: Some(source),
+            });
             Self::add_source(b, source);
         } else {
             self.list.push(Belief {
@@ -94,9 +133,29 @@ impl Beliefs {
                 confidence,
                 sources: vec![source],
                 since: now,
+                revision: Some(Revision {
+                    at: now,
+                    direct: Some(source),
+                }),
             });
             self.list.sort_by_key(|b| b.topic);
         }
+    }
+
+    /// A founding declaration can supply a new position by itself. When
+    /// someone already has a view, keep both inputs in the history. The
+    /// declaration may even have argued against the resulting position.
+    pub(crate) fn join_ideology(&mut self, t: Topic, stance: f32, choice: EventId, now: u64) {
+        let source = Source::Ideology(choice);
+        let Some(b) = self.list.iter_mut().find(|b| b.topic == t) else {
+            self.hold(t, stance, 0.6, source, now);
+            return;
+        };
+        let c = b.confidence;
+        b.stance = ((b.stance * c + stance * 0.6) / (c + 0.6)).clamp(-1.0, 1.0);
+        b.confidence = (c + 0.6).min(0.9).clamp(0.0, 1.0);
+        b.blended(now);
+        Self::add_source(b, source);
     }
 
     /// Something happened that bears on `t`, pointing toward `toward` (-1..1) with `force`
@@ -107,6 +166,7 @@ impl Beliefs {
         let force = force.clamp(0.0, 1.0);
         match self.list.iter_mut().find(|b| b.topic == t) {
             Some(b) => {
+                let before = (b.stance, b.confidence);
                 let agrees = (b.stance >= 0.0) == (toward >= 0.0);
                 b.stance = (b.stance + (toward - b.stance) * force * (1.0 - 0.5 * b.confidence))
                     .clamp(-1.0, 1.0);
@@ -115,6 +175,7 @@ impl Beliefs {
                 } else {
                     (b.confidence - 0.2 * force).max(0.05)
                 };
+                b.changed(before, now);
                 Self::add_source(b, source);
             }
             None => self.hold(t, toward * force.sqrt(), 0.2 + 0.3 * force, source, now),
@@ -130,6 +191,7 @@ impl Beliefs {
                 // #1941: a teller already among the sources is an echo, not new evidence. The
                 // retelling still leans the listener a little, but cannot make them surer, so
                 // one trusted voice cannot talk a belief up to certainty on its own.
+                let before = (b.stance, b.confidence);
                 let echo = b.sources.contains(&Source::Person(teller));
                 // Certainty never shuts out credible contrary testimony entirely.
                 let open = (1.0 - b.confidence).max(MIN_OPEN);
@@ -138,6 +200,7 @@ impl Beliefs {
                 if !echo && (b.stance >= 0.0) == (teller_stance >= 0.0) {
                     b.confidence = (b.confidence + 0.03 * trust).min(1.0);
                 }
+                b.changed(before, now);
                 Self::add_source(b, Source::Person(teller));
             }
             None if trust > 0.2 => self.hold(
