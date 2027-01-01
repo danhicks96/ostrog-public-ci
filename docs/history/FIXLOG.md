@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-portal-draws.md:eca3a41d2cb7c0c52043b651bacdb9a958b9fc7ec5afdb745bc2538c52dd10e8 -->
+## 2027-01-01 — Separate the morning effects at the stone
+
+- Symptom: Who was asleep could change what came through the portal and where a patch of unseasonable weather appeared.
+- Cause: The dream, the possession and the weather drew from one sequence. The number of draws depended on which memories and makers were available.
+- Fix: Keep the original dream sequence. Give possessions and weather independent draws keyed to the world and tick. Existing records and saved effects stay in place. Future possessions and weather may differ from an earlier build on the same seed.
+- Guard: Vary only sleep on 64 independent morning cuts. Compare actual owners, goods, locations and weather, check that real dreams occur and repeat after saving and restoring.
+
 <!-- fixlog:2026-12-31-history-cuts.md:9ec1a0c3546e161a4a5643d0f181b8b7b2cbc5c2a05cbc42bf7ba43efd67130a -->
 ## 2026-12-31 — Show completed history as the region is built
 

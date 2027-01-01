@@ -178,16 +178,20 @@ pub fn step(w: &mut World) {
     if w.thin.quieted {
         return;
     }
-    let mut r = stream(w.meta.seed, &[purpose::THIN, tick]);
+    // Each effect draws independently. A sleeper or a missing maker can
+    // change how many draws its own effect needs.
     let st = w.thin.strength;
-    if r.gen_bool((0.4 * st) as f64) {
-        shared_dream(w, s, &mut r);
+    let mut dream = stream(w.meta.seed, &[purpose::THIN, tick]);
+    if dream.gen_bool((0.4 * st) as f64) {
+        shared_dream(w, s, &mut dream);
     }
-    if r.gen_bool((0.3 * st) as f64) {
-        thing_from_home(w, s, &mut r);
+    let mut home = stream(w.meta.seed, &[purpose::THIN_HOME, tick]);
+    if home.gen_bool((0.3 * st) as f64) {
+        thing_from_home(w, s, &mut home);
     }
-    if r.gen_bool((0.35 * st) as f64) {
-        wrong_weather(w, s, &mut r);
+    let mut weather = stream(w.meta.seed, &[purpose::THIN_WEATHER, tick]);
+    if weather.gen_bool((0.35 * st) as f64) {
+        wrong_weather(w, s, &mut weather);
     }
     if open && st >= 0.5 && w.thin.guiding.is_none() {
         // The living lost: one is drawn back toward the stone.
