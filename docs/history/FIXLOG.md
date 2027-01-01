@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-simulation-stop.md:5cec7ddc239d700ce6a5b6082a822433be316dd3a54196251c441b1a1222391b -->
+## 2027-01-01 — Finish queued simulation work when the stepper is dropped
+
+- Symptom: After a completed batch returned, an old world could remain owned by the step thread even after the host released the stepper.
+- Cause: A completed batch and a request to discard the previous snapshot are separate messages. The host had no handle to wait for the thread.
+- Fix: Send a stop after accepted work and join that thread before returning. Both channels are unbounded, so an unread result cannot block the worker. A worker that has already failed keeps its existing error path.
+- Guard: The stepper test runs twenty ticks, receives the result, queues release of the snapshot and drops the stepper. The previous snapshot must have no remaining owner.
+
 <!-- fixlog:2027-01-01-brewing-proposals.md:a3989d0901a10cbed7b4c8f9d901ef2f2c74d0d7427e405023fb5eb489e0e71f -->
 ## 2027-01-01 — Keep a brewing proposal with its actual reason
 
