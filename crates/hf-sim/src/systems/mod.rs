@@ -93,6 +93,7 @@ pub const PIPELINE: &[Stage] = &[
     ("searches", crate::opening::resolve_pending_searches), // whoever went looking has arrived, or given up
     ("reunions", crate::opening::reunite), // the lost and the party meeting by sight
     ("life", life::step),
+    ("local_trade_receipts", society::reconcile_local_trades),
     ("rites", rites::step), // the dead laid to rest once someone has come to them (C68)
     ("health", health::step),
     ("feel", feel::step), // feelings fade; the strong carried as thoughts
