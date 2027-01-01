@@ -148,6 +148,8 @@ enum Msg {
     Run(Box<Core>, u64),
     /// An old snapshot, dropped here so freeing a world never costs the main thread.
     Drop(Arc<Snapshot>),
+    /// Finish work already accepted before the host goes away.
+    Stop,
 }
 
 /// The step thread is gone, and the batch it had in hand with it, session and all (#1458).
@@ -158,14 +160,28 @@ pub(crate) struct WorkerDied;
 pub(crate) struct SimThread {
     tx: Sender<Msg>,
     rx: Receiver<Done>,
+    worker: Option<std::thread::JoinHandle<()>>,
     pub in_flight: bool,
+}
+
+impl Drop for SimThread {
+    fn drop(&mut self) {
+        // A sync takes the last result, but releasing the previous snapshot
+        // is a separate message. Neither job may outlive the extension. Both
+        // channels are unbounded, so an unread result cannot block shutdown.
+        let _ = self.tx.send(Msg::Stop);
+        if let Some(worker) = self.worker.take() {
+            // An already failed worker must not panic again during teardown.
+            let _ = worker.join();
+        }
+    }
 }
 
 impl SimThread {
     pub fn spawn() -> SimThread {
         let (tx, jobs) = channel::<Msg>();
         let (done, rx) = channel::<Done>();
-        std::thread::Builder::new()
+        let worker = std::thread::Builder::new()
             .name("hf-sim-step".into())
             .spawn(move || {
                 for m in jobs {
@@ -190,6 +206,7 @@ impl SimThread {
                             }
                         }
                         Msg::Drop(s) => drop(s),
+                        Msg::Stop => break,
                     }
                 }
             })
@@ -197,6 +214,7 @@ impl SimThread {
         SimThread {
             tx,
             rx,
+            worker: Some(worker),
             in_flight: false,
         }
     }
@@ -435,5 +453,28 @@ mod tests {
         );
         let why = d.core.failed.expect("the failure comes home");
         assert!(why.contains("UNIQUE constraint failed"), "{why}");
+    }
+
+    #[test]
+    fn finishing_the_last_synced_batch_releases_the_prior_snapshot() {
+        let c = core(3);
+        let tick = c.session.world.tick();
+        let previous = Arc::new(Snapshot {
+            world: c.session.world.clone(),
+            bodies: c.bodies.clone(),
+        });
+        let witness = Arc::downgrade(&previous);
+        let mut worker = SimThread::spawn();
+        worker.send(c, 20);
+        let d = worker.wait().unwrap().unwrap();
+        assert_eq!(d.core.session.world.tick(), tick + 20);
+        assert!(d.core.failed.is_none());
+        worker.discard(previous);
+        drop(worker);
+        assert_eq!(
+            witness.strong_count(),
+            0,
+            "still holding the previous world"
+        );
     }
 }
