@@ -218,11 +218,48 @@ pub fn held_words(t: Topic, s: f32) -> String {
     words.to_string()
 }
 
+/// Read-only cuts from the single setup pass. These stages run in computation
+/// order. Realm and local years are different clocks, and archive work is by
+/// region. Even the last year leaves materialization and publication outstanding.
+pub enum SetupCut<'a> {
+    Map {
+        terrain: &'a crate::realm::RealmMap,
+        region: usize,
+    },
+    Terrain,
+    Realm {
+        state: &'a crate::realm::sites::Realm,
+        rows: &'a [crate::realm::sites::RealmEvent],
+        total: u64,
+    },
+    Valley {
+        completed: u64,
+        history: &'a crate::deep::History,
+    },
+    Traces,
+    Archives {
+        completed: usize,
+        total: usize,
+    },
+    Opening,
+}
+
 impl World {
     /// Make the world a setup describes: generate the valley, let the chosen deity watch its
     /// past, bring the three through at seven on the first morning of spring, and give them
     /// what they hold in common.
     pub fn from_setup(setup: &WorldSetup) -> World {
+        Self::from_setup_observed(setup, crate::policy::DecisionPolicy::default(), &mut |_| {})
+    }
+
+    /// The same constructor used by a wizard or an unattended run. The caller
+    /// owns its generation policy before history starts. Observers receive only
+    /// data borrowed for a completed step and cannot choose the next one.
+    pub fn from_setup_observed(
+        setup: &WorldSetup,
+        policy: crate::policy::DecisionPolicy,
+        observe: &mut dyn FnMut(SetupCut<'_>),
+    ) -> World {
         let mut s = setup.clone();
         s.ancient_years = if s.lifepaths {
             s.ancient_years.min(crate::archives::MAX_YEARS)
@@ -240,6 +277,7 @@ impl World {
             s.region = Some(region);
             params = valley_params(s.seed, m, region, s.character, s.landform);
             s.character = params.character;
+            observe(SetupCut::Map { terrain: m, region });
         }
         // The clock starts at the arrival, late enough that everyone's whole life fits before
         // it (D18), the valley's own past (deep.rs) and the world's (realm/).
@@ -247,6 +285,8 @@ impl World {
             .max((years + 2) * crate::time::TICKS_PER_YEAR)
             .max((s.realm_years.max(years) + s.ancient_years + 2) * crate::time::TICKS_PER_YEAR);
         let mut w = World::generate_at(s.seed, params, epoch);
+        w.policy = policy;
+        observe(SetupCut::Terrain);
         // The species generated for this world (P6), before its peoples are drawn.
         w.generated = crate::species::generate(
             s.seed,
@@ -259,13 +299,20 @@ impl World {
         w.meta.setup = Some(s.clone());
         w.meta.lives = s.lifepaths.then(Default::default);
         if let (Some(m), Some(region)) = (&map, s.region) {
-            let (realm, events) = crate::realm::sites::run_with(
+            let (realm, events) = crate::realm::sites::run_observed(
                 s.seed,
                 m,
                 s.realm_years as i64,
                 &[region],
                 &s.peoples,
                 &w.generated,
+                &mut |state, rows| {
+                    observe(SetupCut::Realm {
+                        state,
+                        rows,
+                        total: s.realm_years,
+                    })
+                },
             );
             let mut ids = Vec::with_capacity(events.len());
             for (tick, sev, kind) in crate::realm::chronicle::to_events(&events, realm.year, epoch)
@@ -280,9 +327,14 @@ impl World {
             w.realm.arrived = w.realm.year;
             w.realm_map = Some(m.clone());
         }
-        crate::deep::run(&mut w, years);
+        crate::deep::run_observed(&mut w, years, &mut |completed, history| {
+            observe(SetupCut::Valley { completed, history });
+        });
+        observe(SetupCut::Traces);
         w.meta.tick = epoch + 7 * crate::time::TICKS_PER_HOUR;
-        crate::archives::generate(&mut w, s.ancient_years);
+        crate::archives::generate_observed(&mut w, s.ancient_years, &mut |completed, total| {
+            observe(SetupCut::Archives { completed, total });
+        });
         w.rebuild_caches();
         // The choices were made before anyone stepped through: recorded first, at the arrival.
         let (valley, held) = s.summary(&w);
@@ -309,6 +361,7 @@ impl World {
         }
         // What the three are, as a people, from the first morning.
         crate::systems::culture::identity(&mut w);
+        observe(SetupCut::Opening);
         w
     }
 }

@@ -6300,7 +6300,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>509 strings (click to open)</summary>
+<details><summary>511 strings (click to open)</summary>
 
 | file | function | string |
 |---|---|---|
@@ -6313,8 +6313,10 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd | _ready | No save path specified |
 | godot/scripts/main.gd | _ready | None of your autosaves could be read. Existing files are untouched and automatic saving is off. |
 | godot/scripts/main.gd | _ready | A new region. Watch, or press H for history and O for settings. |
+| godot/scripts/main.gd | _startup_failed | START REFUSED (%s) |
 | godot/scripts/main.gd | _show_setup | None of your autosaves could be read. Closing keeps the existing files untouched.  |
 | godot/scripts/main.gd | _show_setup | If you begin a new region, it gets its own autosaves. |
+| godot/scripts/main.gd | _shoot_and_begin | WIZARD_SHOT world creation failed |
 | godot/scripts/main.gd | _prepare_new_autosaves | A new autosave ring could not be created. Existing files are untouched. F5 saves manually. |
 | godot/scripts/main.gd | _prepare_new_autosaves | AUTOSAVE_RECOVERY could not reserve a separate ring; original rings untouched |
 | godot/scripts/main.gd | _save_and_quit | no time left for the final checkpoint |
@@ -6828,11 +6830,10 @@ What the client prints; scripts and testers grep for these (SHOT_SAVED, SHOT_FAI
 | godot/scripts/main.gd | _ready | LOAD %s -> %s |
 | godot/scripts/main.gd | _ready | AUTOSAVE_RECOVERY unresolved; original rings untouched |
 | godot/scripts/main.gd | _ready | HUNGRY %s |
-| godot/scripts/main.gd | _fresh_world | opening failed (%s), falling back to a generated world |
 | godot/scripts/main.gd | _show_setup | AUTOSAVE_RECOVERY unresolved; original rings untouched |
 | godot/scripts/main.gd | _save_viewport | WIZARD_SHOT %s FAILED (no viewport image) |
 | godot/scripts/main.gd | _save_viewport | WIZARD_SHOT %s err %d size %s |
-| godot/scripts/main.gd | _on_setup_chosen | BEGIN REFUSED (%s) |
+| godot/scripts/main.gd | _setup_failed | BEGIN REFUSED (%s) |
 | godot/scripts/main.gd | _prepare_new_autosaves | AUTOSAVE_RECOVERY using separate ring %s |
 | godot/scripts/main.gd | _after_begin | HUNGRY %s |
 | godot/scripts/main.gd | _world_ready | IGNITE %s -> %s |

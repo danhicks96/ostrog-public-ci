@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2026-12-31-history-cuts.md:9ec1a0c3546e161a4a5643d0f181b8b7b2cbc5c2a05cbc42bf7ba43efd67130a -->
+## 2026-12-31 — Show completed history as the region is built
+
+- Symptom: The wizard paused during setup, attached the starting world, then played its past on a timer. A failed opening could silently start a different world.
+- Cause: The scene built the whole session before drawing the history screen. The presentation clock supplied the year, and a failed opening could take a second generation path.
+- Fix: Run the same setup in a worker. Publish completed years, current settlements and bounded recent events to the wizard. Require the initial chronicle write and session installation before arrival. Refuse a failed stage or opening without starting the clock or reserving new saves.
+- Guard: Compare actual annual cuts with the ordinary constructor, stall a year, fail the initial write, press early and press twice. Check the same final world and first three ticks through the live wizard. Keep review of a recorded world separate from generation.
+
 <!-- fixlog:2027-01-01-explicit-slot.md:d163ab902b5546365e16d87d0666e532d52012929d0d3954ae25d24d7ee86e9e -->
 ## 2027-01-01 — Stop when an explicit save cannot open
 

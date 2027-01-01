@@ -83,6 +83,7 @@ var hint_inspected_block := false
 var hint_used_bar := false
 ## The arrival setup screen, when this launch is a hands-on one.
 var setup_panel: Node = null
+var starting_history: Control = null
 var new_arrival := false
 var zoom_explicit := false
 var arrival_panel: PanelContainer
@@ -432,18 +433,19 @@ func _ready() -> void:
 	var review_start := (headless and not ring_arg) or stage != "" or wizard_shot_path != ""
 	var newest: String = "" if review_start else persist.select_ring(sim, not explicit_start)
 	var loaded_explicitly := false
+	var start_error := ""
 	if stage == "demo":
-		sim.stage_demo(seed_v)
+		start_error = sim.stage_demo(seed_v)
 	elif stage == "peoples":
-		sim.stage_peoples(seed_v)
+		start_error = sim.stage_peoples(seed_v)
 	elif stage == "walls":
-		sim.stage_walls(seed_v)
+		start_error = sim.stage_walls(seed_v)
 	elif stage == "homes":
-		sim.stage_homes(seed_v)
+		start_error = sim.stage_homes(seed_v)
 	elif opening_arg != "":
 		var err: String = sim.opening(seed_v, [0, 1, 2], PackedInt64Array([]), opening_arg)
 		print("opening %s -> %s" % [opening_arg, "ok" if err == "" else err])
-		if err != "": _fresh_world(seed_v)
+		start_error = err
 	elif load_requested:
 		var err: String = "No save path specified" if load_arg.is_empty() else sim.load_from(load_arg)
 		print("LOAD %s -> %s" % [load_arg, "ok" if err == "" else err])
@@ -470,12 +472,18 @@ func _ready() -> void:
 			var fixed := fixed_seed_arg or wizard_shot_path != ""
 			_show_setup(seed_v if fixed else -1)
 			return
-		_fresh_world(seed_v)
+		start_error = _fresh_world(seed_v)
+		if not start_error.is_empty():
+			_startup_failed(start_error)
+			return
 		if persist.recovery_needed:
 			_note("None of your autosaves could be read. Existing files are untouched and automatic saving is off.", 20.0)
 			print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 		elif not headless and stage == "":
 			_note("A new region. Watch, or press H for history and O for settings.", 20.0)
+	if not start_error.is_empty():
+		_startup_failed(start_error)
+		return
 	if explicit_start and not review_start and save_at_end == "" and (not load_requested or loaded_explicitly):
 		_prepare_new_autosaves()
 	if hungry_arg:
@@ -490,11 +498,18 @@ func _ready() -> void:
 ## A fresh world without the wizard (shots, footage, --fresh):
 ## the game's own start, the arrival through the portal paced steadily, not the old twelve-person
 ## test valley, which has no portal stone, no lost and no past (#104).
-func _fresh_world(s: int) -> void:
-	var err: String = sim.opening(s, [0, 1, 2], PackedInt64Array([]), "steady")
-	if err != "":
-		print("opening failed (%s), falling back to a generated world" % err)
-		sim.generate(s, false)
+func _fresh_world(s: int) -> String:
+	return sim.opening(s, [0, 1, 2], PackedInt64Array([]), "steady")
+
+# No ring, simulation step or world-ready signal can precede installation.
+func _startup_failed(error: String) -> void:
+	printerr("START REFUSED (%s)" % error)
+	if DisplayServer.get_name() == "headless" or shot_path != "" or footage_dir != "" or save_at_end != "" or stage != "":
+		set_process(false)
+		get_tree().quit(1)
+		return
+	_show_setup(seed_v)
+	setup_panel.refused(error)
 
 # The setup screen, shown before the first world exists on a hands-on launch.
 func _show_setup(seed: int) -> void:
@@ -541,6 +556,12 @@ func _shoot_and_begin() -> void:
 		_save_viewport(wizard_shot_path.replace(".png", "_%d.png" % (k + 1)))
 	if is_instance_valid(setup_panel):
 		setup_panel._begin()
+	while is_instance_valid(starting_history):
+		await get_tree().process_frame
+	if view == null:
+		printerr("WIZARD_SHOT world creation failed")
+		get_tree().quit(1)
+		return
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_save_viewport(wizard_shot_path.replace(".png", "_started.png"))
@@ -555,28 +576,47 @@ func _save_viewport(path: String) -> void:
 	print("WIZARD_SHOT %s err %d size %s" % [path, err, img.get_size()])
 
 func _on_setup_chosen(setup: Dictionary) -> void:
-	# Everything the wizard chose travels together: the deity, the depth of the past, the
-	# valley, the three whose cards were on the screen (rerolls and all), and what they hold.
-	seed_v = int(setup["seed"])
-	var err: String = sim.begin(setup)
-	if err != "":
-		# Never start a different world than the one chosen (#147): back to the wizard, at the
-		# page the trouble is on, with what went wrong.
-		print("BEGIN REFUSED (%s)" % err)
-		if is_instance_valid(setup_panel):
-			setup_panel.refused(err)
+	if is_instance_valid(starting_history):
 		return
-	new_arrival = steps == 0
-	if wizard_shot_path == "":
-		_prepare_new_autosaves()
+	var err: String = sim.start_history(setup)
+	if not err.is_empty():
+		_setup_failed(err)
+		return
+	var chosen_seed := int(setup["seed"])
 	if is_instance_valid(setup_panel):
-		setup_panel.queue_free()
-		setup_panel = null
-	# The world's years before the portal play out first, then a click comes in (#561). The
-	# wizard shot goes straight in: it photographs the arrival.
-	if wizard_shot_path == "" and _show_history_reel():
-		return
-	_after_begin()
+		setup_panel.hide()
+		setup_panel.process_mode = Node.PROCESS_MODE_DISABLED
+	var panel = HistoryReel.new()
+	starting_history = panel
+	add_child(panel)
+	panel.failed.connect(_setup_failed, CONNECT_ONE_SHOT)
+	panel.committed.connect(func():
+		seed_v = chosen_seed
+		new_arrival = steps == 0
+		if wizard_shot_path == "":
+			_prepare_new_autosaves()
+		if is_instance_valid(setup_panel):
+			setup_panel.queue_free()
+			setup_panel = null
+		# A review shot may automate the press only after the same successful commit.
+		if wizard_shot_path != "":
+			panel.call_deferred("_hurry_or_enter"), CONNECT_ONE_SHOT)
+	panel.finished.connect(func():
+		if starting_history == panel and panel.done:
+			panel.queue_free()
+			starting_history = null
+			_after_begin(), CONNECT_ONE_SHOT)
+	panel.watch(sim)
+
+func _setup_failed(error: String) -> void:
+	print("BEGIN REFUSED (%s)" % error)
+	if is_instance_valid(starting_history):
+		starting_history.queue_free()
+		starting_history = null
+	if is_instance_valid(setup_panel):
+		setup_panel.process_mode = Node.PROCESS_MODE_INHERIT
+		setup_panel.show()
+		setup_panel.refused(error)
 
 func _prepare_new_autosaves() -> void:
 	if not persist.ring_name.is_empty():
@@ -586,19 +626,6 @@ func _prepare_new_autosaves() -> void:
 	else:
 		_note("A new autosave ring could not be created. Existing files are untouched. F5 saves manually.", 30.0)
 		printerr("AUTOSAVE_RECOVERY could not reserve a separate ring; original rings untouched")
-
-## The history reel over a new world (#561); false when the world has no history beyond the
-## valley to show.
-func _show_history_reel() -> bool:
-	var reel = HistoryReel.new()
-	add_child(reel)
-	if not reel.start(sim):
-		reel.queue_free()
-		return false
-	reel.finished.connect(func():
-		reel.queue_free()
-		_after_begin())
-	return true
 
 func _after_begin() -> void:
 	if hungry_arg:

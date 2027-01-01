@@ -2,6 +2,8 @@
 
 Start with the [illustrated setup guide](SCREENSHOTS.md) or [build the client](REFERENCE.md#build-from-source). On **Review**, check **Life paths** and **Enhanced decisions** separately before pressing **Begin the crossing**.
 
+The history screen shows completed work as the world is built. It can stay on one year while a step runs or move past several years between frames. The settlement map reflects the most recently completed realm year. Valley history and the archives have separate progress indicators. **Enter the region** becomes available after the opening and its chronicle are ready. You can wait on that screen without advancing the colony. If preparation fails, you can retry from setup.
+
 ## Watch the colony
 
 The default **Quiet** view keeps a small strip at the bottom of the map. Use **Pause**, **1×**, **3×** and **10×** there or use Space and the number keys. **People** opens the roster. **Events** opens the log. **Arrivals** brings up the three travellers after a fresh crossing. Urgent announcements still follow the alert preference.

@@ -1,12 +1,15 @@
 extends Control
-## The world's history before the portal, shown at the start of a new game (#561), as Dwarf
-## Fortress shows its world being made: the world map year by year, settlements founded,
-## ruined and taken, with the year's notable events beside it, then a click to come in. It
-## replays what the simulation already worked out when the world was made (the Legends map of
-## each year and the chronicle's rows before the arrival); it computes nothing and changes
-## nothing. Any key or click hurries it to the end; at the end a click comes into the world.
+## The wizard calls watch() on the active setup worker. Only a published cut
+## advances it and only a completed chronicle and installed world allow entry.
+## start() is the separate read-only replay API for an already recorded world.
 
 signal finished
+signal committed
+signal failed(message: String)
+
+var building := false
+var entered := false
+var phase := ""
 
 ## The reel's length: about a fortieth of a second a year, never under 6 or over 20 seconds.
 const SECONDS_PER_YEAR := 0.025
@@ -60,6 +63,83 @@ static func year_at(t: float, length: float, first_year: int, last_year: int) ->
 static func when(year: int, last_year: int) -> String:
 	var back := last_year - year + 1
 	return "the year before the portal" if back == 1 else "%d years before the portal" % back
+
+## Watch the ongoing construction. No clock, seek or input advances the simulation.
+func watch(p_sim) -> void:
+	building = true
+	sim = p_sim
+	_build()
+	year_l.text = "Preparing the region"
+	hint_l.text = "Only completed work appears here. The region will open when its history is recorded."
+	skip.text = "Enter the region"
+	skip.disabled = true
+	timeline.hide()
+	feed_l.bbcode_enabled = false
+
+func _read_progress() -> void:
+	var cut: Dictionary = sim.poll_history(base_big == null)
+	if cut.is_empty():
+		return
+	if cut.has("error"):
+		set_process(false)
+		sim = null
+		failed.emit(str(cut.error))
+		return
+	var complete := bool(cut.ready)
+	var count := int(cut.completed)
+	var total := int(cut.total)
+	phase = str(cut.phase)
+	last = int(cut.realm_years)
+	living = int(cut.living)
+	ruins = int(cut.ruins)
+	if cut.has("terrain"):
+		size_v = int(cut.size)
+		base_big = Image.create_from_data(size_v, size_v, false, Image.FORMAT_RGB8, cut.terrain)
+		base_big.resize(size_v * SCALE, size_v * SCALE, Image.INTERPOLATE_NEAREST)
+	if base_big != null and shown_year != int(cut.year):
+		_paint_cut(cut.marks, int(cut.region))
+		# The base map can arrive before the year-zero settlements.
+		if last > 0:
+			shown_year = int(cut.year)
+	feed_l.text = "\n".join(cut.lines)
+	hint_l.text = "Realm year %d   •   %d settlements   •   %d ruins   •   White marks the chosen region." % [shown_year, living, ruins] if shown_year >= 0 else "Preparing the chosen region."
+	timeline.visible = phase in ["realm", "valley", "archives"] and total > 0
+	if timeline.visible:
+		timeline.max_value = total
+		timeline.value = count
+	match phase:
+		"map": year_l.text = "World map complete."
+		"terrain": year_l.text = "Terrain complete."
+		"realm": year_l.text = "Realm history  •  %d of %d years complete" % [count, total]
+		"valley": year_l.text = "Valley history  •  %d of %d years complete" % [count, total]
+		"traces": year_l.text = "Valley preparation complete."
+		"archives": year_l.text = "Ancient archives  •  %d of %d regions complete" % [count, total]
+		"opening": year_l.text = "Recording the opening chronicle"
+	if complete:
+		done = true
+		year_l.text = "History recorded. The region is ready."
+		if size_v == 0:
+			map_rect.hide()
+			feed_l.text = "This setup has no wider realm."
+			hint_l.text = "The opening chronicle is ready."
+		skip.disabled = false
+		committed.emit()
+
+## Markers arrive from that year's actual realm. Keep settlement counts separate
+## from pixels, since deep and surface sites can occupy the same region.
+func _paint_cut(marks: PackedInt32Array, region: int) -> void:
+	var img: Image = base_big.duplicate()
+	var bounds := Rect2i(0, 0, img.get_width(), img.get_height())
+	for k in range(0, marks.size() + 2, 2):
+		var i := region if k == marks.size() else marks[k]
+		var rgb := 0xffffff if k == marks.size() else marks[k + 1]
+		var colour := Color8((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)
+		@warning_ignore("integer_division")
+		var x := (i % size_v) * SCALE + SCALE / 2 - DOT / 2
+		@warning_ignore("integer_division")
+		var y := (i / size_v) * SCALE + SCALE / 2 - DOT / 2
+		img.fill_rect(Rect2i(x, y, DOT, DOT).intersection(bounds), colour)
+	map_rect.texture = ImageTexture.create_from_image(img)
 
 ## Start on the world the sim holds. False when it has no world beyond the valley, and then
 ## there is nothing to show.
@@ -152,6 +232,9 @@ func _build() -> void:
 func _process(d: float) -> void:
 	if done or sim == null:
 		return
+	if building:
+		_read_progress()
+		return
 	elapsed += d
 	var y := year_at(elapsed, length, first, last)
 	if y != shown_year:
@@ -194,7 +277,7 @@ func picture(bytes: PackedByteArray) -> Image:
 	return img
 
 func _end() -> void:
-	if done:
+	if done or building:
 		return
 	_show(last)
 	done = true
@@ -212,9 +295,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_hurry_or_enter()
 
-## The first press hurries the reel to its end; a press at the end comes into the world.
+## Input cannot finish a live build. Only a recorded review can seek.
 func _hurry_or_enter() -> void:
+	if entered:
+		return
 	if not done:
-		_end()
-	else:
-		finished.emit()
+		if not building:
+			_end()
+		return
+	entered = true
+	finished.emit()

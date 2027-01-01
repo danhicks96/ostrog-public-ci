@@ -133,6 +133,10 @@ fn place(w: &mut World, book: &mut Work, p: TilePos, origin: String) {
 }
 
 pub fn generate(w: &mut World, years: u64) {
+    generate_observed(w, years, &mut |_, _| {});
+}
+
+pub(crate) fn generate_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(usize, usize)) {
     if years == 0 || w.meta.lives.is_none() {
         return;
     }
@@ -152,7 +156,8 @@ pub fn generate(w: &mut World, years: u64) {
     }
     // Academic traditions inherit surviving work. Science and arcana can
     // advance at different rates and regress when a generation is lost.
-    for region in lands {
+    let total = lands.len();
+    for (i, region) in lands.into_iter().enumerate() {
         let mut r = stream(w.meta.seed, &[purpose::HISTORY, 0xa11ce, region as u64]);
         let mut previous = BTreeMap::<Technique, usize>::new();
         let mut founding = true;
@@ -276,6 +281,7 @@ pub fn generate(w: &mut World, years: u64) {
                 founding = true;
             }
         }
+        observe(i + 1, total);
     }
     // Preserve a bounded set of local finds. Older works can endure through
     // descendants even when the original item is no longer readable.

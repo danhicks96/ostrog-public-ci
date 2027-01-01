@@ -745,6 +745,20 @@ pub fn run_with(
     choice: &crate::species::PeopleSetup,
     generated: &[&crate::species::SpeciesDef],
 ) -> (Realm, Vec<RealmEvent>) {
+    run_observed(seed, m, years, reserved, choice, generated, &mut |_, _| {})
+}
+
+/// Publish the actual founding state, then a cut after each complete annual transition,
+/// including story recording and retelling. Rows belong to this cut alone.
+pub(crate) fn run_observed(
+    seed: u64,
+    m: &RealmMap,
+    years: i64,
+    reserved: &[usize],
+    choice: &crate::species::PeopleSetup,
+    generated: &[&crate::species::SpeciesDef],
+    observe: &mut dyn FnMut(&Realm, &[RealmEvent]),
+) -> (Realm, Vec<RealmEvent>) {
     let mut realm = Realm {
         reserved: reserved.iter().copied().collect(),
         map_size: m.size,
@@ -798,6 +812,7 @@ pub fn run_with(
         let home = realm.peoples[p].homeland;
         realm.found(p as u32, home, SiteKind::Hamlet, 30.0, None, &mut out);
     }
+    observe(&realm, &out);
     for _ in 0..years {
         let first = out.len();
         realm.advance_year(seed, m, &mut out);
@@ -811,6 +826,7 @@ pub fn run_with(
         super::stories::record(&mut realm, &rows);
         let year = realm.year;
         super::stories::retell(&mut realm, year);
+        observe(&realm, &out[first..]);
     }
     (realm, out)
 }

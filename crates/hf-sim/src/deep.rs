@@ -207,6 +207,10 @@ pub fn craft_teaches(craft: &str) -> Option<crate::mind::techniques::Technique> 
 
 /// Run the history pass on a freshly generated opening world (before the party arrives).
 pub fn run(w: &mut World, years: u64) {
+    run_observed(w, years, &mut |_, _| {});
+}
+
+pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u64, &History)) {
     let years = (w.meta.epoch / TICKS_PER_YEAR).saturating_sub(1).min(years);
     if years < 10 {
         return;
@@ -538,6 +542,7 @@ pub fn run(w: &mut World, years: u64) {
                 );
             }
         }
+        observe(years - y + 1, &h);
     }
     // Anything still standing in the last years empties before the portal (the valley is the
     // party's to find empty; its people are the neighbours now).
