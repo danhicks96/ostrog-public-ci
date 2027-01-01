@@ -192,3 +192,228 @@ fn the_calendar_counts_from_the_arrival() {
     assert_eq!(c.year, 0, "the first year here is year 1");
     assert_eq!(c.day_of_year, 0);
 }
+
+fn namesakes(reroll: u32) -> World {
+    // Slots 1 and 2 are siblings who both answer to Corric on the first roll.
+    let mut setup = hf_sim::setup::WorldSetup::new(72);
+    setup.history_years = 0;
+    setup.realm_years = 0;
+    setup.chosen = [1, 2, 0];
+    setup.rerolls[2] = reroll;
+    let w = World::from_setup(&setup);
+    let family = past::households(72);
+    assert_eq!(family[1], family[2]);
+    assert_eq!(w.agents[0].name == w.agents[1].name, reroll == 0);
+    assert_ne!(w.agents[0].id, w.agents[1].id);
+    for i in 0..2 {
+        assert_eq!(w.agents[i].past, w.survivor_pool[i + 1].past_events);
+        assert!(!w.agents[i].past.is_empty());
+    }
+    w
+}
+
+#[test]
+fn namesakes_keep_each_other_as_siblings() {
+    for roll in [1, 0] {
+        let w = namesakes(roll);
+        for i in 0..2 {
+            let a = &w.agents[i];
+            assert!(a.relationships.contains_key(&w.agents[1 - i].id));
+            assert!(!a.relationships.contains_key(&a.id));
+        }
+    }
+}
+
+#[test]
+fn namesakes_recall_their_own_recorded_events_after_reload() {
+    use hf_sim::save::{self, snapshot::Snapshot};
+    let w = namesakes(0);
+    let restored = save::decode(&save::encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    for (i, slot) in [(0, 1), (1, 2)] {
+        let a = &w.agents[i];
+        let recorded: Vec<_> = a
+            .past
+            .iter()
+            .map(|&id| {
+                let e = w.events.pending.iter().find(|e| e.id == id).unwrap();
+                let EventKind::Lived {
+                    slot: actual, what, ..
+                } = &e.kind
+                else {
+                    panic!("missing past")
+                };
+                assert_eq!(*actual, slot);
+                (id, what.clone())
+            })
+            .collect();
+        assert_eq!(hf_sim::opening::formatives(&restored, a.id), recorded);
+    }
+}
+
+#[test]
+fn namesakes_need_an_unambiguous_past() {
+    let mut w = namesakes(1);
+    let id = w.agents[1].id;
+    assert!(!hf_sim::opening::formatives(&w, id).is_empty());
+    // An old record without evidence, and then two slots claiming the same events.
+    let events = std::mem::take(&mut w.survivor_pool[2].past_events);
+    assert!(hf_sim::opening::formatives(&w, id).is_empty());
+    w.survivor_pool[2].past_events = events.clone();
+    w.survivor_pool[1].past_events = events;
+    assert!(hf_sim::opening::formatives(&w, id).is_empty());
+}
+
+#[test]
+fn every_gift_uses_its_own_founders_record() {
+    use hf_sim::rng::{purpose, stream};
+    use hf_sim::time::{TICKS_PER_DAY, TICKS_PER_HOUR};
+    use rand::Rng;
+    for roll in [1, 0] {
+        let mut w = namesakes(roll);
+        let owners = [1, 2, 0].map(|slot: u8| {
+            let person = w
+                .agents
+                .iter()
+                .find(|a| a.past == w.survivor_pool[slot as usize].past_events)
+                .unwrap();
+            let makers = w
+                .events
+                .pending
+                .iter()
+                .filter_map(|e| match &e.kind {
+                    EventKind::Lived {
+                        slot: actual, what, ..
+                    } if *actual == slot && person.past.contains(&e.id) => match what {
+                        Formative::Apprenticed { master, .. } => Some(master.clone()),
+                        Formative::Married { partner } => Some(partner.clone()),
+                        Formative::LeftBehind { who } => Some(who.clone()),
+                        Formative::KindElder { elder } => Some(elder.clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            (person.id, makers)
+        });
+        assert_eq!(owners[1].1.len(), roll as usize);
+        assert!(owners
+            .iter()
+            .zip(&w.agents)
+            .all(|((owner, _), p)| *owner == p.id));
+        assert_eq!(
+            w.agents
+                .iter()
+                .filter(|p| p.alive
+                    && p.community.is_some()
+                    && p.species == hf_sim::agents::Species::Person)
+                .count(),
+            3
+        );
+        assert!(hf_sim::thin::stone(&w).is_some());
+        w.thin.woke = Some(w.meta.tick);
+        w.thin.strength = 1.0;
+        let first = w.meta.tick / TICKS_PER_DAY + 1;
+        assert_eq!(first, 741);
+        let mut opportunities = [0; 3];
+        let mut delivered = [0; 3];
+        for day in first..first + 128 {
+            let tick = day * TICKS_PER_DAY + 4 * TICKS_PER_HOUR;
+            w.meta.tick = tick;
+            let cut = w.events.pending.len();
+            hf_sim::thin::step(&mut w);
+            assert_eq!(w.thin.strength, 1.0);
+            let now = w.events.pending[cut..]
+                .iter()
+                .filter_map(|e| match &e.kind {
+                    EventKind::ThingFromHome { item, maker, .. } => {
+                        assert_eq!(e.tick, tick);
+                        let mut receipts = w.thin.from_home.iter().filter(|r| r.0 == *item);
+                        let row = receipts.next().unwrap();
+                        assert!(receipts.next().is_none());
+                        assert_eq!(&row.2, maker);
+                        let mut items = w.items.iter().filter(|it| it.id == *item);
+                        let it = items.next().unwrap();
+                        assert!(items.next().is_none());
+                        assert_eq!(it.count, 1);
+                        assert!(
+                            matches!(it.place,hf_sim::items::ItemPlace::Ground(p) if Some(p)==e.at)
+                        );
+                        Some((row.1, maker.clone()))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            // Ask which person had an opportunity independently of the
+            // resulting event, including a day when no maker exists.
+            let mut gate = stream(72, &[purpose::THIN_HOME, tick]);
+            if !gate.gen_bool(0.3_f32 as f64) {
+                assert!(now.is_empty(), "unscheduled gift on day {day}");
+                continue;
+            }
+            let index = gate.gen_range(0..owners.len());
+            let (owner, makers) = &owners[index];
+            opportunities[index] += 1;
+            if makers.is_empty() {
+                assert!(now.is_empty(), "borrowed a maker on day {day}");
+            } else {
+                assert_eq!(now.len(), 1, "day {day}");
+                assert_eq!(now[0].0, *owner);
+                assert!(makers.contains(&now[0].1));
+                delivered[index] += 1;
+            }
+        }
+        assert!(opportunities.iter().all(|n| *n > 0));
+        assert_eq!(delivered[1], opportunities[1] * roll);
+    }
+}
+
+#[test]
+fn namesakes_require_consistent_ownership_before_recalling_a_life() {
+    use hf_sim::opening::{formatives, SurvivorState};
+    let mut w = namesakes(1);
+    let founder = w.agents[1].id;
+    let recalled = formatives(&w, founder);
+    assert!(recalled.len() > 1);
+    let slot = w.survivor_pool[2].clone();
+
+    // Names can change. They never supply or cancel a claim to the record.
+    w.agents[1].name = "Another".into();
+    assert_eq!(formatives(&w, founder), recalled);
+
+    let other = w.agents[0].id;
+    let original = std::mem::replace(&mut w.agents[0].past, slot.past_events.clone());
+    assert!(formatives(&w, other).is_empty());
+    assert!(formatives(&w, founder).is_empty());
+    w.agents[0].past = original;
+
+    let old = w.survivor_pool[3].state;
+    let SurvivorState::Lost { agent, found } = old else {
+        panic!("expected a missing companion");
+    };
+    assert!(!formatives(&w, agent).is_empty());
+    w.survivor_pool[3].state = SurvivorState::Lost {
+        agent: founder,
+        found,
+    };
+    assert!(formatives(&w, agent).is_empty());
+    assert!(formatives(&w, founder).is_empty());
+    w.survivor_pool[3].state = old;
+
+    // The same damaged chain on both sides is still ambiguous.
+    for repeat in [true, false] {
+        let mut ids = slot.past_events.clone();
+        if repeat {
+            ids[1] = ids[0];
+        } else {
+            ids.swap(0, 1);
+        }
+        w.agents[1].past = ids.clone();
+        w.survivor_pool[2].past_events = ids;
+        assert!(formatives(&w, founder).is_empty());
+    }
+    w.agents[1].past = slot.past_events.clone();
+    w.survivor_pool[2] = slot;
+    assert_eq!(formatives(&w, founder), recalled);
+}

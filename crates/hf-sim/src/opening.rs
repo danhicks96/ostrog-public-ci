@@ -868,13 +868,13 @@ impl World {
 
         crate::systems::animals::populate(self);
         self.survivor_pool = pool;
+        self.bind_siblings(&founders);
         self.meta.crossing = self
             .meta
             .setup
             .as_ref()
             .filter(|s| s.premise == crate::crossing::Premise::MissingSeven)
             .map(|_| crate::crossing::Crossing::new(self, founders));
-        self.bind_siblings();
         self.drop_provisions(STARTING);
     }
 
@@ -1099,29 +1099,16 @@ impl World {
     }
 
     /// Siblings who came through together know each other, for better or worse.
-    fn bind_siblings(&mut self) {
-        let seed = self.meta.seed;
+    fn bind_siblings(&mut self, founders: &[(AgentId, u8)]) {
         let tick = self.meta.tick;
-        let hs = crate::past::households(seed);
-        let here: Vec<(AgentId, u8)> = self
-            .survivor_pool
-            .iter()
-            .filter(|s| matches!(s.state, SurvivorState::Starting))
-            .filter_map(|s| {
-                let name = slot_name(seed, s.index, s.rerolls);
-                self.agents
-                    .iter()
-                    .find(|a| a.name == name)
-                    .map(|a| (a.id, hs[s.index as usize]))
-            })
-            .collect();
-        for i in 0..here.len() {
-            for j in 0..here.len() {
-                if i != j && here[i].1 == here[j].1 {
-                    let other = here[j].0;
-                    if let Some(a) = self.agents.iter_mut().find(|a| a.id == here[i].0) {
-                        a.relate(other, 0.35, 0.9, tick);
-                    }
+        let hs = crate::past::households(self.meta.seed);
+        for &(id, slot) in founders {
+            let Some(a) = self.agents.iter_mut().find(|a| a.id == id) else {
+                continue;
+            };
+            for &(other, sibling) in founders {
+                if other != id && hs[slot as usize] == hs[sibling as usize] {
+                    a.relate(other, 0.35, 0.9, tick);
                 }
             }
         }
@@ -1166,21 +1153,54 @@ impl World {
     }
 }
 
+/// The slot and its survivor carry the same ordered chronicle ids, even after
+/// a reunion. A name can belong to several people. If an old record lacks
+/// that link, leave the past unknown.
+pub(crate) fn recorded_life(w: &World, a: &Agent) -> Option<crate::past::PastLife> {
+    if a.past.is_empty() || a.past.windows(2).any(|ids| ids[0].0 >= ids[1].0) {
+        return None;
+    }
+    let slot = w.survivor_pool.iter().find(|s| s.past_events == a.past)?;
+    match slot.state {
+        SurvivorState::Starting => {}
+        SurvivorState::Lost { agent, .. } if agent == a.id => {}
+        _ => return None,
+    }
+    // Event ids belong to one slot and one survivor. Reject even a partial
+    // competing claim. Ordinary residents born here carry no such ids.
+    let overlaps = |past: &[crate::ids::EventId]| past.iter().any(|id| a.past.contains(id));
+    if slot.index as usize >= PARTY
+        || w.survivor_pool
+            .iter()
+            .filter(|s| {
+                s.index == slot.index
+                    || matches!(s.state, SurvivorState::Lost { agent, .. } if agent == a.id)
+                    || overlaps(&s.past_events)
+            })
+            .nth(1)
+            .is_some()
+        || w.agents
+            .iter()
+            .filter(|other| other.id == a.id || overlaps(&other.past))
+            .nth(1)
+            .is_some()
+    {
+        return None;
+    }
+    let it = identity(w.meta.seed, slot.index, slot.rerolls);
+    let life = crate::past::life(w.meta.seed, slot.index, slot.rerolls, &it.traits);
+    (life.events.len() == a.past.len()).then_some(life)
+}
+
 /// A survivor's formative past as typed events with the chronicle ids they were recorded
 /// under (`Agent::past`), oldest first; empty for anyone born here or not of the party.
 pub fn formatives(w: &World, id: AgentId) -> Vec<(crate::ids::EventId, crate::past::Formative)> {
     let Some(a) = w.agents.iter().find(|a| a.id == id) else {
         return Vec::new();
     };
-    let Some(slot) = w
-        .survivor_pool
-        .iter()
-        .find(|s| slot_name(w.meta.seed, s.index, s.rerolls) == a.name)
-    else {
+    let Some(life) = recorded_life(w, a) else {
         return Vec::new();
     };
-    let it = identity(w.meta.seed, slot.index, slot.rerolls);
-    let life = crate::past::life(w.meta.seed, slot.index, slot.rerolls, &it.traits);
     life.events
         .into_iter()
         .zip(a.past.iter().copied())
