@@ -62,6 +62,16 @@ pub struct Belief {
 }
 
 impl Belief {
+    pub(crate) fn position(&self, holder: AgentId) -> hf_preference::advocacy::Position {
+        hf_preference::advocacy::Position {
+            holder: holder.0,
+            held_since: self.since,
+            last_input: self.revision.as_ref().map(|r| r.at),
+            stance: self.stance,
+            confidence: self.confidence,
+        }
+    }
+
     pub fn direct_source(&self) -> Option<Source> {
         self.revision
             .as_ref()?
@@ -214,7 +224,8 @@ impl Beliefs {
         }
     }
 
-    /// The belief they would most readily talk about (strongest held).
+    /// A descriptive maximum. It does not account for the listener or
+    /// authorize an utterance.
     pub fn strongest(&self) -> Option<&Belief> {
         self.list.iter().max_by(|a, b| {
             (a.stance.abs() * a.confidence)

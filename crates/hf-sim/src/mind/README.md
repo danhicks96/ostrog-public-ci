@@ -64,3 +64,21 @@ A [legacy save](../save/README.md) can lack this source record. The holder
 can use the location, but cannot pass it on as an eyewitness. Reading the
 note leaves it unchanged. The [conversation tests](../../tests/autonomy_learning.rs)
 check turnover, restored and unknown sources, fresh sightings and refusal.
+
+## Speaking about a conviction
+
+In a [two-person exchange](../systems/beliefs.rs), each participant offers
+at most one of their own held views. Both offers are chosen before either
+listener reacts. The [speech rule](../../../hf-preference/src/expression.rs)
+considers the magnitude of a stance times confidence, including exactly
+0.2. Opposition keeps its sign. A tie keeps the later canonical topic,
+regardless of the saved list order.
+
+Someone whose only remembered source is the listener can choose another
+topic instead. The same applies when that listener directly supplied the
+current position, even if an older source survives. The game still applies
+the listener's trust and openness on hearing the chosen stance. A mixed
+history cannot tell us whether every source was independent.
+
+The [conversation cases](../../tests/convictions.rs) check real reciprocal
+talk, later contact after loading, and the choice among competing views.

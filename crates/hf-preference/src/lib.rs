@@ -5,6 +5,7 @@
 
 pub mod advice;
 pub mod advocacy;
+pub mod expression;
 pub mod reports;
 
 #[cfg(any(feature = "standalone", test))]
