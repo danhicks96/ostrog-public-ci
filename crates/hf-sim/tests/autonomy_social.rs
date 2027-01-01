@@ -614,3 +614,122 @@ fn a_passing_visitor_stops_in_range_and_still_needs_consent() {
     assert!(!matches!(w.agents[0].activity, Activity::Talking { .. }));
     assert!(matches!(w.agents[2].activity, Activity::Mourning { .. }));
 }
+
+#[test]
+fn a_listener_cannot_finish_two_conversations_at_once() {
+    use hf_sim::events::EventKind;
+    for consent in [true, false] {
+        // The first caller finds a free listener, the same caller's
+        // conversation, a prior commitment to a third person or a mourner.
+        let mut w = workshop();
+        w.policy.cooperation = consent;
+        let [speaker, listener, friend] = [0, 1, 2].map(|n| w.agents[n].id);
+        let contact = |w: &mut World| {
+            w.agents[0].activity = Activity::Talking {
+                with: listener,
+                ticks_left: 1,
+            };
+            let before = w.events.pending.len();
+            act::step(w);
+            w.events.pending[before..].iter().any(|event| {
+                matches!(event.kind,
+                EventKind::Talked { a, b, .. } | EventKind::Quarrelled { a, b }
+                if (a, b) == (speaker, listener) || (a, b) == (listener, speaker))
+            })
+        };
+        for paired in [false, true] {
+            let mut ready = workshop();
+            ready.policy.cooperation = consent;
+            ready.agents[1].relate(speaker, 0.9, 0.5, ready.meta.tick);
+            if paired {
+                ready.agents[1].activity = Activity::Talking {
+                    with: speaker,
+                    ticks_left: 1,
+                };
+            }
+            assert!(contact(&mut ready));
+        }
+        w.agents[1].activity = Activity::Talking {
+            with: friend,
+            ticks_left: 37,
+        };
+        w.agents[2].activity = Activity::Talking {
+            with: listener,
+            ticks_left: 37,
+        };
+        assert!(!contact(&mut w));
+        assert!(matches!(w.agents[0].activity, Activity::Idle));
+        for (i, partner) in [(1, friend), (2, listener)] {
+            assert!(matches!(w.agents[i].activity,
+                Activity::Talking { with, ticks_left: 36 } if with == partner));
+        }
+        assert_eq!(w.agents[1].cooperation.refused, u32::from(consent));
+
+        let mut mourning = workshop();
+        mourning.policy.cooperation = consent;
+        mourning.agents[1].activity = Activity::Mourning {
+            at: mourning.agents[1].pos,
+            ticks_left: 12,
+        };
+        assert!(!contact(&mut mourning));
+        assert!(matches!(
+            mourning.agents[1].activity,
+            Activity::Mourning { ticks_left: 11, .. }
+        ));
+        assert_eq!(mourning.agents[1].cooperation.refused, u32::from(consent));
+    }
+}
+
+#[test]
+fn finishing_a_conversation_occupies_both_people_for_the_step() {
+    use hf_sim::events::EventKind;
+
+    for consent in [true, false] {
+        for target in [0, 1] {
+            for (paired, left) in [(false, 1), (true, 1), (true, 12)] {
+                let mut w = workshop();
+                w.policy.cooperation = consent;
+                let ids = [0, 1, 2].map(|n| w.agents[n].id);
+                w.agents[target].relate(ids[2], 0.9, 0.5, w.meta.tick);
+                if paired {
+                    for (i, j) in [(0, 1), (1, 0)] {
+                        w.agents[i].activity = Activity::Talking {
+                            with: ids[j],
+                            ticks_left: 1,
+                        };
+                    }
+                }
+                w.agents[2].activity = Activity::Talking {
+                    with: ids[target],
+                    ticks_left: left,
+                };
+                let before = w.events.pending.len();
+                act::step(&mut w);
+                let pairs: Vec<_> = w.events.pending[before..]
+                    .iter()
+                    .filter_map(|event| match event.kind {
+                        EventKind::Talked { a, b, .. } | EventKind::Quarrelled { a, b } => {
+                            Some((a, b))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                let expected = if paired {
+                    (ids[0], ids[1])
+                } else {
+                    (ids[2], ids[target])
+                };
+                assert_eq!(
+                    pairs,
+                    [expected],
+                    "consent={consent} target={target} left={left}"
+                );
+                assert!(!w
+                    .agents
+                    .iter()
+                    .any(|a| matches!(a.activity, Activity::Talking { .. })));
+                assert_eq!(w.agents[target].cooperation.refused, 0);
+            }
+        }
+    }
+}

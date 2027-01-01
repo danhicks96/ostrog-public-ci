@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-listener-commitment.md:91c912da71960a4a716c42cba45c118f55a46520e7de72742a1733a6ec6db13f -->
+## 2027-01-01 — Keep a listener's existing conversation
+
+- Symptom: Two callers could finish separate conversations with the same person in one tick. This could also happen after loading a save just before a conversation ended.
+- Cause: With negotiation off a caller could count down while the listener was busy. Under either setting, the first conversation made both people look free to the next caller in the same step.
+- Fix: Check that the listener can join the caller. Keep a conversation with someone else intact, then reserve both participants through the end of the step in which they finish.
+- Guard: Test free, returning, otherwise occupied and mourning listeners. Exercise later callers targeting either participant under both settings and check the events and refusal counts.
+
 <!-- fixlog:2027-01-01-local-trade-custody.md:d25c546d4e44fe281d0b4c92bd1b1d5606a7cc2ced2c2c808347aa35fca533cd -->
 ## 2027-01-01 — Deliver local trade goods before recording the exchange
 
