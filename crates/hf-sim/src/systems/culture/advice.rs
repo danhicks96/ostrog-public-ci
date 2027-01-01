@@ -61,8 +61,7 @@ fn suggests(a: &Agent, p: &FoodAdvice, m: &Memory, now: u64) -> bool {
     // earlier hardship. Keep the same source even when the memory fades.
     if m.kind != MemKind::Meal
         || m.subject != Subject::Food(p.food)
-        || !m.origins.contains(&p.meal)
-        || m.origins.iter().any(|&id| id >= p.hunger)
+        || a.memories.last_meal_before(m, p.hunger, p.occurred) != Some(p.meal)
     {
         return false;
     }
@@ -120,7 +119,7 @@ pub(super) fn consider(w: &mut World, id: AgentId, hunger: EventId, occurred: u6
             let p = FoodAdvice {
                 food,
                 author: id,
-                meal: *m.origins.iter().max()?,
+                meal: a.memories.last_meal_before(m, hunger, occurred)?,
                 known: taste(m).known,
                 hunger,
                 occurred,

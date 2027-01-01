@@ -81,6 +81,8 @@ pub struct Proposal {
 pub struct FoodAdvice {
     pub food: ItemKind,
     pub author: AgentId,
+    /// Last actual contributor to this testimony, even if the sampled
+    /// list of remembered episodes filled earlier.
     pub meal: EventId,
     pub known: u64,
     pub hunger: EventId,

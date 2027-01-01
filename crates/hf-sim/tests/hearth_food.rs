@@ -56,6 +56,14 @@ fn meals(w: &mut World, i: usize, quality: f32) {
 
 impl Circle {
     fn new(quality: f32, opposite: bool) -> Self {
+        Self::with_meals(quality, opposite, |w, q| meals(w, 0, q), |_| {})
+    }
+    fn with_meals(
+        quality: f32,
+        opposite: bool,
+        before: impl FnOnce(&mut World, f32),
+        after: impl FnOnce(&mut World),
+    ) -> Self {
         let mut w = World::generate(92, GenParams::small());
         w.flatten(2, 2, 60, 60, 1);
         w.meta.tick = 8 * HOUR;
@@ -100,7 +108,7 @@ impl Circle {
             bed: None,
             until: 3 * DAY,
         };
-        meals(&mut w, 0, quality);
+        before(&mut w, quality);
         if opposite {
             meals(&mut w, 1, 1.0);
         }
@@ -121,6 +129,7 @@ impl Circle {
             .short
             .iter()
             .any(|m| m.kind == MemKind::Hardship && m.event == Some(hunger)));
+        after(&mut w);
         w.last_events = w.events.drain();
         culture::observe(&mut w);
         assert!(w.culture_log.iter().any(|row| row.0 == hunger));
@@ -752,4 +761,346 @@ fn incidence_without_a_hearth_expires() {
     c.dawn();
     assert!(!c.pending() && c.practice().is_none());
     assert!(c.w.communities[0].food_advice.is_empty());
+}
+
+fn extra_meal(w: &mut World) -> EventId {
+    let id = w.agents[0].id;
+    let food = w.create_item(FRUIT, 1, ItemPlace::Carried(id), 0.0, "in hand");
+    w.agents[0].activity = Activity::Eating {
+        item: food,
+        ticks_left: 1,
+    };
+    let first = w.events.pending.len();
+    act::step(w);
+    let ate = w.events.pending[first..]
+        .iter()
+        .find(
+            |e| matches!(e.kind,EventKind::Ate{agent,item:Some(item),..} if agent==id&&item==food),
+        )
+        .unwrap()
+        .id;
+    w.agents[0].activity = Activity::Idle;
+    assert!(w.agents[0]
+        .memories
+        .short
+        .iter()
+        .any(|r| r.event == Some(ate)
+            && r.kind == MemKind::Meal
+            && r.subject == Subject::Food(FRUIT)));
+    ate
+}
+
+fn reloaded(c: &mut Circle) {
+    use hf_sim::{
+        digest::digest,
+        save::{self, snapshot::Snapshot},
+    };
+    let digest_before = digest(&c.w);
+    let bytes = save::encode(&Snapshot::capture(&c.w)).unwrap();
+    c.w = save::decode(&bytes).unwrap().restore();
+    assert_eq!(digest(&c.w), digest_before);
+}
+
+#[test]
+fn consolidation_at_hearing_keeps_the_event_boundary_after_six_sources() {
+    for (pairs, later) in [(3, false), (1, true), (3, true)] {
+        let mut c = Circle::with_meals(
+            0.,
+            false,
+            |w, q| {
+                for _ in 0..pairs {
+                    meals(w, 0, q)
+                }
+            },
+            |_| {},
+        );
+        c.dawn();
+        assert!(c.pending());
+        let remembered = |w: &World| {
+            w.agents[0]
+                .memories
+                .long
+                .iter()
+                .find(|m| m.kind == MemKind::Meal && m.subject == Subject::Food(FRUIT))
+                .unwrap()
+                .clone()
+        };
+        let old = remembered(&c.w);
+        assert_eq!(old.origins.len(), 2 * pairs);
+        if later {
+            c.w.meta.tick = DAY + 8 * HOUR;
+            let ate = extra_meal(&mut c.w);
+            assert!(ate > c.hunger);
+            c.w.meta.tick += 1;
+            c.w.agents[0]
+                .memories
+                .consolidate(c.w.meta.tick, false, false);
+            let new = remembered(&c.w);
+            assert_eq!(new.reinforced, old.reinforced + 1);
+            assert!(new.last > old.last && new.strength > 0.5 && new.valence < -0.5);
+        }
+        reloaded(&mut c);
+        c.evening(1);
+
+        assert_eq!(
+            c.practice().is_some(),
+            !later,
+            "meal after the hardship was admitted"
+        );
+        assert_eq!(c.pending(), later);
+        assert_eq!(
+            c.factors(),
+            if later { [1.; 4] } else { [0.25, 0.25, 1., 1.] }
+        );
+    }
+}
+
+#[test]
+fn consolidation_at_dawn_orders_five_real_meals_across_a_same_tick_trigger() {
+    for later in [false, true] {
+        let mut c = Circle::with_meals(
+            0.,
+            false,
+            |w, _| {
+                for _ in 0..4 {
+                    extra_meal(w);
+                    w.meta.tick += 1;
+                }
+                w.meta.tick = DAY + 5 * HOUR;
+                if !later {
+                    extra_meal(w);
+                }
+            },
+            |w| {
+                if later {
+                    extra_meal(w);
+                }
+                w.meta.tick += 1;
+                w.agents[0].memories.consolidate(w.meta.tick, false, false);
+            },
+        );
+        let first =
+            c.w.last_events
+                .iter()
+                .filter(|row| matches!(row.kind,EventKind::Ate{agent,..} if agent==c.ids[0]))
+                .collect::<Vec<_>>();
+        assert_eq!(first.len(), 5);
+        assert_eq!(first[4].tick, DAY + 5 * HOUR);
+        assert_eq!(first[4].id > c.hunger, later);
+
+        reloaded(&mut c);
+        c.dawn();
+        let pending = c.pending();
+        c.evening(1);
+
+        assert_eq!(
+            (pending, c.practice().is_some()),
+            (!later, !later),
+            "source order lost at consolidation"
+        );
+        assert_eq!(
+            c.factors(),
+            if later { [1.; 4] } else { [0.25, 0.25, 1., 1.] }
+        );
+    }
+}
+
+fn lose_cut(w: &mut World) {
+    let mut old = serde_json::to_value(&w.agents[0].memories).unwrap();
+    old.as_object_mut().unwrap().remove("meal_bounds");
+    w.agents[0].memories = serde_json::from_value(old).unwrap();
+}
+
+fn full_sample(lifetime: bool) -> Circle {
+    Circle::with_meals(
+        0.,
+        false,
+        |w, q| {
+            if lifetime {
+                for _ in 0..3 {
+                    meals(w, 0, q);
+                }
+            } else {
+                for _ in 0..4 {
+                    extra_meal(w);
+                    w.meta.tick += 1;
+                }
+            }
+            extra_meal(w);
+            w.meta.tick += 1;
+            w.agents[0].memories.consolidate(w.meta.tick, false, false);
+        },
+        |_| {},
+    )
+}
+
+fn verify_citation(lifetime: bool) {
+    let mut c = full_sample(lifetime);
+    let events =
+        c.w.last_events
+            .iter()
+            .filter_map(|e| {
+                matches!(e.kind, EventKind::Ate{agent, ..} if agent == c.ids[0]).then_some(e.id)
+            })
+            .collect::<Vec<_>>();
+    let n = if lifetime { 6 } else { 4 };
+    assert_eq!(events.len(), n + 1);
+    let last = *events.last().unwrap();
+    assert!(last < c.hunger);
+    let taste = c.w.agents[0]
+        .memories
+        .long
+        .iter()
+        .find(|m| m.kind == MemKind::Meal && m.subject == Subject::Food(FRUIT))
+        .unwrap();
+    assert_eq!(taste.origins, events[..n]);
+    assert!(taste.valence < -0.5 && taste.strength > 0.5);
+    reloaded(&mut c);
+    c.dawn();
+    assert!(c.pending());
+    let proposal = c.w.communities[0]
+        .food_advice
+        .iter()
+        .find(|q| q.hunger == c.hunger)
+        .unwrap()
+        .meal;
+    reloaded(&mut c);
+    c.evening(1);
+    assert!(c.practice().is_some());
+    assert_eq!(c.factors(), [0.25, 0.25, 1., 1.]);
+    let receipt = c.w.communities[0]
+        .food_advice
+        .iter()
+        .find(|q| q.custom == c.practice().map(|x| x.id))
+        .unwrap()
+        .meal;
+    assert_eq!(
+        (proposal, receipt),
+        (last, last),
+        "the last actual meal is outside the display sample"
+    );
+}
+
+#[test]
+fn cite_the_last_contributor_to_a_full_group() {
+    verify_citation(false);
+}
+
+#[test]
+fn cite_the_last_contributor_to_a_reinforced_memory() {
+    verify_citation(true);
+}
+
+fn unknown_cut(fresh: bool) {
+    let mut c = Circle::with_meals(
+        0.,
+        false,
+        |w, q| {
+            for _ in 0..3 {
+                meals(w, 0, q);
+            }
+            lose_cut(w);
+            if fresh {
+                extra_meal(w);
+                w.meta.tick += 1;
+                w.agents[0].memories.consolidate(w.meta.tick, false, false);
+            }
+        },
+        |_| {},
+    );
+    let m = c.w.agents[0]
+        .memories
+        .long
+        .iter()
+        .find(|m| m.kind == MemKind::Meal)
+        .unwrap();
+    assert_eq!(m.origins.len(), 6);
+    assert!(m.strength > 0.5 && m.valence < -0.5 && m.last < DAY + 5 * HOUR);
+    reloaded(&mut c);
+    c.dawn();
+    let pending = c.pending();
+    c.evening(1);
+    assert_eq!(
+        (pending, c.practice().is_some()),
+        (false, false),
+        "an incomplete meal history cannot authenticate a proposal"
+    );
+    assert_eq!(c.factors(), [1.; 4]);
+}
+
+#[test]
+fn no_citation_from_a_legacy_sample_alone() {
+    unknown_cut(false);
+}
+
+#[test]
+fn one_more_meal_does_not_identify_missing_legacy_contributors() {
+    unknown_cut(true);
+}
+
+#[test]
+fn one_sour_record_without_an_event_breaks_the_chain() {
+    let mut c = Circle::with_meals(
+        0.,
+        false,
+        |w, _| {
+            for _ in 0..5 {
+                extra_meal(w);
+                w.meta.tick += 1;
+            }
+            let r = w.agents[0]
+                .memories
+                .short
+                .iter_mut()
+                .rev()
+                .find(|m| m.kind == MemKind::Meal)
+                .unwrap();
+            assert!(r.event.take().is_some());
+            w.agents[0].memories.consolidate(w.meta.tick, false, false);
+        },
+        |_| {},
+    );
+    reloaded(&mut c);
+    c.dawn();
+    assert!(!c.pending());
+    c.evening(1);
+    assert!(c.practice().is_none());
+}
+
+#[test]
+fn a_visible_old_taste_is_preserved_without_backdating_a_warning() {
+    let mut c = Circle::with_meals(
+        0.,
+        false,
+        |w, q| {
+            for _ in 0..3 {
+                meals(w, 0, q);
+            }
+        },
+        |w| {
+            w.meta.tick += 1;
+            extra_meal(w);
+            w.agents[0].memories.consolidate(w.meta.tick, false, false);
+        },
+    );
+    let taste = c.w.agents[0]
+        .memories
+        .long
+        .iter()
+        .find(|m| m.kind == MemKind::Meal)
+        .unwrap();
+    assert_eq!(taste.origins.len(), 6);
+    assert!(taste.origins.iter().all(|&id| id < c.hunger));
+    let valence = taste.valence;
+    lose_cut(&mut c.w);
+    reloaded(&mut c);
+    assert!(c.w.agents[0]
+        .memories
+        .long
+        .iter()
+        .any(|m| m.kind == MemKind::Meal && m.valence == valence && valence < -0.5));
+    c.dawn();
+    assert!(!c.pending());
+    c.evening(1);
+    assert!(c.practice().is_none());
 }
