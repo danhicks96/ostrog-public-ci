@@ -426,7 +426,10 @@ pub(crate) fn observe(w: &mut World) {
         };
         let searching = c.searching(a);
         let trail = &mut c.founders[n];
-        let available = a.alive && a.journey.is_none() && !a.activity.is_asleep();
+        // Checking a lead and witnessing a later encounter both require sight.
+        // Hearing an account in conversation is independent of this check.
+        let available =
+            a.alive && a.journey.is_none() && !a.activity.is_asleep() && perception::has_sight(a);
         if available
             && trail
                 .walking

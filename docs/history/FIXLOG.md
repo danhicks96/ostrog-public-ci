@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-missing-seven-sight.md:9ce804c61270d0e78aa0491ffaa287cf487988e60b6aeb339386951d815a05aa -->
+## 2027-01-01 — Require sight before a founder can report a discovery
+
+- Symptom: A blind founder could receive credit for finding a lost companion, independently see the outcome later or check off a search lead by approaching it.
+- Cause: The Missing Seven path checked the line through the terrain but omitted the observer's ability to see.
+- Fix: Use the existing sight check for discoveries and visual follow-ups. Preserve the mission's search range and the ability to learn by hearing another person's account.
+- Guard: The three `reunion_sight_` tests in `tests/missing_seven.rs` cover surviving and dead companions, later hearing with the actual teller, and checking a lead with or without sight.
+
 <!-- fixlog:2027-01-01-listener-commitment.md:91c912da71960a4a716c42cba45c118f55a46520e7de72742a1733a6ec6db13f -->
 ## 2027-01-01 — Keep a listener's existing conversation
 

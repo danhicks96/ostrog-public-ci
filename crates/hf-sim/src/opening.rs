@@ -189,10 +189,8 @@ pub fn died_how(cause: &str) -> String {
 /// left) and a clear line to it. A founder who is blind, or who stands behind solid stone, is near
 /// but does not find the one who is there. The dark is not weighed here.
 fn could_see(o: &Agent, grid: &crate::world::WorldGrid, at: TilePos) -> bool {
-    use crate::body::Part;
-    o.species_def().sight_radius(1.0) > 0
-        && o.body.sensory_share([Part::EYE_L, Part::EYE_R]) > 0.0
-        && crate::mind::perception::can_see(grid, o.pos, at)
+    use crate::mind::perception;
+    perception::has_sight(o) && perception::can_see(grid, o.pos, at)
 }
 
 pub fn reunite(w: &mut World) {
@@ -235,15 +233,15 @@ pub fn reunite(w: &mut World) {
                     && o.id != lost_id
                     && o.pos.z == lpos.z
                     && match &w.meta.crossing {
-                        None => o.pos.dist(lpos) <= reach && could_see(o, &w.grid, lpos),
+                        None => o.pos.dist(lpos) <= reach,
                         Some(c) => {
                             o.journey.is_none()
                                 && w.agents[li].journey.is_none()
                                 && (o.pos.dist(lpos) <= reach || c.searching(o))
-                                && crate::mind::perception::can_see(&w.grid, o.pos, lpos)
                         }
                     }
                     && !o.activity.is_asleep()
+                    && could_see(o, &w.grid, lpos)
             })
             .map(|o| (o.id, o.community.unwrap()))
             .next();
