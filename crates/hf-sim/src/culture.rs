@@ -75,13 +75,57 @@ pub struct Proposal {
     pub since: u64,
 }
 
+/// The evidence behind a pending suggestion or an active food custom.
+/// The custom's roster is the only source of current membership.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FoodAdvice {
+    pub food: ItemKind,
+    pub author: AgentId,
+    /// Last actual contributor to this testimony, even if the sampled
+    /// list of remembered episodes filled earlier.
+    pub meal: EventId,
+    pub known: u64,
+    pub hunger: EventId,
+    pub occurred: u64,
+    pub proposed: u64,
+    pub custom: Option<CustomId>,
+    /// Latest actual hearing per listener, including disagreement.
+    pub replies: Vec<FoodReply>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FoodReply {
+    pub speaker: AgentId,
+    pub listener: AgentId,
+    pub tick: u64,
+    pub at: crate::ids::TilePos,
+    pub accepted: bool,
+}
+
 impl Custom {
+    /// Only an actual answer establishes that a named listener declined.
+    /// Legacy rosters need not have any hearing evidence.
+    pub fn member_note(&self, who: AgentId) -> &'static str {
+        if self.adopted_by.contains(&who) {
+            ""
+        } else if matches!(self.kind, CustomKind::FoodTaboo(_)) && self.proposer.is_some() {
+            if self.heard_not_taken.iter().any(|r| r.0 == who) {
+                " (heard and declined)"
+            } else {
+                " (no recorded hearing)"
+            }
+        } else {
+            " (not yet taken up)"
+        }
+    }
+
     pub fn label(&self) -> String {
         match &self.kind {
             CustomKind::RestDay { day_of_season, .. } => {
                 format!("rest on day {} of each season", day_of_season)
             }
             // Read after "a people who" and "now hold that we".
+            CustomKind::FoodTaboo(k) if self.proposer.is_some() => format!("avoid {}", k.label()),
             CustomKind::FoodTaboo(k) => format!("eat no {}", k.label()),
             CustomKind::StoreFood => "store food against hunger".into(),
             CustomKind::HearthNight => "gather at the hearth at dusk".into(),

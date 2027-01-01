@@ -668,12 +668,98 @@ fn custom_formed_line_keeps_its_original_agreed_count() {
     };
     w.customs.push(custom);
     let before = narrate::line(&w, &e);
-    assert!(before.ends_with("; 3 agreed"), "{before}");
+    // The count includes the speaker, as well as the two listeners.
+    assert_eq!(w.customs[0].adopted_by.len(), 3);
+    assert_eq!(w.customs[0].adopted_by[0], proposer);
+    assert!(matches!(
+        e.kind,
+        EventKind::CustomFormed { agreed: 3, proposer: Some(p), .. } if p == proposer
+    ));
+    assert!(before.ends_with("3 people took it up in all."), "{before}");
+    let mut chronicle = Chronicle::in_memory().unwrap();
+    assert_eq!(chronicle.record(std::slice::from_ref(&e)).unwrap(), 1);
+    let (_, tick, stored) = chronicle.row(e.id).unwrap().unwrap();
+    assert_eq!(tick, e.tick);
+    let recorded = Event {
+        kind: serde_json::from_str(&stored).unwrap(),
+        ..e.clone()
+    };
+    assert_eq!(recorded, e);
+
+    // With this same roster, an earlier report of one holder still means one.
+    let mut other = e.clone();
+    if let EventKind::CustomFormed { agreed, .. } = &mut other.kind {
+        *agreed = 1;
+    }
+    assert!(narrate::line(&w, &other).ends_with("Only the speaker took it up."));
 
     w.customs[0]
         .adopted_by
         .extend([AgentId(103), AgentId(104), AgentId(105)]);
+    assert_eq!(w.customs[0].adopted_by.len(), 6);
     assert_eq!(narrate::line(&w, &e), before);
+    assert_eq!(narrate::line(&w, &recorded), before);
     w.customs.clear();
     assert_eq!(narrate::line(&w, &e), before);
+    assert_eq!(narrate::line(&w, &recorded), before);
+}
+
+#[test]
+fn an_unrecorded_custom_total_is_never_inferred() {
+    use hf_sim::events::{Event, EventKind};
+    use hf_sim::ids::EventId;
+
+    let w = World::opening_world(7);
+    let community = &w.communities[0];
+    let speaker = &w.agents[0];
+    let mut e = Event {
+        id: EventId(10),
+        tick: w.meta.tick,
+        at: None,
+        severity: Severity::Major,
+        kind: EventKind::CustomFormed {
+            community: community.id,
+            custom: 4,
+            label: "store food".into(),
+            origin: EventId(9),
+            narrative: "We remember hunger.".into(),
+            proposer: Some(speaker.id),
+            agreed: 1,
+        },
+    };
+    assert!(narrate::line(&w, &e).ends_with("Only the speaker took it up."));
+    let mut raw = serde_json::to_value(&e.kind).unwrap();
+    let old = raw["CustomFormed"].as_object_mut().unwrap();
+    assert_eq!(old.remove("agreed"), Some(serde_json::json!(1)));
+    let unknown = format!(
+        "By the hearth, {} said they should store food: \"We remember hunger.\"",
+        speaker.name
+    );
+    if let EventKind::CustomFormed { agreed, .. } = &mut e.kind {
+        *agreed = 0;
+    }
+    assert_eq!(narrate::line(&w, &e), unknown);
+    e.kind = serde_json::from_value(raw.clone()).unwrap();
+    assert!(matches!(
+        e.kind,
+        EventKind::CustomFormed {
+            agreed: 0,
+            proposer: Some(_),
+            ..
+        }
+    ));
+    assert_eq!(narrate::line(&w, &e), unknown);
+    assert!(raw["CustomFormed"]
+        .as_object_mut()
+        .unwrap()
+        .remove("proposer")
+        .is_some());
+    e.kind = serde_json::from_value(raw).unwrap();
+    assert_eq!(
+        narrate::line(&w, &e),
+        format!(
+            "{} now hold that we store food: \"We remember hunger.\"",
+            community.name
+        )
+    );
 }

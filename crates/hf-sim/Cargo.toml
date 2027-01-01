@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-hf-preference = { path = "../hf-preference" }
+hf-preference = { path = "../hf-preference", features = ["standalone"] }
 libm = "0.2"
 rand.workspace = true
 rand_chacha.workspace = true

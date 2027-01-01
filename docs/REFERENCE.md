@@ -563,7 +563,7 @@ One row per `EventKind`. `{name}` is filled from the event: a person's or commun
 | RoleTaken | role | (computed at the push site) | {agent} took up {role} work. |
 | Left | left | Notable | {agent} left the region. |
 | Paired | paired | Major | {a} and {b} became partners. |
-| CustomFormed | custom_formed | Major | By the hearth, {p} said they should {label}: "{narrative}"; {agreed} agreed / By the hearth, {p} said they should {label}: "{narrative}" / {community} now hold that we {label}: "{narrative}" |
+| CustomFormed | custom_formed | Major | By the hearth, {p} said they should {label}. "{narrative}" Only the speaker took it up. / By the hearth, {p} said they should {label}. "{narrative}" {agreed} people took it up in all. / By the hearth, {p} said they should {label}: "{narrative}" / {community} now hold that we {label}: "{narrative}" |
 | CustomAdopted | custom_adopted | Trace, Notable | {agent} learned the way of {community}: "{narrative}" |
 | HearthTale | hearth_tale | Notable | {join(", ")} and {rest} others / By the hearth, {teller} told {what}. {who} listened. |
 | IdentityFormed | identity_formed | Notable | {community} have become a people who {line}. |
@@ -1127,6 +1127,7 @@ Feed: "{community} now hold that we {label}: \"{narrative}\"". Inspect lists "{l
 | CustomKind | label |
 |---|---|
 | RestDay | rest on day {day_of_season} of each season |
+| FoodTaboo | avoid {label} |
 | FoodTaboo | eat no {label} |
 | StoreFood | store food against hunger |
 | HearthNight | gather at the hearth at dusk |
@@ -1141,10 +1142,9 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:976 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:1000 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:1019 | We take in no strangers, since {who} led people away: {cause}. |
-| systems/culture.rs:1064 | We do not eat {k}, because {who} fell ill of it and went hungry. |
+| systems/culture.rs:1027 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:1051 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:1070 | We take in no strangers, since {who} led people away: {cause}. |
 
 #### The Engine (`engine.rs`)
 
@@ -1414,7 +1414,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4846 strings (click to open)</summary>
+<details><summary>4850 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -1804,6 +1804,9 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | crossing.rs | from {} on day {learned}, first seen by {} |
 | crossing.rs | {} {fate}  ·  day {day}  ·  {source} |
 | crossing.rs | Unverified leads  ·  {leads} |
+| culture.rs |  (heard and declined) |
+| culture.rs |  (no recorded hearing) |
+| culture.rs |  (not yet taken up) |
 | culture.rs | oak |
 | culture.rs | birch |
 | culture.rs | pine |
@@ -4637,6 +4640,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs | hunt |
 | systems/work.rs | set about putting a lamp where they work below |
 | systems/work.rs | because it is too dark down there to see the rock |
+| systems/culture/advice.rs | {} remembers disliking {} and later going hungry. |
 | systems/decide/deliberation.rs | heard |
 | systems/decide/deliberation.rs | at |
 | systems/decide/deliberation.rs | pull |

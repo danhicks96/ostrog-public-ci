@@ -45,6 +45,38 @@ read a new delivery key.
 Run `cargo test --locked -p hf-sim --test bring_home --test stockpile_arrival`
 and `cargo test --locked -p hf-sim --lib systems::bring::tests::`.
 
+## Personal food advice
+
+A remembered bad meal and later hunger can prompt a suggestion. They do
+not establish a diagnosis. At the hearth the original speaker needs both
+memories and an opportunity to speak. A listener must be awake, old enough,
+able to hear, and present. A trusted suggestion can be outweighed by the
+listener's own strong positive experience of that food. A declined suggestion
+does not change what they eat. The ordinary one-year hearing interval
+applies before a fresh telling.
+
+A food memory keeps a sample of source IDs. Its latest contributing event
+and time are tracked separately, even after the sample fills. Check the
+whole memory at proposal and at the first hearing. An earlier meal can
+be consolidated later. A later meal in the same tick as the hardship
+cannot be attributed to that hardship. Cite the actual last contribution
+even when it falls outside the sample. Older saves retain remembered
+tastes. If the contributing events are unknown, a later meal cannot
+authenticate that memory for a new suggestion.
+
+The [request](../../../hf-preference/src/advice.rs) contains one person's
+facts and the dated claim. A malformed request records no answer. The
+[hearth](culture/advice.rs) records a real acceptance or refusal. The
+custom roster alone determines the effect on meals. A warning can reduce
+the appeal of both carried and remembered food, but it never bans an
+otherwise usable meal. A new telling requires evidence back to the original
+speaker. Older saved rosters remain readable without inventing that history.
+
+The initial holder count includes the speaker. The people as a whole are
+described as avoiding a food only when all living members of listening
+age have taken up the new suggestion. Individual records distinguish a
+refusal from a missing hearing. These readings never issue a new reply.
+
 ## Personal projects
 
 Under the enhanced decision policy, [initiative](../initiative.rs) runs before ordinary

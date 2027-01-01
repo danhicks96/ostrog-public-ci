@@ -4,6 +4,7 @@
 //! and move relationships; details fade (strength decays with the days) while attitudes
 //! persist (valence is kept as an average).
 use crate::fmath::Det;
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -58,12 +59,34 @@ pub struct Memory {
     /// field existed, read as `formed` by anything that weighs how recently it was renewed.
     #[serde(default)]
     pub last: u64,
-    /// Chronicle-level provenance: the events this memory came from (last few).
+    /// A bounded sample of the events this memory came from.
     pub origins: Vec<EventId>,
 }
 
-/// (total weight, valence × weight sum, origin events)
-type Group = (f32, f32, Vec<EventId>);
+/// The sample of origins can fill before a memory stops changing. Keep the
+/// ordering bounds of all contributing meals, even when their IDs are omitted.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+struct MealBounds {
+    latest: Option<EventId>,
+    tick: u64,
+    incomplete: bool,
+}
+
+impl MealBounds {
+    fn include(&mut self, other: Self) {
+        self.latest = self.latest.max(other.latest);
+        self.tick = self.tick.max(other.tick);
+        self.incomplete |= other.incomplete;
+    }
+}
+
+#[derive(Clone, Default)]
+struct Group {
+    weight: f32,
+    sum: f32,
+    origins: Vec<EventId>,
+    meals: MealBounds,
+}
 
 pub const SHORT_CAP: usize = 64;
 pub const LONG_CAP: usize = 48;
@@ -81,6 +104,9 @@ pub struct Memories {
     /// save from before this was kept: the next one then takes one night's decay (OST-240).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     decayed: Option<u64>,
+    /// At most one entry per retained food memory. No list of every meal.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    meal_bounds: BTreeMap<ItemKind, MealBounds>,
 }
 
 impl Memories {
@@ -101,7 +127,6 @@ impl Memories {
     /// Consolidate at the end of a sleep. `anxious` strengthens negatives, `curious`
     /// strengthens discoveries. Returns the number of memories touched.
     pub fn consolidate(&mut self, now: u64, anxious: bool, curious: bool) -> u32 {
-        use std::collections::BTreeMap;
         let mut groups: BTreeMap<(MemKind, Subject), Group> = BTreeMap::new();
         // Vivid moments (a death, a fight, a break) are kept whatever else filled the day:
         // a single loss must not be outvoted by many ordinary meals.
@@ -121,21 +146,27 @@ impl Memories {
             if curious && r.kind == MemKind::Discovery {
                 weight *= 1.5;
             }
-            let e = groups
-                .entry((r.kind, r.subject))
-                .or_insert((0.0, 0.0, Vec::new()));
-            e.0 += weight;
-            e.1 += r.valence * weight;
+            let e = groups.entry((r.kind, r.subject)).or_default();
+            e.weight += weight;
+            e.sum += r.valence * weight;
+            if r.kind == MemKind::Meal && matches!(r.subject, Subject::Food(_)) {
+                e.meals.tick = e.meals.tick.max(r.tick);
+                if let Some(id) = r.event.filter(|_| r.tick <= now) {
+                    e.meals.latest = e.meals.latest.max(Some(id));
+                } else {
+                    e.meals.incomplete = true;
+                }
+            }
             if let Some(id) = r.event {
-                if e.2.len() < 4 {
-                    e.2.push(id);
+                if e.origins.len() < 4 {
+                    e.origins.push(id);
                 }
             }
         }
         let mut ranked: Vec<((MemKind, Subject), Group)> = groups.into_iter().collect();
         ranked.sort_by(|a, b| {
-            b.1 .0
-                .partial_cmp(&a.1 .0)
+            b.1.weight
+                .partial_cmp(&a.1.weight)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         let mut touched = 0;
@@ -145,17 +176,35 @@ impl Memories {
             .filter(|(k, (key, _))| *k < CONSOLIDATE_TOP || vivid.contains(key))
             .map(|(_, g)| g.clone())
             .collect();
-        for ((kind, subject), (w, vsum, origins)) in chosen {
+        for ((kind, subject), group) in chosen {
+            let Group {
+                weight: w,
+                sum: vsum,
+                origins,
+                meals,
+            } = group;
             if w < 0.05 {
                 continue;
             }
             let v = (vsum / w).clamp(-1.0, 1.0);
             let strength = (w * 0.5).min(1.0);
-            if let Some(m) = self
+            let existing = self
                 .long
                 .iter_mut()
-                .find(|m| m.kind == kind && m.subject == subject)
-            {
+                .find(|m| m.kind == kind && m.subject == subject);
+            if let (MemKind::Meal, Subject::Food(food)) = (kind, subject) {
+                if existing.is_some() {
+                    // A new meal cannot supply the missing history of an
+                    // older save. An incomplete memory stays personal until
+                    // forgotten, even if it is reinforced again.
+                    if let Some(bounds) = self.meal_bounds.get_mut(&food) {
+                        bounds.include(meals);
+                    }
+                } else {
+                    self.meal_bounds.insert(food, meals);
+                }
+            }
+            if let Some(m) = existing {
                 m.strength = (m.strength + strength * 0.6).min(1.0);
                 m.valence = m.valence * 0.7 + v * 0.3;
                 m.reinforced += 1;
@@ -204,7 +253,37 @@ impl Memories {
             });
             self.long.truncate(LONG_CAP);
         }
+        self.meal_bounds.retain(|&k, _| {
+            self.long
+                .iter()
+                .any(|m| m.kind == MemKind::Meal && m.subject == Subject::Food(k))
+        });
         touched
+    }
+
+    /// Consolidation can happen after a hardship even when every meal was
+    /// earlier. Within a tick only the event sequence can settle the order.
+    pub(crate) fn last_meal_before(
+        &self,
+        m: &Memory,
+        trigger: EventId,
+        at: u64,
+    ) -> Option<EventId> {
+        let Subject::Food(food) = m.subject else {
+            return None;
+        };
+        let bound = self.meal_bounds.get(&food)?;
+        let last = bound.latest?;
+        // The sampled origins must be consistent, but cannot identify the
+        // last contribution or authenticate a memory with no complete bound.
+        (m.kind == MemKind::Meal
+            && !bound.incomplete
+            && last < trigger
+            && bound.tick <= at
+            && bound.tick <= m.last.max(m.formed)
+            && !m.origins.is_empty()
+            && m.origins.iter().all(|&id| id <= last))
+        .then_some(last)
     }
 
     /// Multiplier for a choice involving `kind`/`subject`: product of (1 + valence × strength)

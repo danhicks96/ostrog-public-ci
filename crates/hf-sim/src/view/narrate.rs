@@ -800,8 +800,14 @@ pub fn line(w: &World, e: &Event) -> String {
             agreed,
             ..
         } => match proposer {
-            Some(p) if *agreed > 0 => format!(
-                "By the hearth, {} said they should {}: \"{}\"; {} agreed",
+            Some(p) if *agreed == 1 => format!(
+                "By the hearth, {} said they should {}. \"{}\" Only the speaker took it up.",
+                named_as(w, e.tick, *p),
+                label,
+                narrative
+            ),
+            Some(p) if *agreed > 1 => format!(
+                "By the hearth, {} said they should {}. \"{}\" {} people took it up in all.",
                 named_as(w, e.tick, *p),
                 label,
                 narrative,

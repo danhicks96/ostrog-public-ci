@@ -2660,11 +2660,7 @@ impl SimHost {
         let mut customs = VarArray::new();
         if let Some(cid) = a.community {
             for c in w.customs.iter().filter(|c| c.community == cid && !c.lapsed) {
-                let held = if c.adopted_by.contains(&a.id) {
-                    ""
-                } else {
-                    " (not yet taken up)"
-                };
+                let held = c.member_note(a.id);
                 customs.push(
                     &GString::from(format!("{}{} — {}", c.label(), held, c.narrative).as_str())
                         .to_variant(),

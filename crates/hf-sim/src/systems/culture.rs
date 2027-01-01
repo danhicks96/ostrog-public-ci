@@ -5,7 +5,7 @@
 use crate::culture::{Custom, CustomId, CustomKind, Proposal};
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, EventId};
-use crate::mind::{MemKind, Subject};
+mod advice;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
 
@@ -62,6 +62,7 @@ pub fn step(w: &mut World) {
     form(w);
     observe_rest_days(w);
     fade(w);
+    advice::prune(w);
     identity(w);
 }
 
@@ -77,7 +78,7 @@ pub const HEARTH_RETELL: u64 = crate::time::TICKS_PER_YEAR;
 pub const HEARTH_HEARD_KEPT: usize = 32;
 /// How well a listener must think of the one telling a custom at the hearth to take it up
 /// (OST-536).
-pub const CUSTOM_TRUST: f32 = 0.2;
+pub const CUSTOM_TRUST: f32 = hf_preference::advice::TRUST;
 /// The youngest a listener may be to take up a custom told at the hearth, in years (OST-536).
 pub const CUSTOM_AGE: u64 = 8;
 /// Open custom proposals a community keeps, oldest dropped first (OST-171).
@@ -455,7 +456,7 @@ fn hearth_evening(w: &mut World) {
         let sitting = hearers(w, &sitting_at(w, cid, h));
         if sitting.len() >= 2 {
             tell_custom(w, cid, &sitting);
-            propose_customs(w, cid, &sitting);
+            propose_customs(w, cid, h, &sitting);
         }
     }
 }
@@ -508,7 +509,8 @@ fn hearers(w: &World, sitting: &[usize]) -> Vec<usize> {
 /// to tell: the one fewest of those sitting hold (ties by id), among those someone sitting could
 /// still take up. Each listener 8 or older who does not hold it takes it up when they think well
 /// enough of the teller (`CUSTOM_TRUST`); the rest have heard it and not taken it, and are not
-/// told it again for a year (`HEARTH_RETELL`). In v5, social customs spread only through participation.
+/// told it again for a year (`HEARTH_RETELL`). A food warning also requires a dated
+/// holder and takes the listener’s own meals into account. In v5, social customs spread only through participation.
 fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     // scaffold: forces older-child predicate in hearth transmission.
     let tick = w.meta.tick;
@@ -523,18 +525,31 @@ fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
                 .iter()
                 .any(|x| x.0 == a.id && tick.saturating_sub(x.1) < HEARTH_RETELL)
     };
-    let Some(ci) = (0..w.customs.len())
-        .filter(|&i| {
+    let Some((ci, warning)) = (0..w.customs.len())
+        .filter_map(|i| {
             let c = &w.customs[i];
-            c.community == cid
-                && !c.lapsed
-                && !(w.policy.version >= 5 && crate::traditions::social(&c.kind))
-                && sitting
+            if c.community != cid
+                || c.lapsed
+                || (w.policy.version >= 5 && crate::traditions::social(&c.kind))
+            {
+                return None;
+            }
+            if matches!(c.kind, CustomKind::FoodTaboo(_)) {
+                if !sitting
                     .iter()
-                    .any(|&k| c.adopted_by.contains(&w.agents[k].id) && may_tell(w, k))
-                && sitting.iter().any(|&k| would_hear(w, c, k))
+                    .any(|&k| advice::eligible(&w.agents[k]) && would_hear(w, c, k))
+                {
+                    return None;
+                }
+                return Some((i, Some(advice::teller(w, c, sitting)?)));
+            }
+            (sitting
+                .iter()
+                .any(|&k| c.adopted_by.contains(&w.agents[k].id) && may_tell(w, k))
+                && sitting.iter().any(|&k| would_hear(w, c, k)))
+            .then_some((i, None))
         })
-        .min_by_key(|&i| {
+        .min_by_key(|&(i, _)| {
             let c = &w.customs[i];
             let held = sitting
                 .iter()
@@ -545,6 +560,15 @@ fn tell_custom(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     else {
         return;
     };
+    if let Some(teller) = warning {
+        let listeners: Vec<_> = sitting
+            .iter()
+            .copied()
+            .filter(|&k| would_hear(w, &w.customs[ci], k))
+            .collect();
+        advice::retell(w, ci, teller, &listeners);
+        return;
+    }
     let Some(t) = sitting
         .iter()
         .copied()
@@ -608,7 +632,12 @@ fn holds_event(a: &crate::agents::Agent, origin: EventId) -> bool {
 /// sitting 8 or older who think well enough of them (`CUSTOM_TRUST`) take it up. A proposal no
 /// grown sitter holds stays open until it expires. A people keeps one rest day: once one stands
 /// the proposals for other deaths are not brought up, and the one adopted takes them with it.
-fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
+fn propose_customs(
+    w: &mut World,
+    cid: CommunityId,
+    hearth: crate::ids::TilePos,
+    sitting: &[usize],
+) {
     // scaffold: forces proposal participation requires of age and memory of the event.
     let tick = w.meta.tick;
     let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) else {
@@ -620,6 +649,12 @@ fn propose_customs(w: &mut World, cid: CommunityId, sitting: &[usize]) {
     let rest_day = |k: &CustomKind| matches!(k, CustomKind::RestDay { .. });
     for p in open {
         if has_custom(w, cid, |k| *k == p.kind) || formed_from(w, cid, p.origin, |k| *k == p.kind) {
+            continue;
+        }
+        if matches!(p.kind, CustomKind::FoodTaboo(_)) {
+            if advice::offer(w, cid, &p, hearth, sitting) {
+                break;
+            }
             continue;
         }
         // A people keeps one rest day for its dead, whichever death it was proposed for
@@ -688,6 +723,14 @@ pub fn identity_lines(w: &World, cid: CommunityId, was: &[String]) -> Vec<String
         .customs
         .iter()
         .filter(|c| c.community == cid && !c.lapsed)
+        // A personal warning remains visible as a custom with its holders.
+        // Do not attribute it to the whole people while some of them have
+        // declined or have no record of taking it up.
+        .filter(|c| {
+            !matches!(c.kind, CustomKind::FoodTaboo(_))
+                || c.proposer.is_none()
+                || advice::shared(w, c)
+        })
         .map(|c| c.label())
         .collect();
     let adults: Vec<&crate::agents::Agent> = w
@@ -868,7 +911,16 @@ pub(crate) fn add_custom(
     );
 }
 
-fn push_custom(w: &mut World, mut custom: Custom) {
+fn push_custom(w: &mut World, custom: Custom) {
+    let home = w
+        .communities
+        .iter()
+        .find(|c| c.id == custom.community)
+        .map(|c| c.home);
+    push_custom_at(w, custom, home);
+}
+
+fn push_custom_at(w: &mut World, mut custom: Custom, at: Option<crate::ids::TilePos>) {
     let id = CustomId(w.next_custom_id);
     w.next_custom_id += 1;
     custom.id = id;
@@ -889,10 +941,9 @@ fn push_custom(w: &mut World, mut custom: Custom) {
         }
     }
     w.customs.push(custom);
-    let home = w.communities.iter().find(|c| c.id == cid).map(|c| c.home);
     w.events.push(
         tick,
-        home,
+        at,
         Severity::Major,
         EventKind::CustomFormed {
             community: cid,
@@ -1030,46 +1081,7 @@ fn form(w: &mut World) {
                     );
                 }
             }
-            EventKind::Starving { agent } => {
-                // Someone who went hungry on a food they remember sourly makes it a taboo
-                // if they are well known in the community.
-                let Some(cid) = community_of(w, agent) else {
-                    continue;
-                };
-                if !community_alive(w, cid) {
-                    continue;
-                }
-                let a = w.agents.iter().find(|x| x.id == agent).unwrap();
-                let known: f32 = a.relationships.values().map(|r| r.familiarity).sum();
-                let sour = a
-                    .memories
-                    .long
-                    .iter()
-                    .filter(|m| m.kind == MemKind::Meal && m.valence < -0.5 && m.strength > 0.5)
-                    .find_map(|m| match m.subject {
-                        Subject::Food(k) => Some(k),
-                        _ => None,
-                    });
-                if let Some(k) = sour {
-                    if known > 1.5
-                        && !has_custom(w, cid, |c| matches!(c, CustomKind::FoodTaboo(x) if *x == k))
-                        && !formed_from(
-                            w,
-                            cid,
-                            eid,
-                            |c| matches!(c, CustomKind::FoodTaboo(x) if *x == k),
-                        )
-                    {
-                        let who = name(w, agent);
-                        let narrative = format!(
-                            "We do not eat {}, because {} fell ill of it and went hungry.",
-                            format!("{k:?}").to_lowercase(),
-                            who
-                        );
-                        add_custom(w, cid, CustomKind::FoodTaboo(k), eid, etick, narrative);
-                    }
-                }
-            }
+            EventKind::Starving { agent } => advice::consider(w, agent, eid, etick),
             _ => {}
         }
     }
