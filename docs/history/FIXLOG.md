@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-local-trade-custody.md:d25c546d4e44fe281d0b4c92bd1b1d5606a7cc2ced2c2c808347aa35fca533cd -->
+## 2027-01-01 — Deliver local trade goods before recording the exchange
+
+- Symptom: A carrier could be named in a completed exchange while still far from the buyer, with the goods already on the other community's ground. A departing carrier could also lose the unsettled local load to ordinary carried-off accounting.
+- Cause: The local hourly selection consumed and recreated stacks before a carrier attempted the route. The return goods and completed receipt were recorded before physical handover. The ordinary departure path did not distinguish an admitted local load from personal goods.
+- Fix: Keep the selected real lot, carrier and route in a saved local trip. Check actual adjacency, availability and ownership at pickup and handover, preserving whole-lot identity and the material, quality, spoil and flood state of splits. Record the completed exchange only after actual delivery and any reciprocal return. Settle an interrupted load at its observed location without undoing goods already handed over; record the actual local disposition separately. Ordinary departure still accounts for other goods as before.
+- Guard: `tests/society.rs` covers the named carrier's actual arrival, unchanged unavailable cohort, receipt after physical return, native interruption and reciprocal refusal, exact outbound and return reload, death before and after pickup, departure and caravan formation. The staged interruption checks use the actual native receipt position and path evidence, since a movement step may occur between activity replacement and reconciliation.
+
 <!-- fixlog:2027-01-01-sources-of-place-tips.md:acd1df025f9f57393174818d509cfb2a767ff829a3b370dce71f5db39f395428 -->
 ## 2027-01-01 — Keep the witness attached to a place tip
 

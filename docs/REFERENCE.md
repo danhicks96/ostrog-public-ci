@@ -941,6 +941,7 @@ For `Staying`, the reason supplies the name and text.
 | KeepingWatch | on watch | keeping watch |
 | CoolingOff | cooling off | resting out of the heat |
 | TakingCover | under cover | taking shelter under a roof |
+| Trading | trading | carrying goods for exchange |
 
 #### Work plan labels (`work/planner.rs`)
 
@@ -1414,7 +1415,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4851 strings (click to open)</summary>
+<details><summary>4861 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -4480,11 +4481,21 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/society.rs | bad blood between the factions |
 | systems/society.rs | society.split_off |
 | systems/society.rs | {:?} a{} b{} |
-| systems/society.rs | trade |
+| systems/society.rs | carrier leaving valley |
 | systems/society.rs | nothing |
-| systems/society.rs | trade |
-| systems/society.rs | {back} {} |
-| systems/society.rs | {moved} {} |
+| systems/society.rs | carrier unavailable |
+| systems/society.rs | route or community interrupted |
+| systems/society.rs | carried lot changed during route |
+| systems/society.rs | pickup refused |
+| systems/society.rs | outbound route refused |
+| systems/society.rs | outbound lot changed |
+| systems/society.rs | buyer location inaccessible |
+| systems/society.rs | reciprocal lot refused |
+| systems/society.rs | reciprocal pickup refused |
+| systems/society.rs | return route refused after physical exchange |
+| systems/society.rs | missing planned payment |
+| systems/society.rs | return lot changed |
+| systems/society.rs | return location inaccessible |
 | systems/society.rs | trade |
 | systems/spoil.rs | rotted |
 | systems/spoil.rs | {n} {k} |
@@ -10189,60 +10200,61 @@ Each tick runs these systems in this fixed order (`PIPELINE` in
 | 45 | searches | `crate::opening::resolve_pending_searches` | whoever went looking has arrived, or given up |
 | 46 | reunions | `crate::opening::reunite` | the lost and the party meeting by sight |
 | 47 | life | `life::step` | pairing, births, aging, death |
-| 48 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
-| 49 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
-| 50 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
-| 51 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
-| 52 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
-| 53 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
-| 54 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
-| 55 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
-| 56 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
-| 57 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
-| 58 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
-| 59 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
-| 60 | culture | `culture::step` | customs form, spread, are observed, fade |
-| 61 | legend | `crate::legend::step` |  |
-| 62 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
-| 63 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
-| 64 | arms | `arms::step` | spears and armour taken up when strangers threaten |
-| 65 | moods | `moods::step` | fey moods taken and passed |
-| 66 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
-| 67 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
-| 68 | underground | `crate::underground::step` | light below, the dark, the burrower |
-| 69 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
-| 70 | thin | `crate::thin::step` | the thin place at the portal stone |
-| 71 | lore | `crate::lore::step` |  |
-| 72 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
-| 73 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
-| 74 | spoil | `spoil::step` | food left lying goes off |
-| 75 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
-| 76 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
-| 77 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
-| 78 | fate | `crate::fate::step` | how each community is faring (#353) |
-| 79 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
-| 80 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
-| 81 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
-| 82 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
-| 83 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
-| 84 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
-| 85 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
-| 86 | feel_observe | `feel::observe` | events felt by those they touch |
-| 87 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
-| 88 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
-| 89 | learn_observe | `learn::observe` | watching a technique work teaches it |
-| 90 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
-| 91 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
-| 92 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
-| 93 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
-| 94 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
-| 95 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
-| 96 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
-| 97 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
-| 98 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
-| 99 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
-| 100 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
-| 101 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
+| 48 | local_trade_receipts | `society::reconcile_local_trades` | roles, newcomers, cohesion, splits, trade (hourly) |
+| 49 | rites | `rites::step` | the dead laid to rest once someone has come to them (C68) |
+| 50 | health | `health::step` | wounds, bleeding, infection, illness, ailments (hourly/daily) |
+| 51 | feel | `feel::step` | feelings fade; the strong carried as thoughts |
+| 52 | conscience | `conscience::step` | a quarrel judged once the other is seen hurt (#568) |
+| 53 | childhood | `childhood::step` | watching, playing, coming of age (#296) |
+| 54 | fears_children | `crate::fears::children` | a parent's fear taken up by a child (OST-352) |
+| 55 | strain | `strain::step` | thoughts, stress, breaks (hourly; observe after flush) |
+| 56 | justice | `crate::justice::step` | who is followed, and the evening's judgements (C77) |
+| 57 | keepers | `crate::keepers::step` | the keeper of the observances named, and challenged (#297) |
+| 58 | heresy | `crate::heresy::step` | those holding the signs apart, brought back or split off (#297) |
+| 59 | observances | `crate::observances::step` | the season's observance, kept or let lapse (#297) |
+| 60 | shrines | `crate::shrines::step` | a shrine taken as a community's, wearing, lost (#297) |
+| 61 | culture | `culture::step` | customs form, spread, are observed, fade |
+| 62 | legend | `crate::legend::step` |  |
+| 63 | relics | `crate::relics::step` | the revered dead's things kept as relics, and lost (#297) |
+| 64 | pilgrimage | `crate::pilgrimage::step` | to the shrine or a relic in hard times (#297) |
+| 65 | arms | `arms::step` | spears and armour taken up when strangers threaten |
+| 66 | moods | `moods::step` | fey moods taken and passed |
+| 67 | creatures | `crate::creatures::step` | dens, migrations, carrion, the Hart |
+| 68 | ecology | `crate::ecology::step` | stumps green over, kinds come back over the hills (#486) |
+| 69 | underground | `crate::underground::step` | light below, the dark, the burrower |
+| 70 | conditions | `crate::conditions::step` | the restless dead, curses (P11) |
+| 71 | thin | `crate::thin::step` | the thin place at the portal stone |
+| 72 | lore | `crate::lore::step` |  |
+| 73 | accounts | `crate::accounts::step` | graves of the colony's dead read by those who came after (#452) |
+| 74 | left_sites | `crate::left_sites::step` | the camps left behind weather; who comes on them wonders (C72) |
+| 75 | spoil | `spoil::step` | food left lying goes off |
+| 76 | cascade | `crate::cascade::step` | flood -> rot -> vermin -> bite -> fester (#319) |
+| 77 | realm | `crate::realm::live::step` | the world goes on beyond the valley, once a year |
+| 78 | resettle | `crate::resettle::step` | an emptied valley starts its fallow clock (OST-129) |
+| 79 | fate | `crate::fate::step` | how each community is faring (#353) |
+| 80 | arcs | `crate::arcs::step` | the troubles going on at once, told as one story |
+| 81 | flush | `flush::step` | drain events into last_events (chronicle writer pulls from there) |
+| 82 | hear_observe | `perceive::hear` | the tick's screams heard through walls by all with ears (OST-462) |
+| 83 | culture_observe | `culture::observe` | customs form, spread, are observed, fade |
+| 84 | strain_observe | `strain::observe` | thoughts, stress, breaks (hourly; observe after flush) |
+| 85 | justice_observe | `crate::justice::observe` | deeds seen, deference given (C77) |
+| 86 | feuds_observe | `crate::feuds::observe` | feuds passed on, kept alive, ended (#404) |
+| 87 | feel_observe | `feel::observe` | events felt by those they touch |
+| 88 | fears_observe | `crate::fears::observe` | a fear of the ice in who saw or survived a fall (OST-350) |
+| 89 | beliefs_observe | `beliefs::observe` | talk spreads beliefs, outcomes confirm or shake them |
+| 90 | learn_observe | `learn::observe` | watching a technique work teaches it |
+| 91 | hardship_observe | `moving::observe` | moving camp, and the end of a community (C60) |
+| 92 | storyteller_observe | `crate::storyteller::observe` | untimely deaths feed the next day's tension (OST-112) |
+| 93 | tiers_observe | `crate::tiers::observe` | a harder stone first cut (#274) |
+| 94 | omens_observe | `crate::omens::observe` | great events read as signs (#297) |
+| 95 | faith_observe | `crate::faith::observe` | the deity read aloud, heeded or scoffed at (#297) |
+| 96 | fate_observe | `crate::fate::observe` | the dead tallied by cause (#353) |
+| 97 | social_observe | `crate::social::observe` | gossip, favours, making up (#295) |
+| 98 | nemesis_observe | `crate::nemesis::observe` | a rival who fell (nemesis.rs) |
+| 99 | aquifer_observe | `crate::aquifer::observe` | a cut into wet rock lets the water in (#272) |
+| 100 | known_observe | `crate::known::observe` | the peoples beyond, as the valley has seen them (#349) |
+| 101 | ties_observe | `crate::ties::observe` | a split leaves some torn (#348) |
+| 102 | delving_observe | `crate::delving::observe` | the deep reached, a cavern looked into, a breach answered (#405) |
 
 <!-- END GENERATED: pipeline -->
 

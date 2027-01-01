@@ -115,6 +115,7 @@ pub enum Stay {
     KeepingWatch,
     TakingCover,
     CoolingOff,
+    Trading,
 }
 
 impl Stay {
@@ -142,12 +143,14 @@ impl Stay {
             Self::KeepingWatch => ("on watch", "keeping watch"),
             Self::CoolingOff => ("cooling off", "resting out of the heat"),
             Self::TakingCover => ("under cover", "taking shelter under a roof"),
+            Self::Trading => ("trading", "carrying goods for exchange"),
         }
     }
 
     fn is_free(self) -> bool {
         match self {
-            Self::Dazed
+            Self::Trading
+            | Self::Dazed
             | Self::Withdrawn
             | Self::AtObservance
             | Self::AtMeeting
@@ -216,7 +219,8 @@ impl Activity {
                 | Stay::Praying
                 | Stay::AtMeeting
                 | Stay::HigherGround
-                | Stay::Waiting => None,
+                | Stay::Waiting
+                | Stay::Trading => None,
             },
             Self::Eating { .. }
             | Self::Foraging { .. }
