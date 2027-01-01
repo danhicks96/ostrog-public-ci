@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-conversation-contact.md:8e15104ef79e357868222891f1492f20a8ce1eeb849d05ec85a588d0c6f9c40b -->
+## 2027-01-01 — Check both people at the end of a conversation
+
+- Symptom: With negotiated consent off, a conversation could finish and pass news in either direction after one person died or fell into shock.
+- Cause: The last check covered distance and sleep. The check for a living partner depended on a separate social policy.
+- Fix: Require a distinct, living person able to participate before exchanging news, even when the two people had already agreed to talk.
+- Guard: The autonomy_learning test checks an actual completed exchange, distance, death and incapacity with both settings. It inspects the event and both people's memories.
+
 <!-- fixlog:2026-12-31-hearth-food-advice.md:2bb8fab5e76940b611b21cb7c97a45b467f32c8be04ccb7ba257ae2597cdff18 -->
 ## 2026-12-31 — Let each listener decide whether to avoid a food
 

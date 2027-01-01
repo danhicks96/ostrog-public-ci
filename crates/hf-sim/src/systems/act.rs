@@ -597,19 +597,27 @@ pub fn step(w: &mut World) {
                 }
             }
             Activity::Talking { with, ticks_left } => {
+                // A conversation can outlast the partner's ability to take
+                // part. Check contact even in worlds without negotiated consent.
                 let other = w.agents.iter().position(|o| o.id == with);
-                let near = other
-                    .map(|j| {
-                        w.agents[j].pos.dist(w.agents[i].pos) <= 2
-                            && !w.agents[j].activity.is_asleep()
-                    })
-                    .unwrap_or(false);
-                if !near {
+                let Some(j) = other.filter(|&j| {
+                    let partner = &w.agents[j];
+                    partner.pos.dist(w.agents[i].pos) <= 2 && !partner.activity.is_asleep()
+                }) else {
                     crate::cooperation::missed(w, i, with);
                     fail(w, i, "they left");
                     continue;
+                };
+                let partner = &w.agents[j];
+                if i == j
+                    || !partner.alive
+                    || partner.species != crate::agents::Species::Person
+                    || matches!(partner.activity, Activity::Down { .. })
+                {
+                    crate::cooperation::missed(w, i, with);
+                    fail(w, i, "conversation unavailable");
+                    continue;
                 }
-                let j = other.unwrap();
                 if w.policy.cooperation {
                     if let Err(reason) = crate::cooperation::consent(w, i, j) {
                         fail(w, i, reason);

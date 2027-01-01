@@ -1414,7 +1414,7 @@ People, valleys and communities are named from these syllables by seed, so any n
 
 All remaining string literals in `crates/hf-sim/src` outside tests, panics and the tables above: death causes, fire causes, plan-failure reasons, caravan purposes and road stories, choices, search notes, save errors and so on. If a line on screen is in none of the tables above, search this one for its fixed words.
 
-<details><summary>4850 strings (click to open)</summary>
+<details><summary>4851 strings (click to open)</summary>
 
 | file | string |
 |---|---|
@@ -3827,6 +3827,7 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/act.rs | {oname} was in the bed |
 | systems/act.rs | the bed was taken |
 | systems/act.rs | they left |
+| systems/act.rs | conversation unavailable |
 | systems/act.rs | a poisoning from {} |
 | systems/act.rs | bed |
 | systems/act.rs | hard ground |
