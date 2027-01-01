@@ -87,7 +87,8 @@ pub struct Project {
     /// "learned the craft from Brannoc, the smith".
     pub because: String,
     /// The row behind the reason, where there is one: the memory's event, the belief's first
-    /// recorded source, the past's Lived row.
+    /// recorded source, the past's Lived row. Brewing cites only the direct
+    /// source of the conviction behind the offer, when known.
     pub source: Option<EventId>,
     pub proposed: u64,
     /// The order the planner posted for it, once it has.

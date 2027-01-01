@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-brewing-proposals.md:a3989d0901a10cbed7b4c8f9d901ef2f2c74d0d7427e405023fb5eb489e0e71f -->
+## 2027-01-01 — Keep a brewing proposal with its actual reason
+
+- Symptom: A wish for merriment could be announced as support for drink, even citing evidence that argued against it. A sleeping or occupied member could displace another speaker.
+- Cause: The stronger of two beliefs set priority, but the proposal always looked up drink and the first recorded source. The initial search also included people who could not start a new activity.
+- Fix: Evaluate each free member’s current positions, retain the selected reason through posting and use a stable person ID to break ties for the same opening. Cite only a retained direct source of the current belief. A blended view or an older save without that information still carries a preference.
+- Guard: The brewing tests in `tests/projects.rs` cover competing reasons, silence, unavailable speakers, equal offers, replacement, dissent, mixed positions, bounded sources and reload.
+
 <!-- fixlog:2027-01-01-missing-seven-sight.md:9ce804c61270d0e78aa0491ffaa287cf487988e60b6aeb339386951d815a05aa -->
 ## 2027-01-01 — Require sight before a founder can report a discovery
 

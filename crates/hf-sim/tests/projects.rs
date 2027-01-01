@@ -642,3 +642,238 @@ fn builders_census_sees_a_planner_table_as_undecided() {
         None
     );
 }
+
+fn willing_hands() -> (World, usize, usize) {
+    let mut w = village(3802, 6);
+    full_store(&mut w);
+    let group = members(&w);
+    for &i in &group {
+        let a = &mut w.agents[i];
+        a.beliefs = Default::default();
+        a.activity = hf_sim::mind::Activity::Idle;
+    }
+    (w, group[1], group[2])
+}
+
+fn position(w: &mut World, i: usize, topic: Topic, value: f32) -> EventId {
+    w.meta.tick += 1;
+    let a = &w.agents[i];
+    let e = w.events.push(
+        w.meta.tick,
+        Some(a.pos),
+        Severity::Notable,
+        EventKind::Chose {
+            agent: a.id,
+            what: "spoke up".into(),
+            because: hf_sim::mind::beliefs::phrase(topic, value).into(),
+        },
+    );
+    w.agents[i]
+        .beliefs
+        .hold(topic, value, 1., Source::Event(e), w.meta.tick);
+    e
+}
+
+fn request(w: &mut World) -> Option<(hf_sim::ids::AgentId, Option<EventId>, String)> {
+    let before = w.events.pending.len();
+    propose(w);
+    let mut projects = w.projects.iter().filter(|p| p.kind == ProjectKind::Brew);
+    let offer = projects.next();
+    assert!(projects.next().is_none());
+    let mut rows = w.events.pending[before..]
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::Proposed {
+                agent,
+                what,
+                because,
+            } if what.contains("brew") => Some((*agent, because.as_str())),
+            _ => None,
+        });
+    assert_eq!(rows.next(), offer.map(|p| (p.by, p.because.as_str())));
+    assert_eq!(rows.next(), None);
+    offer.map(|p| (p.by, p.source, p.because.clone()))
+}
+
+#[test]
+fn the_wish_to_brew_names_the_actual_conviction() {
+    use hf_sim::mind::beliefs::phrase;
+    for (drink, merry, topic) in [
+        (-0.8, 0.65, Topic::Merriment),
+        (0.55, 0.65, Topic::Merriment),
+        (0.65, 0.65, Topic::Drink),
+        (0.9, 0.3, Topic::Drink),
+    ] {
+        let (mut w, i, _) = willing_hands();
+        let d = position(&mut w, i, Topic::Drink, drink);
+        let m = position(&mut w, i, Topic::Merriment, merry);
+        let (who, source, why) = request(&mut w).unwrap();
+        assert_eq!(who, w.agents[i].id);
+        assert_eq!(source, Some(if topic == Topic::Merriment { m } else { d }));
+        assert_eq!(why, format!("holds that {}", phrase(topic, 1.)));
+    }
+}
+
+#[test]
+fn a_speaker_needs_an_opportunity_and_equal_voices_have_a_stable_order() {
+    use hf_sim::mind::Activity;
+    let (mut w, i, j) = willing_hands();
+    let a = position(&mut w, i, Topic::Drink, 0.8);
+    let b = position(&mut w, j, Topic::Drink, 0.5);
+    assert_eq!(request(&mut w.clone()).unwrap().1, Some(a));
+    let until = w.meta.tick + 3 * TICKS_PER_DAY;
+    for activity in [
+        Activity::Down { until },
+        Activity::Sleeping { bed: None, until },
+    ] {
+        let mut x = w.clone();
+        x.agents[i].activity = activity.clone();
+        let mut y = x.clone();
+        y.agents[j].activity = activity;
+        assert!(request(&mut y).is_none());
+        let (who, source, _) = request(&mut x).unwrap();
+        assert_eq!((who, source), (w.agents[j].id, Some(b)));
+    }
+    position(&mut w, j, Topic::Drink, 0.8);
+    assert!(w.agents[i].id < w.agents[j].id);
+    let earlier = request(&mut w.clone()).unwrap();
+    assert_eq!(earlier.1, Some(a));
+    w.agents.swap(i, j);
+    w.rebuild_caches();
+    w.ensure_nav();
+    assert_eq!(request(&mut w), Some(earlier));
+}
+
+#[test]
+fn an_overwritten_belief_cites_its_replacement_after_reload() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let (mut w, i, _) = willing_hands();
+    let first = position(&mut w, i, Topic::Drink, -0.9);
+    assert!(request(&mut w.clone()).is_none());
+    let current = position(&mut w, i, Topic::Drink, 0.7);
+    assert_ne!(first, current);
+    hf_sim::systems::flush::step(&mut w);
+    let mut copy = decode(&encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    copy.ensure_nav();
+    let result = request(&mut w).unwrap();
+    assert_eq!(result.1, Some(current));
+    assert_eq!(request(&mut copy), Some(result));
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&copy));
+}
+
+#[test]
+fn recent_dissent_is_not_cited_as_support() {
+    let (mut w, i, j) = willing_hands();
+    let old = position(&mut w, i, Topic::Drink, 0.9);
+    let by = w.agents[j].id;
+    let now = w.meta.tick;
+    let mut silent = w.clone();
+    silent.agents[i]
+        .beliefs
+        .hear(Topic::Drink, -0.9, by, 0., now);
+    assert_eq!(request(&mut silent).unwrap().1, Some(old));
+    w.agents[i].beliefs.hear(Topic::Drink, -0.9, by, 1., now);
+    let (_, source, why) = request(&mut w).unwrap();
+    assert_eq!(source, None);
+    assert_eq!(
+        why,
+        format!(
+            "holds that {}",
+            hf_sim::mind::beliefs::phrase(Topic::Drink, 1.)
+        )
+    );
+}
+
+#[test]
+fn a_prior_save_can_retain_the_preference_without_claiming_a_witness() {
+    let (mut w, i, _) = willing_hands();
+    position(&mut w, i, Topic::Drink, 0.8);
+    let old = &mut w.agents[i].beliefs.list[0];
+    let mut record = serde_json::to_value(&*old).unwrap();
+    assert!(record.as_object_mut().unwrap().remove("revision").is_some());
+    *old = serde_json::from_value(record).unwrap();
+    assert_eq!(old.direct_source(), None);
+    let (who, source, _) = request(&mut w).unwrap();
+    assert_eq!((who, source), (w.agents[i].id, None));
+}
+
+fn shared_choice(w: &mut World, value: f32) -> EventId {
+    w.meta.tick += 1;
+    let tid = w.events.push(
+        w.meta.tick,
+        Some(w.meta.founding_site),
+        Severity::Notable,
+        EventKind::SetupChosen {
+            deity: String::new(),
+            history_years: 0,
+            valley: String::new(),
+            held: hf_sim::setup::held_words(Topic::Drink, value),
+            peoples: String::new(),
+        },
+    );
+    w.seed_ideology(&[(Topic::Drink, value)], tid);
+    tid
+}
+
+#[test]
+fn a_mixed_position_does_not_cite_a_contrary_announcement() {
+    use hf_sim::save::{decode, encode, snapshot::Snapshot};
+    let (mut w, i, _) = willing_hands();
+    let mut pure = w.clone();
+    let positive = shared_choice(&mut pure, 0.8);
+    let pure_answer = request(&mut pure).expect("direct support must produce a proposal");
+    assert_eq!(pure_answer.1, Some(positive));
+    let mut absent = w.clone();
+    let _ = shared_choice(&mut absent, -0.8);
+    assert!(request(&mut absent).is_none());
+    let who = w.agents[i].id;
+    let old = position(&mut w, i, Topic::Drink, 0.9);
+    let news = shared_choice(&mut w, -0.8);
+    let b = w.agents[i].beliefs.get(Topic::Drink).unwrap();
+    assert!(b.sources.contains(&Source::Event(old)));
+    assert!(b.sources.contains(&Source::Ideology(news)));
+    assert_ne!(old, news);
+    let amount = w.agents[i].beliefs.lean(Topic::Drink);
+    assert!((amount - 0.23625).abs() < 0.000001);
+    let mut replaced = w.clone();
+    let last = position(&mut replaced, i, Topic::Drink, 0.75);
+    let again = request(&mut replaced).unwrap();
+    hf_sim::systems::flush::step(&mut w);
+    let mut copy = decode(&encode(&Snapshot::capture(&w)).unwrap())
+        .unwrap()
+        .restore();
+    copy.ensure_nav();
+    let intent = request(&mut w).expect("supporting blend must produce an offer");
+    assert_eq!(intent.0, who);
+    assert!(intent.2.contains("drink eases"));
+    assert_eq!(request(&mut copy), Some(intent.clone()));
+    assert_eq!(hf_sim::digest::digest(&w), hf_sim::digest::digest(&copy));
+    assert_eq!(
+        intent.1, None,
+        "a blended belief has no sole supporting announcement"
+    );
+    assert_eq!(again.1, Some(last));
+}
+
+#[test]
+fn an_evicted_source_is_not_restored_by_another_hearing() {
+    use hf_sim::ids::AgentId;
+    use hf_sim::mind::beliefs::MAX_SOURCES;
+    let (mut w, i, _) = willing_hands();
+    let event = position(&mut w, i, Topic::Drink, 0.8);
+    let listener = w.agents[i].id;
+    let tick = w.meta.tick;
+    let beliefs = &mut w.agents[i].beliefs;
+    for id in 0..MAX_SOURCES as u32 {
+        beliefs.hear(Topic::Drink, -0.8, AgentId(100 + id), 0., tick);
+    }
+    let b = beliefs.get(Topic::Drink).unwrap();
+    assert_eq!(b.sources.len(), MAX_SOURCES);
+    assert!(!b.sources.contains(&Source::Event(event)));
+    assert_eq!(b.direct_source(), None);
+    assert_eq!(beliefs.lean(Topic::Drink), 0.8);
+    let (actor, source, _) = request(&mut w).unwrap();
+    assert_eq!((actor, source), (listener, None));
+}

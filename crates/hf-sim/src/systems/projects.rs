@@ -361,33 +361,77 @@ fn brew(w: &mut World, cid: CommunityId) {
     if !plenty || !makings || drink >= 6 {
         return;
     }
-    // Someone who holds that drink eases things, or that a merry night is good for everyone
-    // (Merriment, P7).
+    // The host has room for one project. Only a free person can
+    // make a fresh request. Keep each offer tied to its own reason.
     let best = members(w, cid)
         .into_iter()
-        .map(|i| {
-            let b = &w.agents[i].beliefs;
-            (b.lean(Topic::Drink).max(b.lean(Topic::Merriment)), i)
-        })
-        .filter(|(l, _)| *l > 0.15)
-        .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
-    if let Some((_, i)) = best {
-        let source = belief_source(w, i, Topic::Drink);
-        let because = format!(
-            "holds that {}{}",
-            crate::mind::beliefs::phrase(Topic::Drink, 1.0),
-            taught_by(w, i, Topic::Drink)
+        .filter_map(|i| brew_offer(&w.agents[i], w.meta.tick).map(|offer| (i, offer)))
+        .max_by(|(i, a), (j, b)| {
+            a.strength
+                .total_cmp(&b.strength)
+                .then_with(|| w.agents[*j].id.cmp(&w.agents[*i].id))
+        });
+    if let Some((i, offer)) = best {
+        use hf_preference::advocacy::Reason;
+        let topic = match offer.reason {
+            Reason::Drink => Topic::Drink,
+            Reason::Merriment => Topic::Merriment,
+        };
+        let Some(b) = w.agents[i].beliefs.get(topic) else {
+            return;
+        };
+        let mut because = format!(
+            "holds that {}",
+            crate::mind::beliefs::phrase(topic, b.stance)
         );
+        let source = match b.direct_source() {
+            Some(Source::Event(e) | Source::Ideology(e)) => Some(e),
+            Some(Source::Person(p)) => {
+                if let Some(a) = w.agents.iter().find(|a| a.id == p) {
+                    because.push_str(&format!(", from {}", a.name));
+                }
+                None
+            }
+            _ => None,
+        };
         propose(
             w,
             i,
             cid,
             ProjectKind::Brew,
-            "to brew from the full store".into(),
+            "to brew".into(),
             because,
             source,
         );
     }
+}
+
+/// A person can suggest brewing on the strength of either conviction.
+/// A malformed answer cannot produce a substitute request.
+fn brew_offer(a: &crate::agents::Agent, now: u64) -> Option<hf_preference::advocacy::Offer> {
+    use hf_preference::advocacy::{Position, Reasons};
+    if a.caravan.is_some() || !a.activity.is_free_to_walk_off() {
+        return None;
+    }
+    let held = |topic| {
+        a.beliefs.get(topic).map(|b| Position {
+            holder: a.id.0,
+            held_since: b.since,
+            last_input: b.revision.as_ref().map(|r| r.at),
+            stance: b.stance,
+            confidence: b.confidence,
+        })
+    };
+    let reasons = Reasons {
+        drink: held(Topic::Drink),
+        merriment: held(Topic::Merriment),
+    };
+    if reasons.drink.is_none() && reasons.merriment.is_none() {
+        return None;
+    }
+    hf_preference::advocacy::volunteer(a.id.0, now, reasons)
+        .ok()
+        .flatten()
 }
 
 /// A workshop: someone with the craft and nowhere to work it, once the materials are at hand
