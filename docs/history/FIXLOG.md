@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-founders-names.md:fdf4054803d3ec29a17084fc188755698e091fa75aa88aaf9a8f2146b33500b1 -->
+## 2027-01-01 — Keep namesakes’ memories and possessions separate
+
+- Symptom: Two founders with the same name could be related to the wrong person, recall the wrong life or receive a possession from a maker they never knew.
+- Cause: Several lookups matched a display name to the first person or survivor slot that shared it.
+- Fix: Use the actual founder and slot when people arrive. For later recall, dreams and possessions, require a unique shared sequence of formative event IDs and a compatible survivor record. Leave the past unknown when that evidence is absent or conflicts.
+- Guard: Test both orders of two founders with the same name, rerolls, save and restore, missing and conflicting records, and the identity of each maker over 128 mornings.
+
 <!-- fixlog:2027-01-01-portal-draws.md:eca3a41d2cb7c0c52043b651bacdb9a958b9fc7ec5afdb745bc2538c52dd10e8 -->
 ## 2027-01-01 — Separate the morning effects at the stone
 

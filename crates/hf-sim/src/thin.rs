@@ -342,8 +342,7 @@ fn shared_dream(w: &mut World, s: TilePos, r: &mut impl Rng) {
     // Whose past the dream comes from: someone among the sleepers who lived one.
     let Some((src, what)) = sleepers.iter().find_map(|&i| {
         let a = &w.agents[i];
-        let slot = slot_of(w, a.id)?;
-        let life = crate::past::life(w.meta.seed, slot.0, slot.1, &a.traits);
+        let life = crate::opening::recorded_life(w, a)?;
         let pick = life
             .events
             .iter()
@@ -389,15 +388,6 @@ fn shared_dream(w: &mut World, s: TilePos, r: &mut impl Rng) {
     }
 }
 
-/// The survivor slot (index, rerolls) of someone who came through, if they did.
-fn slot_of(w: &World, id: AgentId) -> Option<(u8, u32)> {
-    let name = &w.agents.iter().find(|a| a.id == id)?.name;
-    w.survivor_pool
-        .iter()
-        .find(|s| crate::opening::slot_name(w.meta.seed, s.index, s.rerolls) == *name)
-        .map(|s| (s.index, s.rerolls))
-}
-
 fn dream_of(f: &crate::past::Formative, home: &str) -> String {
     use crate::past::Formative as F;
     match f {
@@ -430,8 +420,9 @@ fn thing_from_home(w: &mut World, s: TilePos, r: &mut impl Rng) {
     }
     let i = people[r.gen_range(0..people.len())];
     let a = &w.agents[i];
-    let Some(slot) = slot_of(w, a.id) else { return };
-    let life = crate::past::life(w.meta.seed, slot.0, slot.1, &a.traits);
+    let Some(life) = crate::opening::recorded_life(w, a) else {
+        return;
+    };
     let made: Vec<(String, ItemKind, String)> = life
         .events
         .iter()

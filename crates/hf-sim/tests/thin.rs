@@ -76,6 +76,27 @@ fn what_happens_there_is_true_to_the_record() {
 fn record_run(seed: u64) -> (usize, usize, usize) {
     let (mut things, mut echoes, mut patches) = (0, 0, 0);
     let mut w = World::opening_world(seed);
+    // Keep the original maker fields before the first step drains the history.
+    // Two survivors can share a name without sharing an apprenticeship.
+    let makers: std::collections::BTreeMap<_, _> = w
+        .events
+        .pending
+        .iter()
+        .filter_map(|e| {
+            use hf_sim::past::Formative;
+            let EventKind::Lived { what, .. } = &e.kind else {
+                return None;
+            };
+            let name = match what {
+                Formative::Apprenticed { master, .. } => master,
+                Formative::Married { partner } => partner,
+                Formative::LeftBehind { who } => who,
+                Formative::KindElder { elder } => elder,
+                _ => return None,
+            };
+            Some((e.id, name.clone()))
+        })
+        .collect();
     let s = hf_sim::thin::stone(&w).unwrap();
     w.ensure_nav();
     for t in 0..45 * TICKS_PER_DAY {
@@ -113,14 +134,8 @@ fn record_run(seed: u64) -> (usize, usize, usize) {
                         .map(|x| x.1)
                         .expect("it came for someone");
                     let a = w.agents.iter().find(|a| a.id == owner).unwrap();
-                    let sl = w
-                        .survivor_pool
-                        .iter()
-                        .find(|sl| hf_sim::opening::slot_name(seed, sl.index, sl.rerolls) == a.name)
-                        .expect("one of those who came through");
-                    let past = hf_sim::past::life(seed, sl.index, sl.rerolls, &a.traits);
                     assert!(
-                        format!("{:?}", past.events).contains(maker.as_str()),
+                        a.past.iter().any(|id| makers.get(id) == Some(maker)),
                         "{maker} is in {}'s recorded past",
                         a.name
                     );
