@@ -668,7 +668,7 @@ fn custom_formed_line_keeps_its_original_agreed_count() {
     };
     w.customs.push(custom);
     let before = narrate::line(&w, &e);
-    assert!(before.ends_with("; 3 agreed"), "{before}");
+    assert!(before.ends_with("3 people took it up in all."), "{before}");
 
     w.customs[0]
         .adopted_by
