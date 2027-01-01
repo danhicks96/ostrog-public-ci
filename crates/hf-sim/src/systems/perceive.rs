@@ -1051,7 +1051,12 @@ fn apply_agent(
     for k in out.forgets {
         // A bare bush contradicts a particular tip even if seen before
         // starting to gather. Ordinary peripheral changes are not failures.
-        if learning && a.experience.reported(k) {
+        if learning
+            && matches!(
+                a.knowledge.basis(k),
+                Some(crate::mind::knowledge::Basis::Told { .. })
+            )
+        {
             if let Known::FoodPlant(pos) = k {
                 crate::experience::depleted(a, tick, k, pos);
             }

@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-sources-of-place-tips.md:acd1df025f9f57393174818d509cfb2a767ff829a3b370dce71f5db39f395428 -->
+## 2027-01-01 — Keep the witness attached to a place tip
+
+- Symptom: After enough unrelated news, a repeated tip could name the messenger as the witness. A listener's unspoken memory could also change which food or water site the speaker offered.
+- Cause: A short list of recent conversations supplied the source for longer-lived memories. The initial choice of a site could consult the listener's private knowledge.
+- Fix: Keep the original witness, last teller and dates with the retained observation. Separate the speaker's offer from the listener's answer. A new sighting replaces the report. Older notes of unknown origin remain useful to the holder without supplying a witness. An explicit warning in answer to a request can elicit a different suggestion.
+- Guard: The autonomy_learning tests exercise real conversations, memory turnover, save and restore, new sightings, repeated news, independent confirmation, private knowledge, silent refusal and a warning about a dangerous plant.
+
 <!-- fixlog:2027-01-01-conversation-contact.md:8e15104ef79e357868222891f1492f20a8ce1eeb849d05ec85a588d0c6f9c40b -->
 ## 2027-01-01 — Check both people at the end of a conversation
 

@@ -2,16 +2,18 @@
 //! future choice, never permission to bypass the physical checks in act or work.
 //! No contact with the authoritative entity list is needed to evaluate them.
 
+mod conversation;
 pub mod senses;
 use crate::agents::Agent;
 use crate::ids::{AgentId, TilePos};
-use crate::mind::knowledge::{Belief, Known};
+use crate::mind::knowledge::{Basis, Belief, Known};
 use crate::mind::{
     Activity, Evidence, Observation, ObservationKind, OutcomeKind, ProblemKind, ReactionAttempt,
     ReactionKind, Skill,
 };
 use crate::time::{TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MINUTE, TICKS_PER_YEAR};
 use crate::World;
+pub(crate) use conversation::{tell, tell_places};
 use serde::{Deserialize, Serialize};
 
 const PLACES: usize = 16;
@@ -77,6 +79,15 @@ struct Practice {
     skill: Skill,
     last: u64,
     days: u8,
+}
+
+impl Report {
+    fn current(&self, a: &Agent) -> bool {
+        a.knowledge
+            .get(self.key)
+            .is_some_and(|b| b.seen_tick == self.seen)
+            && matches!(a.knowledge.basis(self.key),Some(Basis::Told{origin,via,..}) if origin==self.origin && via==self.via)
+    }
 }
 
 /// Kept separately from sightings so looking at a place does not undo a
@@ -213,10 +224,6 @@ impl Experience {
             })
     }
 
-    pub(crate) fn reported(&self, key: Known) -> bool {
-        self.reports.iter().any(|r| r.key == key)
-    }
-
     /// Reports about a place already checked and found empty cannot be revived
     /// by someone retelling an older sighting.
     pub(crate) fn contradicted(&self, key: Known, b: &Belief) -> bool {
@@ -257,13 +264,10 @@ pub fn confidence(w: &World, kind: Known, b: &Belief) -> f32 {
 }
 
 pub fn source(w: &World, i: usize, kind: Known) -> Option<AgentId> {
-    let a = &w.agents[i];
-    let belief = a.knowledge.get(kind)?;
-    a.experience
-        .reports
-        .iter()
-        .find(|r| r.key == kind && r.seen == belief.seen_tick)
-        .map(|r| r.origin)
+    match w.agents[i].knowledge.basis(kind)? {
+        Basis::Told { origin, .. } => Some(origin),
+        Basis::Direct | Basis::Unknown => None,
+    }
 }
 
 /// How sure `listener` would be of what `via` tells them: hearsay, a little surer from someone
@@ -276,42 +280,9 @@ pub(crate) fn hearsay(
     b: &Belief,
 ) -> f32 {
     if !w.policy.learning {
-        return w.policy.hearsay;
+        return w.policy.hearsay.min(b.confidence);
     }
     (w.policy.hearsay + listener.experience.trust(via, key, w.meta.tick)).min(b.confidence)
-}
-
-pub(crate) fn tell(w: &mut World, teller: usize, listener: usize, key: Known, b: Belief) {
-    let via = w.agents[teller].id;
-    let origin = source(w, teller, key).unwrap_or(via);
-    let weight = hearsay(w, via, &w.agents[listener], key, &b);
-    let a = &mut w.agents[listener];
-    if w.policy.learning && (origin == a.id || a.experience.contradicted(key, &b)) {
-        return;
-    }
-    // News of food at a place, newer than their own note that they found it bare, clears the
-    // note (#1950): the food has come back, or was never gone from where the teller stood.
-    if matches!(key, Known::FoodPlant(_)) {
-        a.empty_meal_sites
-            .retain(|(p, found)| *p != b.pos || *found >= b.seen_tick);
-    }
-    if a.knowledge
-        .note_heard(key, b.pos, b.seen_tick, b.tag, weight)
-        && w.policy.learning
-    {
-        let reports = &mut a.experience.reports;
-        reports.retain(|r| r.key != key);
-        push(
-            reports,
-            Report {
-                key,
-                origin,
-                via,
-                seen: b.seen_tick,
-            },
-            REPORTS,
-        );
-    }
 }
 
 /// A recent failed search can make a practical question worth a conversation,
@@ -770,7 +741,14 @@ pub(crate) fn investigation(w: &World, i: usize) -> Option<(TilePos, f32, Respon
             _ => {}
         }
     }
-    for r in a.experience.reports.iter().rev().take(4) {
+    for r in a
+        .experience
+        .reports
+        .iter()
+        .rev()
+        .filter(|r| r.current(a))
+        .take(4)
+    {
         if let Known::FoodPlant(pos) = r.key {
             if let Some(b) = a
                 .knowledge
@@ -794,7 +772,7 @@ pub(crate) fn checked(a: &mut Agent, at: TilePos, tick: u64, current: bool) {
     if a.experience
         .reports
         .iter()
-        .any(|r| r.key == Known::FoodPlant(at))
+        .any(|r| r.key == Known::FoodPlant(at) && r.current(a))
         || a.learning
             .observations
             .iter()
@@ -829,8 +807,11 @@ mod tests {
             confidence: 1.0,
         };
         let key = Known::FoodPlant(site);
+        w.meta.tick = 2000;
+        w.agents[0].knowledge.note(key, site, 900, 0);
         tell(&mut w, 0, 1, key, belief(900));
         assert_eq!(w.agents[1].empty_meal_sites.len(), 1, "older news: kept");
+        w.agents[0].knowledge.note(key, site, 2000, 0);
         tell(&mut w, 0, 1, key, belief(2000));
         assert!(
             w.agents[1].empty_meal_sites.is_empty(),

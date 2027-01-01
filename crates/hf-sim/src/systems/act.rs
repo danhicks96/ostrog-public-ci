@@ -749,10 +749,10 @@ pub fn step(w: &mut World) {
                     let ask_i = crate::experience::question(w, i);
                     let ask_j = crate::experience::question(w, j);
                     if warmth > TELLS_PLACES_ABOVE || ask_j {
-                        tell_places(w, i, j);
+                        tell_places(w, i, j, ask_j);
                     }
                     if warmth > TELLS_PLACES_ABOVE || ask_i {
-                        tell_places(w, j, i);
+                        tell_places(w, j, i, ask_i);
                     }
                     w.agents[i].remember(
                         tick,
@@ -805,56 +805,18 @@ pub const HEARD_PLACE_CONFIDENCE: f32 = 0.6;
 /// At the end of a talk that was warm, or in which the listener had a practical question, the
 /// teller says where they saw a fruiting food plant in the last two hours and where they found
 /// good water (OST-547), and tells someone in mourning what they know of where the dead lie
-/// (#1819). Of what they know within 40 tiles of the listener it is what the listener has no word
-/// of, knows less freshly, or (for a plant) has not gathered from since, the freshest of each
-/// kind. The listener holds it as seen when the
-/// teller saw it, at hearsay's confidence. Salt and foul water is not passed on, nor a plant
-/// the listener knows for a look-alike. Ties go to the first in the teller's mind, so it is
-/// the same on every run.
-fn tell_places(w: &mut World, teller: usize, listener: usize) {
+/// (#1819). Practical tips are chosen from the teller's evidence alone.
+/// The listener may decline, or raise a safety objection when asking.
+fn tell_places(w: &mut World, teller: usize, listener: usize, requested: bool) {
+    crate::experience::tell_places(
+        w,
+        teller,
+        listener,
+        requested,
+        TELL_PLACE_RANGE,
+        TELL_PLACE_WITHIN,
+    );
     let (t, l) = (&w.agents[teller], &w.agents[listener]);
-    let near = l.pos;
-    let now = w.meta.tick;
-    let freshest = |want: &dyn Fn(&Known, &crate::mind::knowledge::Belief) -> bool| {
-        let mut best: Option<(Known, crate::mind::knowledge::Belief)> = None;
-        for (k, b) in t.knowledge.map.iter() {
-            if !want(k, b)
-                || b.pos.dist(near) > TELL_PLACE_RANGE
-                || (w.policy.learning && l.experience.contradicted(*k, b))
-            {
-                continue;
-            }
-            if l.knowledge
-                .get(*k)
-                .is_some_and(|h| h.seen_tick >= b.seen_tick)
-            {
-                continue;
-            }
-            if best.is_none_or(|(_, x)| b.seen_tick > x.seen_tick) {
-                best = Some((*k, *b));
-            }
-        }
-        best
-    };
-    // Nor a plant the listener has gathered from since the teller saw it: they know better
-    // (a harvest is forgotten from the map but remembered as a meal there).
-    let gathered_since = |b: &crate::mind::knowledge::Belief| {
-        l.memories.short.iter().any(|r| {
-            r.kind == MemKind::Meal && r.subject == Subject::Place(b.pos) && r.tick >= b.seen_tick
-        })
-    };
-    let plant = freshest(&|k, b| {
-        matches!(k, Known::FoodPlant(_))
-            && now.saturating_sub(b.seen_tick) <= TELL_PLACE_WITHIN
-            && !gathered_since(b)
-            && !crate::plants::recognizes_danger(t, b.tag)
-            && !crate::plants::recognizes_danger(l, b.tag)
-    });
-    let water = freshest(&|k, b| {
-        matches!(k, Known::Water(_))
-            && b.tag != crate::floods::TAG_WATER_FOUL
-            && b.tag != crate::floods::TAG_WATER_SALT
-    });
     // #1819: to someone who mourns a person whose grave they do not know, a teller who knows whose
     // it is says so (`accounts::tell_whose`, below). One who only knows that a grave stands
     // somewhere can say that much, and the listener may go and look; one who knows it for
@@ -865,17 +827,26 @@ fn tell_places(w: &mut World, teller: usize, listener: usize) {
         .any(|b| crate::accounts::knows_grave_of(w, l, b.who).is_none());
     let marker = whose_unknown
         .then(|| {
-            freshest(&|k, b| {
-                matches!(k, Known::Structure(_))
-                    && b.tag == crate::structures::StructureKind::Grave as u16
-                    && !crate::accounts::looked_into(l, b.pos)
-                    && !crate::accounts::knows_occupant(t, b.pos)
-            })
+            t.knowledge
+                .map
+                .iter()
+                .filter(|(k, b)| {
+                    matches!(k, Known::Structure(_))
+                        && b.tag == crate::structures::StructureKind::Grave as u16
+                        && b.pos.dist(l.pos) <= TELL_PLACE_RANGE
+                        && !crate::accounts::looked_into(l, b.pos)
+                        && !crate::accounts::knows_occupant(t, b.pos)
+                        && l.knowledge
+                            .get(**k)
+                            .is_none_or(|h| h.seen_tick < b.seen_tick)
+                })
+                .min_by_key(|(_, b)| std::cmp::Reverse(b.seen_tick))
+                .map(|(&k, &b)| (k, b))
         })
         .flatten();
     let whose = crate::accounts::tell_whose(w, teller, listener, TELL_PLACE_RANGE);
     let marker = marker.filter(|_| !whose);
-    for (k, b) in [plant, water, marker].into_iter().flatten() {
+    if let Some((k, b)) = marker {
         crate::experience::tell(w, teller, listener, k, b);
     }
 }

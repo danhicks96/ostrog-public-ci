@@ -317,3 +317,338 @@ fn a_food_tip_respects_what_either_party_knows_about_the_species() {
         assert_eq!(knows(safe), warned.is_some());
     }
 }
+
+// The twelve most recent tips influence attention. A still-retained
+// belief must not acquire a different witness when that list turns over.
+fn report_pressure(others: i32, learning: bool) -> (World, [usize; 3], Known, u64) {
+    let (mut w, people @ [a, b, _]) = valley();
+    let pos = HOME.offset(7, 0, 0);
+    let key = Known::FoodPlant(pos);
+    let seen = w.meta.tick;
+    w.policy.learning = learning;
+    berry(&mut w, a, pos);
+    talk(&mut w, a, b);
+    assert_eq!(w.agents[b].knowledge.get(key).unwrap().seen_tick, seen);
+    if learning {
+        assert_eq!(experience::source(&w, b, key), Some(w.agents[a].id));
+    }
+    w.policy.learning = true;
+    for n in 0..others {
+        w.meta.tick += 1;
+        let p = HOME.offset(n + 1, 5, 0);
+        let t = w.meta.tick;
+        w.agents[a].knowledge.note(Known::Water(p), p, t, 0);
+        talk(&mut w, a, b);
+        assert_eq!(
+            w.agents[b]
+                .knowledge
+                .get(Known::Water(p))
+                .unwrap()
+                .seen_tick,
+            t
+        );
+    }
+    assert_eq!(w.agents[b].knowledge.get(key).unwrap().seen_tick, seen);
+    (w, people, key, seen)
+}
+
+fn report_relay(others: i32, learning: bool, load: bool) {
+    let (mut w, [a, b, c], key, seen) = report_pressure(others, learning);
+    w.meta.tick += 1;
+    if load {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("talk.hfsave");
+        let mut db = hf_sim::chronicle::Chronicle::in_memory().unwrap();
+        let before = hf_sim::digest::digest(&w);
+        hf_sim::save::write(&w, &mut db, &path).unwrap();
+        hf_sim::save::verify(&path).unwrap();
+        w = hf_sim::save::read(&path).unwrap().0;
+        assert_eq!(hf_sim::digest::digest(&w), before);
+    }
+    assert!(w.agents[c].knowledge.get(key).is_none());
+    let first = w.agents[b].knowledge.get(key).unwrap().confidence;
+    talk(&mut w, b, c);
+    let told = w.agents[c].knowledge.get(key).unwrap();
+    assert_eq!(told.seen_tick, seen);
+    assert!(told.confidence <= first);
+    eprintln!("other={others} restored={load} learning={learning} witness={:?} relay={:?} via origin={:?} recipient origin={:?}",w.agents[a].id,w.agents[b].id,experience::source(&w,b,key),experience::source(&w,c,key));
+    assert_eq!(experience::source(&w, c, key), Some(w.agents[a].id));
+    assert_eq!(experience::source(&w, b, key), Some(w.agents[a].id));
+}
+
+#[test]
+fn short_relay_preserves_the_initial_witness() {
+    report_relay(0, true, false);
+}
+#[test]
+fn unrelated_tips_do_not_promote_a_relay_to_a_witness() {
+    report_relay(12, true, false);
+}
+#[test]
+fn a_restored_relay_retains_the_initial_witness() {
+    report_relay(12, true, true);
+}
+#[test]
+fn turning_on_learning_cannot_promote_a_relay_to_a_witness() {
+    report_relay(0, false, false);
+}
+
+#[test]
+fn the_witness_cannot_relearn_their_own_news_after_unrelated_tips() {
+    let (mut w, [a, b, _], key, _) = report_pressure(12, true);
+    w.agents[a].knowledge.forget(key);
+    w.meta.tick += 1;
+    talk(&mut w, b, a);
+    assert!(w.agents[a].knowledge.get(key).is_none());
+}
+
+fn seeing_again(delay: u64) {
+    let (mut w, [_, b, c], key, seen) = report_pressure(0, true);
+    w.meta.tick += delay;
+    let pos = HOME.offset(7, 0, 0);
+    berry(&mut w, b, pos);
+    assert_eq!(w.agents[b].knowledge.get(key).unwrap().confidence, 1.0);
+    talk(&mut w, b, c);
+    assert_eq!(
+        w.agents[c].knowledge.get(key).unwrap().seen_tick,
+        seen + delay
+    );
+    assert_eq!(experience::source(&w, c, key), Some(w.agents[b].id));
+    assert_eq!(experience::source(&w, b, key), None);
+}
+#[test]
+fn a_same_tick_sighting_supersedes_a_matching_tip() {
+    seeing_again(0);
+}
+#[test]
+fn a_later_sighting_supersedes_a_matching_tip() {
+    seeing_again(1);
+}
+
+#[test]
+fn a_report_from_the_future_is_not_evidence() {
+    let (mut w, [a, b, _]) = valley();
+    let pos = HOME.offset(7, 0, 0);
+    let key = Known::FoodPlant(pos);
+    let future = w.meta.tick + 1;
+    w.agents[a]
+        .knowledge
+        .note(key, pos, future, PlantKind::BerryBush as u16);
+    talk(&mut w, a, b);
+    assert!(w.agents[b].knowledge.get(key).is_none());
+    w.meta.tick = future;
+    talk(&mut w, a, b);
+    assert_eq!(experience::source(&w, b, key), Some(w.agents[a].id));
+}
+
+// Imported beliefs without a speaker remain useful locally. Their
+// existence is not permission to invent a witness by repeating them.
+#[test]
+fn an_unattributed_tip_cannot_be_retold_as_a_sighting() {
+    let (mut w, [_, b, c]) = valley();
+    let pos = HOME.offset(7, 0, 0);
+    let key = Known::FoodPlant(pos);
+    let t = w.meta.tick;
+    assert!(w.agents[b]
+        .knowledge
+        .note_heard(key, pos, t, PlantKind::BerryBush as u16, 1.0));
+    talk(&mut w, b, c);
+    assert!(w.agents[b].knowledge.get(key).is_some());
+    assert!(w.agents[c].knowledge.get(key).is_none());
+    berry(&mut w, b, pos);
+    talk(&mut w, b, c);
+    assert_eq!(experience::source(&w, c, key), Some(w.agents[b].id));
+}
+
+#[test]
+fn forgetting_and_seeing_a_place_again_clears_its_retired_source() {
+    let (mut w, [a, b, c], key, _) = report_pressure(0, true);
+    w.agents[b].knowledge.doubt(key);
+    assert_eq!(experience::source(&w, b, key), Some(w.agents[a].id));
+    w.agents[b].knowledge.forget(key);
+    assert!(w.agents[b].knowledge.get(key).is_none());
+    assert_eq!(experience::source(&w, b, key), None);
+    berry(&mut w, b, HOME.offset(7, 0, 0));
+    talk(&mut w, b, c);
+    assert_eq!(experience::source(&w, c, key), Some(w.agents[b].id));
+}
+
+fn private_note(water: bool, already_known: bool, speaker_forgot: bool) {
+    let (mut w, [a, b, _]) = valley();
+    let older = HOME.offset(6, 0, 0);
+    let newer = HOME.offset(7, 0, 0);
+    let key = |p| {
+        if water {
+            Known::Water(p)
+        } else {
+            Known::FoodPlant(p)
+        }
+    };
+    let tag = if water {
+        0
+    } else {
+        PlantKind::BerryBush as u16
+    };
+    let now = w.meta.tick;
+    w.agents[a].knowledge.note(key(older), older, now - 2, tag);
+    w.agents[a].knowledge.note(key(newer), newer, now - 1, tag);
+    if speaker_forgot {
+        w.agents[a].knowledge.forget(key(newer));
+    }
+    if already_known {
+        w.agents[b].knowledge.note(key(newer), newer, now, tag);
+    }
+    assert_eq!(experience::asking(&w, b), 0.0);
+    let before = w.events.pending.len();
+    talk(&mut w, a, b);
+    assert!(w.events.pending[before..]
+        .iter()
+        .any(|e| matches!(e.kind, hf_sim::events::EventKind::Talked { .. })));
+    let has_old = w.agents[b].knowledge.get(key(older)).is_some();
+    let received = w.agents[b].knowledge.get(key(newer)).unwrap();
+    eprintln!("water={water} privately_known={already_known} speaker_forgot={speaker_forgot} told_older={has_old} first_clock={}",received.seen_tick);
+    if already_known {
+        assert_eq!(received.seen_tick, now);
+        assert_eq!(received.confidence, 1.0);
+        assert_eq!(experience::source(&w, b, key(newer)), None);
+    } else {
+        assert_eq!(received.seen_tick, now - 1);
+        assert_eq!(experience::source(&w, b, key(newer)), Some(w.agents[a].id));
+    }
+    assert_eq!(has_old, speaker_forgot);
+    if has_old {
+        assert_eq!(experience::source(&w, b, key(older)), Some(w.agents[a].id));
+    }
+}
+#[test]
+fn a_private_sighting_cannot_redirect_the_speakers_water_tip() {
+    private_note(true, true, false);
+}
+#[test]
+fn a_private_sighting_cannot_redirect_the_speakers_food_tip() {
+    private_note(false, true, false);
+}
+#[test]
+fn the_speaker_uses_the_latest_retained_sighting() {
+    for water in [false, true] {
+        private_note(water, false, false);
+        private_note(water, true, true);
+    }
+}
+
+// Two holders can relay one witness without becoming two independent roots.
+#[test]
+fn an_independent_sighting_can_confirm_a_tip_once_without_strengthening_it() {
+    use hf_sim::mind::knowledge::Basis;
+    let (mut w, [a, b, c]) = valley();
+    let p = HOME.offset(7, 0, 0);
+    let k = Known::FoodPlant(p);
+    let now = w.meta.tick;
+    berry(&mut w, a, p);
+    talk(&mut w, a, b);
+    talk(&mut w, a, c);
+    let first = w.agents[c].knowledge.get(k).unwrap().confidence;
+    talk(&mut w, b, c);
+    assert_eq!(w.agents[c].knowledge.confirmation(k), None);
+    berry(&mut w, b, p);
+    w.meta.tick += 1;
+    talk(&mut w, b, c);
+    let confirmation = Some(Basis::Told {
+        origin: w.agents[b].id,
+        via: w.agents[b].id,
+        via_since: now,
+        heard: now + 1,
+        hops: 1,
+    });
+    assert_eq!(w.agents[c].knowledge.confirmation(k), confirmation);
+    w.meta.tick += 1;
+    talk(&mut w, b, c);
+    assert_eq!(w.agents[c].knowledge.confirmation(k), confirmation);
+    assert_eq!(experience::source(&w, c, k), Some(w.agents[a].id));
+    let belief = w.agents[c].knowledge.get(k).unwrap();
+    assert_eq!((belief.confidence, belief.seen_tick), (first, now));
+    w.agents[c].knowledge.doubt(k);
+    assert_eq!(w.agents[c].knowledge.confirmation(k), confirmation);
+    assert_eq!(experience::source(&w, c, k), Some(w.agents[a].id));
+    let bytes = rmp_serde::to_vec_named(&w.agents[c].knowledge).unwrap();
+    let restored: hf_sim::mind::Knowledge = rmp_serde::from_slice(&bytes).unwrap();
+    assert_eq!(restored.confirmation(k), confirmation);
+    berry(&mut w, c, p);
+    assert_eq!(w.agents[c].knowledge.confirmation(k), None);
+    assert_eq!(experience::source(&w, c, k), None);
+}
+
+#[test]
+fn a_retired_report_does_not_prompt_a_check_of_a_direct_sighting() {
+    let (mut w, [_, b, _], k, _) = report_pressure(0, true);
+    let at = w.agents[b].knowledge.get(k).unwrap().pos;
+    assert_eq!(experience::investigate(&w, b).map(|x| x.0), Some(at));
+    berry(&mut w, b, at);
+    assert_eq!(experience::investigate(&w, b), None);
+}
+
+#[test]
+fn an_older_save_cannot_supply_an_eyewitness_from_confidence() {
+    use hf_sim::mind::knowledge::{Basis, Belief, Knowledge};
+    #[derive(serde::Serialize)]
+    struct Earlier {
+        map: std::collections::BTreeMap<Known, Belief>,
+    }
+    let (mut w, [a, b, _]) = valley();
+    let p = HOME.offset(7, 0, 0);
+    let k = Known::FoodPlant(p);
+    berry(&mut w, a, p);
+    let before = rmp_serde::to_vec_named(&Earlier {
+        map: w.agents[a].knowledge.map.clone(),
+    })
+    .unwrap();
+    let old: Knowledge = rmp_serde::from_slice(&before).unwrap();
+    assert_eq!(old.basis(k), Some(Basis::Unknown));
+    assert_eq!(rmp_serde::to_vec_named(&old).unwrap(), before);
+    w.agents[a].knowledge = old;
+    talk(&mut w, a, b);
+    assert!(w.agents[b].knowledge.get(k).is_none());
+    let now = w.meta.tick;
+    w.agents[a].knowledge.note(Known::Water(HOME), HOME, now, 0);
+    assert_eq!(w.agents[a].knowledge.basis(k), Some(Basis::Unknown));
+    talk(&mut w, a, b);
+    assert!(w.agents[b].knowledge.get(k).is_none());
+    assert_eq!(
+        experience::source(&w, b, Known::Water(HOME)),
+        Some(w.agents[a].id)
+    );
+    berry(&mut w, a, p);
+    talk(&mut w, a, b);
+    assert_eq!(experience::source(&w, b, k), Some(w.agents[a].id));
+}
+
+#[test]
+fn a_silent_safety_refusal_does_not_disclose_the_next_plant() {
+    let (mut w, [a, b, _]) = valley();
+    for i in [a, b] {
+        w.agents[i].techniques.list.clear();
+        w.agents[i].shuns.clear();
+    }
+    let safe = HOME.offset(3, 0, 0);
+    let danger = HOME.offset(8, 0, 0);
+    berry(&mut w, a, safe);
+    w.meta.tick += 1;
+    w.agents[a].knowledge.note(
+        Known::FoodPlant(danger),
+        danger,
+        w.meta.tick,
+        PlantKind::Hemlock as u16,
+    );
+    w.agents[b].shuns.push(PlantKind::Hemlock);
+    assert_eq!(experience::asking(&w, b), 0.0);
+    talk(&mut w, a, b);
+    for p in [safe, danger] {
+        assert!(w.agents[b].knowledge.get(Known::FoodPlant(p)).is_none());
+    }
+    w.agents[a].shuns.push(PlantKind::Hemlock);
+    talk(&mut w, a, b);
+    assert_eq!(
+        experience::source(&w, b, Known::FoodPlant(safe)),
+        Some(w.agents[a].id)
+    );
+}
