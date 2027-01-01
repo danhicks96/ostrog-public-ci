@@ -9,7 +9,7 @@ use crate::mind::knowledge::Known;
 use crate::mind::{Activity, MemKind, Skill, Subject};
 use crate::time::TICKS_PER_HOUR;
 use crate::world_state::World;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A quarrel between two who each think this ill of the other can come to blows (#404): the
 /// quarrel itself costs 0.15, so a pair already at odds.
@@ -60,6 +60,9 @@ pub fn step(w: &mut World) {
     // A sleeping person checks whether their bed is shared. Index the sleepers once instead
     // of scanning every agent for every sleeper (#428 follow-up; FIXLOG 2026-11-08).
     let mut sleeping_beds = sleeping_bed_counts(w);
+    // Both people become idle at the end of a conversation. A later caller
+    // in this same pass must not mistake that for a second opportunity.
+    let mut finished_talking = BTreeSet::new();
     for i in 0..n {
         if !w.agents[i].alive {
             continue;
@@ -618,6 +621,13 @@ pub fn step(w: &mut World) {
                     fail(w, i, "conversation unavailable");
                     continue;
                 }
+                if finished_talking.contains(&j)
+                    || (!w.policy.cooperation && !crate::cooperation::free(partner, w.agents[i].id))
+                {
+                    // Do not record a refusal on behalf of someone who cannot join.
+                    fail_with_outcome(w, i, Outcome::Busy, "listener busy");
+                    continue;
+                }
                 if w.policy.cooperation {
                     if let Err(reason) = crate::cooperation::consent(w, i, j) {
                         fail(w, i, reason);
@@ -641,6 +651,8 @@ pub fn step(w: &mut World) {
                     w.agents[j].path.clear();
                 }
                 if ticks_left <= 1 {
+                    finished_talking.insert(i);
+                    finished_talking.insert(j);
                     // One who saw a death of the other's kin tells them first, whatever the
                     // talk comes to (OST-228).
                     crate::accounts::break_news(w, i, j);
@@ -698,7 +710,8 @@ pub fn step(w: &mut World) {
                         w.agents[j].conscience.quarrelled(ai_id, Some(qid), tick);
                         crate::intent::failed(w, i, Outcome::Different);
                         finish(w, i, 60);
-                        if matches!(w.agents[j].activity, Activity::Talking { .. }) {
+                        if matches!(w.agents[j].activity, Activity::Talking { with, .. } if with == ai_id)
+                        {
                             crate::intent::failed(w, j, Outcome::Different);
                             finish(w, j, 60);
                         }
@@ -779,7 +792,8 @@ pub fn step(w: &mut World) {
                         crate::cooperation::on_talk(w, i, j);
                     }
                     finish(w, i, 40);
-                    if matches!(w.agents[j].activity, Activity::Talking { .. }) {
+                    if matches!(w.agents[j].activity, Activity::Talking { with, .. } if with == ai)
+                    {
                         finish(w, j, 40);
                     }
                 } else if let Activity::Talking { ticks_left, .. } = &mut w.agents[i].activity {
@@ -1381,6 +1395,10 @@ fn fail(w: &mut World, i: usize, reason: &str) {
         Activity::Talking { .. } if reason == "conversation interrupted" => Outcome::Interrupted,
         _ => Outcome::Missing,
     };
+    fail_with_outcome(w, i, outcome, reason);
+}
+
+fn fail_with_outcome(w: &mut World, i: usize, outcome: Outcome, reason: &str) {
     crate::intent::failed(w, i, outcome);
     if at_a_meal(&w.agents[i].activity) {
         leave_seat(w, i);

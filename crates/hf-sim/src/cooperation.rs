@@ -229,7 +229,8 @@ fn present(a: &Agent) -> bool {
     a.alive && a.species == Species::Person && !a.leaving && a.caravan.is_none()
 }
 
-fn free(a: &Agent, other: AgentId) -> bool {
+/// Can join this exchange, or is already talking to this caller.
+pub(crate) fn free(a: &Agent, other: AgentId) -> bool {
     a.activity.is_free_to_walk_off()
         || matches!(a.activity, Activity::Talking{with,..} if with == other)
 }
