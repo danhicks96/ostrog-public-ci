@@ -69,6 +69,8 @@ pub mod purpose {
         HISTORY,
         LORE,
         THIN,
+        THIN_HOME,
+        THIN_WEATHER,
         REALM_MAP,
         REALM_PEOPLES,
         REALM_HISTORY,
@@ -120,6 +122,10 @@ pub mod purpose {
     pub const HISTORY: u64 = 48;
     pub const LORE: u64 = 49;
     pub const THIN: u64 = 50;
+    /// A possession crossing the portal, its maker, place and quality.
+    pub const THIN_HOME: u64 = 67;
+    /// A patch of out-of-season weather by the portal.
+    pub const THIN_WEATHER: u64 = 68;
     /// The region map of the world the valley is part of (realm/map.rs).
     pub const REALM_MAP: u64 = 51;
     /// Peoples, their languages and convictions (realm/peoples.rs, realm/language.rs).
