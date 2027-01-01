@@ -5,6 +5,7 @@
 use crate::culture::{Custom, CustomId, CustomKind, Proposal};
 use crate::events::{EventKind, Severity};
 use crate::ids::{AgentId, CommunityId, EventId};
+mod accounts;
 mod advice;
 use crate::time::{Calendar, TICKS_PER_DAY, TICKS_PER_HOUR};
 use crate::world_state::World;
@@ -87,33 +88,11 @@ pub const PROPOSALS_KEPT: usize = 8;
 /// (OST-171), matching the window `form` reads from `culture_log`.
 pub const PROPOSAL_DAYS: u64 = 30;
 
-/// The belief a person would tell of: their strongest one that came from something that
-/// happened to them.
-fn lived_belief(a: &crate::agents::Agent) -> Option<crate::mind::beliefs::Belief> {
-    use crate::mind::beliefs::Source;
-    a.beliefs
-        .list
-        .iter()
-        .filter(|b| b.sources.iter().any(|s| matches!(s, Source::Event(_))))
-        .max_by(|a, b| {
-            (a.stance.abs() * a.confidence)
-                .partial_cmp(&(b.stance.abs() * b.confidence))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        })
-        .cloned()
-}
-
-/// Has `listener` heard this teller's lived-belief telling (`key`) within the last year?
-fn heard_lately(
-    listener: &crate::agents::Agent,
-    teller: AgentId,
-    key: Option<crate::past::Topic>,
-    now: u64,
-) -> bool {
-    listener
-        .hearth_heard
-        .iter()
-        .any(|h| h.0 == teller && h.1 == key && now.saturating_sub(h.2) < HEARTH_RETELL)
+struct Telling {
+    score: f32,
+    teller: usize,
+    tale: Option<crate::lore::Tale>,
+    account: Option<crate::mind::beliefs::Account>,
 }
 
 /// A community's finished hearth.
@@ -181,7 +160,7 @@ fn hearth_evening(w: &mut World) {
         let mut story: Option<(usize, u32)> = None;
         for &t in &sitting {
             // A small child listens and does not tell (OST-511).
-            if told.contains(&w.agents[t].id)
+            if !can_take_floor(&w.agents[t], &told)
                 || !w.agents[t].old_enough_for(crate::agents::Childhood::Older, tick)
             {
                 continue;
@@ -242,9 +221,10 @@ fn hearth_evening(w: &mut World) {
             }
         }
         // Who has something to tell: a tale someone here lacks counts most.
-        let mut best: Option<(f32, usize, Option<crate::lore::Tale>)> = None;
+        let audience = accounts::Audience::new(w, &sitting);
+        let mut best: Option<Telling> = None;
         for &t in &sitting {
-            if told.contains(&w.agents[t].id) {
+            if !can_take_floor(&w.agents[t], &told) {
                 continue;
             }
             // A child tells a tale only from the older stage, and what they came to hold only
@@ -264,31 +244,27 @@ fn hearth_evening(w: &mut World) {
             } else {
                 None
             };
-            let lived = if grown {
-                lived_belief(&w.agents[t])
+            let account = if grown {
+                accounts::offer(w, t, &audience)
             } else {
                 None
             };
-            // A lived belief only counts while someone here has not heard it from this
-            // teller this year (OST-507).
-            let key = lived.as_ref().map(|b| b.topic);
-            let teller_id = w.agents[t].id;
-            let wanted = sitting
-                .iter()
-                .any(|&l| l != t && !heard_lately(&w.agents[l], teller_id, key, tick));
-            let own = if !wanted || !grown {
-                0.0
-            } else if lived.is_some() {
-                1.0
-            } else {
-                0.2
+            let own = match account {
+                Some(crate::mind::beliefs::Account::Lesson { .. }) => 1.0,
+                Some(crate::mind::beliefs::Account::Recollection { .. }) => 0.2,
+                None => 0.0,
             };
             let score = (if fresh.is_some() { 2.0 } else { 0.0 } + own) * w.agents[t].talk_weight();
             if score <= 0.0 {
                 continue;
             }
-            if best.as_ref().is_none_or(|b| score > b.0) {
-                best = Some((score, t, fresh));
+            if best.as_ref().is_none_or(|b| score > b.score) {
+                best = Some(Telling {
+                    score,
+                    teller: t,
+                    tale: fresh,
+                    account,
+                });
             }
         }
         // What a dead member of the valley was known for, told by one who holds it to a
@@ -296,13 +272,18 @@ fn hearth_evening(w: &mut World) {
         let dead = dead_tale(w, &sitting, &told, cid, tick);
         let take_dead = dead
             .as_ref()
-            .is_some_and(|d| best.as_ref().is_none_or(|b| d.0 > b.0));
-        let (t, fresh, dead) = if take_dead {
+            .is_some_and(|d| best.as_ref().is_none_or(|b| d.0 > b.score));
+        let (t, fresh, dead, account) = if take_dead {
             let d = dead.unwrap();
-            (d.1, None, Some(d))
+            (d.1, None, Some(d), None)
         } else {
-            let Some((_, t, fresh)) = best else { continue };
-            (t, fresh, None)
+            let Some(best) = best else { continue };
+            let account = if best.tale.is_none() {
+                best.account
+            } else {
+                None
+            };
+            (best.teller, best.tale, None, account)
         };
         let mut r = crate::rng::stream(
             w.meta.seed,
@@ -373,38 +354,11 @@ fn hearth_evening(w: &mut World) {
                     )
                 }
                 None => {
-                    let lived = lived_belief(&w.agents[t]);
-                    let key = lived.as_ref().map(|b| b.topic);
-                    for &l in &listeners {
-                        // Only someone who had not heard it passes it on and has their view
-                        // moved; everyone sitting there now remembers the telling.
-                        if !heard_lately(&w.agents[l], teller, key, tick) {
-                            crate::systems::beliefs::share(w, t, l, tick);
-                        }
-                        let a = &mut w.agents[l];
-                        a.hearth_heard.retain(|h| !(h.0 == teller && h.1 == key));
-                        a.hearth_heard.push((teller, key, tick));
-                        if a.hearth_heard.len() > HEARTH_HEARD_KEPT {
-                            a.hearth_heard.remove(0);
-                        }
-                    }
-                    match lived {
-                        Some(b) => format!(
-                            "how they came to hold that {}",
-                            crate::mind::beliefs::phrase(b.topic, b.stance)
-                        ),
-                        None => "what they remember of the other side of the portal".to_string(),
-                    }
+                    let Some(personal) = account else { continue };
+                    accounts::words(personal)
                 }
             }
         };
-        for &l in &listeners {
-            w.agents[l].relate(teller, 0.03, 0.05, tick);
-            let lid = w.agents[l].id;
-            w.agents[t].relate(lid, 0.02, 0.05, tick);
-            w.agents[l].met(teller, tick);
-            w.agents[t].met(lid, tick);
-        }
         let ids: Vec<AgentId> = listeners.iter().map(|&l| w.agents[l].id).collect();
         let event = w.events.push(
             tick,
@@ -416,6 +370,16 @@ fn hearth_evening(w: &mut World) {
                 what: what.clone(),
             },
         );
+        for &l in &listeners {
+            if let Some(personal) = account {
+                accounts::hear(&mut w.agents[l], teller, tick, event, personal);
+            }
+            w.agents[l].relate(teller, 0.03, 0.05, tick);
+            let lid = w.agents[l].id;
+            w.agents[t].relate(lid, 0.02, 0.05, tick);
+            w.agents[l].met(teller, tick);
+            w.agents[t].met(lid, tick);
+        }
         if let Some(c) = w.communities.iter_mut().find(|c| c.id == cid) {
             if c.hearth_told.0 != day {
                 c.hearth_told = (day, Vec::new());
@@ -459,6 +423,12 @@ fn hearth_evening(w: &mut World) {
             propose_customs(w, cid, h, &sitting);
         }
     }
+}
+
+/// A sitter can hear while lying hurt, but cannot decide to tell a story.
+/// Every kind of telling also shares one turn per day.
+fn can_take_floor(a: &crate::agents::Agent, told: &[AgentId]) -> bool {
+    !matches!(a.activity, crate::mind::Activity::Down { .. }) && !told.contains(&a.id)
 }
 
 /// Who of a community is sitting at its hearth: awake, at home, within two tiles of it with no
@@ -1300,7 +1270,7 @@ fn dead_tale(
     let mut best: Option<(f32, usize, AgentId, u8, f32)> = None;
     for &t in sitting {
         let a = &w.agents[t];
-        if told.contains(&a.id) || !a.of_age(tick) {
+        if !can_take_floor(a, told) || !a.of_age(tick) {
             continue;
         }
         for &(who, dom, strength, _) in &a.repute {

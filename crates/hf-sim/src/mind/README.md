@@ -82,3 +82,34 @@ history cannot tell us whether every source was independent.
 
 The [conversation cases](../../tests/convictions.rs) check real reciprocal
 talk, later contact after loading, and the choice among competing views.
+
+## Telling a personal story at the hearth
+
+A speaker can share a [lesson](../systems/culture/accounts.rs) from
+their own life. They need a dated experience that still supports the
+side they take. A contrary event may weaken an opinion without explaining
+why someone held it. If the person changes sides, forgets the supporting
+event or has only an old undated source list, that experience no longer
+qualifies.
+
+The [choice](../../../hf-preference/src/account.rs) considers topics
+with at least one listener outside the repeat window. It uses the same
+strength threshold and tie rule as conversation. If no lesson qualifies,
+an adult who remembers the journey can speak of their own past. The
+person must have arrived and have an unambiguous link to that life.
+Silence is possible. A person lying hurt may hear a story but cannot
+take the floor.
+
+Each listener hears the same account. On a first hearing of that topic
+from that person in a year, the listener weighs the signed claim using
+their own trust. They may disagree. A repeated hearing refreshes the
+date without teaching the lesson again. The game keeps 32 recent
+speaker and subject pairs per listener, so a forgotten pair can count as
+new. Each listener also keeps the latest personal hearing with the event,
+speaker, content and response. An older save can lack this detail.
+
+The [witness](../../tests/personal_accounts.rs),
+[speaker](../../tests/narrator.rs) and
+[arrival](../../tests/remembered_arrival.rs) cases cover personal accounts.
+Tales of ruins, local reputations and stories of the wider world follow
+separate rules.
