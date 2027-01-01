@@ -1028,8 +1028,9 @@ pub fn map_overlay(w: &World, n: usize, year: i64) -> Vec<u8> {
     out
 }
 
-fn map_marks(w: &World, n: usize, year: i64, mut paint: impl FnMut(usize, [u8; 3])) {
-    let r = &w.realm;
+/// Paint only settlement markers. The opening progress view supplies the actual
+/// realm at the end of a year, before any later change of ownership or status.
+pub fn settlement_marks(r: &Realm, year: i64, mut paint: impl FnMut(usize, [u8; 3])) {
     // The deep's settlements (P10) first, darker, so a settlement on the land above wins.
     for x in r
         .sites
@@ -1057,6 +1058,11 @@ fn map_marks(w: &World, n: usize, year: i64, mut paint: impl FnMut(usize, [u8; 3
         };
         paint(x.region, col);
     }
+}
+
+fn map_marks(w: &World, n: usize, year: i64, mut paint: impl FnMut(usize, [u8; 3])) {
+    let r = &w.realm;
+    settlement_marks(r, year, &mut paint);
     if let Some(region) = w.meta.setup.as_ref().and_then(|s| s.region) {
         if region < n * n {
             // Trade routes (C36): a line from the valley to every settlement its caravans

@@ -85,6 +85,7 @@ fn story_data(story: &stories::Story) -> VarDictionary {
 mod bench;
 mod character;
 mod colonies;
+mod formation;
 mod packed_map;
 mod palette_swap;
 mod release_check;
@@ -487,6 +488,7 @@ pub struct SimHost {
     realm_map: Option<(u64, hf_sim::realm::RealmMap)>,
     /// The wizard's world map and valley previews (#560).
     previews: PreviewJobs,
+    formation: Option<formation::Job>,
     /// The viewer's favourited people for this save (#413), mirrored in `chronicle.meta`.
     favourites: std::collections::BTreeSet<hf_sim::ids::AgentId>,
     /// The sim's step thread (#603): while it has the session, `session` is None and the view
@@ -528,6 +530,7 @@ impl INode for SimHost {
             last_save_result: String::new(),
             realm_map: None,
             previews: PreviewJobs::default(),
+            formation: None,
             favourites: std::collections::BTreeSet::new(),
             stepper: (std::env::var("HF_SIM_THREAD").as_deref() != Ok("0"))
                 .then(sim_thread::SimThread::spawn),
@@ -655,6 +658,130 @@ fn watch_lines(lines: Vec<String>) -> PackedStringArray {
     lines.iter().map(|l| GString::from(l.as_str())).collect()
 }
 
+fn request_from(setup: VarDictionary) -> Result<formation::Request, String> {
+    let seed = setup
+        .get("seed")
+        .and_then(|v| v.try_to::<i64>().ok())
+        .unwrap_or(1);
+    let mut s = hf_sim::setup::WorldSetup::new(seed as u64);
+    s.lifepaths = setup
+        .get("lifepaths")
+        .and_then(|v| v.try_to::<bool>().ok())
+        .unwrap_or(false);
+    s.ancient_years = setup
+        .get("ancient_years")
+        .and_then(|v| v.try_to::<i64>().ok())
+        .unwrap_or(0)
+        .max(0) as u64;
+    if let Some(value) = setup.get("premise") {
+        s.premise = match value.try_to::<GString>().map(|s| s.to_string()).as_deref() {
+            Ok("missing_seven") => hf_sim::crossing::Premise::MissingSeven,
+            Ok("classic") => hf_sim::crossing::Premise::Classic,
+            _ => return Err("Unknown opening scenario".into()),
+        };
+    }
+    if let Some(r) = setup.get("region").and_then(|v| v.try_to::<i64>().ok()) {
+        s.region = (r >= 0).then_some(r as usize);
+    }
+    if let Some(y) = setup
+        .get("realm_years")
+        .and_then(|v| v.try_to::<i64>().ok())
+    {
+        s.realm_years = (y.max(0) as u64).min(*hf_sim::setup::REALM_YEAR_CHOICES.last().unwrap());
+    }
+    if let Some(d) = setup.get("deity").and_then(|v| v.try_to::<GString>().ok()) {
+        s.engine = d.to_string().parse::<hf_sim::engine::Engine>()?;
+    }
+    if let Some(y) = setup
+        .get("history_years")
+        .and_then(|v| v.try_to::<i64>().ok())
+    {
+        s.history_years = y.max(0) as u64;
+    }
+    if let Some(c) = setup
+        .get("character")
+        .and_then(|v| v.try_to::<PackedFloat32Array>().ok())
+        .filter(|c| c.len() == 3)
+    {
+        s.character = Some(hf_sim::world::gen::biome::Character {
+            wetness: c[0].clamp(-1.0, 1.0),
+            warmth: c[1].clamp(-1.0, 1.0),
+            stoniness: c[2].clamp(-1.0, 1.0),
+        });
+    }
+    if let Some(c) = setup
+        .get("chosen")
+        .and_then(|v| v.try_to::<PackedInt64Array>().ok())
+    {
+        s.chosen = chosen_slots(c.as_slice());
+    }
+    if let Some(r) = setup
+        .get("rerolls")
+        .and_then(|v| v.try_to::<PackedInt64Array>().ok())
+    {
+        for (k, count) in s.rerolls.iter_mut().enumerate() {
+            *count = r.get(k).unwrap_or(0).max(0) as u32;
+        }
+    }
+    if let Some(p) = setup
+        .get("peoples")
+        .and_then(|v| v.try_to::<VarDictionary>().ok())
+    {
+        s.peoples = peoples_from(&p);
+        s.peoples.check()?;
+    }
+    if let Some(held) = setup
+        .get("ideology")
+        .and_then(|v| v.try_to::<VarDictionary>().ok())
+    {
+        for (k, v) in held.iter_shared() {
+            let Some(t) = hf_sim::past::Topic::from_name(&k.to_string()) else {
+                return Err(format!("unknown topic {k}"));
+            };
+            let stance = v.try_to::<f64>().unwrap_or(0.0).clamp(-1.0, 1.0) as f32;
+            if stance != 0.0 {
+                s.ideology.push((t, stance));
+            }
+        }
+        s.ideology.sort_by_key(|(t, _)| *t);
+    }
+    let policy = if setup
+        .get("enhanced")
+        .and_then(|v| v.try_to::<bool>().ok())
+        .unwrap_or(false)
+    {
+        hf_sim::policy::DecisionPolicy::enhanced()
+    } else {
+        hf_sim::policy::DecisionPolicy::default()
+    };
+    Ok(formation::Request { setup: s, policy })
+}
+
+fn progress_dict(frame: formation::Frame, ready: bool, include_terrain: bool) -> VarDictionary {
+    let mut v = VarDictionary::new();
+    v.set("phase", frame.phase);
+    v.set("completed", frame.completed);
+    v.set("total", frame.total);
+    v.set("year", frame.year);
+    v.set("realm_years", frame.realm_years);
+    v.set("living", frame.living);
+    v.set("ruins", frame.ruins);
+    v.set("size", frame.side);
+    v.set("region", frame.region);
+    if include_terrain && frame.side > 0 {
+        v.set("terrain", &PackedByteArray::from(frame.terrain.as_slice()));
+    }
+    v.set("marks", &PackedInt32Array::from(frame.marks.as_slice()));
+    let lines: PackedStringArray = frame
+        .feed
+        .iter()
+        .map(|s| GString::from(s.as_str()))
+        .collect();
+    v.set("lines", &lines);
+    v.set("ready", ready);
+    v
+}
+
 fn preview_dict(p: &hf_sim::setup::Preview) -> VarDictionary {
     let mut v = VarDictionary::new();
     let lines: PackedStringArray = p.lines.iter().map(|l| GString::from(l.as_str())).collect();
@@ -730,6 +857,8 @@ impl SimHost {
 
     /// A new world: no ticks waiting for the old one, and no snapshot of it (#603).
     fn forget_steps(&mut self) {
+        // A successful explicit load or replacement supersedes any unpolled draft.
+        self.formation = None;
         self.pending = 0;
         self.failure = None;
         self.suggestion = None;
@@ -826,21 +955,28 @@ impl SimHost {
 
     /// A new world: what is already waiting to be told (the valley's past, the arrival) goes
     /// into the chronicle and the feed now, so a world shown before its first tick is whole.
-    fn attach(&mut self, world: World) {
+    fn attach(&mut self, world: World) -> GString {
+        self.install_result(formation::prepare(world))
+    }
+
+    fn install_result(&mut self, ready: anyhow::Result<Box<formation::Prepared>>) -> GString {
+        match ready {
+            Ok(prepared) => {
+                self.install(*prepared);
+                GString::new()
+            }
+            Err(error) => GString::from(format!("Could not prepare world: {error}").as_str()),
+        }
+    }
+
+    fn install(&mut self, prepared: formation::Prepared) {
+        let formation::Prepared { session: s, early } = prepared;
         self.settle();
         hf_sim::debuglog::finish_recorder_for_world_replacement(
             self.session.is_some() || self.failure.is_some(),
         );
         self.forget_steps();
-        let chron = Chronicle::working()
-            .or_else(|_| Chronicle::in_memory())
-            .expect("chronicle");
-        self.favourites = chron.favourites();
-        let mut s = Session::new(world, chron);
-        let early = s.write_pending().unwrap_or_else(|e| {
-            godot_error!("chronicle write failed: {e}");
-            Vec::new()
-        });
+        self.favourites = s.chronicle.favourites();
         self.feed.clear();
         self.sounds.clear();
         self.gains.clear();
@@ -1115,7 +1251,7 @@ impl SimHost {
     }
 
     #[func]
-    fn generate(&mut self, seed: i64, small: bool) {
+    fn generate(&mut self, seed: i64, small: bool) -> GString {
         self.settle();
         let p = if small {
             GenParams::small()
@@ -1125,20 +1261,20 @@ impl SimHost {
         let mut w = World::generate(seed as u64, p);
         // Twelve founders: enough hands that a party of three can leave on a journey.
         w.found_party(12);
-        self.attach(w);
+        self.attach(w)
     }
 
     /// Staged representative scene (art review only; DECISIONS D13).
     #[func]
-    fn stage_demo(&mut self, seed: i64) {
+    fn stage_demo(&mut self, seed: i64) -> GString {
         self.settle();
-        self.attach(World::stage_demo(seed as u64));
+        self.attach(World::stage_demo(seed as u64))
     }
 
     /// The demo scene with one grown person of every kind in the library standing in a row by the
     /// landing (C53: the line-up in the game itself, layers and all; art review only, D13).
     #[func]
-    fn stage_peoples(&mut self, seed: i64) {
+    fn stage_peoples(&mut self, seed: i64) -> GString {
         self.settle();
         let mut w = World::stage_demo(seed as u64);
         let fs = w.meta.founding_site;
@@ -1148,13 +1284,13 @@ impl SimHost {
             let id = w.spawn_agent(hf_sim::agents::Species::Person, p);
             hf_sim::species::give(&mut w, id, hf_sim::species::SpeciesId(k as u16), None);
         }
-        self.attach(w);
+        self.attach(w)
     }
 
     /// Art review only (C56): a short wall of each wood and each rock that cuts to blocks, in a
     /// row below the landing, recorded as built of that material.
     #[func]
-    fn stage_walls(&mut self, seed: i64) {
+    fn stage_walls(&mut self, seed: i64) -> GString {
         self.settle();
         use hf_sim::world::{Material, Tile};
         let mut w = World::stage_demo(seed as u64);
@@ -1189,13 +1325,13 @@ impl SimHost {
             }
         }
         w.rebuild_caches();
-        self.attach(w);
+        self.attach(w)
     }
 
     /// Art review only (C57): the homes of the kinds that do not build houses, below the
     /// landing: a hollow dug into a granite knoll (door, beds inside), three tents and two nests.
     #[func]
-    fn stage_homes(&mut self, seed: i64) {
+    fn stage_homes(&mut self, seed: i64) -> GString {
         self.settle();
         use hf_sim::structures::StructureKind as K;
         use hf_sim::world::{Material, Tile, TileFlags};
@@ -1244,7 +1380,7 @@ impl SimHost {
             w.place_structure(K::Nest, p, Material::WOOD, false);
         }
         w.rebuild_caches();
-        self.attach(w);
+        self.attach(w)
     }
 
     /// Step N ticks; records events to the chronicle, feed and director. On the step thread
@@ -3309,8 +3445,7 @@ impl SimHost {
         setup.chosen = picked;
         setup.rerolls = counts;
         setup.engine = engine;
-        self.attach(World::from_setup(&setup));
-        GString::from("")
+        self.install_result(formation::prepare(World::from_setup(&setup)))
     }
 
     /// The deities a new world can be watched by: key (the old Engine name, which saves keep),
@@ -3530,109 +3665,66 @@ impl SimHost {
     /// counters), ideology ({topic key: stance -1..1}), enhanced (bool). Returns "" or what was wrong.
     #[func]
     fn begin(&mut self, setup: VarDictionary) -> GString {
+        if self.formation.is_some() {
+            return GString::from("History is already in progress");
+        }
         self.settle();
-        let seed = setup
-            .get("seed")
-            .and_then(|v| v.try_to::<i64>().ok())
-            .unwrap_or(1);
-        let mut s = hf_sim::setup::WorldSetup::new(seed as u64);
-        s.lifepaths = setup
-            .get("lifepaths")
-            .and_then(|v| v.try_to::<bool>().ok())
-            .unwrap_or(false);
-        s.ancient_years = setup
-            .get("ancient_years")
-            .and_then(|v| v.try_to::<i64>().ok())
-            .unwrap_or(0)
-            .max(0) as u64;
-        if let Some(value) = setup.get("premise") {
-            s.premise = match value.try_to::<GString>().map(|s| s.to_string()).as_deref() {
-                Ok("missing_seven") => hf_sim::crossing::Premise::MissingSeven,
-                Ok("classic") => hf_sim::crossing::Premise::Classic,
-                _ => return GString::from("Unknown opening scenario"),
-            };
+        let request = match request_from(setup) {
+            Ok(r) => r,
+            Err(error) => return GString::from(error.as_str()),
+        };
+        self.install_result(request.build(&mut |_| {}))
+    }
+
+    /// Launch the same constructor without blocking the wizard. No Godot
+    /// Variant, observer object or partially constructed world crosses over.
+    #[func]
+    fn start_history(&mut self, setup: VarDictionary) -> GString {
+        if self.formation.is_some() {
+            return GString::from("History is already in progress");
         }
-        if let Some(r) = setup.get("region").and_then(|v| v.try_to::<i64>().ok()) {
-            s.region = (r >= 0).then_some(r as usize);
+        self.settle();
+        let request = match request_from(setup) {
+            Ok(r) => r,
+            Err(error) => return GString::from(error.as_str()),
+        };
+        match formation::Job::start(request) {
+            Ok(job) => {
+                self.formation = Some(job);
+                GString::new()
+            }
+            Err(error) => GString::from(format!("Could not start history: {error}").as_str()),
         }
-        if let Some(y) = setup
-            .get("realm_years")
-            .and_then(|v| v.try_to::<i64>().ok())
-        {
-            s.realm_years =
-                (y.max(0) as u64).min(*hf_sim::setup::REALM_YEAR_CHOICES.last().unwrap());
+    }
+
+    /// Consume at most one cut. Only a successful write and installation can
+    /// return ready. An empty dictionary means there is nothing new to draw.
+    #[func]
+    fn poll_history(&mut self, include_terrain: bool) -> VarDictionary {
+        let mut result = VarDictionary::new();
+        let Some(job) = &self.formation else {
+            result.set("error", "No history in progress");
+            return result;
+        };
+        if !job.is_ready() {
+            return job
+                .take_frame()
+                .map(|frame| progress_dict(frame, false, include_terrain))
+                .unwrap_or_default();
         }
-        if let Some(d) = setup.get("deity").and_then(|v| v.try_to::<GString>().ok()) {
-            match d.to_string().parse::<hf_sim::engine::Engine>() {
-                Ok(e) => s.engine = e,
-                Err(e) => return GString::from(e.as_str()),
+        match self.formation.take().expect("active").finish() {
+            Ok((prepared, frame)) => {
+                self.install(*prepared);
+                progress_dict(frame, true, include_terrain)
+            }
+            Err(error) => {
+                result.set(
+                    "error",
+                    format!("Could not finish history: {error}").as_str(),
+                );
+                result
             }
         }
-        if let Some(y) = setup
-            .get("history_years")
-            .and_then(|v| v.try_to::<i64>().ok())
-        {
-            s.history_years = y.max(0) as u64;
-        }
-        if let Some(c) = setup
-            .get("character")
-            .and_then(|v| v.try_to::<PackedFloat32Array>().ok())
-            .filter(|c| c.len() == 3)
-        {
-            s.character = Some(hf_sim::world::gen::biome::Character {
-                wetness: c[0].clamp(-1.0, 1.0),
-                warmth: c[1].clamp(-1.0, 1.0),
-                stoniness: c[2].clamp(-1.0, 1.0),
-            });
-        }
-        if let Some(c) = setup
-            .get("chosen")
-            .and_then(|v| v.try_to::<PackedInt64Array>().ok())
-        {
-            s.chosen = chosen_slots(c.as_slice());
-        }
-        if let Some(r) = setup
-            .get("rerolls")
-            .and_then(|v| v.try_to::<PackedInt64Array>().ok())
-        {
-            for (k, count) in s.rerolls.iter_mut().enumerate() {
-                *count = r.get(k).unwrap_or(0).max(0) as u32;
-            }
-        }
-        if let Some(p) = setup
-            .get("peoples")
-            .and_then(|v| v.try_to::<VarDictionary>().ok())
-        {
-            s.peoples = peoples_from(&p);
-            if let Err(e) = s.peoples.check() {
-                return GString::from(e.as_str());
-            }
-        }
-        if let Some(held) = setup
-            .get("ideology")
-            .and_then(|v| v.try_to::<VarDictionary>().ok())
-        {
-            for (k, v) in held.iter_shared() {
-                let Some(t) = hf_sim::past::Topic::from_name(&k.to_string()) else {
-                    return GString::from(format!("unknown topic {k}").as_str());
-                };
-                let stance = v.try_to::<f64>().unwrap_or(0.0).clamp(-1.0, 1.0) as f32;
-                if stance != 0.0 {
-                    s.ideology.push((t, stance));
-                }
-            }
-            s.ideology.sort_by_key(|(t, _)| *t);
-        }
-        let mut w = World::from_setup(&s);
-        if setup
-            .get("enhanced")
-            .and_then(|v| v.try_to::<bool>().ok())
-            .unwrap_or(false)
-        {
-            w.policy = hf_sim::policy::DecisionPolicy::enhanced();
-        }
-        self.attach(w);
-        GString::from("")
     }
 
     /// One line saying what an Engine does, in words a player can read on the setup screen.
