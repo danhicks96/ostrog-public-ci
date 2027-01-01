@@ -290,7 +290,9 @@ Linux use `tools/shots/shot.sh`, which draws on Xvfb). Runs that only save are f
 
 1. `--stage=...`: the staged scene.
 2. `--opening=DEITY`: the arrival with the first three cards, no wizard.
-3. `--load=PATH`: that save (falls back to the arrival if it fails).
+3. `--load=PATH` opens that save, including normal backup recovery. If the path is empty or the
+   save cannot be read, the client prints the load error and exits with code 1 before stepping
+   or writing `--save-at-end`. Omit `--load` to begin a new world with `--fresh`.
 4. The newest valid autosave, unless any of `--fresh`, `--seed`, `--wizard-shot`, `--opening`
    is given or this is a shot or footage run without `--ring`.
 5. Otherwise, on a hands-on launch (a window, and no shot, footage, `--save-at-end`, fresh,
@@ -6298,7 +6300,7 @@ Generated from `godot/scripts/` by the same script.
 
 HUD, feed, inspect panel, History, away summary, settings and the arrival screen. `%s`, `%d` and `%.2f` are filled at run time; `[b]` and `[color=...]` are BBCode.
 
-<details><summary>508 strings (click to open)</summary>
+<details><summary>509 strings (click to open)</summary>
 
 | file | function | string |
 |---|---|---|
@@ -6308,6 +6310,7 @@ HUD, feed, inspect panel, History, away summary, settings and the arrival screen
 | godot/scripts/main.gd | _start_debug_log | OSTROG_DEBUG_LOG |
 | godot/scripts/main.gd | _debug_log_on | command=client seed=%d ticks=%d stage=%s opening=%s load=%s |
 | godot/scripts/main.gd | _on_debug_log_toggled | Decision log:  |
+| godot/scripts/main.gd | _ready | No save path specified |
 | godot/scripts/main.gd | _ready | None of your autosaves could be read. Existing files are untouched and automatic saving is off. |
 | godot/scripts/main.gd | _ready | A new region. Watch, or press H for history and O for settings. |
 | godot/scripts/main.gd | _show_setup | None of your autosaves could be read. Closing keeps the existing files untouched.  |

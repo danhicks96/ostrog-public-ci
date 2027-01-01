@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-explicit-slot.md:d163ab902b5546365e16d87d0666e532d52012929d0d3954ae25d24d7ee86e9e -->
+## 2027-01-01 — Stop when an explicit save cannot open
+
+- Symptom: A failed load could start a different world, save it successfully and even replace the unreadable slot if the output was the same path.
+- Cause: The client used a new arrival as a fallback for a failed load. It treated an empty load value as an omitted option.
+- Fix: Keep the usual backup lookup. If a selected load is empty or fails, report the error and exit with code 1 before stepping or saving. The normal start without a load option is unchanged.
+- Guard: The headless explicit load test creates a save, checks valid and backup recovery, then exercises an empty path, a missing slot, a damaged slot and a damaged slot used as its own output.
+
 <!-- fixlog:2027-01-01-two-voices.md:423a1863f790459a6a4bf066fcb8cd8b0bb08f4920ec9c6f64a8bced3e34e0f1 -->
 ## 2027-01-01 — Choose both sides of a conversation before either hears the other
 

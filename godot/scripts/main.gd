@@ -284,6 +284,7 @@ var save_at_end := ""
 ## Optional machine-readable result for deterministic client smoke runs (#294 / #378).
 var automation_json_path := ""
 var load_arg := ""
+var load_requested := false
 var timelapse := Timelapse.new()
 var timelapse_panel
 var timelapse_recording := false
@@ -327,7 +328,9 @@ func _parse_args() -> void:
 		elif a.begins_with("--debug-log="): debug_log = a.substr(12)
 		elif a.begins_with("--save-at-end="): save_at_end = a.substr(14)
 		elif a.begins_with("--automation-json="): automation_json_path = a.substr(18)
-		elif a.begins_with("--load="): load_arg = a.substr(7)
+		elif a.begins_with("--load="):
+			load_requested = true
+			load_arg = a.substr(7)
 		elif a.begins_with("--inspect="): inspect_arg = int(a.substr(10))
 		elif a == "--why": why_arg = true
 		elif a.begins_with("--inspect-block="):
@@ -425,7 +428,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="): explicit_seed = true
 	# The wizard-shot and opening flags exist to see the arrival, so they start fresh on purpose.
-	var explicit_start := fresh_arg or explicit_seed or opening_arg != "" or load_arg != ""
+	var explicit_start := fresh_arg or explicit_seed or opening_arg != "" or load_requested
 	var review_start := (headless and not ring_arg) or stage != "" or wizard_shot_path != ""
 	var newest: String = "" if review_start else persist.select_ring(sim, not explicit_start)
 	var loaded_explicitly := false
@@ -441,11 +444,15 @@ func _ready() -> void:
 		var err: String = sim.opening(seed_v, [0, 1, 2], PackedInt64Array([]), opening_arg)
 		print("opening %s -> %s" % [opening_arg, "ok" if err == "" else err])
 		if err != "": _fresh_world(seed_v)
-	elif load_arg != "":
-		var err: String = sim.load_from(load_arg)
+	elif load_requested:
+		var err: String = "No save path specified" if load_arg.is_empty() else sim.load_from(load_arg)
 		print("LOAD %s -> %s" % [load_arg, "ok" if err == "" else err])
-		loaded_explicitly = err == ""
-		if err != "": _fresh_world(seed_v)
+		if err != "":
+			# A replacement world could overwrite the requested slot at the end of this run.
+			set_process(false)
+			get_tree().quit(1)
+			return
+		loaded_explicitly = true
 	elif newest != "":
 		started_from_save = true
 		_report_automatic_load(newest)
@@ -455,7 +462,7 @@ func _ready() -> void:
 		# Every automated path (shots, footage, a windowless run, a run that only saves, staged
 		# demo, --fresh, resume) goes straight to a world: nobody is there to press Begin.
 		var automated := headless or DisplayServer.get_name() == "headless" or save_at_end != ""
-		var hands_on := (wizard_shot_path != "" or not automated) and stage == "" and load_arg == "" and not fresh_arg
+		var hands_on := (wizard_shot_path != "" or not automated) and stage == "" and not load_requested and not fresh_arg
 		if hands_on:
 			# FIXLOG 2026-11-02 (#559): a New game is a fresh random valley. --seed alone (the
 			# watch launcher passes one to skip the autosaves) no longer pins the wizard to it;
@@ -469,7 +476,7 @@ func _ready() -> void:
 			print("AUTOSAVE_RECOVERY unresolved; original rings untouched")
 		elif not headless and stage == "":
 			_note("A new region. Watch, or press H for history and O for settings.", 20.0)
-	if explicit_start and not review_start and save_at_end == "" and (load_arg == "" or loaded_explicitly):
+	if explicit_start and not review_start and save_at_end == "" and (not load_requested or loaded_explicitly):
 		_prepare_new_autosaves()
 	if hungry_arg:
 		print("HUNGRY %s" % sim.starve_neighbour())
@@ -480,7 +487,7 @@ func _ready() -> void:
 	sim.sync()  # the step thread (#603): the world at that tick before going on
 	_world_ready()
 
-## A fresh world without the wizard (shots, footage, --fresh, a save that could not be read):
+## A fresh world without the wizard (shots, footage, --fresh):
 ## the game's own start, the arrival through the portal paced steadily, not the old twelve-person
 ## test valley, which has no portal stone, no lost and no past (#104).
 func _fresh_world(s: int) -> void:
