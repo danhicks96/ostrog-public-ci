@@ -511,11 +511,11 @@ fn pairing(w: &mut World) {
     }
 }
 
-/// A ring from the store, if the jeweller has made one, given by one of a new pair to the
-/// other (C34): the giver is the one who thinks more of the other.
+/// The caller proposes a ring at a pairing. The more enthusiastic partner
+/// can hand over one accessible, unclaimed ring or one they keep themselves.
 pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
     // scaffold: forces best qualifying ground jewel within 45 of home goes from the higher-opinion giver, with a fixed relationship gain.
-    use crate::items::{ItemKind, ItemPlace};
+    use crate::items::{ItemKind, ItemPlace, Keeper};
     let tick = w.meta.tick;
     let (Some(xi), Some(yi)) = (
         w.agents.iter().position(|a| a.id == x),
@@ -523,7 +523,39 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
     ) else {
         return;
     };
-    let home = w.agents[xi]
+    let present = |a: &crate::agents::Agent, other| {
+        a.alive
+            && a.species == Species::Person
+            && !a.leaving
+            && a.caravan.is_none()
+            && a.journey.is_none()
+            && a.band.is_none()
+            && crate::cooperation::free(a, other)
+    };
+    if x == y || !present(&w.agents[xi], y) || !present(&w.agents[yi], x) {
+        return;
+    }
+
+    let (gi, ri) = if w.agents[xi].opinion_of(y) >= w.agents[yi].opinion_of(x) {
+        (xi, yi)
+    } else {
+        (yi, xi)
+    };
+    let (giver, to) = (w.agents[gi].id, w.agents[ri].id);
+    let at = w.agents[gi].pos;
+    if !w.grid.walkable(at) {
+        return;
+    }
+    // Use the same obstacles and closed corners as movement. A stair to
+    // another level is not a place to take or give an object in passing.
+    let mut steps = Vec::new();
+    crate::nav::neighbours(&w.grid, at, &mut steps);
+    let nearby =
+        |p: crate::ids::TilePos| p == at || (p.z == at.z && steps.iter().any(|s| s.to == p));
+    if !nearby(w.agents[ri].pos) {
+        return;
+    }
+    let home = w.agents[gi]
         .community
         .and_then(|c| w.communities.iter().find(|k| k.id == c).map(|k| k.home))
         .unwrap_or(w.meta.founding_site);
@@ -532,56 +564,59 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
         .iter()
         .filter(|it| {
             it.kind == ItemKind::Jewel
-                && matches!(it.place, ItemPlace::Ground(p) if p.dist(home) <= 45)
-                && w.reservations
-                    .is_free_for(crate::work::ResKey::Item(it.id), x)
+                && it.count == 1
+                && it.quality.is_finite()
+                && matches!(it.place, ItemPlace::Ground(p) if nearby(p) && p.dist(home) <= 45)
+                && it.kept_by.is_none_or(|owner| owner == Keeper::Person(giver))
+                // A lease is for its specific work, even the giver's own.
+                && w.reservations.holder(crate::work::ResKey::Item(it.id)).is_none()
         })
         .max_by(|a, b| a.quality.total_cmp(&b.quality).then(b.id.cmp(&a.id)))
         .map(|it| it.id)
     else {
         return;
     };
-    let (gi, ri) = if w.agents[xi].opinion_of(y) >= w.agents[yi].opinion_of(x) {
-        (xi, yi)
-    } else {
-        (yi, xi)
-    };
-    let (giver, to) = (w.agents[gi].id, w.agents[ri].id);
+    // Resolve the exact object before starting its story or changing either person.
+    let mut matches = w.items.iter().enumerate().filter(|(_, it)| it.id == id);
+    let Some((k, _)) = matches.next() else { return };
+    if matches.next().is_some() {
+        return;
+    }
     crate::legend::ensure(w, id, None, "of unknown make");
-    // The item can outlive both people. Keep the giver's name with this
-    // deed, like the recipient's name in the custody record (OST-828).
+    // The item can outlive both people. Keep both names with the deed.
     let gift = format!("was given by {} at a pairing", w.agents[gi].name);
     let to_name = w.agents[ri].name.clone();
-    let mut what = String::new();
-    if let Some(it) = w.items.iter_mut().find(|it| it.id == id) {
-        it.place = ItemPlace::Held(to);
-        let noun = crate::legend::noun(it.kind, it.material);
-        if let Some(s) = it.story.as_mut() {
-            s.owners.push((to, to_name, tick));
-            s.deeds.push((tick, gift));
-            // OST-384: a ring given at a pairing is dear at once.
-            s.cherished = true;
-            what = match (&s.name, s.origin.is_empty()) {
-                (Some(n), _) => n.clone(),
-                (None, false) => format!("{} {}", crate::view::narrate::a_or_an(&noun), s.origin),
-                (None, true) => crate::view::narrate::a_or_an(&noun),
-            };
-        }
-    }
-    for k in [gi, ri] {
-        w.agents[k]
-            .thoughts
-            .add(crate::mind::ThoughtKind::GivenARing, tick, None);
-    }
-    w.agents[ri].relate(giver, 0.1, 0.1, tick);
-    w.agents[ri].met(giver, tick);
-    let at = w.agents[gi].pos;
-    w.events.push(
+    let it = &mut w.items[k];
+    let Some(s) = it.story.as_mut() else { return };
+    it.place = ItemPlace::Held(to);
+    it.kept_by = None;
+    s.owners.push((to, to_name, tick));
+    s.deeds.push((tick, gift));
+    s.cherished = true;
+    let noun = crate::legend::noun(it.kind, it.material);
+    let what = match (&s.name, s.origin.is_empty()) {
+        (Some(n), _) => n.clone(),
+        (None, false) => format!("{} {}", crate::view::narrate::a_or_an(&noun), s.origin),
+        (None, true) => crate::view::narrate::a_or_an(&noun),
+    };
+    let event = w.events.push(
         tick,
         Some(at),
         Severity::Notable,
-        EventKind::GaveRing { giver, to, what },
+        EventKind::GaveRing {
+            giver,
+            to,
+            what,
+            ring: Some(id),
+        },
     );
+    for k in [gi, ri] {
+        w.agents[k]
+            .thoughts
+            .add(crate::mind::ThoughtKind::GivenARing, tick, Some(event));
+    }
+    w.agents[ri].relate(giver, 0.1, 0.1, tick);
+    w.agents[ri].met(giver, tick);
 }
 
 /// Fed enough for a child (FIXLOG 2026-11-15, #1195): not an instant reading of hunger at
