@@ -376,6 +376,40 @@ fn thirst(w: &mut World) {
     }
 }
 
+/// Apply the same close-family limits when forming a wish, acting on it and
+/// committing. Ordinary visits and care are independent of this check.
+pub(crate) fn family_allows_pairing(
+    w: &World,
+    a: &crate::agents::Agent,
+    b: &crate::agents::Agent,
+) -> bool {
+    let parents = |p: &crate::agents::Agent| [p.mother, p.father, p.foster];
+    if a.id == b.id
+        || parents(a).contains(&Some(b.id))
+        || parents(b).contains(&Some(a.id))
+        || a.children.contains(&b.id)
+        || b.children.contains(&a.id)
+        || parents(a)
+            .into_iter()
+            .flatten()
+            .any(|id| parents(b).contains(&Some(id)))
+    {
+        return false;
+    }
+
+    // Portal siblings can have no local parent IDs. Both of their lives
+    // must have unambiguous owners before ruling out a shared household.
+    let from_home = |p: &crate::agents::Agent| !p.past.is_empty() || !p.home.is_empty();
+    if from_home(a) && from_home(b) {
+        let Some(left) = crate::opening::recorded_life(w, a) else {
+            return false;
+        };
+        return crate::opening::recorded_life(w, b)
+            .is_some_and(|right| left.household != right.household);
+    }
+    true
+}
+
 fn pairing(w: &mut World) {
     // scaffold: forces highest opinion wins in iteration order, marks both taken, writes both partners, warmth and memory, calls ring gift.
     // scaffold: forces both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ.
@@ -388,6 +422,7 @@ fn pairing(w: &mut World) {
             a.alive
                 && a.species == Species::Person
                 && a.stage(tick) == LifeStage::Adult
+                && a.of_age(tick)
                 && a.partner.is_none()
                 // Nobody takes a new partner while the grief is fresh.
                 && !a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
@@ -428,11 +463,6 @@ fn pairing(w: &mut World) {
             .filter(|&y| {
                 let ay = &w.agents[index[&y]];
                 ay.community == ax.community
-                    && ax.mother != Some(y)
-                    && ax.father != Some(y)
-                    && ay.mother != Some(x)
-                    && ay.father != Some(x)
-                    && !(ax.mother.is_some() && ax.mother == ay.mother)
                     && ax.opinion_of(y) > 0.15
                     && ay.opinion_of(x) > 0.15
                     // Across kinds only when neither holds other kinds in dread (P9).
@@ -451,6 +481,7 @@ fn pairing(w: &mut World) {
                         .map(|r| r.familiarity)
                         .unwrap_or(0.0)
                         > 0.2
+                    && family_allows_pairing(w, ax, ay)
             })
             .max_by(|&p, &q| {
                 ax.opinion_of(p)

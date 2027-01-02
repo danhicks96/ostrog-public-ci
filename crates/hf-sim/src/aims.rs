@@ -489,8 +489,12 @@ fn form(w: &World, i: usize, r: &mut impl Rng) -> Option<(AimKind, u64, String)>
                     && o.community == a.community
                     && o.of_age(tick)
                     && a.opinion_of(o.id) >= 0.6
-                    && (!w.policy.ambitions || crate::systems::decide::suitable(w, i, o.id))
                     && !a.aims.holds(AimKind::Win(o.id))
+                    && if w.policy.ambitions {
+                        crate::systems::decide::suitable(w, i, o.id)
+                    } else {
+                        crate::systems::life::family_allows_pairing(w, a, o)
+                    }
             })
             .max_by(|p, q| {
                 a.opinion_of(p.id)
