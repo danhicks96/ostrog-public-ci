@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-invitations.md:6993be6063145a8a670bd55585c0d24c7fe23dc5ff1821f2dfa9cfc71af9332f -->
+## 2027-01-01 — Give each person a say before pairing
+
+- Symptom: Two distant people could become partners during the morning pass. Someone could also be matched to a second choice after the first person privately declined.
+- Cause: The pass read both people's feelings at once and committed the first match it found. It could treat a secondhand opinion as an encounter.
+- Fix: Admit present adult acquaintances within reach. Ask each person once from their own dated evidence. Only matching answers can lead to a partnership. Record the actual event as the source of both memories before considering a gift.
+- Guard: The invitations controls check mutual and one-sided preferences, promises, personal losses, hearsay, blocked corners, absence, the ordinary decision schedule and save and restore.
+
 <!-- fixlog:2027-01-01-ring.md:21d91e742ab2690fac806ee6e349613d9a07a5593c80793538a4599cb5c7f39d -->
 ## 2027-01-01 — Hand over a ring where the pair can reach it
 

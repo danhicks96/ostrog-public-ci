@@ -650,12 +650,40 @@ fn no_new_partner_the_week_after_an_exile() {
     let (lid, oid) = (w.agents[left].id, w.agents[other].id);
     w.agents[left].relate(oid, 1.0, 1.0, 0);
     w.agents[other].relate(lid, 1.0, 1.0, 0);
+    // An opinion alone does not establish a meeting. Finish an actual
+    // conversation while both people are here.
+    w.agents[left].activity = hf_sim::mind::Activity::Talking {
+        with: oid,
+        ticks_left: 1,
+    };
+    w.agents[other].activity = hf_sim::mind::Activity::Talking {
+        with: lid,
+        ticks_left: 1,
+    };
+    hf_sim::systems::act::step(&mut w);
+    assert!(w.events.pending.iter().any(|e| e.tick == now
+        && matches!(e.kind, EventKind::Talked{a,b,..} if (a,b)==(lid,oid)||(a,b)==(oid,lid))));
+    assert_eq!(w.agents[left].relationships[&oid].met, now);
+    assert_eq!(w.agents[other].relationships[&lid].met, now);
     // The morning after: the pairing step runs at five o'clock.
     w.meta.tick = 101 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
     hf_sim::systems::life::step(&mut w);
     assert!(w.agents[left].partner.is_none(), "paired the morning after");
     // Past the twenty days the bar is gone.
     w.meta.tick = 125 * TICKS_PER_DAY + 5 * hf_sim::time::TICKS_PER_HOUR;
+    // Being free again requires an actual encounter with a known person.
+    let mut absent = w.clone();
+    absent.agents[other].pos = absent.grid.surface(50, 30);
+    let mut hearsay = w.clone();
+    hearsay.agents[left]
+        .relationships
+        .get_mut(&oid)
+        .unwrap()
+        .met = 0;
+    for arm in [&mut absent, &mut hearsay] {
+        hf_sim::systems::life::step(arm);
+        assert!(arm.agents[left].partner.is_none() && arm.agents[other].partner.is_none());
+    }
     hf_sim::systems::life::step(&mut w);
     assert_eq!(
         w.agents[left].partner,

@@ -563,15 +563,6 @@ decision_row = "—"
 forces = "Both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ"
 
 [[site]]
-id = "A4-SOC-06"
-file = "systems/life.rs"
-function = "pairing"
-category = "bypass"
-off_class = "deliberation-bypass"
-decision_row = "—"
-forces = "Highest opinion wins in iteration order, marks both taken, writes both partners, warmth and memory, calls ring gift"
-
-[[site]]
 id = "A4-SOC-07"
 file = "systems/life.rs"
 function = "give_ring"

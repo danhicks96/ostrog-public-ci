@@ -157,6 +157,24 @@ fn a_partner_and_a_child_on_the_road_grieve_once_home() {
         r.opinion = 0.8;
         r.familiarity = 0.8;
     }
+    // Establish direct acquaintance before anyone leaves. The two
+    // conversations are separate from the later news of the death.
+    let met = w.meta.tick;
+    for (x, y, col) in [(f.partner, suitor, 24), (a, b, 36)] {
+        for (p, q, dx) in [(x, y, 0), (y, x, 1)] {
+            let who = at(&mut w, p);
+            who.pos = TilePos::new(col + dx, 30, 2);
+            who.activity = Activity::Talking {
+                with: q,
+                ticks_left: 1,
+            };
+        }
+        hf_sim::systems::act::step(&mut w);
+        assert!(w.events.pending.iter().any(|e| e.tick == met
+            && matches!(e.kind,EventKind::Talked{a,b,..} if (a,b)==(x,y)||(a,b)==(y,x))));
+        assert_eq!(at(&mut w, x).relationships[&y].met, met);
+        assert_eq!(at(&mut w, y).relationships[&x].met, met);
+    }
     for who in [f.partner, f.child] {
         assert_eq!(at(&mut w, who).community, Some(cid));
         send_away(&mut w, who);
@@ -172,6 +190,24 @@ fn a_partner_and_a_child_on_the_road_grieve_once_home() {
     step_at(&mut w, 7 * TICKS_PER_HOUR + 23);
     assert!(here(&w, f.partner) && here(&w, f.child), "both came back");
 
+    // At the same morning both pairs can actually meet. Neither physical
+    // separation nor unrelated work explains the widow's decision.
+    for (p, col) in [(f.partner, 24), (suitor, 25), (a, 36), (b, 37)] {
+        let who = at(&mut w, p);
+        who.pos = TilePos::new(col, 30, 2);
+        who.from = who.pos;
+        who.path.clear();
+        who.activity = Activity::Idle;
+        who.idle_ticks = 40;
+    }
+    let mut absent = w.clone();
+    at(&mut absent, b).pos = TilePos::new(51, 30, 2);
+    let mut hearsay = w.clone();
+    at(&mut hearsay, a).relationships.get_mut(&b).unwrap().met = 0;
+    for arm in [&mut absent, &mut hearsay] {
+        step_at(arm, 5 * TICKS_PER_HOUR);
+        assert!(at(arm, a).partner.is_none() && at(arm, b).partner.is_none());
+    }
     // The next morning's pairing.
     step_at(&mut w, 5 * TICKS_PER_HOUR);
     assert_eq!(at(&mut w, a).partner, Some(b), "others pair that morning");
