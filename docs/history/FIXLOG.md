@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-history-calendar.md:84f982079cb6fe0a9c0ca4002ac9bf120febee6f150b265fbd1294fcca199c5c -->
+## 2027-01-01 — Record a casualty after its cause
+
+- Symptom: A person killed in a raid could appear to have died a season before it happened.
+- Cause: Every named death received the same date, even when the recorded disaster occurred later.
+- Fix: A disaster now records the deaths it caused at its own time, after its entry. The person's record links the two events. Old age keeps its original date, and old saves keep their original evidence.
+- Guard: The history pass test follows individual deaths through a save and the chronicle, including age alone.
+
 <!-- fixlog:2027-01-01-invitations.md:6993be6063145a8a670bd55585c0d24c7fe23dc5ff1821f2dfa9cfc71af9332f -->
 ## 2027-01-01 — Give each person a say before pairing
 
