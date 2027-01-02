@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-ring.md:21d91e742ab2690fac806ee6e349613d9a07a5593c80793538a4599cb5c7f39d -->
+## 2027-01-01 — Hand over a ring where the pair can reach it
+
+- Symptom: A pairing could move somebody else's ring across the camp. The gift record lacked the ring's identity. Neither person's reaction pointed to the handoff.
+- Cause: The handoff searched near the settlement without checking the two people, obstacles, existing claims or work reservations. It recorded the reactions before the gift.
+- Fix: Require available people and one reachable, unreserved ring that is unclaimed or kept by the giver. Move that item, record its new holder and identify it in the gift. Link both reactions to the gift event. A legacy record with no ring ID stays unknown.
+- Guard: The ring_handoff controls cover physical access, reservations, claims and legacy events. The ring_source controls distinguish a partnership with and without a gift and check both reactions before and after restore.
+
 <!-- fixlog:2027-01-01-kin.md:9e80221e47424ddd3a5f083ab0146f83199d0dfe71e6c6ac9122c7efa135e81e -->
 ## 2027-01-01 — Respect recorded family ties at each pairing check
 

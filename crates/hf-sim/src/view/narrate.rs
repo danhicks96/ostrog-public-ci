@@ -1163,7 +1163,7 @@ pub fn line(w: &World, e: &Event) -> String {
             };
             format!("Over {what} at the hearth: {who}.")
         }
-        GaveRing { giver, to, what } => {
+        GaveRing { giver, to, what, .. } => {
             format!("{} gave {} {what}.", named_as(w, e.tick, *giver), named_as(w, e.tick, *to))
         }
         Possessed { agent, because, .. } => {

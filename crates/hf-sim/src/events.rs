@@ -858,6 +858,9 @@ pub enum EventKind {
         to: AgentId,
         /// "a silver ring set with a garnet", or its name.
         what: String,
+        /// Earlier handoffs did not identify the individual ring.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ring: Option<ItemId>,
     },
     /// Appended (C35): an artisan taken by a work, for a cause in their own past.
     Possessed {
