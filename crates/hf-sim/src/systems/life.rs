@@ -514,6 +514,7 @@ fn pairing(w: &mut World) {
 /// The caller proposes a ring at a pairing. The more enthusiastic partner
 /// can hand over one accessible, unclaimed ring or one they keep themselves.
 pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
+    // scaffold: forces best qualifying ground jewel within 45 of home goes from the higher-opinion giver, with a fixed relationship gain.
     use crate::items::{ItemKind, ItemPlace, Keeper};
     let tick = w.meta.tick;
     let (Some(xi), Some(yi)) = (
