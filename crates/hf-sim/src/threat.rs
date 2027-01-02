@@ -1283,6 +1283,17 @@ fn on_need_errand(a: &crate::agents::Agent) -> bool {
 
 /// Set them walking to `to`; false when there is no way there (#197 case 12: callers that
 /// must get somewhere need to know).
+/// Whether `a` is drinking or eating, or walking to do it: what they chose to do for a need.
+fn on_need_errand(a: &crate::agents::Agent) -> bool {
+    match &a.activity {
+        Activity::Drinking { .. } | Activity::Eating { .. } => true,
+        Activity::Going { then, .. } => {
+            matches!(**then, Activity::Drinking { .. } | Activity::Eating { .. })
+        }
+        _ => false,
+    }
+}
+
 pub(crate) fn go(w: &mut World, i: usize, to: TilePos) -> bool {
     if w.agents[i].pos == to {
         return true;
