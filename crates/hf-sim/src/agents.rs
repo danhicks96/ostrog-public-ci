@@ -374,6 +374,9 @@ pub struct Agent {
     /// within a year (systems/culture.rs, OST-507).
     #[serde(default)]
     pub hearth_heard: Vec<(crate::ids::AgentId, Option<crate::past::Topic>, u64)>,
+    /// Only the latest personal account. Hearing is distinct from agreement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_account: Option<crate::mind::beliefs::Hearing>,
     /// A hidden potential carried through the portal, if any (resonance.rs, #308): shown
     /// nowhere until it shows itself.
     #[serde(default)]

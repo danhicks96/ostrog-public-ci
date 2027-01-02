@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod account;
 pub mod advice;
 pub mod advocacy;
 pub mod expression;

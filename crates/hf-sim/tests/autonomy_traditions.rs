@@ -21,7 +21,7 @@ use hf_sim::{
     World,
 };
 
-fn camp() -> World {
+fn empty_camp() -> World {
     let mut w = World::generate(7, GenParams::small());
     w.policy = DecisionPolicy::enhanced();
     w.flatten(2, 2, 60, 60, 1);
@@ -48,6 +48,27 @@ fn camp() -> World {
         a.tales.clear();
         a.techniques.list.clear();
         a.beliefs = Default::default();
+    }
+    w
+}
+
+// The two adults hold views from their own real arrivals. The fixture
+// supplies the positions, never a telling, hearing, visit or adoption.
+fn camp() -> World {
+    use hf_sim::events::EventKind;
+    use hf_sim::mind::beliefs::{Source, Topic};
+    let mut w = empty_camp();
+    for a in &mut w.agents[..2] {
+        let arrival = w.events.pending.iter().find(|e| {
+            matches!(e.kind, EventKind::Arrived {agent,community} if agent==a.id && community==a.community)
+        }).expect("this resident's own arrival");
+        a.beliefs.hold(
+            Topic::Strangers,
+            -0.8,
+            0.8,
+            Source::Event(arrival.id),
+            arrival.tick,
+        );
     }
     w
 }
@@ -296,4 +317,40 @@ fn the_live_scorer_uses_the_participants_own_experience() {
     let scores = [score(different), score(neutral), score(good)];
     println!("hearth scores with painful, absent and pleasant memories {scores:?}");
     assert!(scores[0] < scores[1] && scores[1] < scores[2]);
+}
+
+#[test]
+fn a_camp_without_an_account_cannot_invent_a_portal() {
+    let mut w = empty_camp();
+    for a in &w.agents {
+        assert!(
+            a.past.is_empty()
+                && a.beliefs.list.is_empty()
+                && a.tales.is_empty()
+                && a.stories.is_empty()
+        );
+    }
+    let old = w.events.pending.len();
+    for day in 0..2 {
+        story(&mut w, day, 18);
+    }
+    let told: Vec<_> = w.events.pending[old..]
+        .iter()
+        .filter_map(|e| match &e.kind {
+            hf_sim::events::EventKind::HearthTale {
+                teller,
+                listeners,
+                what,
+            } => Some((e.id, teller, listeners, what)),
+            _ => None,
+        })
+        .collect();
+    let practice: Vec<_> = w
+        .agents
+        .iter()
+        .map(|a| evidence(a, &HearthNight, w.tick()).count())
+        .collect();
+    assert!(told.is_empty(), "{told:?}");
+    assert!(practice.iter().all(|n| *n == 0));
+    assert!(!active(&w, HearthNight));
 }

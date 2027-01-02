@@ -30,25 +30,43 @@ pub fn speak(
     now: u64,
     views: &[View],
 ) -> Result<Option<&View>, Invalid> {
-    if actor == listener || views.len() > MAX_VIEWS {
+    if actor == listener {
         return Err(Invalid);
     }
-    for (index, view) in views.iter().enumerate() {
-        if !view.position.valid_for(actor, now)
-            || views[..index].iter().any(|other| other.topic == view.topic)
-        {
+    strongest(actor, now, views, |v| {
+        (v.topic, v.position, v.borrowed_from != Some(listener))
+    })
+}
+
+/// Both standalone forms of speech use the same signed position and tie rule.
+#[cfg(any(feature = "standalone", test))]
+pub(crate) fn strongest<T>(
+    actor: u32,
+    now: u64,
+    views: &[T],
+    fields: impl Fn(&T) -> (u32, Position, bool),
+) -> Result<Option<&T>, Invalid> {
+    if views.len() > MAX_VIEWS {
+        return Err(Invalid);
+    }
+    let mut topics = std::collections::BTreeSet::new();
+    let mut best: Option<(&T, f32, u32)> = None;
+    for view in views {
+        let (topic, position, eligible) = fields(view);
+        if !position.valid_for(actor, now) || !topics.insert(topic) {
             return Err(Invalid);
         }
+        let strength = position.stance.abs() * position.confidence;
+        if eligible
+            && strength >= MIN_STRENGTH
+            && best.is_none_or(|(_, held, other)| {
+                strength > held || (strength == held && topic > other)
+            })
+        {
+            best = Some((view, strength, topic));
+        }
     }
-    let strength = |v: &View| v.position.stance.abs() * v.position.confidence;
-    Ok(views
-        .iter()
-        .filter(|v| v.borrowed_from != Some(listener) && strength(v) >= MIN_STRENGTH)
-        .max_by(|a, b| {
-            strength(a)
-                .total_cmp(&strength(b))
-                .then(a.topic.cmp(&b.topic))
-        }))
+    Ok(best.map(|(view, _, _)| view))
 }
 
 #[cfg(test)]

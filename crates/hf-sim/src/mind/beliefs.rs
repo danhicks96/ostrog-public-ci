@@ -37,6 +37,51 @@ pub enum Source {
     Culture(u32),
 }
 
+/// One experience that still supports a held position. It need not be the
+/// only input. The date is when it contributed, not the first day of belief.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Experience {
+    pub event: EventId,
+    pub known: u64,
+}
+
+/// What the speaker said, frozen before anyone hears it.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Account {
+    Lesson {
+        topic: Topic,
+        stance: f32,
+        confidence: f32,
+        last_input: u64,
+        support: Experience,
+    },
+    /// A personal past reference, available on arrival. No stance attached.
+    Recollection { event: EventId, arrived: u64 },
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Reception {
+    Repeat,
+    Recollection,
+    /// Stance and confidence on each side of this one hearing. The
+    /// listener can remain opposed or come away with no position.
+    Considered {
+        trust: f32,
+        before: Option<(f32, f32)>,
+        after: Option<(f32, f32)>,
+    },
+}
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Hearing {
+    pub teller: AgentId,
+    pub listener: AgentId,
+    pub telling: EventId,
+    pub tick: u64,
+    pub account: Account,
+    pub reception: Reception,
+}
+
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Revision {
     /// Latest contributing input, separate from the start of the belief.
@@ -44,6 +89,9 @@ pub struct Revision {
     /// One directly held position can cite its actual source. If several
     /// inputs have changed it the source list alone cannot identify one.
     pub direct: Option<Source>,
+    /// A supporting experience in a blend. Never inferred from an undated list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub support: Option<Experience>,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -79,14 +127,37 @@ impl Belief {
             .filter(|s| self.sources.contains(s))
     }
 
-    fn blended(&mut self, now: u64) {
+    pub fn supporting_experience(&self) -> Option<Experience> {
+        let r = self.revision.as_ref()?;
+        let experience = match r.direct {
+            Some(Source::Event(event)) => Experience { event, known: r.at },
+            None => r.support?,
+            _ => return None,
+        };
+        (self.confidence > 0.0
+            && self.stance != 0.0
+            && (self.since..=r.at).contains(&experience.known)
+            && self.sources.contains(&Source::Event(experience.event)))
+        .then_some(experience)
+    }
+
+    fn blended(&mut self, before: (f32, f32), now: u64) {
         let at = self.revision.as_ref().map_or(now, |r| r.at.max(now));
-        self.revision = Some(Revision { at, direct: None });
+        let support = if before.1 > 0.0 && before.0 * self.stance > 0.0 {
+            self.supporting_experience()
+        } else {
+            None
+        };
+        self.revision = Some(Revision {
+            at,
+            direct: None,
+            support,
+        });
     }
 
     fn changed(&mut self, before: (f32, f32), now: u64) {
         if before != (self.stance, self.confidence) {
-            self.blended(now);
+            self.blended(before, now);
         }
     }
 }
@@ -119,6 +190,9 @@ impl Beliefs {
                 b.sources.remove(0);
                 if let Some(revision) = &mut b.revision {
                     revision.direct = revision.direct.filter(|s| b.sources.contains(s));
+                    revision.support = revision
+                        .support
+                        .filter(|e| b.sources.contains(&Source::Event(e.event)));
                 }
             }
         }
@@ -134,6 +208,7 @@ impl Beliefs {
             b.revision = Some(Revision {
                 at: now,
                 direct: Some(source),
+                support: None,
             });
             Self::add_source(b, source);
         } else {
@@ -146,6 +221,7 @@ impl Beliefs {
                 revision: Some(Revision {
                     at: now,
                     direct: Some(source),
+                    support: None,
                 }),
             });
             self.list.sort_by_key(|b| b.topic);
@@ -162,9 +238,10 @@ impl Beliefs {
             return;
         };
         let c = b.confidence;
+        let before = (b.stance, c);
         b.stance = ((b.stance * c + stance * 0.6) / (c + 0.6)).clamp(-1.0, 1.0);
         b.confidence = (c + 0.6).min(0.9).clamp(0.0, 1.0);
-        b.blended(now);
+        b.blended(before, now);
         Self::add_source(b, source);
     }
 
@@ -185,7 +262,16 @@ impl Beliefs {
                 } else {
                     (b.confidence - 0.2 * force).max(0.05)
                 };
-                b.changed(before, now);
+                if before != (b.stance, b.confidence) {
+                    b.blended(before, now);
+                    // A contrary event may weaken a view without explaining
+                    // why the holder takes the opposite side.
+                    if let (Source::Event(event), Some(r)) = (source, &mut b.revision) {
+                        if force > 0.0 && toward * b.stance > 0.0 && now >= b.since && now == r.at {
+                            r.support = Some(Experience { event, known: now });
+                        }
+                    }
+                }
                 Self::add_source(b, source);
             }
             None => self.hold(t, toward * force.sqrt(), 0.2 + 0.3 * force, source, now),

@@ -515,6 +515,7 @@ impl Identity {
             suspicions: Vec::new(),
             whispered: None,
             hearth_heard: Vec::new(),
+            latest_account: None,
             resonance: None,
             denned: false,
             fed: 0,

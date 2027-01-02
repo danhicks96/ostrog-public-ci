@@ -1145,9 +1145,9 @@ Narratives:
 
 | where | narrative |
 |---|---|
-| systems/culture.rs:1027 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
-| systems/culture.rs:1051 | We sow and cook more than we need, because {who} starved. |
-| systems/culture.rs:1070 | We take in no strangers, since {who} led people away: {cause}. |
+| systems/culture.rs:997 | On the {ordinal} day of each season we rest, because {who} died that day, {cause}. |
+| systems/culture.rs:1021 | We sow and cook more than we need, because {who} starved. |
+| systems/culture.rs:1040 | We take in no strangers, since {who} led people away: {cause}. |
 
 #### The Engine (`engine.rs`)
 
@@ -3964,8 +3964,6 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/culture.rs | how {dname} {said} |
 | systems/culture.rs | told by {tname} at the hearth |
 | systems/culture.rs | the tale that {} |
-| systems/culture.rs | how they came to hold that {} |
-| systems/culture.rs | what they remember of the other side of the portal |
 | systems/culture.rs | Since the night {tname} told {what} by the hearth, we gather there at dusk. |
 | systems/culture.rs | hold that {} |
 | systems/culture.rs | first |
@@ -4656,6 +4654,8 @@ All remaining string literals in `crates/hf-sim/src` outside tests, panics and t
 | systems/work.rs | hunt |
 | systems/work.rs | set about putting a lamp where they work below |
 | systems/work.rs | because it is too dark down there to see the rock |
+| systems/culture/accounts.rs | how they came to hold that {} |
+| systems/culture/accounts.rs | what they remember of the other side of the portal |
 | systems/culture/advice.rs | {} remembers disliking {} and later going hungry. |
 | systems/decide/deliberation.rs | heard |
 | systems/decide/deliberation.rs | at |

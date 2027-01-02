@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-one-account.md:3a2dec6cd498f069eaa8fa6c6c5e716609d4e9f245566216dac7a4641fefbb2b -->
+## 2027-01-01 — Tell a single personal account at the hearth
+
+- Symptom: A speaker could claim a journey they had never made. Listeners could swap unrelated opinions during a telling, even reinforcing the speaker's view.
+- Cause: A missing lesson implied a portal memory. A public telling ran a separate conversation for every listener and could select a different view from the one announced.
+- Fix: Choose one supported lesson or a memory linked to the speaker's own arrival. Admit only a speaker able to take a turn. Record each listener's response to those same words and leave room for disagreement or silence.
+- Guard: Vary which person witnessed an event, who can hear, who has heard before and who owns the journey. Check the actual telling and listener records across a save, and require a camp with no story to stay silent.
+
 <!-- fixlog:2027-01-01-founders-names.md:fdf4054803d3ec29a17084fc188755698e091fa75aa88aaf9a8f2146b33500b1 -->
 ## 2027-01-01 — Keep namesakes’ memories and possessions separate
 
