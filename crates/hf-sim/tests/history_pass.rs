@@ -314,3 +314,78 @@ fn stacked_old_graves_remain_readable_after_reload() {
         assert!(note.contains(&person.name), "{note}");
     }
 }
+
+#[test]
+fn the_recorded_disaster_precedes_each_casualty() {
+    use hf_sim::chronicle::Chronicle;
+    use hf_sim::save::{self, snapshot::Snapshot};
+    use hf_sim::setup::WorldSetup;
+    use hf_sim::time::{DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_YEAR};
+    use hf_sim::Session;
+    use std::collections::BTreeSet;
+
+    let mut setup = WorldSetup::new(134217);
+    setup.realm_years = 50;
+    setup.history_years = 50;
+    setup.ancient_years = 0;
+    setup.lifepaths = false;
+    let w = World::from_setup(&setup);
+    let bytes = save::encode(&Snapshot::capture(&w)).unwrap();
+    let restored = save::decode(&bytes).unwrap().restore();
+    assert_eq!(w.history, restored.history);
+    let mut s = Session::new(restored, Chronicle::in_memory().unwrap());
+    s.write_pending().unwrap();
+    assert!(s.write_pending().unwrap().is_empty());
+    let events = &s.world.events.pending;
+    let mut linked = BTreeSet::new();
+    let (mut losses, mut natural) = (0, 0);
+    for f in &s.world.history.figures {
+        let Some((year, cause)) = &f.died else {
+            assert!(f.death_record.is_none());
+            continue;
+        };
+        let record = f
+            .death_record
+            .expect("a new death links to the row it wrote");
+        assert!(linked.insert(record.death));
+        let death = events.iter().find(|e| e.id == record.death).unwrap();
+        let home = s
+            .world
+            .history
+            .sites
+            .iter()
+            .find(|a| a.id == f.site)
+            .unwrap();
+        assert_eq!(death.at, Some(home.centre));
+        assert!(
+            matches!(&death.kind, EventKind::OldDied {who, site, cause: why}
+            if who == &f.name && site == &home.name && why == cause)
+        );
+        let start = w.meta.epoch - year * TICKS_PER_YEAR;
+        let stored = |id| s.chronicle.history_id(id).unwrap().unwrap();
+        let row = stored(record.death);
+        if cause == "old age" {
+            assert!(record.trouble.is_none());
+            assert_eq!(death.tick, start + 2 * DAYS_PER_SEASON * TICKS_PER_DAY);
+            natural += 1;
+        } else {
+            let incident = record.trouble.unwrap();
+            let event = events.iter().find(|e| e.id == incident).unwrap();
+            assert!(matches!(&event.kind, EventKind::OldTrouble{site, ..} if site == &home.name));
+            assert_eq!(event.at, death.at);
+            assert!((start..start + TICKS_PER_YEAR).contains(&event.tick));
+            assert_eq!(event.tick, death.tick);
+            assert!(incident < record.death);
+            assert!(stored(incident) < row);
+            losses += 1;
+        }
+    }
+    assert!(losses > 0 && natural > 0);
+    assert_eq!(
+        linked.len(),
+        events
+            .iter()
+            .filter(|e| matches!(e.kind, EventKind::OldDied { .. }))
+            .count()
+    );
+}

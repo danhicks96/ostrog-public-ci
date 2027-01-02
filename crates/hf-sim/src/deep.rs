@@ -15,7 +15,7 @@ use crate::fmath::Det;
 
 use crate::deity::{Lever, Motive, Trigger};
 use crate::events::{EventKind, Severity};
-use crate::ids::TilePos;
+use crate::ids::{EventId, TilePos};
 use crate::rng::{purpose, stream};
 use crate::time::TICKS_PER_YEAR;
 use crate::world::{Material, Shape, Tile};
@@ -53,6 +53,17 @@ pub struct Figure {
     /// (years before arrival, cause)
     pub died: Option<(u64, String)>,
     pub craft: Option<String>,
+    /// Only known for deaths recorded with event links. Older saves retain their dates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub death_record: Option<DeathRecord>,
+}
+
+/// Exact local history events for this person. Names need not be unique.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeathRecord {
+    pub death: EventId,
+    /// None for age alone, even when a disaster struck in the same year.
+    pub trouble: Option<EventId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -265,6 +276,7 @@ pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u6
                 born,
                 died: None,
                 craft,
+                death_record: None,
             });
             id
         };
@@ -446,9 +458,9 @@ pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u6
                 0
             };
             at.quiet = if trouble.is_some() { 0 } else { at.quiet + 1 };
-            if let Some((_, line)) = &trouble {
+            let incident = trouble.as_ref().map(|(what, line)| {
                 let t = tick_of(w, y, 3);
-                w.events.push(
+                let event = w.events.push(
                     t,
                     Some(centre),
                     Severity::Notable,
@@ -457,7 +469,8 @@ pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u6
                         what: line.clone(),
                     },
                 );
-            }
+                (*what, t, event)
+            });
             // The named people of the hamlet: the old die, trouble takes some, children come.
             let here: Vec<usize> = (0..h.figures.len())
                 .filter(|&f| h.figures[f].site == id && h.figures[f].died.is_none())
@@ -465,31 +478,31 @@ pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u6
             for f in here {
                 let age = h.figures[f].born.saturating_sub(y);
                 let cause = if age > 50 && r.gen_bool(((age - 50) as f64 / 40.0).min(0.6)) {
-                    Some("old age")
-                } else if let Some((what, _)) = &trouble {
-                    let p = match *what {
+                    Some(("old age", tick_of(w, y, 2), None))
+                } else if let Some((what, at, event)) = incident {
+                    let p = match what {
                         "famine" => 0.12,
                         "fever" => 0.15,
                         "fire" => 0.08,
                         _ => 0.1,
                     };
                     if r.gen_bool(p) {
-                        Some(match *what {
+                        let reason = match what {
                             "famine" => "hunger",
                             "fever" => "fever",
                             "fire" => "the fire",
                             _ => "the raid",
-                        })
+                        };
+                        // A casualty follows its cause in the same seasonal transition.
+                        Some((reason, at, Some(event)))
                     } else {
                         None
                     }
                 } else {
                     None
                 };
-                if let Some(c) = cause {
-                    h.figures[f].died = Some((y, c.to_string()));
-                    let t = tick_of(w, y, 2);
-                    w.events.push(
+                if let Some((c, t, trouble)) = cause {
+                    let death = w.events.push(
                         t,
                         Some(centre),
                         Severity::Notable,
@@ -499,6 +512,8 @@ pub(crate) fn run_observed(w: &mut World, years: u64, observe: &mut dyn FnMut(u6
                             cause: c.to_string(),
                         },
                     );
+                    h.figures[f].died = Some((y, c.to_string()));
+                    h.figures[f].death_record = Some(DeathRecord { death, trouble });
                 }
             }
             if h.sites[k].people > 8 && r.gen_bool(0.25) {
