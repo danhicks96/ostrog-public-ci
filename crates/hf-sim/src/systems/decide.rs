@@ -5793,19 +5793,10 @@ pub(crate) fn suitable(w: &World, i: usize, other: AgentId) -> bool {
             && !p.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
             && !crate::mind::bereavement::forbids_pairing(p, now)
     };
-    let parents = |p: &crate::agents::Agent| [p.mother, p.father, p.foster];
-    a.id != o.id
-        && available(a)
+    available(a)
         && available(o)
         && a.community == o.community
-        && !parents(a).contains(&Some(o.id))
-        && !parents(o).contains(&Some(a.id))
-        && !a.children.contains(&o.id)
-        && !o.children.contains(&a.id)
-        && !parents(a)
-            .into_iter()
-            .flatten()
-            .any(|id| parents(o).contains(&Some(id)))
+        && crate::systems::life::family_allows_pairing(w, a, o)
         && a.opinion_of(o.id) >= 0.6
         && o.opinion_of(a.id) >= 0.0
         && !crate::feuds::across(w, a.id, o.id)

@@ -1,5 +1,13 @@
 # Fix log
 
+<!-- fixlog:2027-01-01-kin.md:9e80221e47424ddd3a5f083ab0146f83199d0dfe71e6c6ac9122c7efa135e81e -->
+## 2027-01-01 — Respect recorded family ties at each pairing check
+
+- Symptom: Two people who grew up as siblings could pair after crossing the portal. Some local family ties prevented a visit but still allowed a commitment.
+- Cause: The morning pairing check, a person's wish and the approach used different family rules. The portal party can share a household without local parent records.
+- Fix: Apply one close-family check to all three paths. Check parent and child links in either direction, current guardians, shared parents, and the two recorded lives from home. If both people have evidence of coming through but a record cannot be identified, leave the pairing unresolved. Keep ordinary visits and care separate.
+- Guard: Exercise parent and child links in both directions, guardians, shared relatives, siblings from home, unrelated adults, missing evidence and both sides of the age cutoff in partner_limits. Repeat after restore.
+
 <!-- fixlog:2027-01-01-one-account.md:3a2dec6cd498f069eaa8fa6c6c5e716609d4e9f245566216dac7a4641fefbb2b -->
 ## 2027-01-01 — Tell a single personal account at the hearth
 
