@@ -113,3 +113,29 @@ The [witness](../../tests/personal_accounts.rs),
 [arrival](../../tests/remembered_arrival.rs) cases cover personal accounts.
 Tales of ruins, local reputations and stories of the wider world follow
 separate rules.
+
+## A morning invitation
+
+The [morning pass](../systems/life.rs) can bring together two adults in
+the same community who meet the family rules. Each must be available to
+the other and stand on the same tile or one legal step away on the same
+level. Each needs their own dated record of meeting the other. An old
+opinion with no such date cannot establish acquaintance.
+
+The [invitation](../../../hf-preference/src/invitation.rs) belongs to
+one person. A partner, an active promise, grief or a recent exile can
+delay it. Among familiar people this person likes and would welcome,
+they invite the one they like most. Equal opinions favor the lower
+person ID. Other people's private answers cannot change this shortlist.
+All answers precede any new partnership.
+
+When two people choose each other, the pass rechecks the encounter and
+their single status. Only then can it record the shared event, their
+memories and any gift. An unanswered invitation has no second choice
+that morning.
+
+The [invitation](../../tests/invitations.rs),
+[bereavement](../../tests/away_grief.rs) and
+[exile](../../tests/justice.rs) cases exercise this rule. A real
+conversation supplies the missing introduction in the last two cases.
+A secondhand opinion alone and a distant acquaintance both fail.

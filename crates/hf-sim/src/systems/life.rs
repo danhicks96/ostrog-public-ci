@@ -410,104 +410,166 @@ pub(crate) fn family_allows_pairing(
     true
 }
 
+/// An unoccupied person or an ongoing conversation with this person.
+/// Shared by the encounter and any subsequent handoff.
+fn available(a: &crate::agents::Agent, other: AgentId) -> bool {
+    a.alive
+        && a.species == Species::Person
+        && !a.leaving
+        && a.caravan.is_none()
+        && a.journey.is_none()
+        && a.band.is_none()
+        && crate::cooperation::free(a, other)
+}
+
+fn within_reach(
+    at: crate::ids::TilePos,
+    to: crate::ids::TilePos,
+    steps: &[crate::nav::Step],
+) -> bool {
+    at == to || (at.z == to.z && steps.iter().any(|s| s.to == to))
+}
+
+fn encounter(w: &World, i: usize, j: usize, steps: &[crate::nav::Step]) -> bool {
+    let (a, b) = (&w.agents[i], &w.agents[j]);
+    let adult = |person: &crate::agents::Agent| {
+        person.stage(w.meta.tick) == LifeStage::Adult && person.of_age(w.meta.tick)
+    };
+    a.id != b.id
+        && a.community.is_some()
+        && a.community == b.community
+        && within_reach(a.pos, b.pos, steps)
+        && available(a, b.id)
+        && available(b, a.id)
+        && adult(a)
+        && adult(b)
+        && family_allows_pairing(w, a, b)
+}
+
 fn pairing(w: &mut World) {
-    // scaffold: forces highest opinion wins in iteration order, marks both taken, writes both partners, warmth and memory, calls ring gift.
-    // scaffold: forces both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ.
-    // scaffold: forces adult people only, single, no LostSomeone or partner grief bar.
+    use hf_preference::invitation::{Acquaintance, Answer, Standing, MAX_CONTACTS};
+    use std::collections::BTreeMap;
+
     let tick = w.meta.tick;
-    let adults: Vec<AgentId> = w
-        .agents
-        .iter()
-        .filter(|a| {
-            a.alive
-                && a.species == Species::Person
-                && a.stage(tick) == LifeStage::Adult
-                && a.of_age(tick)
-                && a.partner.is_none()
-                // Nobody takes a new partner while the grief is fresh.
-                && !a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
-                // A widow keeps to their grief for weeks, not a week (OST-216).
-                && !crate::mind::bereavement::forbids_pairing(a, tick)
-                // scaffold: a fixed twenty days after the partner was sent away (OST-434). It stands
-                // for the partner's own feeling (their tie to the exile, whether they think the
-                // verdict was just, what others would think) until that is read instead.
-                && !a.former.iter().any(|(_, since, how)| {
-                    *how == crate::agents::Parted::Exiled
-                        && tick.saturating_sub(*since) < 20 * crate::time::TICKS_PER_DAY
-                })
-        })
-        .map(|a| a.id)
-        .collect();
-    // Lookups, not scans: with hundreds of adults the old all-against-all search (each pair
-    // looked up by walking the whole list) took tens of milliseconds once a day. Candidates
-    // are only those they already know well; relationships iterate by id, as `adults` does.
-    let index: std::collections::BTreeMap<AgentId, usize> = w
+    let index: BTreeMap<_, _> = w
         .agents
         .iter()
         .enumerate()
-        .map(|(k, a)| (a.id, k))
+        .map(|(i, a)| (a.id, i))
         .collect();
-    let single: std::collections::BTreeSet<AgentId> = adults.iter().copied().collect();
-    let mut taken: std::collections::BTreeSet<AgentId> = std::collections::BTreeSet::new();
-    for &x in &adults {
-        if taken.contains(&x) {
+    if index.len() != w.agents.len() {
+        return; // Ambiguous identity.
+    }
+    let mut answers = BTreeMap::new();
+    let mut steps = Vec::new();
+    let mut contacts = Vec::new();
+
+    // Freeze each person's own answer. No other person's feelings, losses,
+    // commitments or unspoken choice can change this person's shortlist.
+    // scaffold: forces adult people only, single, no LostSomeone or partner grief bar.
+    for (&id, &i) in &index {
+        let a = &w.agents[i];
+        if !a.alive
+            || a.species != Species::Person
+            || a.community.is_none()
+            || a.stage(tick) != LifeStage::Adult
+            || !a.of_age(tick)
+            || !w.grid.walkable(a.pos)
+            || a.relationships.len() > MAX_CONTACTS
+        {
             continue;
         }
-        let ax = &w.agents[index[&x]];
-        // The adult they like most, who likes them back, in the same community, not kin.
-        let best = ax
-            .relationships
-            .keys()
-            .copied()
-            .filter(|y| *y != x && single.contains(y) && !taken.contains(y))
-            .filter(|&y| {
-                let ay = &w.agents[index[&y]];
-                ay.community == ax.community
-                    && ax.opinion_of(y) > 0.15
-                    && ay.opinion_of(x) > 0.15
-                    // Across kinds only when neither holds other kinds in dread (P9).
-                    && (ax.people == ay.people
-                        || (ax.beliefs.lean(crate::mind::beliefs::Topic::OtherRaces) > -0.2
-                            && ay.beliefs.lean(crate::mind::beliefs::Topic::OtherRaces) > -0.2))
-                    && ax
-                        .relationships
-                        .get(&y)
-                        .map(|r| r.familiarity)
-                        .unwrap_or(0.0)
-                        > 0.2
-                    && ay
-                        .relationships
-                        .get(&x)
-                        .map(|r| r.familiarity)
-                        .unwrap_or(0.0)
-                        > 0.2
-                    && family_allows_pairing(w, ax, ay)
-            })
-            .max_by(|&p, &q| {
-                ax.opinion_of(p)
-                    .partial_cmp(&ax.opinion_of(q))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-        if let Some(y) = best {
-            taken.insert(x);
-            taken.insert(y);
-            let pos = ax.pos;
-            for (a, b) in [(x, y), (y, x)] {
-                if let Some(agent) = w.agents.iter_mut().find(|z| z.id == a) {
-                    agent.partner = Some(b);
-                    agent.relate(b, 0.2, 0.2, tick);
-                    agent.met(b, tick);
-                    agent.remember(tick, MemKind::Company, Subject::Person(b), 0.9, 0.9, None);
-                }
+        crate::nav::neighbours(&w.grid, a.pos, &mut steps);
+        contacts.clear();
+        for (&other, r) in &a.relationships {
+            let Some(&j) = index.get(&other) else {
+                continue;
+            };
+            if !encounter(w, i, j, &steps) {
+                continue;
             }
-            w.events.push(
-                tick,
-                Some(pos),
-                Severity::Major,
-                EventKind::Paired { a: x, b: y },
-            );
-            give_ring(w, x, y);
+            let b = &w.agents[j];
+            contacts.push(Acquaintance {
+                actor: id.0,
+                other: other.0,
+                // The legacy zero stamp did not certify a meeting.
+                met: (r.met != 0).then_some(r.met),
+                updated: (r.last_contact != 0).then_some(r.last_contact),
+                opinion: r.opinion,
+                familiarity: r.familiarity,
+                outlook: (a.people != b.people)
+                    .then(|| a.beliefs.lean(crate::mind::beliefs::Topic::OtherRaces)),
+                cooling: !crate::cooperation::welcomes(w, i, b),
+            });
         }
+        // Do not solicit a decision from someone who cannot meet anyone here.
+        if contacts.is_empty() {
+            continue;
+        }
+        let own = Standing {
+            actor: id.0,
+            partnered: a.partner.is_some(),
+            promised: a.cooperation.promise.is_some_and(|p| p.valid(a, tick)),
+            grieving: a.thoughts.has(crate::mind::ThoughtKind::LostSomeone)
+                || crate::mind::bereavement::forbids_pairing(a, tick),
+            // scaffold: a fixed twenty days after the partner was sent away (OST-434). It stands
+            // for the partner's own feeling (their tie to the exile, whether they think the
+            // verdict was just, what others would think) until that is read instead.
+            exile: a
+                .former
+                .iter()
+                .filter_map(|&(_, since, how)| {
+                    (how == crate::agents::Parted::Exiled).then_some(since)
+                })
+                .max(),
+        };
+        // scaffold: forces both opinions above .15, both familiarities above .2, both outgroup leanings above −.2 if peoples differ.
+        if let Ok(Answer::Invite(chosen)) =
+            hf_preference::invitation::invite(id.0, tick, TICKS_PER_DAY, own, &contacts)
+        {
+            if chosen.actor == id.0 && contacts.iter().any(|row| std::ptr::eq(row, chosen)) {
+                answers.insert(id, AgentId(chosen.other));
+            }
+        }
+    }
+
+    // Both invitations must name each other. Admit each pair just once in
+    // canonical order. An unanswered invitation cannot try the runner-up.
+    for (&x, &y) in &answers {
+        if x >= y || answers.get(&y) != Some(&x) {
+            continue;
+        }
+        let (i, j) = (index[&x], index[&y]);
+        let at = w.agents[i].pos;
+        crate::nav::neighbours(&w.grid, at, &mut steps);
+        if !w.grid.walkable(at)
+            || !encounter(w, i, j, &steps)
+            || w.agents[i].partner.is_some()
+            || w.agents[j].partner.is_some()
+        {
+            continue;
+        }
+        let event = w.events.push(
+            tick,
+            Some(at),
+            Severity::Major,
+            EventKind::Paired { a: x, b: y },
+        );
+        for (k, other) in [(i, y), (j, x)] {
+            let a = &mut w.agents[k];
+            a.partner = Some(other);
+            a.relate(other, 0.2, 0.2, tick);
+            a.met(other, tick);
+            a.remember(
+                tick,
+                MemKind::Company,
+                Subject::Person(other),
+                0.9,
+                0.9,
+                Some(event),
+            );
+        }
+        give_ring(w, x, y);
     }
 }
 
@@ -523,16 +585,7 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
     ) else {
         return;
     };
-    let present = |a: &crate::agents::Agent, other| {
-        a.alive
-            && a.species == Species::Person
-            && !a.leaving
-            && a.caravan.is_none()
-            && a.journey.is_none()
-            && a.band.is_none()
-            && crate::cooperation::free(a, other)
-    };
-    if x == y || !present(&w.agents[xi], y) || !present(&w.agents[yi], x) {
+    if x == y || !available(&w.agents[xi], y) || !available(&w.agents[yi], x) {
         return;
     }
 
@@ -550,8 +603,7 @@ pub fn give_ring(w: &mut World, x: AgentId, y: AgentId) {
     // another level is not a place to take or give an object in passing.
     let mut steps = Vec::new();
     crate::nav::neighbours(&w.grid, at, &mut steps);
-    let nearby =
-        |p: crate::ids::TilePos| p == at || (p.z == at.z && steps.iter().any(|s| s.to == p));
+    let nearby = |p: crate::ids::TilePos| within_reach(at, p, &steps);
     if !nearby(w.agents[ri].pos) {
         return;
     }

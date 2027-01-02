@@ -59,7 +59,7 @@ impl Promise {
         }
     }
 
-    fn valid(self, a: &Agent, now: u64) -> bool {
+    pub(crate) fn valid(self, a: &Agent, now: u64) -> bool {
         now < self.expires
             && self.held(a)
             && ((a.id == self.provider
